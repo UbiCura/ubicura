@@ -3989,7 +3989,9 @@ def test_relecture_fiche_resserree_limites_et_comptages():
         # M5, la règle de chaque comptage
         for d in f["autour"]:
             assert "nettement" not in d["synthese"], d["synthese"]
-            assert d["synthese"].startswith("Aucune base") or "marge de 0,8 à 1,25" in d["synthese"], d["synthese"]
+            # vide quand aucune ligne du domaine ne porte d'écart (distances seules, relecture du 28 novembre 2026)
+            assert (d["synthese"].startswith("Aucune base") or "marge de 0,8 à 1,25" in d["synthese"]
+                    or (not d["synthese"] and not any(l["e"] is not None for l in d["rows"]))), d["synthese"]
             haut = sum(1 for l in d["rows"] if l["e"] is not None and l["e"] + 1 > AF.PROCHE[1])
             bas = sum(1 for l in d["rows"] if l["e"] is not None and l["e"] + 1 < AF.PROCHE[0])
             assert (d["haut"], d["bas"]) == (haut, bas), (lv, code, d["id"])
@@ -4866,6 +4868,38 @@ def test_domaines_decrit_la_regle_du_lien():
     seuil, alpha = f"{regle_lien.SEUIL_RHO:.1f}".replace(".", ","), f"{regle_lien.ALPHA:.2f}".replace(".", ",")
     assert f"corrélation de {seuil} en valeur absolue" in h and f"probabilité corrigée sous {alpha}" in h
     assert "faible sous 0,3" not in h
+
+
+def test_domaines_phrase_des_liens_au_niveau_des_tests():
+    """La page Recours disait « Par intercommunalité […] 8 des 14 indicateurs de ce domaine publiés par
+    intercommunalité » alors qu'aucun de ses indicateurs n'est publié par intercommunalité : les tests s'étaient faits par
+    département (relecture du 28 novembre 2026). Sur chaque page de domaine construite, le niveau dit dans la phrase de
+    réponse est celui que le catalogue publie pour les indicateurs du domaine."""
+    import html as H
+    import json
+    import re
+    from pipeline import config
+    site = config.RACINE / "site"
+    cat = site / "presentation" / "catalogue.json"
+    if not cat.exists():
+        raise Ignore("site non construit")
+    niv = {}
+    for x in json.loads(cat.read_text(encoding="utf-8")):
+        niv.setdefault(x["domaine_id"], set()).update(x["niveaux"])
+    vus = 0
+    for p in sorted((site / "domaine").glob("*.html")):
+        m = re.search(r'<p class="reponse-d">(.*?)</p>', p.read_text(encoding="utf-8"), flags=re.S)
+        if not m:
+            continue
+        t = H.unescape(re.sub(r"<[^>]+>", "", m.group(1))).strip()
+        n = niv.get(p.stem, set())
+        assert "publiés par intercommunalité sont liés" not in t, (p.name, t[:120])
+        if t.startswith("Par intercommunalité"):
+            assert "intercommunalité" in n, (p.name, sorted(n), t[:120])
+        if t.startswith("Par département") or ", ou par département" in t:
+            assert "département" in n, (p.name, sorted(n), t[:120])
+        vus += 1
+    assert vus >= 5, vus
 
 
 def test_taux_de_structures_avec_son_unite():
@@ -11056,8 +11090,13 @@ def test_citer_doi_egaux_a_la_citation_du_site():
         # site construit avec les DOI réservés des brouillons, avant la publication de Zenodo (27 novembre 2026)
         import json
         zj = json.loads((config.DONNEES / "zenodo.json").read_text(encoding="utf-8"))
-        assert zj.get("en_preparation") == sc["version"], (zj.get("en_preparation"), sc["version"])
-        assert {c: b["doi"] for c, b in zj["brouillons"].items()} == sc["dois"], sc["dois"]
+        if zj.get("en_preparation"):
+            assert zj["en_preparation"] == sc["version"], (zj.get("en_preparation"), sc["version"])
+            assert {c: b["doi"] for c, b in zj["brouillons"].items()} == sc["dois"], sc["dois"]
+        else:
+            # Zenodo publié depuis la construction (29 novembre 2026) : les DOI réservés sont ceux de la version archivée
+            assert zj.get("version_archivee") == sc["version"], (zj.get("version_archivee"), sc["version"])
+            assert (zj.get("doi_versions") or {}).get(sc["version"]) == sc["dois"], sc["dois"]
     d = sc["dois"]
     ed = S.date_longue(sc["version"])
     tete = re.search(r'<ul class="citer-cles".*?</ul>', corps, flags=re.S).group(0)
@@ -11209,7 +11248,7 @@ def test_citer_nombres_et_versions():
     if seules:
         assert "parues sur ce site seul" in texte
     n_rap = sum(1 for q in (site / "rapports").iterdir() if q.is_dir() and re.match(r"\d{4}-\d{2}-\d{2}$", q.name))
-    assert f"({n_rap} versions aujourd’hui)" in texte
+    assert f"({n_rap} adresses datées aujourd’hui)" in texte
     # la citation d'exemple est, au caractère près, celle de la page d'indicateur
     ex = re.search(r'<p class="citation-exemple">(.*?)</p>', corps, flags=re.S).group(1)
     fig = re.search(r'data-citation="([^"]+)"', (site / "indicateur" / "prof-psychiatre.html").read_text(encoding="utf-8"))
@@ -12114,6 +12153,26 @@ def test_questions_preparees_titre_de_la_table_unique():
                       for r in dn["croisements_bases"])
 
 
+def test_titres_des_questions_sans_cause_ni_jugement():
+    """Un titre de question décrit un lien, jamais une cause ni un jugement (règles, partie 5 ; registre 5 et 13 ; audit
+    d'un regard neuf du 30 novembre 2026 : « Les départements éloignés d'un psychiatre libéral ont-ils plus de suicides »,
+    « rattrapent-ils leur retard », « là où les psychiatres manquent », et la question 8 titrée « recours » alors qu'elle
+    montre les décès par suicide). Toutes les tables de titres : questions des domaines, d'Explorer, préparées, et
+    config.CROISEMENTS."""
+    import re
+    from pipeline import config, questions as QQ
+    from pipeline.util import norm
+    titres = [q["titre"] for g in QQ.FAMILLES.values() for q in g] + [q["intertitre"] for g in QQ.FAMILLES.values() for q in g]
+    titres += list(QQ.EXPLORER.values()) + [t for g in QQ.PREPAREES.values() for t in g.values()]
+    titres += [c[3] for c in config.CROISEMENTS if c[3]]
+    motifs = [r"\brattrap", r"\bretard\b", r"\bmanquent\b", r"\bmanque\b", r"ont ils plus de", r"\bmauvais",
+              r"\brecours\b.*\bsuicide|\bsuicide.*\brecours\b"]
+    fautifs = [t for t in titres if any(re.search(m, norm(t)) for m in motifs)]
+    assert not fautifs, fautifs
+    q8 = next(q for q in QQ.FAMILLES["sm"] if "quadrants_sm" in q["figures"])
+    assert "recours" not in q8["titre"] and "santé mentale" in q8["titre"], q8["titre"]
+
+
 def test_un_seul_nom_pour_l_intervalle_de_confiance():
     """« fourchette plausible » ne nomme plus l'intervalle de confiance à 95 %, nulle part (audit du 27 novembre 2026,
     Explorer, « Distance au plus proche ») : ni dans les gabarits, ni dans l'atlas, ni dans les rapports ; le contrôle
@@ -12191,6 +12250,22 @@ def _textes_dictionnaire():
                 if isinstance(e, ast.Tuple) and len(e.elts) >= 2 and texte(e.elts[1]):
                     out[e.elts[0].value] = texte(e.elts[1])
     return out
+
+
+def test_dictionnaire_cases_vides_des_distances_par_commune():
+    """Dans distances_lieux_communes.csv, une case vide vient d'un type absent du territoire ou des manques de la SAE
+    (lieux.masquer_distances_communes, Puy-de-Dôme et Haut-Rhin pour les CMP pour adultes le 27 novembre 2026) : le
+    dictionnaire le dit, pour qu'aucun réemploi ne la lise comme « aucune structure » (paquet de calcul reproductible,
+    28 novembre 2026), et chaque colonne y est une distance depuis le centre de la commune, pas une médiane."""
+    from pipeline import dictionnaire
+    p = _resultats_complets() / "distances_lieux_communes.csv"
+    if not p.exists():
+        raise Ignore("distances_lieux_communes.csv absent")
+    s = "\n".join(dictionnaire.section(p))
+    assert "ne veut pas dire qu'il n'y a aucune structure" in s, s[:400]
+    assert "moins de la moitié des structures" in s, s[:400]
+    lignes = [l for l in s.splitlines() if l.startswith("| `dist_lieu_")]
+    assert lignes and not [l for l in lignes if "médiane" in l or "centre de la commune" not in l], lignes[:2]
 
 
 def test_dictionnaire_chaque_description_se_lit_seule():

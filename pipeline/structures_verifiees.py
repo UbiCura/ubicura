@@ -579,10 +579,14 @@ def appliquer(lieux: pd.DataFrame, ref, centres: dict | None = None,
     if dup:
         raise ValueError(f"{dup} structures en double après la liste vérifiée (deux lignes de même nom dans la même "
                          f"commune pour un même établissement)")
+    # une ligne par établissement et par département : « 1 041 établissements » comptait des vérifications
+    # (relecture du 28 novembre 2026)
     n_et = len(e)
+    n_dist = e.apply(lambda r: r.get("ej") or r.get("etablissement"), axis=1).nunique() if len(e) else 0
     JOURNAL.controle("Structures de soins, établissements vérifiés sur leurs propres sources, au moment de la liste "
                      "vérifiée (avant la réunion des CMP du même public à la même adresse)",
-                     f"{n_et} établissements, {int(x['verifiee'].sum())} structures vérifiées, "
+                     f"{n_et} vérifications (une par établissement et par département, {n_dist} établissements), "
+                     f"{int(x['verifiee'].sum())} structures vérifiées, "
                      f"{rendu['ajoutees']} absentes des deux bases, {len(rendu['non_retenues'])} inscriptions non retenues, "
                      f"{len(rendu['gardees'])} gardées en attente de vérification (dont "
                      f"{sum(r['raison'].startswith('absente de la liste vérifiée, gardée car') for r in rendu['gardees'])}"

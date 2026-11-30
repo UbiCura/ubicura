@@ -22,6 +22,12 @@ NOTE_DEP = ("La DREES place chaque professionnel dans le département de son act
             "soins à la population et les activités sans lieu (remplacements) sont exclues.")
 
 
+def _pct(v) -> str:
+    """Pourcentage signé écrit à la française, signe moins et espace insécable (« −2,8 % », relecture du
+    28 novembre 2026 : « -2,8% » s'affichait sur la page Contrôles et concordance)."""
+    return f"{v:+.1%}".replace("-", "−").replace(".", ",").replace("%", " %")
+
+
 def _date_rpps():
     from .sources import rpps
     m = rpps.META_LUE or lire_meta(config.BRUT / "rpps_activite.txt")
@@ -145,9 +151,9 @@ def calculer(agg, drees):
     for _, x in t.iterrows():
         dd = td[td["libelle"] == x["libelle"]]
         rang = f", rang des départements {dd['rang_spearman'].iloc[0]:.3f}" if len(dd) else ""
-        attendu = (f", écart à la tendance {x['ecart_a_l_attendu']:+.1%}"
+        attendu = (f", écart à la tendance {_pct(x['ecart_a_l_attendu'])}"
                    if "rpps" in x["fichier_drees"].lower() and pd.notna(x["ecart_a_l_attendu"]) else "")
         JOURNAL.controle(f"Concordance avec la DREES, {x['libelle'].lower()}",
-                         f"{x['nous']} ici, {x['drees']} pour la DREES ({x['annee_drees']}), écart {x['ecart']:+.1%}"
+                         f"{x['nous']} ici, {x['drees']} pour la DREES ({x['annee_drees']}), écart {_pct(x['ecart'])}"
                          f"{attendu}{rang}")
     return {"concordance_effectifs": t, "concordance_effectifs_dep": td}

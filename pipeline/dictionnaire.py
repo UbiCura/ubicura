@@ -899,6 +899,19 @@ def ecrire(out: Path, indicateurs=None):
     (out / "dictionnaire_des_colonnes.md").write_text("\n".join(L), encoding="utf-8")
 
 
+def remplacer_section(md: str, p: Path) -> str:
+    """Le dictionnaire d'une version déjà calculée, avec la section d'un fichier réécrite par la règle actuelle : une
+    description corrigée paraît sur le site sans attendre le calcul suivant (distances par commune, 28 novembre 2026)."""
+    m = re.search(rf"^## {re.escape(p.name)}\n.*?(?=^## |\Z)", md, flags=re.M | re.S)
+    if not m or not p.exists():
+        return md
+    return md[:m.start()] + "\n".join(section(p)) + "\n\n" + md[m.end():].lstrip("\n")
+
+
+# sections réécrites à la construction du site, la description du fichier ayant été corrigée après le calcul
+SECTIONS_CORRIGEES = ("distances_lieux_communes.csv",)
+
+
 def ajouter_section(md: str, p: Path) -> str:
     """Le dictionnaire d'une version, complété de la section d'un fichier qu'il ne décrit pas encore, à sa place dans
     l'ordre des fichiers."""
@@ -934,6 +947,21 @@ def _section_suite(p: Path, desc: str, local: dict) -> list[str]:
             "communes": "Nombre de communes du territoire qui comptent des habitants.",
             "population_public": "Effectif du public concerné dans le territoire (INSEE, communes ; naissances "
                                  "cumulées sur la période pour les mères)."})
+    if p.name == "distances_lieux_communes.csv":
+        # case vide : type absent du territoire, ou distance masquée par les manques de la SAE
+        # (lieux.masquer_distances_communes), à ne pas lire comme « aucune structure » (28 novembre 2026)
+        desc = ("Distance à vol d'oiseau du centre de chaque commune à la structure de soins la plus proche de chaque "
+                "type recensé presque partout. Une case vide ne veut pas dire qu'il n'y a aucune structure : la "
+                "distance n'est pas publiée quand le territoire de la commune (Hexagone, Corse ou département "
+                "d'outre-mer) n'en compte aucune de ce type, ou quand FINESS et le ROR inscrivent, dans son "
+                "département, moins de la moitié des structures de ce type que la SAE déclare.")
+        with open(p, encoding="utf-8-sig") as f:
+            for c in f.readline().rstrip("\r\n").split(";"):
+                if c.startswith("dist_lieu_"):
+                    local[c] = ("Distance à vol d'oiseau, en km, du centre de la commune à la structure de ce type la "
+                                "plus proche. Vide quand elle n'est pas publiée (type absent du territoire, ou moins "
+                                "de la moitié des structures de la SAE inscrites dans FINESS et le ROR du "
+                                "département), ce qui ne veut pas dire qu'il n'y a aucune structure.")
     if p.name == "secteurs_psychiatrie.csv":
         local.update({"commune": "Code de la commune actuelle (code officiel géographique) rattachée au secteur.",
                       "type": "Type de secteur dans l'arrêté (G psychiatrie générale, I psychiatrie infanto-juvénile)."})

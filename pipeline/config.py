@@ -1995,13 +1995,13 @@ CROISEMENTS = [
     # la psychiatrie ambulatoire de l'INSEE (D109) est retirée le 28 octobre 2026, elle ignore un CMP sur trois
     # (LIMITES["route_psychiatrie_ambulatoire"])
     ("route:psychiatre_liberal", "suicides", "trajet_suicide",
-     "Les départements éloignés d'un psychiatre libéral ont-ils plus de suicides, au-delà de la ruralité ?"),
+     "Le taux de suicide des départements est-il lié au temps de route vers un psychiatre libéral, à ruralité égale ?"),
     ("ctx:handicap_places_enfants", "dens_lib:orthophoniste", "reeducation",
      "L'offre libérale de rééducation suit-elle l'offre médico-sociale pour les enfants ?"),
     ("ctx:handicap_places_enfants", "dens_lib:psychomotricien", "reeducation", ""),
     ("ctx:handicap_places_sessad", "dens_lib:orthophoniste", "reeducation", ""),
     ("dens_lib:medecin_generaliste", "ald_sans_medecin_traitant", "medecin_traitant",
-     "Les patients sans médecin traitant sont-ils plus nombreux là où les généralistes libéraux manquent ?"),
+     "Les patients sans médecin traitant sont-ils plus nombreux là où les généralistes libéraux sont moins nombreux ?"),
     ("ctx:part_80p", "ald_sans_medecin_traitant", "medecin_traitant", ""),
     # patientèle des libéraux (Assurance Maladie, 10 novembre 2026) : là où ils sont rares, chacun voit-il plus de
     # patients ? Densité libérale du répertoire, patientèle au cabinet principal
@@ -2013,7 +2013,7 @@ CROISEMENTS = [
     ("dens_lib:chirurgien_dentiste", "file_active_chirurgien_dentiste", "charge_liberaux", ""),
     # lieux de soins, FINESS et ROR réunis (version 2, 12 octobre 2026)
     ("dens_lib:psychiatre", "lieux_lieu_cmp_adultes", "lieux_psy",
-     "Les CMP, CATTP et hôpitaux de jour sont-ils plus nombreux là où les psychiatres manquent ?"),
+     "Les CMP, CATTP et hôpitaux de jour sont-ils plus nombreux là où les psychiatres sont moins nombreux ?"),
     ("dens:psychiatre", "lieux_lieu_cmp_adultes", "lieux_psy", ""),
     ("dens:psychiatre", "lieux_lieu_cattp", "lieux_psy", ""),
     ("dens:psychiatre", "lieux_lieu_hdj_psy_adultes", "lieux_psy", ""),

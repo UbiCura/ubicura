@@ -31,7 +31,7 @@
   if(!window.createHyphenator||!window.hyphenationPatternsFr)return;
   var SH="­",couperBrut=createHyphenator(hyphenationPatternsFr,{hyphenChar:SH,minWordLength:6});
   var MOT=/[A-Za-zÀ-ÖØ-öø-ÿŒœÆæ]+(?:['’][A-Za-zÀ-ÖØ-öø-ÿŒœÆæ]+)?/g,MAJ=/^[A-ZÀ-ÖØ-ÞŒÆ]/;
-  var EXCLUS="table,nav.site,code,pre,svg,figcaption,button,select,h1,h2,h3,h4,h5,h6,.legende,.legende-cat,.legende-barre,.tip,#bulle,#glo-bulle,.bulle-fig,.sommaire,.titres-constats,.citation-fig,a[href^='http']";
+  var EXCLUS="table,nav.site,code,pre,svg,figcaption,button,select,h1,h2,h3,h4,h5,h6,.legende,.legende-cat,.legende-barre,.tip,#bulle,#glo-bulle,.bulle-fig,.sommaire,.titres-constats,.citation-fig,a[href^='http'],a[href^='mailto:']";
   // un mot qui porte une majuscule après sa première lettre ne se coupe jamais : un sigle, ou un sigle ou un nom propre
   // élidé, dont la majuscule était cachée derrière « l' » (« l'INSEE » se coupait en « l'IN-/SEE », audit du
   // 25 novembre 2026)
@@ -48,7 +48,10 @@
     while((n=tw.nextNode())){var p=n.parentElement;if(!p||n.nodeValue.length<7||n.nodeValue.indexOf(SH)>=0)continue;
       var ok=parents.get(p);if(ok===undefined){ok=!p.closest(EXCLUS)&&getComputedStyle(p).textAlign==="justify";parents.set(p,ok)}
       if(ok)noeuds.push(n)}
-    noeuds.forEach(function(t){var v=t.nodeValue.replace(MOT,couper);if(v!==t.nodeValue)t.nodeValue=v});
+    // un mot d'une adresse électronique ou web ne se coupe jamais (« contact@ubi-cu-ra.fr », audit du 30 novembre 2026)
+  function horsAdresse(w,i,s){var a=s.charAt(i-1),z=s.charAt(i+w.length);
+    return /[@\/_.:]/.test(a)||/[@\/_]/.test(z)||(z==="."&&/[A-Za-z]/.test(s.charAt(i+w.length+1)))?w:couper(w)}
+  noeuds.forEach(function(t){var v=t.nodeValue.replace(MOT,horsAdresse);if(v!==t.nodeValue)t.nodeValue=v});
     var blocs=new Set();noeuds.forEach(function(t){var b=t.parentElement.closest("p,li,dd,blockquote,summary");if(b)blocs.add(b)});
     blocs.forEach(finale);blocs.forEach(limiter);blocs.forEach(espacer)}
   // le dernier mot d'un paragraphe ne se coupe pas en laissant moins de six lettres sur la dernière ligne :

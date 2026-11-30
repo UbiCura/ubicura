@@ -352,7 +352,7 @@ c.addEventListener("input",function(){var q=norm(c.value.trim()),k=0;
 <ul class="adresses">
 <li>Une fiche de territoire : {{ C.adresses.fiche|safe }}, avec le code officiel du département, de la région (<span class="adr">reg</span>) ou de l’intercommunalité (<span class="adr">epci</span>, numéro SIREN).</li>
 <li>Une page d’indicateur : {{ C.adresses.indicateur|safe }}.</li>
-<li>Les rapports nationaux de chaque version mise en ligne : {{ C.adresses.rapport|safe }}. Ils restent à cette adresse après les éditions suivantes ({{ C.n_rapports }} versions aujourd’hui).</li>
+<li>Les rapports nationaux de chaque version mise en ligne : {{ C.adresses.rapport|safe }}. Ils restent à cette adresse après les éditions suivantes ({{ C.n_rapports }} adresses datées aujourd’hui).</li>
 <li>Les fichiers de données de la version en ligne : {{ C.adresses.fichiers|safe }}. Ceux des versions archivées restent sur Zenodo, sous le DOI de chaque version.</li>
 </ul>
 <p>Une intercommunalité issue d’une fusion reçoit un nouveau numéro SIREN, et sa fiche une nouvelle adresse.</p>

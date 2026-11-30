@@ -2430,7 +2430,7 @@ COMMENT_CROISEMENTS = {
                    "psychomotriciens soignent aussi des adultes et des personnes âgées, ce croisement ne décrit donc "
                    "qu'une partie de leur activité.",
     "lieux_psy": "Les CMP, CATTP et hôpitaux de jour sont comptés pour 100 000 habitants, FINESS et ROR réunis. Une "
-                 "corrélation négative indiquerait qu'ils sont plus nombreux là où les psychiatres manquent, sans dire "
+                 "corrélation négative indiquerait qu'ils sont plus nombreux là où les psychiatres sont moins nombreux, sans dire "
                  "que l'un compense l'autre, une structure n'étant pas une capacité.",
     "lieux_addicto": "Les personnes prises en charge pour une addiction (Assurance Maladie) mesurent le recours aux "
                      "soins, pas le besoin, et peuvent dépendre en partie de l'offre elle-même. Les CSAPA et les CAARUD sont "

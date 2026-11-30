@@ -29,7 +29,7 @@ EXPLORER = {
     "qDistances": DISTANCE,
     "qTypologie": "Quels profils d’offre distinguent les intercommunalités ?",
     "qPaires": SANS_L_AUTRE,
-    "qTraj": "Les départements modestes rattrapent-ils leur retard depuis 2016 ?",
+    "qTraj": "Comment la densité a-t-elle évolué depuis 2016 selon le niveau de vie des départements ?",
     "qAddicto": ADDICTO,
     "qCroisements": PROFIL,
 }
@@ -53,7 +53,7 @@ FAMILLES = {
          "figures": ["entonnoir_sm"], "autre": None, "reglage": ("explorer", "qInegalites", "iFenEntonnoir")},
         {"titre": PROFIL, "intertitre": "Liens avec le profil des habitants", "figures": ["effet_ville_sm"],
          "autre": ("croiser.html", "Croiser librement deux indicateurs"), "reglage": _CROISER},
-        {"titre": "L’offre est-elle là où les indicateurs de recours sont élevés ?",
+        {"titre": "L’offre est-elle plus présente là où les indicateurs de santé mentale sont élevés ?",
          "intertitre": "Offre face aux indicateurs de santé mentale", "figures": ["quadrants_sm"],
          "autre": ("croiser.html", "Croiser librement deux indicateurs"), "reglage": _CROISER},
         {"titre": "Qui porte l’offre ?", "intertitre": "Qui porte l'offre", "figures": ["porte_sm"], "autre": None,
@@ -98,14 +98,14 @@ PREPAREES = {
     "sm": {"hopital_liberal": "L'offre hospitalière est-elle plus forte là où les psychiatres libéraux sont moins nombreux ?",
            "secteur2_revenu": "Dans les territoires aisés, l'offre de psychiatres est-elle plus chère ?",
            "enfance": "L'offre en psychiatrie de l'enfant suit-elle la protection de l'enfance ?",
-           "trajet_suicide": "Les départements éloignés d'un psychiatre libéral ont-ils plus de suicides, au-delà de la "
-                             "ruralité ?",
-           "lieux_psy": "Les CMP, CATTP et hôpitaux de jour sont-ils plus nombreux là où les psychiatres manquent ?",
+           "trajet_suicide": "Le taux de suicide des départements est-il lié au temps de route vers un psychiatre "
+                             "libéral, à ruralité égale ?",
+           "lieux_psy": "Les CMP, CATTP et hôpitaux de jour sont-ils plus nombreux là où les psychiatres sont moins nombreux ?",
            "lieux_enfants": "Les structures de soins pour enfants suivent-elles l'offre de psychiatres pour l'enfant ?",
            "lieux_social": "Les habitants des départements modestes sont-ils plus loin des CMP et des CSAPA ?"},
     "sante": {"reeducation": "L'offre libérale de rééducation suit-elle l'offre médico-sociale pour les enfants ?",
               "medecin_traitant": "Les patients sans médecin traitant sont-ils plus nombreux là où les généralistes "
-                                  "libéraux manquent, ou là où la population est âgée ?",
+                                  "libéraux sont moins nombreux, ou là où la population est âgée ?",
               "lieux_urgences": "Les départements éloignés des urgences comptent-ils plus ou moins de passages pour "
                                 "geste auto-infligé ?",
               "lieux_maternite": "Les départements où les maternités sont loin ont-ils moins d'enfants ?",

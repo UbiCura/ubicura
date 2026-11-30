@@ -110,7 +110,7 @@ def liens_du_domaine(L: dict, dom: str) -> dict:
     ou par département quand l'indicateur n'existe pas par intercommunalité, selon la règle unique du lien."""
     from .regle_lien import est_lien
     lignes = [l for l in L["lignes"] if l["dom"] == dom]
-    sortie, testes = [], 0
+    sortie, testes, niveaux = [], 0, set()
     for l in lignes:
         for niv in ("epci", "dep"):
             cases = [(c, L["cases"][niv].get(f"{c['id']}|{l['id']}")) for fam in ("sm", "sante") for c in L["colonnes"][fam]]
@@ -118,13 +118,20 @@ def liens_du_domaine(L: dict, dom: str) -> dict:
             if not cases:
                 continue
             testes += 1
+            niveaux.add(niv)
             ok = sorted([(c, x) for c, x in cases if est_lien(x[4], x[7])], key=lambda cx: -abs(cx[1][4]))
             if ok:
                 sortie.append({"l": l, "niv": niv, "liens": [{"lab": c["lab"], "court": c.get("court") or c["lab"], "r": x[4]} for c, x in ok[:6]],
                                "n": len(ok)})
             break
     sortie.sort(key=lambda o: -abs(o["liens"][0]["r"]))
-    return {"lignes": sortie, "testes": testes, "fort": sortie[0] if sortie else None}
+    # le niveau dit dans la phrase est celui des tests réellement faits : la page Recours disait « par
+    # intercommunalité » alors qu'aucun de ses indicateurs n'y est publié (relecture du 28 novembre 2026)
+    par = {frozenset({"epci"}): "Par intercommunalité",
+           frozenset({"dep"}): "Par département",
+           frozenset({"epci", "dep"}): "Par intercommunalité, ou par département pour ceux qui ne sont pas publiés "
+                                       "par intercommunalité,"}.get(frozenset(niveaux), "")
+    return {"lignes": sortie, "testes": testes, "fort": sortie[0] if sortie else None, "par": par}
 
 
 def _rendre(md_html, texte: str, graphiques: Path, donnees: dict) -> str:

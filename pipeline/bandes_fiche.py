@@ -200,7 +200,7 @@ def bandes(ctx: dict) -> list[dict]:
           "autres": [], "autres_n": 0, "exercice": (f.get("exercice") or {}).get("sante"),
           "exercice_qui": "les médecins généralistes"}
     out = [sm, sa]
-    from .fiche_territoire import synthese_offre
+    from .fiche_territoire import synthese_offre, parmi_les
     for b, quoi in ((sm, "professions et structures"), (sa, "professions")):
         c = synthese_offre([l for g in b["groupes"] for l in g["lignes"]], quoi)
         b["n_ecarts"], b["compte"] = c["haut"] + c["bas"], c["phrase"]
@@ -211,9 +211,21 @@ def bandes(ctx: dict) -> list[dict]:
         out.append({"id": d["id"], "nom": d["nom"], "contexte": True, "synthese": [], "compte": d["synthese"],
                     "n_ecarts": None, "vide": not d["rows"], "lire_dom": d["lire"] if d["rows"] else "",
                     "groupes": [{"titre": "Indicateurs phares", "id": f"t-{d['id']}", "quoi": "Indicateur, unité et année",
-                                 "unite": "Valeur", "avec_eff": False, "lignes": [ligne(l) for l in d["phares"]]}] if d["rows"] else [],
-                    "autres": [{"nom": "Autres indicateurs du domaine", "rows": d["autres"]}] if d["autres"] else [],
+                                 "unite": "Valeur", "avec_eff": False, "lignes": [ligne(l) for l in d["phares"]],
+                                 "lire": f"Valeur, ensemble et position {parmi_les(d['phares'], f['niveau'])}, sans couleur "
+                                         "de jugement."}] if d["rows"] else [],
+                    "autres": [{"nom": "Autres indicateurs du domaine", "rows": d["autres"],
+                                "parmi": parmi_les(d["autres"], f["niveau"])}] if d["autres"] else [],
                     "autres_n": sum(1 for r in d["autres"] if not r.get("sous")), "venir": ctx["venir"].get(d["id"]) or []})
+    # « Comment lire » par défaut d'un tableau : au niveau où ses lignes sont situées (valeurs du département sur la
+    # fiche d'une intercommunalité ; relecture du 28 novembre 2026), le gabarit ne gardant sa phrase que faute de mieux
+    for b in out:
+        for g in b["groupes"]:
+            if not g.get("lire"):
+                g["lire"] = f"Valeur, ensemble et position {parmi_les(g['lignes'], lv)}, sans couleur de jugement."
+        for a in b.get("autres") or []:
+            if not a.get("parmi"):
+                a["parmi"] = parmi_les(a.get("rows") or [], lv)
     # cartes de bloc : les petites cartes des constats de la bande, une seule montrée à la fois
     for b in out:
         ids = [l.get("id") for g in b["groupes"] for l in g["lignes"]]

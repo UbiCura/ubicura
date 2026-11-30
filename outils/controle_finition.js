@@ -343,6 +343,16 @@
     return rgb(getComputedStyle(racine).getPropertyValue("--bg").trim());
   };
   const z = el => +getComputedStyle(el).zIndex || 0;
+  // les étiquettes ont été replacées par les clics des contrôles précédents (infobulles) : la page a deux secondes pour
+  // les remettre dans leur cellule, comme plus haut. Sous la charge de plusieurs navigateurs, la mesure tombait avant
+  // (« ensemble 2,5 km hors de sa cellule », une fiche différente à chaque contrôle complet, 29 et 30 novembre 2026, sans
+  // défaut quand la fiche est contrôlée seule)
+  const horsCellule = () => [...document.querySelectorAll(".rg")].some(rg => vis(rg) && !cache(rg) && (() => {
+    const cel = rg.closest("td,figure") || rg.parentElement, C = cel.getBoundingClientRect();
+    return [...rg.querySelectorAll(".rg-lab")].filter(vis).some(l => { const a = l.getBoundingClientRect(); return a.left < C.left - .5 || a.right > C.right + .5; });
+  })());
+  if (window.etiquettesReglettes) window.etiquettesReglettes();
+  for (let i = 0; i < 20 && horsCellule(); i++) await new Promise(r => setTimeout(r, 100));
   document.querySelectorAll(".rg").forEach(rg => {
     if (!vis(rg) || cache(rg)) return;
     const qui = ((rg.closest("tr") && rg.closest("tr").querySelector("th") || {}).textContent || rg.closest("figure") && "réglette type" || "").replace(/­/g, "").trim().slice(0, 30);

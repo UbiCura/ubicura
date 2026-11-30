@@ -73,7 +73,10 @@ CONTROLES_INTERNES = re.compile(r"^(Archive mensuelle|Photographie des comptes|C
 def controles_publics(controles: list) -> list:
     """Contrôles montrés au lecteur (page Contrôles, rapports nationaux), sans ceux qui décrivent la mécanique de
     l'exécution."""
-    return [c for c in controles if not CONTROLES_INTERNES.search(str(c[0]))]
+    # le journal d'une version déjà calculée garde « -2,8 % » : le signe moins est remis à la lecture
+    moins = lambda x: re.sub(r"(?<![\w−\-])-(?=\d+(?:[.,]\d+)?\s?%)", "−", x) if isinstance(x, str) else x  # noqa: E731
+    return [type(c)(moins(x) for x in c) if isinstance(c, (list, tuple)) else c
+            for c in controles if not CONTROLES_INTERNES.search(str(c[0]))]
 
 
 # ---------------------------------------------------------------- texte
@@ -81,6 +84,8 @@ def format_fr(texte: str) -> str:
     """« 90.9% » devient « 90,9 % », « 348021 » devient « 348 021 », « 9666 » devient « 9 666 ». Les nombres de
     quatre chiffres compris entre 1900 et 2099 sont laissés tels quels (années), un effectif de cet ordre doit donc
     être mis en forme avant l'appel (entier_fr)."""
+    # signe moins devant un pourcentage négatif, jamais le trait d'union (« -2,8 % », relecture du 28 novembre 2026)
+    texte = re.sub(r"(?<![\w−\-])-(?=\d+(?:[.,]\d+)?\s?%)", "−", texte)
     texte = re.sub(r"(\d)\.(\d+)\s?%", r"\1,\2 %", texte)
     texte = re.sub(r"(?<![\d,.])(\d+)\s?%", r"\1 %", texte)
     texte = re.sub(r"(?<![\w.])(\d+)\.(\d+)(?![\w.])", r"\1,\2", texte)

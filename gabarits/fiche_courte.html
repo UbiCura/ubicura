@@ -167,7 +167,7 @@
   <div class="dom-ligne">
     <h2 id="t-{{ D.id }}" class="titre-bande">{{ D.nom }}</h2>
     <div class="dom-texte">
-      <p class="compte">{{ D.compte }}</p>
+      {% if D.compte %}<p class="compte">{{ D.compte }}</p>{% endif %}
       <p class="lire-bande"><b>Comment lire.</b> {{ D.lire }}</p>
       {{ limites_bloc(D.communes) }}
       {% if f.deps|length > 1 and D.rangs|selectattr('etiq')|list %}{{ note_deps() }}{% endif %}

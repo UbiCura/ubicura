@@ -441,8 +441,9 @@ def donnees(f: dict, bandes: list, ks: list, dn, cat: dict, cat_pages: dict, niv
         rangs = [ligne(l, f, cat, constats, avec_unite=False) for l in phares]
         communes = limites_communes(rangs)
         n_tous = sum(1 for l in g["lignes"] if not l.get("sous")) + (b.get("autres_n") or 0)
+        from .fiche_territoire import parmi_les
         lire = (b.get("lire_dom") or "") + (" " if b.get("lire_dom") else "") + \
-            f"Valeur, ensemble et position parmi les {f['niv_pluriel']}, sans couleur de jugement."
+            f"Valeur, ensemble et position {parmi_les(phares, f['niveau'])}, sans couleur de jugement."
         doms.append({"id": "d-" + b["id"], "nom": b["nom"], "compte": b["compte"], "lire": lire, "rangs": rangs,
                      "communes": communes, "autres": n_tous - len(rangs), "lien": f"{complet}#d-{b['id']}"})
     sous_f = [s for s in sous]

@@ -266,7 +266,7 @@ Position parmi les {{ {'epci': 'intercommunalités', 'dep': 'départements', 're
   <div class="dom-ligne">
     <h2 id="t-{{ b.id }}-b" class="titre-bande"><span class="num-partie">{{ b.num }}</span>{{ b.nom }}</h2>
     <div class="dom-texte">
-      <p class="compte">{{ b.compte }}</p>
+      {% if b.compte %}<p class="compte">{{ b.compte }}</p>{% endif %}
       {% if b.lire_dom %}<p class="lire-bande"><b>Comment lire.</b> {{ b.lire_dom }}</p>{% endif %}
     </div>
   </div>
@@ -274,7 +274,7 @@ Position parmi les {{ {'epci': 'intercommunalités', 'dep': 'départements', 're
   <div class="bloc-tete dom-tete"><h2 id="t-{{ b.id }}-b" class="titre-bande"><span class="num-partie">{{ b.num }}</span>{{ b.nom }}</h2><div class="encadre-outils seul-ecran"><button type="button" class="citer-encadre" aria-expanded="false">Citer et exporter</button></div></div>
   <div class="dom-haut">
     <div class="dom-texte">
-      <p class="compte">{{ b.compte }}</p>
+      {% if b.compte %}<p class="compte">{{ b.compte }}</p>{% endif %}
       {%- set gr = b.groupes|selectattr('region')|list %}
       {%- if gr %}
       <p class="vers-bas seul-ecran"><a class="avec-fl" href="#{{ gr[0].id }}">{{ fleche_bas('Plus bas, les indicateurs ' ~ gr[0].titre[:1]|lower ~ gr[0].titre[1:], 'plus bas dans la fiche') }}</a></p>
@@ -297,7 +297,7 @@ Position parmi les {{ {'epci': 'intercommunalités', 'dep': 'départements', 're
     {% endif %}
     {% if b.autres_n %}
     <details class="autres"><summary>{{ "L'autre indicateur" if b.autres_n == 1 else 'Les ' ~ b.autres_n ~ ' autres indicateurs' }} {{ 'de santé mentale' if b.id == 'sm' else 'du domaine' }}</summary>
-      {% for a in b.autres %}{{ groupe({'titre': a.nom, 'id': 'a-' ~ b.id ~ '-' ~ loop.index, 'quoi': 'Indicateur, unité et année', 'unite': 'Valeur', 'avec_eff': false, 'lire': "Valeur, ensemble et position parmi les " ~ niv ~ ", sans couleur de jugement." ~ ((" " ~ a.lire_plus) if a.lire_plus else ""), 'lignes': a.rows}, b) }}{% endfor %}
+      {% for a in b.autres %}{{ groupe({'titre': a.nom, 'id': 'a-' ~ b.id ~ '-' ~ loop.index, 'quoi': 'Indicateur, unité et année', 'unite': 'Valeur', 'avec_eff': false, 'lire': "Valeur, ensemble et position " ~ (a.parmi or ("parmi les " ~ niv)) ~ ", sans couleur de jugement." ~ ((" " ~ a.lire_plus) if a.lire_plus else ""), 'lignes': a.rows}, b) }}{% endfor %}
     </details>
     <p class="seul-papier papier-autres">{{ "L'autre indicateur est" if b.autres_n == 1 else 'Les ' ~ b.autres_n ~ ' autres indicateurs sont' }} sur la fiche en ligne.</p>
     {% endif %}
@@ -320,7 +320,8 @@ Position parmi les {{ {'epci': 'intercommunalités', 'dep': 'départements', 're
 {%- if c == 'structures' %}
       <div class="pied-tete">{% if f.carte_points %}<ul class="legende-cat">
         <li><i class="pt plein"></i>confirmée</li><li><i class="pt demi"></i>recoupée</li><li><i class="pt creux"></i>à confirmer</li><li><i class="pt tirete"></i>non confirmée</li><li><i class="pt objet"></i>sans source de confirmation</li>{% if f.carte_points_autour %}<li><i class="pt hors"></i>hors du territoire</li>{% endif %}
-      </ul>{% elif not f.carte_outremer %}<p class="note">Aucune structure de soins psychiques n'est placée sur cette carte.</p>{% endif %}{{ (f.carte_situe or '')|safe }}</div>
+      </ul>{% elif f.carte_points_autour %}{# des structures voisines dessinées sans légende sous une phrase qui disait la carte vide (relecture du 28 novembre 2026) #}<div><ul class="legende-cat"><li><i class="pt hors"></i>structure d'un territoire voisin</li></ul>
+      <p class="note">Aucune structure de soins psychiques de ce territoire n'est placée sur la carte. Les cercles sont les structures des territoires voisins.</p></div>{% elif not f.carte_outremer %}<p class="note">Aucune structure de soins psychiques n'est placée sur cette carte.</p>{% endif %}{{ (f.carte_situe or '')|safe }}</div>
 {%- elif c == 'temps' %}
       <div class="pied-tete"><div class="legende-barre" aria-hidden="true"><span class="titre">Temps de route médian des habitants, en minutes</span><span class="cases"><span class="q0"></span><span class="q1"></span><span class="q2"></span><span class="q3"></span><span class="q4"></span></span><span class="bornes">{% for t in temps_bornes %}<span style="left:{{ loop.index * 20 }}%">{{ t }}</span>{% endfor %}</span></div><ul class="legende-cat"><li><i class="hachure"></i>temps non calculé</li></ul></div>
 {%- else %}
@@ -331,7 +332,7 @@ Position parmi les {{ {'epci': 'intercommunalités', 'dep': 'départements', 're
 {%- endmacro %}
 {% macro textes_carte(c) -%}
 {%- if c == 'structures' %}
-      <p class="comment-lire"><b>Comment lire.</b> Le territoire est cerné{% if f.niveau == 'epci' %}, son département est tracé d'un trait fin{% if f.carte_communes %}, les communes en fond{% endif %}{% elif f.niveau == 'dep' %}, ses intercommunalités en traits fins{% endif %}.{% if f.carte_points %} Chaque point est un lieu où des patients sont reçus ; plusieurs structures à la même adresse font un seul point, qui donne leurs noms au survol. Confirmée, d'après la liste de l'établissement, une autre source publique, la HAS ou Sirene ; « recoupée » quand la statistique annuelle des établissements confirme leur nombre, pas leur adresse ; « à confirmer » quand elle n'est inscrite que dans FINESS ou le ROR et pas encore vérifiée une à une ; « non confirmée » quand aucune source officielle de moins de trois ans ne l'a confirmée sur les sources de son établissement.{% endif %}{% if f.carte_situe %} La petite France situe la carte.{% endif %}</p>
+      <p class="comment-lire"><b>Comment lire.</b> Le territoire est cerné{% if f.niveau == 'epci' %}, son département est tracé d'un trait fin{% if f.carte_communes %}, les communes en fond{% endif %}{% elif f.niveau == 'dep' %}, ses intercommunalités en traits fins{% endif %}.{% if f.carte_points %} Chaque point est un lieu où des patients sont reçus ; plusieurs structures à la même adresse font un seul point, qui donne leurs noms au survol. Sa couleur dit la confirmation des structures, dont les classes sont définies une fois, avec les structures de la fiche.{% endif %}{% if f.carte_situe %} La petite France situe la carte.{% endif %}</p>
       <p class="source">Sources : FINESS et Répertoire opérationnel des ressources{% if f.carte_communes %}, contours des communes ADMIN EXPRESS de l'IGN{% endif %}. Licence Ouverte 2.0.</p>
       {% if limite_sae %}<p class="limite"><b aria-hidden="true">!</b><span>{{ limite_sae }}</span></p>{% endif %}
       <p class="limite"><b aria-hidden="true">!</b><span>{{ f.reserves_structures[0] }}</span></p>
@@ -462,7 +463,7 @@ Position parmi les {{ {'epci': 'intercommunalités', 'dep': 'départements', 're
 
 {#- la barre des domaines, collante : chaque domaine et son nombre d'écarts nets -#}
 <nav class="barre-dom seul-ecran" aria-label="Domaines de la fiche"><div class="barre-dom-in">
-  {%- for b in bandes %}<a href="#d-{{ b.id }}" title="{{ b.nom }} : {{ b.compte }}"{% if b.vide %} class="vide"{% endif %}>{{ b.court }}{% if b.n_ecarts is not none %}<span class="n-ecarts">{% if b.n_ecarts %}{{ b.n_ecarts }} écart{{ 's' if b.n_ecarts > 1 }}{% else %}aucun écart{% endif %}</span>{% elif b.vide %}<span class="lecteur"> : aucune base encore</span>{% endif %}</a>{% endfor %}<a href="#tout-terr" title="Tous les indicateurs du territoire, en un tableau">Tous les indicateurs</a>
+  {%- for b in bandes %}<a href="#d-{{ b.id }}" title="{{ b.nom }}{% if b.compte %} : {{ b.compte }}{% endif %}"{% if b.vide %} class="vide"{% endif %}>{{ b.court }}{% if b.n_ecarts is not none %}<span class="n-ecarts">{% if b.n_ecarts %}{{ b.n_ecarts }} écart{{ 's' if b.n_ecarts > 1 }}{% else %}aucun écart{% endif %}</span>{% elif b.vide %}<span class="lecteur"> : aucune base encore</span>{% endif %}</a>{% endfor %}<a href="#tout-terr" title="Tous les indicateurs du territoire, en un tableau">Tous les indicateurs</a>
 </div></nav>
 
 {#- le tableau de bord : la carte du territoire et ses repères, « En bref » en matrice -#}

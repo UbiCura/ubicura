@@ -27,7 +27,7 @@ from .lecture import de, nombre, pct, pluriel, un_pour
 from .rapport import (EQ_PHRASE, MENTION_ODBL, PRINCIPALES, SANTE, SM, Contexte, _comment_lire, _liste,
                       _aucun_accorde, _plus_loin, compte_effectif as _compte_effectif, _tableau, entete_densite, graphique, ligne_source,
                       signe_moins)
-from .util import JOURNAL, log
+from .util import JOURNAL, log, norm
 
 CLE = {SM: "sante-mentale", SANTE: "sante"}
 COURT = {SM: "sm", SANTE: "sante"}
@@ -1146,10 +1146,13 @@ def _ecarts(B, T, famille):
     L, ex = [], None
     for p in INTERNE[famille]:
         e = ea[(ea["prof"] == p) & (ea["code"].map(epci_dep) == T["code"]) & (ea["effectif_attendu"] >= 2)]
-        e = e[e["rapport"] < 1].sort_values(["rapport", "manque"], ascending=[True, False]).head(8)
+        # toutes les intercommunalités du département sous l'attendu (17 au plus), dans l'ordre alphabétique : un tableau
+        # trié sur le rapport et coupé aux huit plus basses faisait un palmarès (règle 13, audit du 30 novembre 2026)
+        e = e[e["rapport"] < 1]
         if e.empty:
             continue
         e = e.assign(nom=e["code"].map(nom))
+        e = e.sort_values("nom", key=lambda s: s.map(norm))
         ex = ex or (p, e.iloc[0])
         L += [f"**{pluriel(B.lab[p]).capitalize()}**, intercommunalités où l'effectif observé est en dessous de l'attendu", "",
               _tableau(e, ["nom", "pop", "effectif", "effectif_attendu", "rapport"],

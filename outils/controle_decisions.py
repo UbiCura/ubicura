@@ -244,6 +244,99 @@ def controler() -> int:
                   if re.match(r"territoire/(dep|reg|epci)/[^/_][^/]*\.html$", rel(p)) and not renvoi(s)
                   and not re.search(r'class="carte-svg plan\b', s)]
     note("Chaque fiche de territoire garde sa carte", sans_carte)
+    # relecture du 28 novembre 2026 : « Aucune structure de soins psychiques n'est placée sur cette carte » sur 371
+    # intercommunalités dont la carte dessine les structures des territoires voisins, sans légende
+    carte_vide = []
+    for p, s in sources.items():
+        if not re.match(r"territoire/(dep|reg|epci)/", rel(p)) or renvoi(s):
+            continue
+        m = re.search(r'<svg[^>]*class="carte-svg plan\b.*?</svg>', s, flags=re.S)
+        points_voisins = bool(m and re.search(r'class="hors"', m.group(0)))
+        if points_voisins and re.search(r"n(?:'|&#39;|’)est placée sur cette carte", s):
+            carte_vide.append((rel(p), "carte dite vide alors qu'elle dessine des structures voisines"))
+        if points_voisins and 'class="pt hors"' not in s:
+            carte_vide.append((rel(p), "structures voisines dessinées sans légende"))
+    note("Carte des structures : légende et phrase justes quand seules des structures voisines sont dessinées", carte_vide)
+    # relecture du 28 novembre 2026 : « La position compte les départements plus proches » sous « plus près que 94 % »
+    # (Rhône, distance au CMP) ; ce que compte la position suit ses mots, dans « Pourquoi on le dit » de chaque fiche
+    sens = {"plus haut que": "dont la valeur est plus basse", "plus bas que": "dont la valeur est plus haute",
+            "plus loin que": "dont la distance est plus courte", "plus près que": "dont la distance est plus longue"}
+    positions = []
+    for p, s in sources.items():
+        if not re.match(r"territoire/", rel(p)):
+            continue
+        t = textes[p]
+        if "La position compte les" in t:
+            positions.append((rel(p), "ancienne phrase « La position compte les … », sans le sens de la position"))
+        for m in re.finditer(r"La position, « (plus \w+ que)[^»]*», compte les \S+ (dont la \w+ est plus \w+)", t):
+            if sens.get(m.group(1)) != m.group(2):
+                positions.append((rel(p), m.group(0)[:120]))
+    note("Ce que compte la position suit ses mots (plus haut, plus bas, plus loin, plus près)", positions)
+    # relecture du 28 novembre 2026 : « position parmi les intercommunalités » au-dessus de lignes situées parmi les
+    # départements (valeurs publiées par département sur la fiche d'une intercommunalité)
+    niveaux_lire = []
+    for p, s in sources.items():
+        if not re.match(r"territoire/", rel(p)):
+            continue
+        debuts = [m.start() for m in re.finditer(r'<div class="groupe"', s)] + [len(s)]
+        for a, b in zip(debuts, debuts[1:]):
+            t = texte(s[a:b])
+            m = re.search(r"position (parmi les [^,]+?(?:, ou parmi les [^,]+?)?)(?: pour les valeurs publiées à leur niveau)?, sans couleur", t)
+            if not m:
+                continue
+            dits = set(re.findall(r"(régions|départements|intercommunalités)", m.group(1)))
+            vus = set(re.findall(r"(?:plus (?:haut|bas|loin|près) que [^ ]+ ?% des|tou(?:s|tes) les autres) "
+                                 r"(régions|départements|intercommunalités)", t))
+            if vus - dits:
+                niveaux_lire.append((rel(p), f"« {m.group(1)[:60]} » pour des lignes situées parmi les {', '.join(sorted(vus - dits))}"))
+    note("Le « Comment lire » nomme le niveau où les lignes sont situées", niveaux_lire[:100])
+    # relecture du 28 novembre 2026 : « -2,8 % » avec un trait d'union sur la page Contrôles et concordance ; un
+    # pourcentage négatif s'écrit avec le signe moins, partout dans le texte lu
+    tirets = [(rel(p), m.group(0)) for p in sources for m in re.finditer(r"(?<![\w−-])-\d+(?:,\d+)?\s?%", textes[p])]
+    note("Signe moins, et non trait d'union, devant un pourcentage négatif", tirets[:50])
+
+    # 3 quinquies bis. relecture du 28 novembre 2026 : « Sur les 8 indicateurs du domaine, aucun ne sort de la marge »
+    # se lisait sous des distances, qui ne portent pas d'écart à leur repère (maternités à 1,9 km pour un ensemble de
+    # 5,4 km). Dans chaque dossier complet, la phrase qui compte tout le domaine ne se pose que si chacun de ses
+    # indicateurs est comparé à son repère, et le compte est juste ; la fiche courte reprend la même phrase.
+    comptes = []
+    phrase_dom = {}
+    for p, s in sources.items():
+        r = rel(p)
+        if not re.match(r"territoire/(dep|reg|epci)/[^/_][^/]*\.html$", r) or renvoi(s):
+            continue
+        debuts = [m.start() for m in re.finditer(r'<section\b[^>]*\bid="d-[a-z-]+"', s)] + [len(s)]
+        for a, b in zip(debuts, debuts[1:]):
+            sec = s[a:b]
+            dom = re.search(r'id="d-([a-z-]+)"', sec).group(1)
+            m = re.search(r'<p class="compte">(.*?)</p>', sec, flags=re.S)
+            ph = texte(m.group(1)).strip() if m else ""
+            phrase_dom.setdefault((r.replace("-complet", ""), dom), set()).add(ph)
+            # le « Comment lire » ne parle d'un comptage en tête que si le domaine en a un (audit du 30 novembre 2026,
+            # 2 752 sections Distances et mobilité)
+            if not ph and "Le comptage en tête du domaine" in texte(sec):
+                comptes.append((r, f"{dom} : « Comment lire » parle d'un comptage absent"))
+            # les domaines de l'offre comptent leurs écarts nets à part (« Sur les 18 professions et structures du
+            # tableau ») ; seule la phrase des domaines du contexte compte « les indicateurs du domaine »
+            if not r.endswith("-complet.html") or not re.match(r"Sur (les \d+ |l'|le seul )indicateurs? du domaine", ph):
+                continue
+            lignes = [t for t in re.findall(r'<tr\b[^>]*data-ind="([^"]+)"[^>]*>(.*?)</tr>', sec, flags=re.S)
+                      if not t[0].startswith("distp_")]
+            dist = [i for i, t in lignes if re.search(r"plus (?:près|loin) que", t)]
+            n = re.match(r"Sur (?:les (\d+)|l'indicateur|le seul)", ph.replace("&#39;", "'"))
+            n = int(n.group(1)) if n and n.group(1) else 1
+            if "comparé" in ph:
+                if n >= len(lignes):
+                    comptes.append((r, f"{dom} : {n} comparés sur {len(lignes)} indicateurs"))
+            elif dist or n != len(lignes):
+                comptes.append((r, f"{dom} : « {ph[:60]} » pour {len(lignes)} indicateurs dont {len(dist)} distances"))
+    comptes += [(f, f"{d} : phrase différente entre fiche courte et dossier complet") for (f, d), x in phrase_dom.items()
+                if len(x - {""}) > 1]
+    note("Phrase de tête des domaines juste (indicateurs comparés à leur repère)", comptes)
+    # audit d'un regard neuf du 30 novembre 2026 : les classes de confirmation des structures étaient définies deux fois
+    # sur la même fiche, en deux versions (cinq classes sous le tableau, quatre sous la carte) ; une seule définition
+    defs = [(rel(p), n) for p in sources if (n := textes[p].count("« à confirmer » quand")) > 1]
+    note("Classes de confirmation des structures définies une seule fois par page", defs[:50])
 
     # 3 sexies. relecture indépendante du 11 novembre 2026 : la limite Mayotte d'un seul tenant et ses sources une seule
     # fois (2.1) ; « la l'ensemble » (2.2) ; la petite France annoncée seulement si elle est dessinée (2.6)

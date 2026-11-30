@@ -529,7 +529,8 @@ def _lieux_csv(agg, noms, lab, out: Path, contexte: dict | None = None):
         _csv(co.assign(libelle_type=co["type"].map(types)), out / "concentration_distance_lieux.csv")
     # distance de chaque commune au lieu le plus proche, types recensés presque partout (cartes des rapports)
     ok = set(L["couverture"].loc[L["couverture"]["complet"], "type"])
-    # case vide quand le territoire de la commune n'a aucune structure de ce type (lieux.distances)
+    # case vide quand le territoire de la commune n'a aucune structure de ce type (lieux.distances), ou quand
+    # les manques de la SAE masquent le type dans son département (lieux.masquer_distances_communes)
     dc = L["distances_communes"][[t for t in L["distances_communes"].columns if t in ok]].replace(np.inf, np.nan).round(1)
     com = noms["com"].set_index("code")
     dc = dc.add_prefix("dist_").assign(nom=com["nom"].reindex(dc.index).to_numpy(),
@@ -1161,7 +1162,9 @@ def _revenu_site(R):
                              for _, r in co[co["mode"] == "all"].iterrows()],
            "escalier": {}, "bornes": {}}
     for niv, g in es.groupby("niveau"):
-        out["escalier"][niv] = {p: [_r(v, 2) for v in h.sort_values("decile")["densite"]] for p, h in g.groupby("prof")}
+        # pleine précision : Explorer ramène à l'unité de la profession (kI) puis arrondit une seule fois, comme la page
+        # Santé mentale ; un arrondi ici en faisait deux (10,45 écrit 10,5 contre 10,4, audit du 30 novembre 2026)
+        out["escalier"][niv] = {p: [_r(v, 6) for v in h.sort_values("decile")["densite"]] for p, h in g.groupby("prof")}
         b = g[g["prof"] == g["prof"].iloc[0]].sort_values("decile")
         out["bornes"][niv] = [[_r(a, 0), _r(z, 0)] for a, z in zip(b["niveau_de_vie_min"], b["niveau_de_vie_max"])]
     return out

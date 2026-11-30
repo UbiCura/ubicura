@@ -5,6 +5,11 @@ const f1 = fr.format(",.1f"), f0 = fr.format(",.0f"), fp = v => (v >= 0 ? "+" : 
 // densités écrites selon la règle unique (affichage.decimales, genre « taux ») : deux décimales sous 1, une au-delà, aucune
 // à partir de 1 000 (audit du 6 novembre 2026, « 1,68 » ici et « 1,7 » sur la fiche)
 const fd = v => v == null ? "" : (Math.abs(v) < 0.995 ? fr.format(",.2f")(v) : Math.abs(v) >= 999.95 ? f0(v) : f1(v));
+// deux valeurs qui ont changé ne s'écrivent jamais pareil (« de 1,7 à 1,7 (+2,7 %) », audit du 30 novembre 2026) : une
+// décimale de plus, au plus deux, tant que l'arrondi les confond
+const deA = (a, b) => { let x = fd(a), y = fd(b);
+  for (let d = (Math.abs(a) < 0.995 || Math.abs(b) < 0.995 ? 3 : 2); x === y && a !== b && d <= 4; d++) { x = fr.format(`,.${d}f`)(a); y = fr.format(`,.${d}f`)(b); }
+  return `de ${x} à ${y}`; };
 const pc = v => v < .001 && v > 0 ? "moins de 0,1 %" : fr.format(",.1f")(v * 100) + " %";
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const court = s => s.replace(/ \(.*\)/, "").replace(/,.*/, "");
@@ -371,6 +376,14 @@ function dessinerPanneau(div, A, series, base, titreAria, large) {
   for (let j = 1; j < fins.length; j++) if (fins[j].y - fins[j - 1].y < pasFin) fins[j].y = fins[j - 1].y + pasFin;
   fins.forEach(f => svg.append("text").attr("class", "etiq" + (f.s.fort ? " forte" : "")).attr("x", W - m.r + 8).attr("y", f.y + 4)
     .text(`${base ? f1(f.v) : fd(f.v)}${f.a < A.at(-1) ? ` (${f.a})` : ""}  ${f.s.etiquette || ""}`));
+  // une étiquette plus longue que la marge (« 147,4 (2024)  les plus modestes », d'un pixel hors du cadre, contrôle de
+  // mise en page du 30 novembre 2026) élargit la figure à sa mesure au lieu d'être coupée
+  // mesurée de nouveau une fois la police chargée : avant, la police de secours est plus étroite
+  const ajuster = () => { let droite = W;
+    svg.selectAll("text.etiq").each(function () { try { droite = Math.max(droite, W - m.r + 8 + this.getComputedTextLength() + 6); } catch (e) {} });
+    svg.attr("viewBox", `0 0 ${Math.ceil(droite)} ${H}`); };
+  ajuster();
+  if (document.fonts && document.fonts.status !== "loaded") document.fonts.ready.then(ajuster);
   const cur = svg.append("line").attr("class", "curseur").attr("y1", m.t).attr("y2", H - m.b).style("display", "none");
   svg.append("rect").attr("x", m.l).attr("y", 0).attr("width", W - m.r - m.l).attr("height", H).attr("fill", "transparent")
     .on("mousemove", ev => { const [mx] = d3.pointer(ev), a = A[d3.minIndex(A, a => Math.abs(x(a) - mx))], k = A.indexOf(a);
@@ -413,7 +426,7 @@ function trajectoires() {
       div.innerHTML = `<h3>${nomT(p)}</h3><p class="unite">${base ? `base 100 en ${series[0].pts.find(q => q.d != null).a}` : uniteT(p)}</p>`;
       dessinerPanneau(div, A, series, base, `Évolution de la densité de ${nomT(p).toLowerCase()} par groupe de départements`, ETAT.tProfs.length === 1);
       const b = series[0].pts.filter(q => q.d != null), h = series[ETAT.tK - 1].pts.filter(q => q.d != null);
-      const txt = `de ${b[0].a} à ${b.at(-1).a}, la densité est passée de ${fd(b[0].d)} à ${fd(b.at(-1).d)} ${uniteT(p)} dans les départements ${v.bas} (${fp((b.at(-1).d / b[0].d - 1) * 100)}), et de ${fd(h[0].d)} à ${fd(h.at(-1).d)} dans les départements ${v.haut} (${fp((h.at(-1).d / h[0].d - 1) * 100)}). L'écart entre ces deux groupes est passé de ${fd(h[0].d - b[0].d)} à ${fd(h.at(-1).d - b.at(-1).d)} ${uniteT(p)}.`;
+      const txt = `de ${b[0].a} à ${b.at(-1).a}, la densité est passée ${deA(b[0].d, b.at(-1).d)} ${uniteT(p)} dans les départements ${v.bas} (${fp((b.at(-1).d / b[0].d - 1) * 100)}), et ${deA(h[0].d, h.at(-1).d)} dans les départements ${v.haut} (${fp((h.at(-1).d / h[0].d - 1) * 100)}). L'écart entre ces deux groupes est passé ${deA(h[0].d - b[0].d, h.at(-1).d - b.at(-1).d)} ${uniteT(p)}.`;
       if (j === 0) document.getElementById("tResultat").textContent = `${nomT(p)}, ${txt}`;
       else { const pl = document.createElement("p"); pl.textContent = `${nomT(p)}, ${txt}`; lect.appendChild(pl); }
       series.filter(s => !s.repere).forEach(s => export_.push([nomT(p), s.nom, FAC_T(p), ...s.pts.map(q => q.d)]));

@@ -179,7 +179,8 @@ function entonnoirI() {
   const rs = DI.entonnoir?.resume?.[lv]?.[p];
   document.getElementById("iEnResultat").textContent = rs ? `${cap(pc(rs.pop_sous998))} des habitants vivent dans ${NIV_I[lv][2]} nettement en dessous de l'ensemble ${NIV_I[lv][3]} pour les ${plurielI(lab)}, au-delà de ce que le hasard pourrait expliquer.` : "";
   document.getElementById("iEnNote").textContent = rs ? `Limites de Poisson à 95 % et 99,8 % autour de l'ensemble ${NIV_I[lv][3]}, tous modes d'exercice. ${f1(rs.hors95 * 100)} % des territoires sont hors des limites à 95 %, contre 5 % si seul le hasard jouait. Cette surdispersion montre que les écarts ne sont pas aléatoires. Les limites ne sont pas élargies pour en tenir compte.` : "";
-  const tri = [...pts].sort((a, b) => (a.s ?? 0) - (b.s ?? 0) || a.y - b.y);
+  // par situation puis par nom, jamais par densité (pas de palmarès, règle 13, audit du 30 novembre 2026)
+  const tri = [...pts].sort((a, b) => (a.s ?? 0) - (b.s ?? 0) || a.u[1].localeCompare(b.u[1], "fr", {sensitivity: "base"}));
   document.getElementById("iEnTable").innerHTML = tableau(`${cap(NIV_I[lv][1])}, densité de ${plurielI(lab)} et situation au regard du hasard`, [cap(NIV_I[lv][1].replace(/s$/, "")), "Habitants", cap(uniteI(p, true)), "Situation"],
     tri.map(d => [d.u[1], f0(d.x), fDI(d.y), STATUT_I[String(d.s)] || "non calculée"]));
   donneesFigure("figIEn", `ecarts_hasard_${p}_${lv}.csv`, [["code", "territoire", "habitants", `densite_pour_${FAC_I(p)}`, "statut"], ...pts.map(d => [d.u[0], d.u[1], d.x, d.y, d.s])]);

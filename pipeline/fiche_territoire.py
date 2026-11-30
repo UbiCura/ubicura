@@ -972,16 +972,22 @@ def _domaines(dn: Donnees, lv, code, dep):
         # une sous-ligne (population concernée) n'est pas un indicateur de plus : ni dans le compte, ni dans la marge
         # (relecture du 10 novembre 2026, 8 indicateurs annoncés pour 5 dans les Distances de l'Aveyron)
         meres = [r for r in rows if not r.get("sous")]
-        haut = sum(1 for r in meres if r["e"] is not None and r["e"] + 1 > AF.PROCHE[1])
-        bas = sum(1 for r in meres if r["e"] is not None and r["e"] + 1 < AF.PROCHE[0])
+        # seuls les indicateurs qui portent un écart à leur repère comptent (une distance n'en porte pas) :
+        # « Sur les 8 indicateurs du domaine, aucun ne sort de la marge » se lisait sous des distances bien
+        # plus courtes que l'ensemble (relecture du 28 novembre 2026)
+        avec_e = [r for r in meres if r["e"] is not None]
+        haut = sum(1 for r in avec_e if r["e"] + 1 > AF.PROCHE[1])
+        bas = sum(1 for r in avec_e if r["e"] + 1 < AF.PROCHE[0])
+        reperes = {r.get("ref_type") == "mediane_territoires" for r in avec_e}
         sortie.append({"id": d["id"], "nom": d["nom"], "rows": rows, "phares": phares or rows[:5],
-                       "autres": autres if phares else rows[5:], "synthese": synthese(len(meres), haut, bas),
+                       "autres": autres if phares else rows[5:],
+                       "synthese": synthese(len(meres), haut, bas, len(avec_e), reperes),
                        "haut": haut, "bas": bas,
-                       "croiser": d.get("croiser"), "lire": _lire_domaine(d, rows)})
+                       "croiser": d.get("croiser"), "lire": _lire_domaine(d, rows, bool(avec_e))})
     return sortie
 
 
-def _lire_domaine(d, rows) -> str:
+def _lire_domaine(d, rows, compte: bool = True) -> str:
     """« Comment lire » d'un domaine du contexte (rapports territoriaux, repris le 31 octobre 2026) : ce que le domaine
     éclaire, puis ce que disent les allocations et la protection de l'enfance quand le domaine les montre."""
     ids = {r["id"] for r in rows}
@@ -991,8 +997,11 @@ def _lire_domaine(d, rows) -> str:
     if "besoin de soins" not in d["pourquoi"]:
         p.append("Ces indicateurs décrivent les habitants et leurs conditions de vie, ils ne mesurent pas un besoin de "
                  "soins.")
-    p.append("Le comptage en tête du domaine suit la seule marge de 0,8 à 1,25 fois le repère, sans test du hasard, et "
-             "aucune couleur ne marque ces écarts.")
+    # seulement quand le domaine a un comptage en tête : les distances n'en ont plus (audit du 30 novembre 2026, la
+    # phrase restait sous 2 752 sections Distances et mobilité)
+    if compte:
+        p.append("Le comptage en tête du domaine suit la seule marge de 0,8 à 1,25 fois le repère, sans test du hasard, "
+                 "et aucune couleur ne marque ces écarts.")
     if any(i.startswith("caf_") for i in ids):
         p.append("L'AAH, l'AEEH et le RSA signalent un handicap reconnu ou une situation de pauvreté.")
     if any("enfance" in i or i.startswith(("ase_", "aide_sociale")) for i in ids):
@@ -1378,15 +1387,32 @@ def _secteurs_psy(dn, lv, code, dep):
     return (dep if lv == "epci" else code) in deps
 
 
-def synthese(n, haut, bas):
+def synthese(n, haut, bas, n_e=None, reperes=frozenset({False})):
     """Phrase de tête d'un domaine du contexte, sans score ni classement : combien d'indicateurs sortent de la marge de
     0,8 à 1,25 fois le repère (pipeline/affichage.PROCHE). Ces indicateurs ne portent pas de couleur et le hasard n'y
     est pas testé : la phrase nomme la marge, et non un écart « net », mot réservé à la règle des couleurs de l'offre
-    (synthese_offre ; relecture du prototype de fiche resserrée, 31 octobre 2026, M5)."""
+    (synthese_offre ; relecture du prototype de fiche resserrée, 31 octobre 2026, M5).
+    n, les indicateurs du domaine ; n_e, ceux qui portent un écart à leur repère (une distance n'en porte pas) ;
+    reperes, pour ceux-là, vrai quand le repère est le territoire médian (taux qui ne s'additionne pas), faux quand
+    c'est l'ensemble (relecture du 28 novembre 2026)."""
     if not n:
         return "Aucune base n'est encore intégrée dans ce domaine."
-    debut = f"Sur les {n} indicateurs du domaine, " if n > 1 else "Sur l'indicateur du domaine, "
-    marge = "la marge de 0,8 à 1,25 fois l'ensemble"   # le mot qui nomme le repère, partout (règles du projet, partie 5)
+    n_e = n if n_e is None else n_e
+    if not n_e:
+        return ""   # aucun écart calculé (distances) : pas de phrase plutôt qu'un « aucun » trompeur
+    if n_e < n:
+        debut = (f"Sur les {n_e} indicateurs du domaine comparés à leur repère, " if n_e > 1
+                 else "Sur le seul indicateur du domaine comparé à son repère, ")
+        n = n_e
+    else:
+        debut = f"Sur les {n} indicateurs du domaine, " if n > 1 else "Sur l'indicateur du domaine, "
+    # le mot qui nomme le repère, partout (règles du projet, partie 5)
+    if reperes == {True}:
+        marge = "la marge de 0,8 à 1,25 fois le territoire médian"
+    elif reperes == {False}:
+        marge = "la marge de 0,8 à 1,25 fois l'ensemble"
+    else:
+        marge = "la marge de 0,8 à 1,25 fois leur repère (l'ensemble, ou le territoire médian pour un taux qui ne s'additionne pas)"
     e = haut + bas
     if not e:
         return debut + f"aucun ne sort de {marge}." if n > 1 else debut + f"la valeur reste dans {marge}."
@@ -1454,6 +1480,36 @@ def filtres(env):
     env.filters["casse"] = casse_titre
 
 
+def parmi_les(lignes: list, lv_fiche: str) -> str:
+    """« parmi les intercommunalités », ou le niveau où les lignes sont réellement situées : sur la fiche d'une
+    intercommunalité, une valeur publiée par département est située parmi les départements, et le « Comment lire »
+    disait « parmi les intercommunalités » au-dessus de « plus bas que 99 % des départements » (relecture du
+    28 novembre 2026)."""
+    # une valeur du département montrée sur une intercommunalité garde parfois le niveau de la fiche (statut
+    # « departement », lu dans la clé « code » de la ligne) : elle est située parmi les départements
+    niv = {"dep" if l.get("code") == "departement" else l.get("lv")
+           for l in lignes if l.get("lv") and not l.get("sous")} or {lv_fiche}
+    if len(niv) == 1:
+        return f"parmi les {NIV_PLURIEL[niv.pop()]}"
+    autres = sorted(niv - {lv_fiche}, key=["epci", "dep", "reg"].index)
+    return (f"parmi les {NIV_PLURIEL[lv_fiche]}, ou parmi les "
+            + " ou les ".join(NIV_PLURIEL[x] for x in autres) + " pour les valeurs publiées à leur niveau")
+
+
+def _compte_position(c: dict, niv: str) -> str:
+    """Ce que compte la position écrite à côté du chiffre : « plus haut que 71 % » compte les territoires dont la
+    valeur est plus basse, « plus bas que 94 % » ceux dont elle est plus haute, et de même pour une distance. La fiche
+    disait « compte les départements plus proches » sous « plus près que 94 % » (relecture du 28 novembre 2026)."""
+    t = c.get("pos_txt") or ""
+    for debut, compte in ((AF.SENS_POSITION["haut"], "dont la valeur est plus basse"),
+                          (AF.SENS_POSITION["bas"], "dont la valeur est plus haute"),
+                          (AF.SENS_POSITION["loin"], "dont la distance est plus courte"),
+                          (AF.SENS_POSITION["pres"], "dont la distance est plus longue")):
+        if t.startswith(debut):
+            return f"La position, « {t} », compte les {niv} {compte}"
+    return "Aucune position n'est donnée pour ce territoire"
+
+
 def _pourquoi(dn: Donnees, k: dict, cat: dict, date_rpps: str | None) -> dict:
     """Ce que dit « Pourquoi on le dit » d'un constat : le calcul avec ses nombres, le repère, le hasard, la source
     datée avec sa licence, la limite."""
@@ -1487,7 +1543,7 @@ def _pourquoi(dn: Donnees, k: dict, cat: dict, date_rpps: str | None) -> dict:
             calcul.append(f"{nombre(c['n'], 'entier')} {qui}, {rapporte} à {nombre(base, 'entier')} {public}"
                           + (f" : {c['v_txt']} {unite}." if c.get("v_txt") else "."))
         calcul.append(f"Le repère, « {c['ref_lib']} », est la {AF.NATURE_REPERE[c['ref_type']]} ({c['ref_txt']}). "
-                      f"La position compte les {niv} dont la valeur est plus basse ; {c['med_lib'].lower()} : "
+                      f"{_compte_position(c, niv)} ; {c['med_lib'].lower()} : "
                       # jamais un 0 seul (relecture du prototype resserré, m6) : « aucun inscrit », comme la réglette
                       f"{('aucun inscrit' if c['kind'] == 'prof' else 'aucune structure') if c['med'] == 0 else c['med_txt']}.")
         if c["statut"] in ("petit", "aucun"):
@@ -1501,11 +1557,11 @@ def _pourquoi(dn: Donnees, k: dict, cat: dict, date_rpps: str | None) -> dict:
         calcul.append("Distance à vol d'oiseau entre le centre de la commune de chaque habitant et la structure la plus "
                       "proche, médiane des habitants du territoire.")
         calcul.append(f"Le repère, « {c['ref_lib']} », est la {AF.NATURE_REPERE[c['ref_type']]} ({c['ref_txt']} km). "
-                      f"La position compte les {niv} plus proches.")
+                      f"{_compte_position(c, niv)}.")
     else:
         calcul.append("Valeur publiée par la source pour le territoire" + (", lue au département" if k["echelle"] else "") + ".")
-        calcul.append(f"Le repère, « {c['ref_lib']} », est la {AF.NATURE_REPERE[c['ref_type']]} ({c['ref_txt']}). La "
-                      f"position compte les {niv} dont la valeur est plus basse.")
+        calcul.append(f"Le repère, « {c['ref_lib']} », est la {AF.NATURE_REPERE[c['ref_type']]} ({c['ref_txt']}). "
+                      f"{_compte_position(c, niv)}.")
     date = AF.date_longue(e.get("date")) if e.get("date") else None
     source = ", ".join(x for x in (e.get("source"), f"données du {date}" if date else None, e.get("licence")) if x)
     from .constats import limite_retenue

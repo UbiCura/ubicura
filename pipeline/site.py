@@ -1225,6 +1225,8 @@ def construire_methode(env, commun, dernier, site_data, ddir, pages, fiches_sour
         fichiers.sort(key=lambda f: f["nom"])
     themes_fichiers, principaux = fichiers_par_theme(fichiers)
     md = (dernier / "dictionnaire_des_colonnes.md").read_text(encoding="utf-8")
+    for nom in dictionnaire.SECTIONS_CORRIGEES:
+        md = dictionnaire.remplacer_section(md, dernier / nom)
     if cat_publie is not None:
         md = dictionnaire.ajouter_section(md, ddir / etendue.LISTE)
     _, corps, _ = md_html(md, None)
@@ -1810,7 +1812,7 @@ def _lieux_methode(dossier):
         return f"{float(str(v).replace(',', '.')):,.0f}".replace(",", "\u00a0") if v not in ("", None) else ""
 
     def pc(v, signe=False):
-        return (f"{float(str(v).replace(',', '.')):{'+' if signe else ''}.0%}".replace("%", "\u00a0%")
+        return (f"{float(str(v).replace(',', '.')):{'+' if signe else ''}.0%}".replace("-", "\u2212").replace("%", "\u00a0%")
                 if v not in ("", None) else "")
     prov = {}
     for r in lire(fl):
@@ -1896,7 +1898,7 @@ def _concordance(dossier):
         return f"{float(v.replace(',', '.')):,.0f}".replace(",", "\u00a0") if v else ""
 
     def pct(v):
-        return f"{float(v.replace(',', '.')):+.1%}".replace(".", ",").replace("%", "\u00a0%") if v else ""
+        return f"{float(v.replace(',', '.')):+.1%}".replace("-", "−").replace(".", ",").replace("%", "\u00a0%") if v else ""
     dep = {(d["libelle"], d["mode"]): d for d in lire(fd)} if fd.exists() else {}
     out = []
     for r in lire(f):
