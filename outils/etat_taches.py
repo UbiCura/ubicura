@@ -80,10 +80,16 @@ def etats(maintenant: dt.datetime | None = None) -> list[dict]:
     # archive mensuelle du RPPS, sans les noms
     arch = sorted((DONNEES / "archives" / "rpps").glob("rpps_*.zip"))
     q = dt.datetime.fromisoformat(arch[-1].stem.split("_")[1]) if arch else None
+    # l'archive du mois se fait à la première lecture du RPPS du mois : celle du mois précédent reste juste jusque-là
+    # (« à regarder » le 1er décembre 2026 sans raison)
+    precedent = (m.year, m.month - 1) if m.month > 1 else (m.year - 1, 12)
     mois_ok = q is not None and (q.year, q.month) == (m.year, m.month)
-    sortie.append({"tache": "Archive mensuelle du RPPS", "etat": "bien" if mois_ok else "à regarder" if arch else "en panne",
+    mois_precedent = q is not None and (q.year, q.month) == precedent
+    sortie.append({"tache": "Archive mensuelle du RPPS",
+                   "etat": "bien" if mois_ok or mois_precedent else "à regarder" if arch else "en panne",
                    "quand": q, "detail": f"{len(arch)} mois gardé(s), sans les noms"
-                                         + ("" if mois_ok else " ; celle du mois en cours viendra à la prochaine relève")})
+                                         + ("" if mois_ok else " ; celle du mois en cours viendra à la prochaine lecture"
+                                                               " du RPPS")})
     # place sur le disque
     libre = shutil.disk_usage(RACINE).free / 1024 ** 3
     sortie.append({"tache": "Place sur le disque", "etat": "bien" if libre > 20 else "à regarder" if libre > 5 else "en panne",

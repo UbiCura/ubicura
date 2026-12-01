@@ -4576,6 +4576,12 @@ def test_etat_des_taches():
     assert all(l["etat"] in ("bien", "à regarder", "en panne") and l["detail"] for l in lignes)
     assert E._etat("rpps", None) == "en panne" and E._etat("rpps", 3) == "bien"
     assert E._etat("rpps", 10) == "à regarder" and E._etat("rpps", 20) == "en panne"
+    # l'archive du mois précédent reste juste tant que le RPPS du mois n'a pas été lu (1er décembre 2026)
+    arch = next(l for l in lignes if l["tache"] == "Archive mensuelle du RPPS")
+    if arch["quand"] is not None:
+        aujourdhui = dt.date.today()
+        ecart = (aujourdhui.year - arch["quand"].year) * 12 + aujourdhui.month - arch["quand"].month
+        assert (arch["etat"] == "bien") == (ecart <= 1), arch
 
 
 def test_ponctuation_des_liens_caches_a_l_impression():
@@ -6884,6 +6890,7 @@ def test_statistiques_photographie():
         if b["ok"]:
             assert all(isinstance(b[k], int) for k in ("abonnes", "abonnements", "messages", "jaime"))
             assert b["jaime"] == sum(m["jaime"] for m in b["publications"])
+            assert b["citations"] == sum(m["citations"] for m in b["publications"])
         z = photo["sources"]["zenodo"]
         if z["ok"]:
             assert set(s.DEPOTS) <= set(z)

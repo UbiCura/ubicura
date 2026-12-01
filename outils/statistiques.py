@@ -94,7 +94,10 @@ def bluesky(did: str | None = None) -> dict:
     return {"compte": p.get("handle"), "abonnes": p.get("followersCount", 0), "abonnements": p.get("followsCount", 0),
             "messages": p.get("postsCount", 0), "jaime": sum(m["jaime"] for m in messages),
             "republications": sum(m["republications"] for m in messages),
-            "reponses": sum(m["reponses"] for m in messages), "publications": messages}
+            "reponses": sum(m["reponses"] for m in messages),
+            # republications avec commentaire (« citations ») : celle d'un message du projet par un autre compte ne se
+            # voyait pas dans les tuiles (constaté le 1er décembre 2026)
+            "citations": sum(m["citations"] for m in messages), "publications": messages}
 
 
 def datagouv() -> dict:
@@ -297,7 +300,8 @@ def cmd_resume(_args) -> int:
     if s.get("bluesky", {}).get("ok"):
         b = s["bluesky"]
         print(f"  Bluesky @{b['compte']}, {b['abonnes']} abonnés, {b['abonnements']} abonnements, {b['messages']} "
-              f"messages, {b['jaime']} « j'aime », {b['republications']} republications, {b['reponses']} réponses.")
+              f"messages, {b['jaime']} « j'aime », {b['republications']} republications, {b.get('citations', 0)} citations, "
+              f"{b['reponses']} réponses.")
     if s.get("datagouv", {}).get("ok"):
         d = s["datagouv"]
         print(f"  data.gouv.fr, {d['vues']} vues, {d['abonnes']} abonnés, {d['discussions']} discussions.")
@@ -457,7 +461,9 @@ def onglet(onglets, racine, c: dict, police, petite) -> dict:
         if not message_source(g, b, "Bluesky"):
             for i, (lib, cle) in enumerate((("Abonnés", "abonnes"), ("Abonnements", "abonnements"),
                                             ("Messages", "messages"), ("« J'aime » reçus", "jaime"),
-                                            ("Republications", "republications"), ("Réponses", "reponses"))):
+                                            ("Republications", "republications"),
+                                            ("Citations (republications commentées)", "citations"),
+                                            ("Réponses", "reponses"))):
                 tuile(g, lib, serie(photos, "bluesky", cle), i)
             pubs = b.get("publications") or []
             cadre = tk.Frame(corps, bg=c["fond"])
