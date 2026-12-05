@@ -9,6 +9,44 @@
 // distancier de l'INSEE (décision du 31 octobre 2026) ; le bouton « En temps de route » s'active et la colonne
 // « La plus proche » donne la tranche de temps depuis le centre de la commune choisie, la distance pour les autres types.
 (function () {
+  // debut deLieu (bloc identique dans gabarits/presentation/zone.js et atlas/moteur/atlas.js, contrôlé par un test)
+  // « de » devant un nom de lieu, comme pipeline/fiche_territoire.de_nom : « d’Aurillac », « du Havre », « des Sables-d’Olonne »,
+  // « de l’Ain », « du Cher », « de la Somme ». Pour un département ou une région, l'article vient du typeLiaison de l'INSEE
+  // (ref_departements.json, ref_regions.json), classé ici par nom : un test compare ces listes au référentiel.
+  // niv : "reg", "dep", "epci" ou "com".
+  var DE_LIAISON = {
+    dep: {0: "Maine-et-Loire|Meurthe-et-Moselle|Saône-et-Loire|Paris|Seine-et-Marne|La Réunion|Mayotte|Saint-Pierre-et-Miquelon|Saint-Barthélemy|Saint-Martin|Terres australes et antarctiques françaises|Wallis et Futuna|Polynésie française|Nouvelle-Calédonie|Île de Clipperton", 1: "Eure-et-Loir|Ille-et-Vilaine|Indre-et-Loire", 2: "Calvados|Cantal|Cher|Doubs|Finistère|Gard|Gers|Jura|Loir-et-Cher|Loiret|Lot|Lot-et-Garonne|Morbihan|Nord|Pas-de-Calais|Puy-de-Dôme|Bas-Rhin|Haut-Rhin|Rhône|Tarn|Tarn-et-Garonne|Var|Vaucluse|Territoire de Belfort|Val-de-Marne|Val-d'Oise", 3: "Charente|Charente-Maritime|Corrèze|Côte-d'Or|Creuse|Dordogne|Drôme|Corse-du-Sud|Haute-Corse|Haute-Garonne|Gironde|Loire|Haute-Loire|Loire-Atlantique|Lozère|Manche|Marne|Haute-Marne|Mayenne|Meuse|Moselle|Nièvre|Haute-Saône|Sarthe|Savoie|Haute-Savoie|Seine-Maritime|Somme|Vendée|Vienne|Haute-Vienne|Seine-Saint-Denis|Guadeloupe|Martinique|Guyane", 4: "Alpes-de-Haute-Provence|Hautes-Alpes|Alpes-Maritimes|Ardennes|Bouches-du-Rhône|Côtes-d'Armor|Landes|Pyrénées-Atlantiques|Hautes-Pyrénées|Pyrénées-Orientales|Yvelines|Deux-Sèvres|Vosges|Hauts-de-Seine", 5: "Ain|Aisne|Allier|Ardèche|Ariège|Aube|Aude|Aveyron|Eure|Hérault|Indre|Isère|Oise|Orne|Yonne|Essonne"},
+    reg: {0: "La Réunion|Mayotte|Bourgogne-Franche-Comté|Normandie|Bretagne|Provence-Alpes-Côte d'Azur|Corse|Saint-Pierre-et-Miquelon|Saint-Barthélemy|Saint-Martin|Terres australes et antarctiques françaises|Wallis et Futuna|Polynésie française|Nouvelle-Calédonie|Île de Clipperton", 1: "Île-de-France|Occitanie|Auvergne-Rhône-Alpes", 2: "Centre-Val de Loire|Grand Est", 3: "Guadeloupe|Martinique|Guyane|Nouvelle-Aquitaine", 4: "Hauts-de-France|Pays de la Loire"}
+  };
+  var DE_ARTICLE = {0: "de ", 1: "d’", 2: "du ", 3: "de la ", 4: "des ", 5: "de l’", 6: "des "};
+  function deAvecArticle(nom) {
+    var tete = [["CC ", "la communauté de communes "], ["CA ", "la communauté d'agglomération "], ["CU ", "la communauté urbaine "],
+      ["Métropole ", "la métropole "], ["Métropole d'", "la métropole d'"], ["Communauté de communes ", "la communauté de communes "],
+      ["Communauté d'agglomération ", "la communauté d'agglomération "], ["Eurométropole ", "l'eurométropole "]];
+    for (var i = 0; i < tete.length; i++) {
+      if (nom.indexOf(tete[i][0]) !== 0) continue;
+      var reste = nom.slice(tete[i][0].length), mots = tete[i][1].split(" ");
+      var nature = mots[mots.length - 1].split("'").pop();
+      return nature && reste.toLowerCase().indexOf(nature) >= 0 ? "l'intercommunalité " + reste : tete[i][1] + reste;
+    }
+    return nom;
+  }
+  function deLieu(nom, niv) {
+    nom = String(nom == null ? "" : nom);
+    var t = null;
+    if (niv === "dep" || niv === "reg") {
+      var cle = nom.replace(/’/g, "'");
+      for (var k in DE_LIAISON[niv]) if (("|" + DE_LIAISON[niv][k] + "|").indexOf("|" + cle + "|") >= 0) t = +k;
+    }
+    if (t === null) {
+      var n = niv === "epci" ? deAvecArticle(nom) : nom, art = [["Le ", "du "], ["Les ", "des "], ["La ", "de la "], ["L'", "de l’"], ["L’", "de l’"]];
+      for (var j = 0; j < art.length; j++) if (n.indexOf(art[j][0]) === 0) return art[j][1] + n.slice(art[j][0].length);
+      return (/^[aeiouyhâàéèêëîïôûùœ]/i.test(n) ? "d’" : "de ") + n;
+    }
+    if (/^(La |Le |Les |L'|L’)/.test(nom)) return "de " + nom;
+    return (DE_ARTICLE[t] || "de ") + nom;
+  }
+  // fin deLieu
   var $ = function (i) { return document.getElementById(i); };
   var fr0 = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });   // distances écrites par presentation/chiffres.js
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
@@ -95,7 +133,7 @@
       if (d <= R * 1.3) pts.push([s, d]);
     });
     var total = ks.reduce(function (s, k) { return parPublic[k] ? s : s + parType[k].n; }, 0);
-    var lieuTxt = P ? " du périmètre" : " dont le centre de la population est à moins de " + R + "&nbsp;km de celui de " + esc(com[1]);
+    var lieuTxt = P ? " du périmètre" : " dont le centre de la population est à moins de " + R + "&nbsp;km de celui " + esc(deLieu(com[1], "com"));
     $("chz").innerHTML = '<div><span class="n">' + fr0.format(pop) + "</span><p>habitants dans " + fr0.format(dedans.length) + " " + pl(dedans.length, "commune") + lieuTxt + "</p></div>" +
       '<div><span class="n">' + fr0.format(total) + "</span><p>" + pl(total, "structure") + " de soins " + (S.fam === "sm" ? "en santé mentale" : "en santé, de proximité et d’urgence") + (P ? " dans le périmètre" : " dans la zone") + ", tous types confondus, chacune comptée une fois</p></div>";
     var masque = {}; Object.keys(deps).forEach(function (d) { (Z.masques[d] || []).forEach(function (k) { if (garde[k]) (masque[k] = masque[k] || []).push(d); }); });
@@ -188,11 +226,11 @@
       s += '<text class="echelle" x="' + (W / 2 + R * sc - 4) + '" y="' + (H / 2 - 8) + '" text-anchor="end">' + R + " km</text>";
     }
     $("zc").innerHTML = s;
-    $("zc").setAttribute("aria-label", (P ? "Carte du périmètre de " : "Carte de la zone de " + R + " km autour de " + com[1] + ", ") + fr0.format(dedans.length) + " communes et " + fr0.format(total) + " structures");
+    $("zc").setAttribute("aria-label", (P ? "Carte du périmètre de " : "Carte de la zone de " + R + " km autour " + deLieu(com[1], "com") + ", ") + fr0.format(dedans.length) + " communes et " + fr0.format(total) + " structures");
     $("q").placeholder = P ? "Commune, code postal ou intercommunalité" : com[1] + " (" + (com[2].split(" ")[0] || com[0]) + ")";
     var ep = P ? null : com[4];
     $("vers-fiche").innerHTML = ep ? 'Les professionnels, le profil des habitants et les repères de son intercommunalité dans <a href="territoire/epci/' + ep + '.html?commune=' + com[0] + "&nom=" + encodeURIComponent(com[1]) + '">sa fiche</a>.' : "";
-    var titre = P ? "Périmètre de " + fr0.format(dedans.length) + " " + pl(dedans.length, "commune") : "Zone de " + R + " km autour de " + com[1];
+    var titre = P ? "Périmètre de " + fr0.format(dedans.length) + " " + pl(dedans.length, "commune") : "Zone de " + R + " km autour " + deLieu(com[1], "com");
     $("cit-z").textContent = Z.citation + ", Ubi Cura, « " + titre + " », version du " + Z.version + (Z.doi ? ", doi:" + Z.doi : "") + ", " + location.href;
     DERNIER = { titre: titre, ks: ks, parType: parType, P: P };
   }

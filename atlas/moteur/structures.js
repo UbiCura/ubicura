@@ -320,7 +320,7 @@ function dessinerPlanIgn(lv,code,lignes,l){
   if(LX_CHOISI_LOCAL&&pts.includes(LX_CHOISI_LOCAL)){const ll=[LX_CHOISI_LOCAL[1]/1e4,LX_CHOISI_LOCAL[2]/1e4];if(!P.carte.getBounds().contains(ll))P.carte.panTo(ll,{animate:false})}
   dessinerSecteurs(lv,code);
   const u=D.niveaux[lv].units[IDX[lv].get(code)];
-  el.setAttribute("aria-label","Plan IGN de "+u.nm+", "+minLib(l.lib)+", "+nbPlan(l)+", point plein confirmée, point creux à confirmer, point creux tireté non confirmée")}
+  el.setAttribute("aria-label","Plan IGN "+deLieu(u.nm,lv)+", "+minLib(l.lib)+", "+nbPlan(l)+", point plein confirmée, point creux à confirmer, point creux tireté non confirmée")}
 const LX_MAILLES={};
 // contours de tous les territoires d'un niveau (le fond ne partage pas les arcs entre voisins, d'où le maillage complet)
 // filtre, territoires retenus (par leurs propriétés), pour ne tracer que les limites utiles au plan
@@ -342,7 +342,7 @@ function dessinerCarteTerritoire(lv,code,lignes){
   const dep=depOfFeat(lv,f),dom=DOMS.includes(dep);
   const proj=(dom?d3.geoMercator():d3.geoConicConformal().parallels([44,49]).rotate([-3,0])).fitExtent([[14,14],[386,326]],f),path=d3.geoPath(proj);
   const u=D.niveaux[lv].units[IDX[lv].get(code)];
-  svg.attr("aria-label","Plan de "+u.nm+", "+minLib(l.lib)+", "+nbPlan(l)+", point plein confirmée, point creux à confirmer, point creux tireté non confirmée");
+  svg.attr("aria-label","Plan "+deLieu(u.nm,lv)+", "+minLib(l.lib)+", "+nbPlan(l)+", point plein confirmée, point creux à confirmer, point creux tireté non confirmée");
   svg.append("rect").attr("width",400).attr("height",340).attr("fill",css("--nodata"));
   // territoires voisins en fond, limites des départements (et des intercommunalités pour une intercommunalité)
   const memeDep=pr=>IDX.epciDep.get(pr.epci)===dep;

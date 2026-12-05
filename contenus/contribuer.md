@@ -1,4 +1,12 @@
-Chercheurs, observatoires, agences, associations ou simples lecteurs peuvent proposer une base de données publique qui éclairerait l'offre de soins ou les besoins de la population. Chaque proposition est examinée, et la décision est indiquée dans la page [À venir](a-venir.html).
+Chercheurs, observatoires, agences, associations ou simples lecteurs peuvent signaler une erreur ou proposer une base de données publique qui éclairerait l'offre de soins ou les besoins de la population.
+
+## Signaler une erreur
+
+Une valeur, une structure ou une phrase vous paraît fausse ? Écrivez à [{contact}](mailto:{contact}) en donnant l'adresse de la page et la ligne concernée, et si possible la source qui vous fait douter. Chaque signalement est vérifié sur la source officielle. Une correction est datée dans le [journal des mises à jour](journal.html) et part avec l'édition suivante, ou aussitôt si un chiffre publié est faux.
+
+## Proposer une base de données
+
+Chaque proposition est examinée, et la décision est indiquée dans la page [À venir](a-venir.html).
 
 ## Ce qui est attendu de la base
 

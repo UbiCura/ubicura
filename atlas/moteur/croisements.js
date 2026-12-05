@@ -4,6 +4,12 @@
 // Dépend du noyau et de la carte. La page qui le charge fournit render() (tout redessiner après un changement de
 // niveau ou de profession), syncBar() (remettre les réglages affichés d'accord avec S) et ouvrirNuage() (ouvrir un
 // croisement dans « Croiser deux indicateurs », dans Explorer), et les éléments de la page que les fonctions remplissent.
+// la ligne des numéros d'aide, juste après la phrase d'un bloc qui montre un indicateur de suicide ou de geste
+// auto-infligé (pipeline/aide.py, window.UC_AIDE ; 2 décembre 2026, audit du même jour pour les trois blocs)
+function aideApres(id,apres,v){
+  const AI=window.UC_AIDE||{},oui=!!AI.html&&[].concat(v).some(x=>(AI.ids||[]).includes(x)),ap=document.getElementById(apres);let pa=document.getElementById(id);
+  if(!pa&&oui&&ap){ap.insertAdjacentHTML("afterend",AI.html.replace('<p class="aide-numeros"','<p id="'+id+'" class="aide-numeros"'));pa=document.getElementById(id)}
+  if(pa)pa.hidden=!oui}
 // ---------- indicateurs entre eux (départements), liens d'un indicateur avec les autres, et régressions multiples
 function indicateursEntreEux(){
   const T=D.croisements_indicateurs||[],ids=[...new Set(T.flatMap(r=>[r.a,r.b]))],lab=v=>(IDX.ctx.find(c=>c.id===v)||{label:v}).label;
@@ -30,6 +36,9 @@ function indicateursEntreEux(){
   if(plus.length)ph+=" Il va surtout avec "+plus.map(r=>"« "+minuscule(lab(r.v))+" »").join(", ").replace(/, ([^,]*)$/," et $1")+".";
   if(moins.length)ph+=" Il va en sens inverse de "+moins.map(r=>"« "+minuscule(lab(r.v))+" »").join(", ").replace(/, ([^,]*)$/," et $1")+".";
   document.getElementById("indPhrase").textContent=ph+" Ces liens décrivent des départements et ne disent pas que l’un cause l’autre.";
+  // la ligne des numéros d'aide quand l'indicateur de référence ou l'un des indicateurs dessinés est un indicateur de
+  // suicide ou de geste auto-infligé (2 décembre 2026, pipeline/aide.py ; audit du 3 décembre : référence ALD 23)
+  aideApres("indAide","indPhrase",[ref].concat(rows.map(r=>r.v)));
   regressions();
 }
 // offre et indicateur sur une même carte (audit 4.2) et Moran local bivarié (2.5), par département
@@ -68,6 +77,7 @@ function offreBesoin(){
   const sigBv=signauxCarte(BV,"dep",S.bvVar==="suicides");
   if(sigBv.length)document.getElementById("bvLegende").innerHTML+='<div class="legende-signaux">'+legendeSignaux(sigBv)+'</div>';
   document.getElementById("bvLimite").innerHTML=limiteHtml([S.bvVar,"prof:"+p,...sigBv],[]);
+  aideApres("bvAide","bvPhrase",S.bvVar);
   document.getElementById("bvNote").textContent="Tiers calculés sur les départements, Mayotte écartée (population de référence incertaine). Zones, Moran local bivarié, indicateur du département rapproché de la densité moyenne de ses voisins (densité en logarithme), 999 permutations, correction de Benjamini-Hochberg au seuil de 5 %. Les zones ne sont calculées que pour les psychiatres, les psychologues, les psychiatres qualifiés pour l’enfant et les généralistes. Détail dans offre_besoin_lisa.csv.";
 }
 // lien local entre niveau de vie et densité, régression géographiquement pondérée (audit 2.6)
@@ -132,6 +142,7 @@ function regressions(){
     else{vus.add(v);comp.push("Le lien avec « "+nv+" » n’apparaît qu’à autres indicateurs égaux. Pris seul, il est faible"+(Math.sign(r.rho)!==Math.sign(r.b)?" et de sens contraire":"")+" (rho = "+f2.format(r.rho)+"). Cet indicateur va souvent de pair avec « "+nw+" », et sans ce dernier le coefficient tombe à "+f2.format(r.bsans)+". Le modèle compare donc des départements où « "+nv+" » est plus élevé ou plus bas que ne le laisserait attendre « "+nw+" ». Ce lien ne doit pas être lu comme un effet propre de « "+nv+" ».")}});
   document.getElementById("regCompense").textContent=comp.join(" ");
   document.getElementById("regLimite").innerHTML=limiteHtml([S.regRes],[]);
+  aideApres("regAide","regPhrase",S.regRes);
 }
 const HM_PRINC={[SM]:["psychologue","psychiatre","pedopsychiatre","q_psychiatrie_enfant","psychotherapeute"],[SANTE]:["medecin_generaliste","infirmier","masseur_kinesitherapeute","orthophoniste","pediatre","sage_femme","chirurgien_dentiste","pharmacien"]};
 // un cadre par groupe d'indicateurs (demande du 12 octobre 2026), chacun avec son titre, « Comment lire »,

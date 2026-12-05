@@ -186,8 +186,10 @@ def appliquer(site: Path, iso: str, rapports: dict[str, dict], fichiers: dict | 
     avec_image = image_apercu(site, carte_svg, exe, iso)
     # une page de renvoi (atlas.html vers index.html) garde sa propre adresse de référence et sort du plan du site
     # la page d'une adresse inconnue (404.html) n'a ni adresse de référence ni place dans le plan du site
-    pages = [p for p in pages_publiques(site) if 'http-equiv="refresh"' not in p.read_text(encoding="utf-8")
-             and p.relative_to(site).as_posix() != "404.html"]
+    # une page sans contenu, gardée à son adresse mais marquée « noindex » (domaine sans base, Publications sans
+    # publication, 2 décembre 2026), n'y entre pas non plus
+    pages = [p for p in pages_publiques(site) if 'http-equiv="refresh"' not in (t := p.read_text(encoding="utf-8"))
+             and '<meta name="robots" content="noindex">' not in t and p.relative_to(site).as_posix() != "404.html"]
     n_cit = n_jeu = 0
     for p in pages:
         chemin = _chemin(site, p)

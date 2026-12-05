@@ -129,6 +129,50 @@ def fourchettes_plausibles(date: str, site: Path = SITE, rapports=()) -> list:
     return out
 
 
+# typologie des intercommunalités (audit d'un regard neuf du 30 novembre 2026, A10) : « nettement » est réservé à la
+# règle des couleurs, la typologie range chaque intercommunalité dans un groupe et ne peut dire qu'elle n'en classe
+# aucune, et ses noms de groupes se forment en un seul endroit (lecture.noms_typologie), jamais dans le JavaScript
+RX_TYPO_RESERVE = re.compile(r"nettement|ne\s+class\w*\s+aucun\w*\s+territoire", re.I)
+RX_TYPO_NOM_JS = re.compile(r"[\"'`]Territoires (?:moins|mieux|plutôt|proches)")
+
+
+def textes_typologie(sd: dict, site: Path = SITE, rapports=()) -> list:
+    """Défauts des textes de la typologie : noms des groupes (site_data.json et données d'Explorer), section
+    « Profils d'offre » d'Explorer, script d'Explorer et parties « Profils d'offre » des rapports Markdown."""
+    out = []
+    noms = (sd.get("meta") or {}).get("noms_classes") or {}
+    for k, v in noms.items():
+        if RX_TYPO_RESERVE.search(v):
+            out.append(("site_data.json", f"{k} : {v}"))
+    par_fam = collections.defaultdict(list)
+    for k, v in noms.items():
+        par_fam[k.split("|")[0]].append(v)
+    out += [("site_data.json", f"{f} : deux groupes du même nom") for f, L in par_fam.items() if len(L) != len(set(L))]
+    d_outils = site / "explorer" / "donnees_outils.js"
+    if d_outils.exists():
+        m = re.search(r'"typo":.*?"noms":\s*(\{[^{}]*\})', d_outils.read_text(encoding="utf-8"), flags=re.S)
+        for v in (json.loads(m.group(1)).values() if m else ()):
+            if RX_TYPO_RESERVE.search(v):
+                out.append(("explorer/donnees_outils.js", v))
+    page = site / "explorer.html"
+    if page.exists():
+        m = re.search(r'<section class="question" id="qTypologie".*?</section>', page.read_text(encoding="utf-8"), flags=re.S)
+        x = texte(m.group(0)) if m else ""
+        if (r := RX_TYPO_RESERVE.search(x)):
+            out.append(("explorer.html", x[max(0, r.start() - 50):r.end() + 20]))
+    js = site / "explorer" / "explorer_typologie.js"
+    if js.exists():
+        s = js.read_text(encoding="utf-8")
+        if (r := RX_TYPO_NOM_JS.search(s)) or (r := RX_TYPO_RESERVE.search(s)):
+            out.append(("explorer/explorer_typologie.js", s[max(0, r.start() - 30):r.end() + 30]))
+    for f in rapports:
+        f = Path(f)
+        for part in re.findall(r"^### Profils d'offre.*?(?=^##)", f.read_text(encoding="utf-8") + "\n##", flags=re.S | re.M):
+            if (r := RX_TYPO_RESERVE.search(part)):
+                out.append((f.name, part[max(0, r.start() - 50):r.end() + 30].replace(chr(10), " ")))
+    return out
+
+
 def controler() -> int:
     from pipeline.util import marquer_seance
     marquer_seance()
@@ -159,7 +203,7 @@ def controler() -> int:
     for p, s in sources.items():
         for h in set(re.findall(r'(?:href|src)="([^"]+)"', re.sub(r"<script.*?</script>", "", s, flags=re.S))):
             h = html.unescape(h)
-            if re.match(r"(https?:|mailto:|data:|javascript:|tel:|#|//)", h) or "${" in h or "{{" in h:
+            if re.match(r"(https?:|mailto:|data:|javascript:|tel:|sms:|#|//)", h) or "${" in h or "{{" in h:
                 continue
             chemin = unquote(urlsplit(h).path)
             # un lien qui part de la racine du site (« /index.html », page 404.html, 25 novembre 2026)
@@ -498,7 +542,37 @@ def controler() -> int:
                     if "title=" not in attrs and html.unescape(re.sub(r"<[^>]+>", "", v)).strip() == "0":
                         zeros.append((rel(p), " | ".join(c)[:120]))
                         break
+        # part d'une intercommunalité dans un département : jamais « 0 % » ni « 100 % » quand elle s'étend sur
+        # plusieurs départements (audit d'un regard neuf du 1er décembre 2026, Millau Grands Causses en Lozère)
+        for m in re.finditer(r'<p class="groupe-note note-deps">(.*?)</p>', s, flags=re.S):
+            x = html.unescape(re.sub(r"<[^>]+>", "", m.group(1))).replace("\u202f", " ")
+            if re.search(r"\((0|100) % des habitants\)", x):
+                zeros.append((rel(p), x[:120]))
     note("Aucun 0 laissé seul", zeros)
+
+    # temps de route publiés (fichiers de la version) : aucune page ne les dit « à venir » (audits d'un regard neuf des
+    # 30 novembre et 1er décembre 2026, décision du 1er décembre de les garder sur le site gratuit avec « © IGN »)
+    route = []
+    if (SITE / "donnees" / date / "temps_route_territoires.csv.zip").exists():
+        rx_route = re.compile(r"[Tt]emps de route[^.]{0,80}?(est |sont )?à venir")
+        for p, s in sources.items():
+            for par in re.findall(r"<(?:p|li)\b[^>]*>(.*?)</(?:p|li)>", s, flags=re.S):
+                x = html.unescape(re.sub(r"<[^>]+>", "", par))
+                m = rx_route.search(x)
+                if m:
+                    route.append((rel(p), x[max(0, m.start() - 30):m.end() + 10]))
+    note("Temps de route publiés jamais dits « à venir »", route)
+
+    # titre d'onglet d'une intercommunalité avec son département (homonymes, audit du 30 novembre 2026, A16)
+    onglets = []
+    for p, s in sources.items():
+        if rel(p).startswith("territoire/epci/") and 'http-equiv="refresh"' not in s:   # renvois des fusions exclus
+            m = re.search(r"<title>([^<]*)</title>", s)
+            # le nom peut porter une virgule (« CC de Vitry, Champagne et Der ») : on lit la fin du titre
+            if m and not re.search(r"\([^()]+\), (offre de soins et santé mentale|dossier complet)",
+                                   html.unescape(m.group(1))):
+                onglets.append((rel(p), m.group(1)[:80]))
+    note("Titre d'onglet des intercommunalités avec leur département", onglets)
 
     # noms des fichiers à télécharger sur une ligne : aucun point de coupure dans leur tableau, qu'Edge suit malgré
     # white-space: nowrap (audit du 13 novembre 2026, R3)
@@ -531,6 +605,15 @@ def controler() -> int:
                 break
     note("« 1er », jamais « 1e »", premier)
 
+    # mention de l'IGN des temps de route toujours avec le service et le millésime du réseau (réponse de l'IGN du
+    # 2 décembre 2026, pipeline/trajets.mention_ign)
+    ign = []
+    for p in sources:
+        m = re.search(r"© IGN – BD TOPO(?!, service d.isochrone de la Géoplateforme, réseau d)", textes[p])
+        if m:
+            ign.append((rel(p), textes[p][m.start():m.start() + 90]))
+    note("Mention de l'IGN des temps de route avec le service et le millésime du réseau", ign)
+
     # 9. un même chiffre sur la fiche et dans le rapport du département (effectif et densité, toutes les professions
     #    des deux tableaux, tous les départements)
     ecarts = []
@@ -541,7 +624,7 @@ def controler() -> int:
         for ligne in re.findall(r'<tr id="l-prof-[a-z-]+-all".*?</tr>', f, flags=re.S):
             th = re.search(r"<th[^>]*>(.*?)</th>", ligne, flags=re.S)
             eff = re.search(r'<td class="eff">(.*?)</td>', ligne, flags=re.S)
-            v = re.search(r'<td class="v">(.*?)</td>', ligne, flags=re.S)
+            v = re.search(r'<td class="v"[^>]*>(.*?)</td>', ligne, flags=re.S)
             if not (th and eff and v):
                 continue
             b = re.search(r"<b>(.*?)</b>", v.group(1), flags=re.S)
@@ -737,6 +820,12 @@ def controler() -> int:
     #     27 novembre 2026), dans les pages, les scripts, les données et les rapports de la version
     note("Intervalle de confiance à 95 % nommé de même partout (jamais « fourchette plausible »)",
          fourchettes_plausibles(date, SITE, sorted(R.glob("rapport*.md"))))
+
+    # 20. typologie des intercommunalités (audit d'un regard neuf du 30 novembre 2026, A10) : ni « nettement », mot de
+    #     la règle des couleurs, ni « ne classe aucun territoire » ; un seul jeu de noms de groupes, jamais recopié
+    #     dans le JavaScript
+    note("Typologie : noms des groupes formés en un seul endroit, sans « nettement » ni « aucun territoire » classé",
+         textes_typologie(sd, SITE, sorted(R.glob("rapport*.md"))))
 
     # compte rendu
     total = 0

@@ -164,5 +164,13 @@ def consigner(jour: str, national: pd.DataFrame, libelles: dict) -> dict:
     return entree
 
 
+def restaurer(entrees: list[dict]) -> None:
+    """Remet le journal tel qu'il était avant l'exécution : une exécution arrêtée en erreur ne laisse pas d'entrée, qui
+    ferait comparer l'édition suivante à une version jamais écrite (calcul complet arrêté le 3 décembre 2026)."""
+    FICHIER.parent.mkdir(parents=True, exist_ok=True)
+    FICHIER.write_text(json.dumps(entrees, ensure_ascii=False, indent=1), encoding="utf-8")
+    log.info("journal des mises à jour remis dans son état d'avant l'exécution, %s", FICHIER)
+
+
 def lire() -> list[dict]:
     return json.loads(FICHIER.read_text(encoding="utf-8")) if FICHIER.exists() else []

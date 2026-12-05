@@ -33,7 +33,7 @@
       {%- if l.k and l.k.carte %}<button type="button" class="lien-outil voir-carte" data-carte="{{ l.k.carte }}">Voir sur la carte</button>{% endif %}
       {%- if l.k %}<button type="button" class="lien-outil copier-phrase" data-phrase="{{ l.k.phrase }}">Copier la phrase</button>{% endif %}
       <button type="button" class="lien-outil citer-encadre" aria-expanded="false">Citer et exporter</button>
-      <a class="lien-outil" href="{{ racine }}contribuer.html">Signaler une erreur</a>
+      <a class="lien-outil" href="{{ racine }}contribuer.html#signaler-une-erreur">Signaler une erreur</a>
     </p>
   </div>
 </details>
@@ -118,6 +118,9 @@ Position parmi les {{ {'epci': 'intercommunalités', 'dep': 'départements', 're
   {% if g.note %}<p class="groupe-note">{{ g.note }}</p>{% endif %}
   {% if g.au_dep or (g.evol and f.niveau == 'epci') %}{{ note_deps() }}{% endif %}
   {% if g.lignes %}
+  {#- la ligne des numéros d'aide avant un tableau qui montre un indicateur de suicide ou de geste auto-infligé
+      (2 décembre 2026, pipeline/aide.py) -#}
+  {% if aide_html and g.lignes|map(attribute='id')|select('in', aide_ids)|list %}{{ aide_html|safe }}{% endif %}
   {% if g.pli_tel %}<details class="pli-tel" open><summary class="seul-tel">Le tableau, {{ g.lignes|length }} indicateurs</summary>{% endif %}
   <div class="defile"><table class="indicateurs ligne-type{% if not g.avec_eff %} sans-eff{% endif %}{% if g.evol %} avec-evol{% endif %}">
     <colgroup>{% if g.avec_eff %}<col class="col-nom"><col class="col-eff">{% else %}<col class="col-nom-large">{% endif %}<col class="col-val"><col class="col-reg"><col class="col-pos">{% if g.evol %}<col class="col-evol">{% endif %}<col class="col-outil"></colgroup>
@@ -161,6 +164,9 @@ Position parmi les {{ {'epci': 'intercommunalités', 'dep': 'départements', 're
     {% if R.publies %}<p class="groupe-vers"><a class="vers-ind" href="{{ racine }}territoire/reg/{{ R.code }}.html">Fiche de la région : {{ R.nom }}</a></p>{% endif %}
   </div>
   {% if R.publies %}
+  {#- la ligne des numéros d'aide, comme dans groupe() (audit du 3 décembre 2026 : pensées suicidaires et tentatives
+      de suicide montrées ici sans elle) -#}
+  {% if aide_html and R.lignes|selectattr('txt')|map(attribute='id')|select('in', aide_ids)|list %}{{ aide_html|safe }}{% endif %}
   <div class="defile"><table class="indicateurs ligne-type sans-eff t-region">
     <colgroup><col class="col-nom-large"><col class="col-val"><col class="col-reg"><col class="col-pos"><col class="col-outil"></colgroup>
     <thead><tr><th scope="col">Indicateur, unité et année</th><th scope="col" class="v">Valeur de la région</th><th scope="col">Répartition des régions</th><th scope="col" class="pos">Position parmi les régions</th><th scope="col" class="outil"><span class="lecteur">Plus</span></th></tr></thead>
@@ -332,12 +338,12 @@ Position parmi les {{ {'epci': 'intercommunalités', 'dep': 'départements', 're
 {%- endmacro %}
 {% macro textes_carte(c) -%}
 {%- if c == 'structures' %}
-      <p class="comment-lire"><b>Comment lire.</b> Le territoire est cerné{% if f.niveau == 'epci' %}, son département est tracé d'un trait fin{% if f.carte_communes %}, les communes en fond{% endif %}{% elif f.niveau == 'dep' %}, ses intercommunalités en traits fins{% endif %}.{% if f.carte_points %} Chaque point est un lieu où des patients sont reçus ; plusieurs structures à la même adresse font un seul point, qui donne leurs noms au survol. Sa couleur dit la confirmation des structures, dont les classes sont définies une fois, avec les structures de la fiche.{% endif %}{% if f.carte_situe %} La petite France situe la carte.{% endif %}</p>
+      <p class="comment-lire"><b>Comment lire.</b> Le territoire est cerné{% if f.niveau == 'epci' %}, son département est tracé d'un trait fin{% if f.carte_communes %}, les communes en fond{% endif %}{% elif f.niveau == 'dep' %}, ses intercommunalités en traits fins{% endif %}.{% if f.carte_points %} Chaque point est un lieu où des patients sont reçus ; plusieurs structures à la même adresse font un seul point, qui donne leurs noms au survol. {% if vue == 'courte' and C and C.lire_confirmation %}Sa couleur dit la confirmation des structures. {{ C.lire_confirmation }}{% else %}Sa couleur dit la confirmation des structures, dont les classes sont définies une fois, avec les structures de la fiche.{% endif %}{% endif %}{% if f.carte_situe %} La petite France situe la carte.{% endif %}</p>
       <p class="source">Sources : FINESS et Répertoire opérationnel des ressources{% if f.carte_communes %}, contours des communes ADMIN EXPRESS de l'IGN{% endif %}. Licence Ouverte 2.0.</p>
       {% if limite_sae %}<p class="limite"><b aria-hidden="true">!</b><span>{{ limite_sae }}</span></p>{% endif %}
       <p class="limite"><b aria-hidden="true">!</b><span>{{ f.reserves_structures[0] }}</span></p>
 {%- elif c == 'temps' %}
-      <p class="comment-lire"><b>Comment lire.</b> Chaque commune porte le temps de trajet en voiture, aux heures creuses, de la moitié de ses habitants jusqu'au psychiatre libéral le plus proche. Le temps vers le CMP n'est pas montré : le temps de route vers les structures de ce site est à venir.</p>
+      <p class="comment-lire"><b>Comment lire.</b> Chaque commune porte le temps de trajet en voiture, aux heures creuses, de la moitié de ses habitants jusqu'au psychiatre libéral le plus proche. Le temps vers le CMP n'est pas montré sur cette carte ; il est, pour chaque territoire, dans le fichier des temps de route à <a href="{{ racine }}methode-fichiers.html">télécharger</a> ({{ mention_ign }}).</p>
       <p class="source">Source : {{ src_route }}. Licence Ouverte 2.0.</p>
       <p class="limite"><b aria-hidden="true">!</b><span>{{ lim_route }}</span></p>
       <p class="limite"><b aria-hidden="true">!</b><span>{{ lim_route_cmp }}</span></p>
@@ -374,14 +380,14 @@ Position parmi les {{ {'epci': 'intercommunalités', 'dep': 'départements', 're
     {% endif %}
 {%- endmacro %}
 {% macro cmp_adultes(R, avec_dist) -%}
-{% if not R.cmp.n and R.cmp.masque %}<span class="statut">non publié</span>, les bases ne les recensent pas tous dans le département{% elif R.cmp.n %}{{ R.cmp.n }} dans le territoire, {{ R.cmp.conf }}{% if R.cmp.masque %}, mais les bases ne les recensent pas tous dans le département{% endif %}{% elif R.cmp.n == 0 and R.cmp.tous %}Aucun CMP réservé aux adultes dans le territoire, {{ R.cmp.tous }} CMP tous publics{% elif R.cmp.n == 0 %}Aucun dans le territoire{% endif %}{% if avec_dist %}{% if R.cmp.dist %} ; {% if R.cmp.dist_nulle %}un CMP pour adultes dans la commune d'au moins la moitié des habitants{% else %}la moitié des habitants à moins de {{ R.cmp.dist }} km à vol d'oiseau{% endif %} ({% if R.cmp.mais %}{{ 'plus loin' if R.cmp.pos.startswith('plus près') else 'plus près' }} que l’ensemble des {{ niv }}, {{ R.cmp.ref }} km, mais {{ R.cmp.pos }}{% else %}ensemble des {{ niv }} : {{ R.cmp.ref }} km ; {{ R.cmp.pos }}{% endif %}){% endif %}{% endif %}. Temps de route vers le CMP : à venir.
+{% if not R.cmp.n and R.cmp.masque %}<span class="statut">non publié</span>, les bases ne les recensent pas tous dans le département{% elif R.cmp.n %}{{ R.cmp.n }} dans le territoire, {{ R.cmp.conf }}{% if R.cmp.masque %}, mais les bases ne les recensent pas tous dans le département{% endif %}{% elif R.cmp.n == 0 and R.cmp.tous %}Aucun CMP réservé aux adultes dans le territoire, {{ R.cmp.tous }} CMP tous publics{% elif R.cmp.n == 0 %}Aucun dans le territoire{% endif %}{% if avec_dist %}{% if R.cmp.dist %} ; {% if R.cmp.dist_nulle %}un CMP pour adultes dans la commune d'au moins la moitié des habitants{% else %}la moitié des habitants à moins de {{ R.cmp.dist }} km à vol d'oiseau{% endif %} ({% if R.cmp.mais %}{{ 'plus loin' if R.cmp.pos.startswith('plus près') else 'plus près' }} que l’ensemble des {{ niv }}, {{ R.cmp.ref }} km, mais {{ R.cmp.pos }}{% else %}ensemble des {{ niv }} : {{ R.cmp.ref }} km ; {{ R.cmp.pos }}{% endif %}){% endif %}{% endif %}. Temps de route vers le CMP : dans le fichier des temps de route à <a href="{{ racine }}methode-fichiers.html">télécharger</a> ({{ mention_ign }}).
 {%- endmacro %}
 {% macro citer_fiche() -%}
     <div class="citer-fiche" id="citer">
       <p class="titre-citer">Citer cette fiche</p>
       <p class="citation" data-citation-fiche>{{ citation_fiche }}</p>
       <p class="seul-ecran"><button type="button" class="bouton-lien citer-encadre" data-tout aria-expanded="false">Tous les formats de citation</button></p>
-      <p class="signaler seul-ecran"><b>Signaler une erreur.</b> Une valeur vous paraît fausse ? Écrivez-nous depuis la page <a href="{{ racine }}contribuer.html">Contribuer</a>, en donnant l'adresse de la fiche et la ligne concernée ; chaque correction est datée dans le journal.</p>
+      <p class="signaler seul-ecran"><b>Signaler une erreur.</b> Une valeur vous paraît fausse ? Écrivez-nous depuis la page <a href="{{ racine }}contribuer.html#signaler-une-erreur">Contribuer</a>, en donnant l'adresse de la fiche et la ligne concernée ; chaque correction est datée dans le journal.</p>
     </div>
 {%- endmacro %}
 {% macro lire_reglettes() -%}
@@ -557,7 +563,8 @@ Position parmi les {{ {'epci': 'intercommunalités', 'dep': 'départements', 're
 {% for b in bandes %}
 {% if b.contexte and loop.index0 == 2 %}
 {% set n_ind = f.autour|sum(attribute='rows', start=[])|rejectattr('sous')|list|length %}
-<p class="intro-contexte"><b>Le contexte, en sept domaines.</b> {{ n_ind|nombre('entier') }} indicateurs décrivent {{ "l'intercommunalité" if f.niveau == 'epci' else ('le département' if f.niveau == 'dep' else 'la région') }}, chacun situé parmi les {{ niv }}. Ils décrivent les habitants et leur cadre de vie, sans couleur de jugement ; les indicateurs de santé mentale de ces domaines sont dans la bande Santé mentale.</p>
+{% set n_dom = bandes|selectattr('contexte')|list|length %}
+<p class="intro-contexte"><b>Le contexte, en {{ {1: 'un', 2: 'deux', 3: 'trois', 4: 'quatre', 5: 'cinq', 6: 'six', 7: 'sept', 8: 'huit', 9: 'neuf'}.get(n_dom, n_dom) }} domaine{{ 's' if n_dom > 1 }}.</b> {{ n_ind|nombre('entier') }} indicateurs décrivent {{ "l'intercommunalité" if f.niveau == 'epci' else ('le département' if f.niveau == 'dep' else 'la région') }}, chacun situé parmi les {{ niv }}. Ils décrivent les habitants et leur cadre de vie, sans couleur de jugement ; les indicateurs de santé mentale de ces domaines sont dans la bande Santé mentale.</p>
 {% endif %}
 {{ bande(b) }}
 {% endfor %}

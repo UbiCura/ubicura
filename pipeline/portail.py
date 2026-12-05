@@ -1,7 +1,7 @@
 """Accueil, page du modèle des domaines, données de la recherche et du glossaire (présentation du 30 octobre 2026).
 
 L'accueil part de la recherche d'un territoire (commune, code postal, intercommunalité, département, région) ou d'un
-indicateur, puis la santé mentale, les sept domaines autour de l'offre et les derniers ajouts. Chaque chiffre est relu
+indicateur, puis la santé mentale, les domaines autour de l'offre (ceux qui ont une base) et les derniers ajouts. Chaque chiffre est relu
 dans les résultats de la version, aucun n'est écrit à la main.
 """
 import csv
@@ -79,6 +79,12 @@ def recherche(site_data: dict, dernier: Path, brut: Path, fiches: dict | None = 
     return {"territoires": terr, "communes": communes, "arrondissements": arrondissements, "indicateurs": inds}
 
 
+def catalogue_recherche(site: Path) -> list[dict]:
+    """Le catalogue publié du site (presentation/catalogue.json), avec le domaine de chaque indicateur."""
+    cat = json.loads((site / "presentation" / "catalogue.json").read_text(encoding="utf-8"))
+    return [{"domaine": i.get("domaine_id")} for i in cat]
+
+
 def pages_recherche(site: Path) -> list[list[str]]:
     """Pages, outils, thèmes et questions que la recherche de l'en-tête propose (navigation, étape 2, 8 novembre 2026) :
     [titre, adresse depuis la racine, genre, précision]. Les questions d'Explorer sont lues sur sa page construite, celles
@@ -105,8 +111,11 @@ def pages_recherche(site: Path) -> list[list[str]]:
     out += [["Journal des mises à jour", "journal.html", "page", "les changements de chaque version"],
             ["À venir", "a-venir.html", "page", "les ajouts prévus"]]
     from . import domaines as D
+    vides = D.vides(catalogue_recherche(site)) if (site / "presentation" / "catalogue.json").exists() else set()
     for d in D.DOMAINES:
         page = f"domaine/{'offre-de-soins' if d['id'] == 'offre' else d['id']}.html"
+        if d["id"] in vides:
+            continue    # domaine sans contenu, hors de la recherche jusqu'à sa première base (2 décembre 2026)
         if (site / page).exists() or not (site / "domaine").exists():
             out.append([d["nom"], page, "page", "domaine, ses indicateurs et ses questions"])
     for th in TH.THEMES:
@@ -304,7 +313,7 @@ def construire(env, commun: dict, dernier: Path, site_data: dict, site: Path, ga
                questions_sm=questions_sm_accueil(),
                part_sans_psychiatre=(nombre(part * 100, "distance") + FINE + "%") if part else None,
                n_sm=nsm, n_total=len(cat), ajouts=derniers_ajouts(config.RACINE / "contenus" / "journal_resume.csv"),
-               dernier=dernier.name, classe_main="accueil")
+               dernier=dernier.name, classe_main="accueil", n_autour_mot=D.en_mots(len(D.avec_contenu(cat))))
     (site / "index.html").write_text(env.get_template("portail.html").render(ctx, titre="L’offre de soins en France, territoire par territoire"), encoding="utf-8")
     pages.append(site / "index.html")
     (site / "domaines.html").write_text(page_domaines(env, commun, cat, venir, doi_cite("donnees", dernier.name)),
@@ -351,6 +360,8 @@ def tuiles_domaines(cat: list[dict], venir: dict) -> list[dict]:
     tuiles = []
     for d in D.DOMAINES:
         mes = [i for i in cat if i["domaine"] == d["id"]]
+        if not mes and not d.get("centre"):
+            continue    # domaine sans contenu, masqué jusqu'à sa première base (2 décembre 2026)
         exemples = []
         for so in d["sous"]:
             e = next((i for i in mes if i["sous"] == so), None)
@@ -440,6 +451,8 @@ def donnees_domaines(cat: list[dict], venir: dict, phares: list[str]) -> list[di
     doms = []
     for d in D.DOMAINES:
         mes = [i for i in cat if i["domaine"] == d["id"]]
+        if not mes and not d.get("centre"):
+            continue    # domaine sans contenu, masqué jusqu'à sa première base (2 décembre 2026)
         sous = []
         for k, so in enumerate(D.sous_themes(d, mes)):
             F = [i for i in mes if i["sous"] == so]
@@ -494,7 +507,9 @@ def donnees_domaines(cat: list[dict], venir: dict, phares: list[str]) -> list[di
 def page_domaines(env, commun: dict, cat: list[dict], venir: dict, doi: str | None) -> str:
     """HTML de la page Domaines (domaines.html), le catalogue portant déjà le nom de la page de chaque indicateur."""
     return env.get_template("domaines.html").render(
-        dict(commun, racine="", page="domaines", titre="L’offre de soins au centre, sept domaines autour",
+        dict(commun, racine="", page="domaines",
+             titre=f"L’offre de soins au centre, {D.en_mots(len(D.avec_contenu(cat)))} domaines autour",
+             n_autour_mot=D.en_mots(len(D.avec_contenu(cat))),
              classe_main="domaines", domaines=donnees_domaines(cat, venir, phares_professions()),
              schema=schema(tuiles_domaines(cat, venir)), n_sm=sum(1 for i in cat if i["sm"]),
              themes=[dict(x, slug=TH.slug(x["id"])) for x in TH.THEMES], doi=doi))

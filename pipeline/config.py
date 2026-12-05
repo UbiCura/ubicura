@@ -2053,6 +2053,9 @@ NOM_PROJET = "Ubi Cura"
 SOUS_TITRE = "Offre de soins et santé mentale en France, territoire par territoire"
 AUTEUR = "Lucas Pithon"
 ORCID = "0000-0003-2400-368X"         # identifiant ORCID (9 octobre 2026)
+# travaux recensés qui s'appuient sur les données du site : la page « Publications » paraît au pied de page dès le premier
+# (décision du 2 décembre 2026, pages sans contenu masquées)
+PUBLICATIONS: list = []
 CONTACT = "contact@ubicura.fr"      # adresse de contact du site, chez OVHcloud (9 octobre 2026)
 CITATION_AUTEUR = "Pithon L."
 # DOI généraux (versions 1 publiées le 9 octobre 2026, rapport santé mentale 10.5281/zenodo.23265074, rapport santé 10.5281/zenodo.23265209). DOI réservés sur Zenodo le 9 octobre 2026 (première version, à publier avant la mise en ligne, tutoriel 05). Après la

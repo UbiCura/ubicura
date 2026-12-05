@@ -311,6 +311,9 @@ main.croiser table.donnees-terr .pop-tel{display:none}
             <div class="af-outils"><button type="button" data-panneau="citer-prep" aria-expanded="false">Citer et exporter</button></div></div>
           <div class="panneau" id="citer-prep" hidden></div>
           <div class="dedans"><p class="comment-lire">Un clic charge la question dans le nuage, par département. Pour ces questions, chaque lien porte son intervalle de confiance à 95&nbsp;%, sa valeur à densité de population égale et la correction pour tests multiples. Un croisement choisi librement porte la probabilité corrigée publiée de sa famille de tests quand il en a une, sinon sa corrélation et son intervalle, sans verdict.</p>
+            {#- les questions préparées croisent les décès par suicide et les gestes auto-infligés : la ligne des numéros
+                d'aide avant le tableau (audit du 3 décembre 2026, pipeline/aide.py) -#}
+            {% if aide_html %}{{ aide_html|safe }}{% endif %}
             <table class="questions-prep" id="table-prep" aria-labelledby="t-prep" data-cite="1"></table></div>
         </section>
       </div>

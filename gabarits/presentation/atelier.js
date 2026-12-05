@@ -515,6 +515,12 @@
     var rx = reference(S.x, S.lv, valeurs(S.x, S.lv)), ry = reference(S.y, S.lv, valeurs(S.y, S.lv));
     $("titre").textContent = court(IND[eff(S.x)]) + " et " + low(court(IND[eff(S.y)])) + ", par " + NIV_SING[S.lv];
     $("phrase").textContent = phrase(st, fa);
+    // la ligne des numéros d'aide quand l'un des indicateurs (tenu égal compris, audit du 2 décembre) est un indicateur de suicide ou de geste auto-infligé
+    // (2 décembre 2026, pipeline/aide.py)
+    var AI = window.UC_AIDE || {}, pa = $("aide-croiser");
+    var suic = !!AI.html && (AI.ids || []).some(function (i) { return eff(S.x) === i || eff(S.y) === i || (S.z && eff(S.z) === i); });
+    if (!pa && suic) { $("phrase").insertAdjacentHTML("afterend", AI.html.replace('<p class="aide-numeros"', '<p id="aide-croiser" class="aide-numeros"')); pa = $("aide-croiser"); }
+    if (pa) pa.hidden = !suic;
     // quand l'escalier d'Explorer répond à la même question, une ligne dit ce qui les distingue (audit de contrôle du
     // 30 octobre 2026, point I6)
     var esc1 = /^prof:([a-z_]+):all$/.exec(S.y) || /^prof:([a-z_]+):all$/.exec(S.x), autre = esc1 && (S.x === "revenu_median" || S.y === "revenu_median");

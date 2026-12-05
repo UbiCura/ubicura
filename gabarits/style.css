@@ -1647,6 +1647,114 @@ main table.fichiers td.f-niveau{white-space:nowrap}
 .fiche .rg.micro .rg-med{top:46px;margin-left:-5px;border-left-width:5px;border-right-width:5px;border-bottom-width:7px}
 .fiche .rg.micro .rg-lab{display:none}
 
+/* -- fiche courte : le tableau des Repères, une ligne par indicateur (présentation validée le 2 décembre 2026,
+   prototypes/presentation_2026-12-02/) ; la phrase de lecture et la phrase d'un zéro sous leur ligne, les limites
+   réunies sous le tableau */
+.fiche-courte .lire-fiche{margin-top:var(--e-2,24px)}
+.fiche-courte table.reperes-c{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:14px;font-size:var(--t-note)}
+.fiche-courte table.reperes-c thead th{font-weight:500;color:var(--muted);text-align:left;padding:0 14px 6px 0;border-bottom:1px solid var(--line-fort);vertical-align:bottom;line-height:1.3;hyphens:none}
+.fiche-courte table.reperes-c thead th.v,.fiche-courte table.reperes-c td.v{text-align:right}
+.fiche-courte table.reperes-c th:nth-child(1){width:22%}
+.fiche-courte table.reperes-c .v{width:9%}
+.fiche-courte table.reperes-c .r{width:16%}
+.fiche-courte table.reperes-c .p{width:20%}
+.fiche-courte table.reperes-c .e{width:17%}
+.fiche-courte table.reperes-c .f{width:11%}
+.fiche-courte table.reperes-c .o{width:44px}
+.fiche-courte table.reperes-c tbody th,.fiche-courte table.reperes-c tbody td{padding:9px 12px 9px 0;border-bottom:1px solid var(--line);vertical-align:middle;text-align:left;font-weight:400;line-height:1.35}
+.fiche-courte table.reperes-c tbody td.r{padding-right:20px}
+.fiche-courte table.reperes-c tbody th .nom-ligne{display:block;font-size:var(--t-texte)}
+.fiche-courte table.reperes-c tbody th .note,.fiche-courte table.reperes-c tbody th .etiq{display:block;color:var(--muted)}
+.fiche-courte table.reperes-c tbody th a{color:var(--ink);text-decoration-color:var(--line-fort);text-underline-offset:3px}
+.fiche-courte table.reperes-c td.v b{font-size:var(--t-encadre);font-weight:600;white-space:nowrap}
+.fiche-courte table.reperes-c td.v .statut{white-space:normal;display:block;line-height:1.25;color:var(--texte2)}
+.fiche-courte table.reperes-c td.p,.fiche-courte table.reperes-c td.e,.fiche-courte table.reperes-c td.f{color:var(--texte2)}
+.fiche-courte table.reperes-c td.e,.fiche-courte table.reperes-c td.f{font-variant-numeric:tabular-nums}
+.fiche-courte table.reperes-c .r-l{display:block;color:var(--muted);line-height:1.25}
+.fiche-courte table.reperes-c .r-u{white-space:nowrap}
+.fiche-courte table.reperes-c .e-l{display:none}
+.fiche-courte table.reperes-c .r-sep{display:none}   /* la virgule entre une valeur et sa note, seulement quand la ligne s’empile */
+.fiche-courte table.reperes-c .r-niv{display:block;color:var(--muted);margin-top:2px}
+.fiche-courte table.reperes-c .rg.micro{width:100%;max-width:none;margin:0}
+.fiche-courte table.reperes-c tr.sous-ligne th .nom-ligne,.fiche-courte table.reperes-c tr.sous-ligne th .note{padding-left:1rem}
+.fiche-courte table.reperes-c tr.a-suite th,.fiche-courte table.reperes-c tr.a-suite td{border-bottom:0}
+.fiche-courte table.reperes-c tr.suite td{padding:0 44px 10px 22%;border-bottom:1px solid var(--line)}
+.fiche-courte table.reperes-c tr.suite p{margin:0 0 4px;color:var(--texte2);line-height:1.45;text-align:left}
+.fiche-courte table.reperes-c td.o{text-align:right;padding-right:0}
+.fiche-courte table.reperes-c .m-menu{position:relative}
+.fiche-courte .limites-c{margin:12px 0 0}
+.fiche-courte .limites-c ul{list-style:none;margin:4px 0 0;padding:0}
+.fiche-courte .limites-c li{display:grid;grid-template-columns:14px 1fr;font-size:var(--t-note);line-height:1.45;margin:0 0 4px;text-align:left}
+.fiche-courte .limites-c li b{color:var(--signal)}
+.fiche-courte .limites-c .lim-qui{font-weight:600;color:var(--ink)}
+/* les domaines du contexte, en renvois vers le dossier complet */
+.fiche-courte .renvois-domaines h2{font-size:var(--t-encadre);margin:0 0 10px}
+.fiche-courte .renvois-domaines ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--gouttiere)}
+.fiche-courte .renvois-domaines li{padding:10px 0;border-top:1px solid var(--line);text-align:left}
+.fiche-courte .renvois-domaines li a{font-size:var(--t-texte)}
+.fiche-courte .renvois-domaines .d-n,.fiche-courte .renvois-domaines .d-c{display:block;font-size:var(--t-note);color:var(--texte2);margin-top:2px}
+/* le repère et le chiffre de la France, une fois par fiche */
+.fiche-courte .quatre-reperes{margin:var(--e-2,24px) 0 0;padding-top:14px;border-top:1px solid var(--line-fort)}
+.fiche-courte .qr-corps{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);column-gap:var(--gouttiere);align-items:start}
+.fiche-courte .qr-fig{margin:0 0 18px}
+.fiche-courte .qr-fig figcaption{font-size:var(--t-note);color:var(--muted);margin:0 0 8px}
+.fiche-courte .qr-fig ul{list-style:none;margin:0;padding:0}
+.fiche-courte .qc-l{display:grid;grid-template-columns:minmax(0,15rem) minmax(0,1fr) 3.2rem;column-gap:14px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line);font-size:var(--t-note);color:var(--texte2)}
+.fiche-courte .qc-v{text-align:right;font-variant-numeric:tabular-nums}
+.fiche-courte .qc-axe{position:relative;height:14px}
+.fiche-courte .qc-axe:before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px solid var(--line-fort)}
+.fiche-courte .qc-axe i{position:absolute;top:50%;width:9px;height:9px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--muted)}
+.fiche-courte .qc-fr .qc-axe i{background:var(--bg);border:1.5px solid var(--ink);width:10px;height:10px}
+.fiche-courte .qc-oui{color:var(--ink);font-weight:600}
+.fiche-courte .qc-oui .qc-axe i{background:var(--ink);width:11px;height:11px;margin:-5.5px 0 0 -5.5px}
+.fiche-courte .qc-ici{display:block;font-weight:400;color:var(--muted)}
+.fiche-courte .qc-ech{display:grid;grid-template-columns:minmax(0,15rem) minmax(0,1fr) 3.2rem;column-gap:14px;margin:4px 0 0;font-size:var(--t-note);color:var(--muted)}
+.fiche-courte .qc-gr{grid-column:2;position:relative;height:1.2em}
+.fiche-courte .qc-gr span{position:absolute;top:0;transform:translateX(-50%)}
+.fiche-courte .qr-texte p{margin:0 0 8px;font-size:var(--t-note);line-height:1.5;text-align:left;hyphens:manual}
+/* sous 1 100 px, chaque ligne s'empile (nom et valeur, réglette, position, repère, France) : les sept colonnes ne
+   tiennent plus sans se toucher */
+@media (max-width:1100px){
+  .fiche-courte table.reperes-c,.fiche-courte table.reperes-c tbody{display:block}
+  .fiche-courte table.reperes-c thead{display:none}
+  .fiche-courte table.reperes-c tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;column-gap:10px;row-gap:2px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .fiche-courte table.reperes-c tbody th,.fiche-courte table.reperes-c tbody td{display:block;width:auto!important;padding:0!important;border:0!important}
+  .fiche-courte table.reperes-c tbody th{grid-column:1;grid-row:1}
+  .fiche-courte table.reperes-c td.v{grid-column:2;grid-row:1;align-self:start}
+  .fiche-courte table.reperes-c td.o{grid-column:3;grid-row:1;align-self:start}
+  .fiche-courte table.reperes-c td.r{grid-column:1 / 4;grid-row:2;margin-top:4px;padding-right:16px!important}
+  .fiche-courte table.reperes-c td.p{grid-column:1 / 4;grid-row:3}
+  .fiche-courte table.reperes-c td.e,.fiche-courte table.reperes-c td.f{grid-column:1 / 4;text-align:left}
+  .fiche-courte table.reperes-c td.e{grid-row:4}
+  .fiche-courte table.reperes-c td.f{grid-row:5}
+  .fiche-courte table.reperes-c td.e:empty,.fiche-courte table.reperes-c td.f:empty{display:none}
+  .fiche-courte table.reperes-c .e-l{display:inline}
+  .fiche-courte table.reperes-c .r-l{display:inline}
+  .fiche-courte table.reperes-c .r-sep{display:inline}
+  .fiche-courte table.reperes-c tbody tr.suite{display:block;padding:0 0 10px}
+  .fiche-courte table.reperes-c tbody tr.a-suite{border-bottom:0;padding-bottom:4px}
+  .fiche-courte table.reperes-c tr.suite td{display:block;padding:0}
+}
+/* de 701 à 1 100 px, deux colonnes : à gauche le nom et la valeur, à droite la réglette, la position, le repère et la
+   France, l'un sous l'autre (audit du 2 décembre 2026 : la ligne empilée s'étirait sur toute la largeur, la valeur loin
+   de son nom) */
+@media (min-width:701px) and (max-width:1100px){
+  .fiche-courte table.reperes-c tbody tr:not(.suite){grid-template-columns:minmax(0,1fr) 7em minmax(0,1.3fr) 44px;column-gap:20px}
+  .fiche-courte table.reperes-c tbody th{grid-column:1;grid-row:1 / 5}
+  .fiche-courte table.reperes-c td.v{grid-column:2;grid-row:1 / 5}
+  .fiche-courte table.reperes-c td.r{grid-column:3;grid-row:1;margin-top:0}
+  .fiche-courte table.reperes-c td.p{grid-column:3;grid-row:2}
+  .fiche-courte table.reperes-c td.e,.fiche-courte table.reperes-c td.f{grid-column:3}
+  .fiche-courte table.reperes-c td.e{grid-row:3}
+  .fiche-courte table.reperes-c td.f{grid-row:4}
+  .fiche-courte table.reperes-c td.o{grid-column:4;grid-row:1}
+}
+@media (max-width:700px){
+  .fiche-courte .renvois-domaines ul{grid-template-columns:1fr}
+  .fiche-courte .qr-corps{grid-template-columns:1fr}
+  .fiche-courte .qc-l,.fiche-courte .qc-ech{grid-template-columns:minmax(0,9.5rem) minmax(0,1fr) 2.6rem;column-gap:10px}
+}
+
 /* -- bande de domaine, le même gabarit pour tous */
 .fiche .intro-contexte{margin:var(--avant-section) 0 0;max-width:var(--mesure);font-size:var(--t-texte);color:var(--texte2)}
 .fiche .intro-contexte + .bande.dom{margin-top:24px}
@@ -2168,7 +2276,11 @@ nav.site .chercher[aria-expanded="true"]{border-bottom-color:var(--ink)}
 .panneau-recherche{max-width:var(--largeur-page,1264px);margin:0 auto;padding:0 var(--marge,32px) 28px}
 .panneau-recherche input{width:100%;font:inherit;font-size:var(--t-texte);padding:12px 14px;border:1px solid var(--ink);border-radius:2px;background:var(--bg);color:var(--ink)}
 .panneau-recherche .aide-recherche{font-size:var(--t-note);color:var(--muted);margin:6px 0 0;text-align:left}
-.panneau-recherche .aide-3114{font-size:var(--t-note);margin:14px 0 0;padding:8px 0;border-top:1px solid var(--line-fort);border-bottom:1px solid var(--line-fort);text-align:left}
+/* la ligne des numéros d'aide près de tout indicateur de suicide ou de geste auto-infligé (2 décembre 2026,
+   pipeline/aide.py) : entre deux filets, alignée à gauche, jamais coupée par la césure */
+.aide-numeros{margin:14px 0 18px;padding:9px 0;border-top:1px solid var(--line-fort);border-bottom:1px solid var(--line-fort);text-align:left!important;hyphens:manual;-webkit-hyphens:manual;font-size:var(--t-texte);line-height:1.5;max-width:none}
+.aide-numeros a{font-weight:600;white-space:nowrap}
+.panneau-recherche .aide-numeros{font-size:var(--t-note);margin:14px 0 0}
 .panneau-recherche .groupes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;margin-top:18px}
 .panneau-recherche h3{font-family:var(--sans);font-size:var(--t-note);font-weight:500;color:var(--muted);margin:0 0 6px;padding-bottom:6px;border-bottom:1px solid var(--line-fort)}
 .panneau-recherche ul{list-style:none;margin:0;padding:0;text-align:left}
@@ -2273,6 +2385,8 @@ nav.site .chercher[aria-expanded="true"]{border-bottom-color:var(--ink)}
 .fiche .porte .p-res li a{font-size:var(--t-texte)}
 .fiche .porte .p-res .p-v{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap;text-align:right}
 .fiche .porte .p-res .p-ou{grid-column:1/-1;color:var(--muted)}
+.fiche .porte .p-res li.p-aide{display:block;padding:0;border-bottom:0}
+.fiche .porte .p-res li.p-aide .aide-numeros{margin:4px 0 6px;font-size:var(--t-note)}
 .fiche .porte .p-res li.p-plus{display:block;color:var(--muted);border-bottom:0}
 .fiche .porte .p-doms{list-style:none;margin:0;padding:0;text-align:left}
 .fiche .porte .p-doms li{display:flex;justify-content:space-between;gap:16px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--line);font-size:var(--t-note)}

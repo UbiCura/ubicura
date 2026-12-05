@@ -74,7 +74,7 @@ def _fiche(site: Path, lv: str, code: str) -> dict:
         if not tds:
             # fiche B+ (étape 2, 31 octobre 2026) : la valeur en gras dans td.v, ou son statut ; le repère dans la
             # description de la réglette, « valeur, position, nom du repère valeur ; … »
-            v = re.search(r'<td class="v">(.*?)</td>', m.group(2), re.S)
+            v = re.search(r'<td class="v"[^>]*>(.*?)</td>', m.group(2), re.S)
             if not v:
                 continue
             st = re.search(r'<span class="statut">(.*?)</span>', v.group(1), re.S)

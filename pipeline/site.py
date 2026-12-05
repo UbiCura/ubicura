@@ -357,8 +357,11 @@ def tableaux_larges(corps: str) -> str:
 
 
 def _ancre(texte, sep):
+    # le texte d'un intertitre arrive échappé : « d&#39;Azur » donnait l'ancre « cote-d-39-azur » (audit d'un regard neuf
+    # du 1er décembre 2026)
+    import html as _html
     from .util import norm
-    return norm(texte).replace(" ", sep)[:60]
+    return norm(_html.unescape(texte)).replace(" ", sep)[:60]
 
 
 # Une seule mise en page pour les pages de texte (harmonisation, 22 octobre 2026). Le titre et le chapeau prennent la
@@ -763,7 +766,10 @@ def journal_page() -> dict:
     etat = []
     if entrees:
         for jeu, j in sorted(entrees[-1]["etat"].items()):
-            vu = [e["date"] for e in entrees if any(s["jeu"] == jeu and s["nature"] != "retiré" for s in e["sources"])]
+            # le changement est constaté à la récupération de la nouvelle version, pas au calcul qui la lit ensuite
+            # (« dernier changement constaté » le 27 novembre pour une récupération du 26, audit du 30 novembre 2026, A11)
+            vu = [min(e["date"], (e["etat"].get(jeu) or {}).get("recupere") or e["date"]) for e in entrees
+                  if any(s["jeu"] == jeu and s["nature"] != "retiré" for s in e["sources"])]
             premiere = next((e["date"] for e in entrees if jeu in e["etat"]), "")
             etat.append({"jeu": jeu, "producteur": j["producteur"], "maj": dl(j["maj"]), "recupere": dl(j["recupere"]),
                          "change": dl(vu[-1]) if vu else f"aucun depuis le {dl(premiere)}"})
@@ -821,6 +827,15 @@ def liens(texte: str):
 def _environnement() -> Environment:
     env = Environment(loader=FileSystemLoader(GABARITS), autoescape=select_autoescape(["html"]))
     env.globals.update(nom_projet=config.NOM_PROJET, sous_titre=config.SOUS_TITRE)
+    # la ligne des numéros d'aide, lue par les scripts de chaque page dans window.UC_AIDE (2 décembre 2026, pipeline/aide.py)
+    from . import aide
+    env.globals["aide_js"] = aide.donnees_js()
+    env.globals["aide_html"] = aide.html()
+    # « Publications » au pied de page dès qu'une publication est recensée (2 décembre 2026)
+    env.globals["publications"] = bool(config.PUBLICATIONS)
+    # mention de l'IGN des temps de route avec le millésime du réseau (réponse de l'IGN du 2 décembre 2026)
+    from . import trajets
+    env.globals["mention_ign"] = trajets.mention_ign()
     env.filters["liens"] = liens
     # un compte nul s'écrit en mots dans les tableaux (« aucune structure »), jamais « 0 » seul (règle des chiffres ;
     # contrôle étendu à toutes les pages le 13 novembre 2026)
@@ -871,6 +886,9 @@ def imprimer_rapport(env: Environment, ctx: dict, d: Path, cle: str, cible_pdf: 
     d'impression est écrite à côté des pages du site, pour que la feuille de style et les polices soient trouvées."""
     fichier, titre = RAPPORTS[cle]
     t, corps_imp, _ = md_html((d / fichier).read_text(encoding="utf-8"), d / "graphiques", imprimer=True)
+    # la ligne des numéros d'aide près des chiffres du suicide (2 décembre 2026, pipeline/aide.py)
+    from . import aide
+    corps_imp = aide.poser_dans_rapport(corps_imp)
     dossier = SITE / "rapports" / d.name
     dossier.mkdir(parents=True, exist_ok=True)
     tmp = dossier / f"{cle}.{cible_pdf.stem}.impression.html"
@@ -914,6 +932,8 @@ def html_autonome(iso: str, cle: str, cible: Path, archivee: bool = True) -> Pat
                titre=f"{titre}, {date_longue(iso)}", autre_lien=f"{racine}rapports/{iso}/{autre}.html",
                autre_titre="Lire le rapport santé" if cle == "sante-mentale" else "Lire le rapport santé mentale")
     t, corps, sommaire = md_html((d / fichier).read_text(encoding="utf-8"), d / "graphiques")
+    from . import aide
+    corps = aide.poser_dans_rapport(corps)
     html = env.get_template("rapport.html").render(ctx, titre_rapport=t, corps=corps, sommaire=sommaire, pdf=None)
     polices = (GABARITS / "polices" / "polices.css").read_text(encoding="utf-8")
     polices = re.sub(r"url\(([\w.-]+\.woff2)\)", lambda m: "url(data:font/woff2;base64," + base64.b64encode(
@@ -1032,6 +1052,9 @@ def construire(pdf=True, groupes: set | None = None) -> Path:
                 continue
             t, corps, sommaire = md_html(texte, d / "graphiques", donnees=(
                 {"prefixe": f"../../donnees/{d.name}/", "dossier": d} if d == dernier else None))
+            if d == dernier:    # la ligne des numéros d'aide (2 décembre 2026) ; les versions publiées restent telles quelles
+                from . import aide
+                corps = aide.poser_dans_rapport(corps)
             refaire = d == dernier or not cible_pdf.exists()
             # une version archivée sur Zenodo garde sur le site le PDF exact qui y est déposé (outils/zenodo.py)
             depose = config.DONNEES / "zenodo" / d.name / f"{cle}.pdf"
@@ -1323,7 +1346,7 @@ def construire_methode(env, commun, dernier, site_data, ddir, pages, fiches_sour
 
     # ajouts prévus et propositions de bases (demande du 5 octobre 2026), textes dans contenus/
     for fichier, sortie, titre in (("a_venir.md", "a-venir.html", "À venir"),
-                                   ("contribuer.md", "contribuer.html", "Proposer une base de données")):
+                                   ("contribuer.md", "contribuer.html", "Contribuer")):
         src = config.RACINE / "contenus" / fichier
         if src.exists():
             texte = src.read_text(encoding="utf-8").replace("{contact}", config.CONTACT).replace("{depot_code}", DEPOT_CODE)
@@ -1344,7 +1367,8 @@ def construire_methode(env, commun, dernier, site_data, ddir, pages, fiches_sour
     (SITE / "journal.html").write_text(rendre(env, "journal.html", ctx, **journal_page()), encoding="utf-8")
     pages.append(SITE / "journal.html")
 
-    ctx = dict(commun, racine="", page="publications", titre="Publications", contact=config.CONTACT)
+    ctx = dict(commun, racine="", page="publications", titre="Publications", contact=config.CONTACT,
+               noindex=not config.PUBLICATIONS)
     (SITE / "publications.html").write_text(rendre(env, "publications.html", ctx), encoding="utf-8")
 
 
@@ -1585,6 +1609,9 @@ def _territoires(env, commun, dernier) -> list[Path]:
             # le corps ne dépend de l'emplacement de la page que par le chemin des données, posé ensuite
             titre_r, corps, sommaire = md_html(texte, src / "graphiques",
                                                donnees={"prefixe": f"@RACINE@donnees/{dernier.name}/", "dossier": dernier})
+            # la ligne des numéros d'aide près des chiffres du suicide (2 décembre 2026, pipeline/aide.py)
+            from . import aide
+            corps = aide.poser_dans_rapport(corps)
             # adresse datée, la seule citée et liée ; l'adresse stable redirige vers la dernière version (audit de
             # contrôle du 30 octobre 2026, point I13)
             (dossier / f"{base}-{cle}.html").write_text(
@@ -1636,7 +1663,8 @@ def _css_nav() -> str:
     css = (GABARITS / "style.css").read_text(encoding="utf-8")
     simples, blocs, media, prof = [], {}, None, 0
     # la barre et le panneau de la recherche de l'en-tête (navigation, étape 2, 8 novembre 2026)
-    pref = ("nav.site", ".panneau-recherche", ".visuel-cache")
+    # et la ligne des numéros d'aide, que la recherche et la figure des liens entre indicateurs posent (2 décembre 2026)
+    pref = ("nav.site", ".panneau-recherche", ".visuel-cache", ".aide-numeros")
     for l in re.sub(r"/\*.*?\*/", "", css, flags=re.S).splitlines():
         s = l.strip()
         if prof == 0 and s.startswith("@media") and s.count("{") == s.count("}") and any(x in s for x in pref):

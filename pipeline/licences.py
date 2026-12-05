@@ -76,14 +76,19 @@ LICENCES = {
         "affiche": "Conditions de la Géoplateforme (IGN)",
         "page": "https://cartes.gouv.fr/cgu",
         "lue_le": "2026-10-28",              # version du 15 octobre 2024
-        "usage_commercial": A_CONFIRMER,      # données de l'IGN sous Licence Ouverte (voir ign-lo-2.0), résultats des calculs non dits
+        # résultats agrégés des calculs d'isochrone, même dans un service payant : réponse de l'IGN du 2 décembre 2026
+        # (Relation utilisateurs de cartes.gouv.fr, dossier DRG CRM:0072209, reçue le 3 décembre par erreur d'adressage
+        # via le support WeTrek, envoi confirmé par l'IGN le même jour, donnees/messagerie/recus/400.json et 401.json)
+        "usage_commercial": OUI,
         "partage_identique": NON,
-        "mention": "© IGN – nom du produit, pour les données de l'IGN (réponse de l'IGN du 29 octobre 2026).",
-        "obligations": ("Itinéraire 10 requêtes par seconde, isochrone 5, WMTS sans limite d'usage. La réponse de l'IGN du "
-                        "29 octobre 2026 (dossier DRG CRM:0072209) ne dit pas explicitement si les résultats des calculs "
-                        "d'itinéraire et d'isochrone peuvent être conservés et republiés dans un service payant, question "
-                        "précisée dans un second courriel."),
-        "statut": "à confirmer",
+        "mention": ("© IGN – nom de la donnée ou du service et son millésime, par exemple « © IGN – BD TOPO, service "
+                    "d'isochrone de la Géoplateforme, calculs de décembre 2026 » (réponse de l'IGN du 2 décembre 2026)."),
+        "obligations": ("Itinéraire 10 requêtes par seconde, isochrone 5, WMTS sans limite d'usage. Réponse de l'IGN du "
+                        "2 décembre 2026 (dossier DRG CRM:0072209) : pour le partage de nos propres résultats agrégés, "
+                        "même dans un service payant, la mention de la source, du nom de la donnée ou du service utilisé "
+                        "et de son millésime suffit au titre de la Licence Ouverte. Les données de l'IGN elles-mêmes ne "
+                        "sont jamais redistribuées."),
+        "statut": "vérifié",                 # réponse écrite de l'IGN du 2 décembre 2026
     },
     "crpa-document-communique": {
         # documents administratifs communiqués sur demande (arrêtés de sectorisation psychiatrique des ARS, demande du 28

@@ -330,8 +330,10 @@ def construire(env, commun: dict, A: dict, sd: dict, dernier: Path, site: Path, 
             json.dumps(reglettes(T, macro, f["id"], f["niv_codes"].split()), ensure_ascii=False, separators=(",", ":")),
             encoding="utf-8")
         cit = citation_page(commun, f["titre"], doi)
+        from . import aide
         html = gabarit.render(dict(commun, racine="../", page="indicateur", titre=f["titre"],
                                    classe_main="indicateur", f=f, version=version, doi=doi, citation=cit,
+                                   aide_html=aide.html() if aide.de_la_famille(f.get("id")) else "",
                                    # DOI cliquable dans la citation (règle 11), le lien posé ici et non dans le gabarit,
                                    # qui l'échapperait (contre-audit du 6 novembre 2026)
                                    citation_html=_html.escape(cit, quote=False).replace(

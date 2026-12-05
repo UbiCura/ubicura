@@ -98,8 +98,9 @@ def test_accueil_structure_du_26_novembre():
     ys = [int(y) for y in re.findall(r'<rect x="8" y="(\d+)" width="14" height="12"', fig)]
     assert ys and vb < min(ys)
     assert "Sur les cartes, un département reste en gris" in t and "indice de Gini entre intercommunalités" in t
-    # les deux totaux, avec le lien au titre de la page d'indicateur, et sa cible
-    assert "le chiffre de la France compte chaque personne une fois" in t and "Pourquoi plusieurs totaux, et lequel citer" in t
+    # les deux totaux en une ligne qui renvoie à la page d'indicateur (2 décembre 2026), et sa cible
+    assert "chaque territoire se compare à l’ensemble des territoires de son niveau, et non à la France" in t
+    assert "pourquoi plusieurs repères" in t and 'href="indicateur/prof-psychologue.html#t-tot"' in h
     assert 'id="t-tot"' in (SITE / "indicateur" / "prof-psychologue.html").read_text(encoding="utf-8")
     # les questions mènent à leur section publiée, qui existe
     sm = (SITE / "domaine" / "sante-mentale.html").read_text(encoding="utf-8")
@@ -368,7 +369,8 @@ def test_atlas_a_le_pied_de_page_et_une_source_entiere():
     """Audit du 6 novembre 2026 : l'atlas n'avait pas de pied de page (décision 9), sa mention de source était coupée au
     téléphone, et l'accueil montrait deux barres de défilement."""
     tpl = (config.RACINE / "atlas" / "atlas_template.html").read_text(encoding="utf-8")
-    assert '<footer class="pied-atlas">' in tpl and '<a href="publications.html">Publications</a>' in tpl
+    # « Publications » posé à la construction dès qu'une publication est recensée (2 décembre 2026)
+    assert '<footer class="pied-atlas">' in tpl and '<!--PUBLICATIONS-->' in tpl
     assert ".vue-accueil .grid.carte .defile{overflow:visible" in tpl
     assert 'sg.setAttribute("textLength",max)' in (config.RACINE / "atlas" / "moteur" / "noyau.js").read_text(encoding="utf-8")
 

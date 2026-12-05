@@ -10,7 +10,7 @@
 {%- endmacro %}
 {% block contenu %}
 <header class="tete">
-  <h1>L’offre de soins au centre, sept domaines autour</h1>
+  <h1>L’offre de soins au centre, {{ n_autour_mot }} domaines autour</h1>
   <p class="chapeau">Chaque base entre dans un domaine, et chaque domaine dit ce qu’il éclaire de l’accès aux soins. La santé mentale n’est pas un domaine de plus. C’est l’entrée du site, qui traverse l’offre, le recours aux soins et les distances.</p>
   {#- le catalogue de tous les indicateurs et les thèmes transversaux (navigation, étape 2, 8 novembre 2026) #}
   <p class="outils-ligne"><a href="indicateurs.html">Tous les indicateurs</a>, avec la recherche et les filtres. Par thème : {% for t in themes if not t.a_venir %}<a href="{{ t.page or 'theme/' ~ t.slug ~ '.html' }}">{{ t.nom|lower if not loop.first else t.nom }}</a>{{ ', ' if not loop.last else '.' }}{% endfor %}</p>
@@ -19,7 +19,7 @@
 {# « Citer et exporter » comme toute figure du site (H3 de l'étape 4, 5 novembre 2026), par figures.js #}
 <figure class="modele graphique" aria-labelledby="leg-modele" data-citation="{{ citation_auteur }} ({{ annee_version }}). Les domaines du site. {{ nom_projet }}, version du {{ date_longue }}{% if doi %}, doi:{{ doi }}{% endif %}">
   <figcaption id="leg-modele"><span class="leg">Les domaines du site et leurs indicateurs</span><span class="note">Le nombre sous chaque domaine compte ses indicateurs publiés et les bases décidées qui viendront. <span class="sur-schema"><span class="ech" aria-hidden="true"></span>L’anneau marque la santé mentale, l’entrée du site, dont les {{ n_sm }} indicateurs sont présents dans plusieurs domaines.</span><span class="sur-tel">La santé mentale, l’entrée du site, réunit {{ n_sm }} indicateurs présents dans plusieurs domaines.</span></span></figcaption>
-  <svg viewBox="0 0 980 520" role="img" aria-label="Schéma du modèle, l’offre de soins au centre, entourée de sept domaines, la santé mentale en anneau qui les traverse">
+  <svg viewBox="0 0 980 520" role="img" aria-label="Schéma du modèle, l’offre de soins au centre, entourée de {{ n_autour_mot }} domaines, la santé mentale en anneau qui les traverse">
     <ellipse class="anneau" cx="{{ schema.cx }}" cy="{{ schema.cy }}" rx="400" ry="200"></ellipse>
     {% for n in schema.noeuds %}<line class="lien" x1="{{ schema.cx }}" y1="{{ schema.cy }}" x2="{{ n.x }}" y2="{{ n.y }}"></line>{% endfor %}
     {% for n in schema.noeuds %}
@@ -46,7 +46,7 @@
       <li>Elle répond à une question d’accès aux soins, écrite avant l’intégration.</li>
       <li>Elle existe au moins par département pour toute la France.</li>
     </ol>
-    <p class="discret">Une base qui ne remplit pas les deux derniers points reste au catalogue, sans entrer dans les croisements. Les deux premiers reprennent les critères de la page <a href="contribuer.html">Proposer une base de données</a>.</p>
+    <p class="discret">Une base qui ne remplit pas les deux derniers points reste au catalogue, sans entrer dans les croisements. Les deux premiers reprennent les critères de la page <a href="contribuer.html#proposer-une-base-de-donnees">Contribuer</a>.</p>
   </div>
   <div>
     <h2>Une seule règle pour dire qu’il y a un lien</h2>

@@ -1153,6 +1153,18 @@ def localiser(lieux: pd.DataFrame, fin: pd.DataFrame, centres: dict | None, hors
     # FINESS inscrit parfois la commune postale (l'hôpital de Honfleur est à Équemauville, celui de Cognac à
     # Châteaubernard) : seulement quand le point géocodé du site tombe dans la commune de FINESS et hors de celle du ROR
     lat_s, lon_s = num.map(f["lat"]).astype(float), num.map(f["lon"]).astype(float)
+    niveau_s = pd.Series(np.where(lat_s.notna(), "finess", None), index=x.index, dtype=object)
+    # un site que FINESS donne sans point (le CH de Sens dans le fichier du 1er décembre 2026, avec un point le mois
+    # d'avant) : son adresse FINESS géocodée dans sa commune FINESS, jugée ensuite de la même façon
+    sans_pt = au_site & lat_s.isna() & num.map(f["adresse"]).notna()
+    if sans_pt.any():
+        q = pd.DataFrame({"voie": num[sans_pt].map(f["adresse"]), "commune": com_site[sans_pt]})
+        g = (_geocoder(q, hors_ligne).dropna(subset=["lat"]).drop_duplicates(["voie", "commune"], keep="last")
+             .set_index(["voie", "commune"]))
+        cles = list(zip(q["voie"], q["commune"]))
+        lat_s.loc[sans_pt] = [float(g["lat"].get(k, np.nan)) for k in cles]
+        lon_s.loc[sans_pt] = [float(g["lon"].get(k, np.nan)) for k in cles]
+        niveau_s.loc[sans_pt] = [g["niveau"].get(k) for k in cles]
     au_site &= lat_s.notna()
     if au_site.any() and formes:
         au_site &= ~hors_commune(lat_s, lon_s, com_site, formes) & hors_commune(lat_s, lon_s, x["commune"], formes)
@@ -1163,9 +1175,9 @@ def localiser(lieux: pd.DataFrame, fin: pd.DataFrame, centres: dict | None, hors
             x["commune_inscription"] = None
         x.loc[au_site, "commune_inscription"] = x.loc[au_site, "commune"]
         x.loc[au_site, "commune"] = com_site[au_site]
-        x.loc[au_site, "lat"] = num[au_site].map(f["lat"]).astype(float)
-        x.loc[au_site, "lon"] = num[au_site].map(f["lon"]).astype(float)
-        x.loc[au_site & x["lat"].notna(), "precision"] = "finess"
+        x.loc[au_site, "lat"] = lat_s[au_site]
+        x.loc[au_site, "lon"] = lon_s[au_site]
+        x.loc[au_site & x["lat"].notna(), "precision"] = niveau_s[au_site & x["lat"].notna()]
         gestionnaire = gestionnaire & ~au_site
     JOURNAL.controle("Unités d'un service hospitalier sans adresse, inscrites au ROR dans une commune voisine de leur site, "
                      "replacées à leur site FINESS", entier_fr(int(au_site.sum())))

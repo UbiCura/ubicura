@@ -807,7 +807,9 @@ def _besoins_spf(C: Contexte, insee):
                          + (f", de {nombre(x.at[c, 'ic_bas'], 1)} à {nombre(x.at[c, 'ic_haut'], 1)}"
                             if pd.notna(x.at[c, "ic_bas"]) else "") + ")")
         lignes.append({"libelle": ind["libelle"], "unite": ind["unite"], "annee": defs[ind["id"]]["annee"],
-                       "niveau": "départements" if niv == "dep" else "régions", "mediane": v.median(),
+                       # la médiane compte Mayotte, comme le « département médian » des fiches (audit du 3 décembre
+                       # 2026) ; seuls les extrêmes la laissent de côté
+                       "niveau": "départements" if niv == "dep" else "régions", "mediane": x["valeur"].median(),
                        "min": fmt(v.idxmin()), "max": fmt(v.idxmax()), "vmin": v.min(), "vmax": v.max(),
                        "source": ind["source"]})
     if not lignes:
@@ -1134,11 +1136,23 @@ def _zones(C: Contexte, famille):
                   ["Profession", "Intercommunalités en zone peu dotée", "Habitants concernés",
                    "Intercommunalités en zone de concentration", "Habitants concernés"],
                   {"desert_n": _aucune, "desert_pop": _aucun_habitant, "conc_n": _aucune, "conc_pop": _aucun_habitant}), ""]
+    # « aucune » zone peu dotée ne veut pas dire aucun territoire sans professionnel : les territoires qui n'en ont
+    # pas peuvent être dispersés (psychiatres, audit d'un regard neuf du 1er décembre 2026)
+    vs = C.R.get("lisa_voisins_sans") or {}
+    for p in profs:
+        r = vs.get(p)
+        if r and not (li[(li["prof"] == p) & (li["zone"] == "desert")]).shape[0]:
+            L += [f"Aucune zone peu dotée ne ressort pour les {pluriel(C.lab[p])}, alors que des intercommunalités n'en "
+                  f"comptent aucun : elles sont dispersées. Autour d'une intercommunalité sans {C.lab[p]}, "
+                  f"{pct(r['autour_sans'])} des voisines n'en comptent pas non plus, contre {pct(r['autour_dotes'])} "
+                  f"autour d'une intercommunalité qui en compte.", ""]
     L += _comment_lire(
         "Un territoire peu doté n'est pas forcément un désert. S'il est entouré de territoires bien dotés, ses "
-        "habitants peuvent consulter à côté. Une zone peu dotée réunit au contraire des territoires voisins tous en "
-        "dessous de l'ensemble des intercommunalités, ce qui rend le recours de proximité plus difficile. Une zone de concentration est "
-        "l'inverse. La carte de ces zones se trouve dans l'atlas (affichage « Zones »).")
+        "habitants peuvent consulter à côté. Une zone peu dotée réunit au contraire un territoire en dessous de "
+        "l'ensemble des intercommunalités et des voisins eux aussi en dessous en moyenne, plus souvent que le hasard "
+        "ne le produirait, ce qui rend le recours de proximité plus difficile. Une zone de concentration est "
+        "l'inverse. Des territoires sans professionnel mais dispersés, entourés de territoires dotés, ne forment pas "
+        "de zone. La carte de ces zones se trouve dans l'atlas (affichage « Zones »).")
     L += _plus_loin(["Indice de Moran local (LISA) sur le logarithme de la densité, voisinage par contiguïté, poids "
                      "normalisés par ligne, p-valeur par approximation normale sous randomisation (Anselin, 1995), "
                      "correction de Benjamini-Hochberg par profession (q < 0,05). Les p-valeurs par permutations "
@@ -3060,10 +3074,15 @@ def _typologie(C: Contexte, fam="tout"):
     L.append("")
     k0, p0 = piv.index[0], piv.columns[0]
     L += _comment_lire(
-        DEFINITIONS["indice100"],
+        # l'indice de la typologie se rapporte à la densité de toutes les intercommunalités réunies (analyses.typologie),
+        # pas au repère « ensemble des intercommunalités » des fiches (audit du 30 novembre 2026, A10)
+        "L'indice 100 est la densité de toutes les intercommunalités réunies. Un indice de 150 signifie une densité "
+        "supérieure de moitié, un indice de 50 une densité deux fois plus faible.",
         f"Par exemple, dans le groupe « {noms[k0]} », l'indice des {pluriel(C.lab.get(p0, p0))} vaut "
         f"{nombre(piv.at[k0, p0])}. Le nom de chaque groupe résume ses indices, en dessous de 80 le groupe est dit "
-        f"moins doté, au-dessus de 120 mieux doté.",
+        f"moins doté, au-dessus de 125 mieux doté, les bornes de la règle des couleurs. Quand il l'est pour toutes ou "
+        "presque toutes les professions, ou quand deux groupes porteraient le même nom, le nom donne aussi l'écart de "
+        "l'indice médian du groupe à la densité de toutes les intercommunalités réunies.",
         ("Les structures de soins et les distances, en bas du tableau, décrivent les groupes sans servir à les former, une structure "
          "n'étant pas une capacité. Détail dans typologie_lieux.csv." if tl is not None and len(tl) else ""))
     L += _plus_loin([

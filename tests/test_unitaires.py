@@ -381,16 +381,19 @@ def test_lecture():
     assert Lc.fois(15.8, 7.0) == "2,3 fois plus"
     assert Lc.fois(1.2, 1).replace(" ", " ") == "20 % de plus"
     assert Lc.force(-0.35) == "modéré"
-    assert Lc.nom_classe({"Psychologue": 40, "Psychiatre": 30, "Infirmier": 60}).startswith(
-        "Territoires nettement moins dotés pour presque toutes")
+    # « nettement » est réservé à la règle des couleurs (audit du 30 novembre 2026, A10) : l'ampleur est l'écart mesuré
+    assert Lc.nom_classe({"Psychologue": 40, "Psychiatre": 30, "Infirmier": 60}) == (
+        "Territoires moins dotés pour toutes les professions")
+    assert Lc.noms_classes({1: {"Psychologue": 40, "Psychiatre": 30, "Infirmier": 60}})[1] == (
+        "Territoires moins dotés pour toutes les professions (environ 2,5 fois moins que toutes les intercommunalités réunies)")
     assert Lc.nom_classe({"Psychologue": 60, "Psychiatre": 70, "Infirmier": 75}).startswith("Territoires moins dotés")
     n = Lc.noms_classes({1: {"A": 60, "B": 70, "C": 75}, 2: {"A": 62, "B": 71, "C": 74}})
     assert n[1] != n[2] and "indice médian" in n[1]
     n = Lc.noms_classes({1: {"A": 41, "B": 30, "C": 45}, 2: {"A": 11, "B": 8, "C": 15}})
-    assert n[1].endswith("(environ 2,4 fois moins que l'ensemble)") and n[2].endswith("(environ 9 fois moins que l'ensemble)")
+    assert n[1].endswith("(environ 2,4 fois moins que toutes les intercommunalités réunies)") and n[2].endswith("(environ 9 fois moins que toutes les intercommunalités réunies)")
     assert Lc.ecart_moyenne(80) == "environ 20 % de moins" and Lc.ecart_moyenne(250) == "environ 2,5 fois plus"
     assert "mieux dotés pour les psychiatres" in Lc.nom_classe({"Psychologue": 30, "Psychiatre": 200, "Infirmier": 40})
-    assert Lc.nom_classe({"Psychologue": 100, "Psychiatre": 110}) == "Territoires proches de l'ensemble"
+    assert Lc.nom_classe({"Psychologue": 100, "Psychiatre": 110}) == "Territoires proches de l'indice 100"
     assert "moins dotés pour les psychiatres" in Lc.nom_classe({"Psychologue": 100, "Psychiatre": 60, "Infirmier": 105})
 
 
@@ -6355,6 +6358,43 @@ def test_registre_licences():
     assert "OpenStreetMap" in licences.attribution("INSEE, temps d'accès par la route")
 
 
+def test_ecriture_des_resultats_tolere_une_mesure_sans_table():
+    """Le calcul complet du 3 décembre 2026 s'est arrêté après 32 minutes : une mesure gardée en dictionnaire de parts
+    (lisa_voisins_sans) passait dans l'écriture des tables. Elle est écartée de l'écriture, et un résultat d'une forme
+    inattendue est noté au journal sans arrêter le reste. Sur le vrai fichier lisa.csv de la dernière version."""
+    import tempfile
+    import pandas as pd
+    from pipeline import export
+    from pipeline.util import JOURNAL
+    lisa = pd.read_csv(_dernier_resultats() / "lisa.csv", sep=";", decimal=",", dtype={"code": str})
+    R = {"lisa": lisa,
+         "lisa_voisins_sans": {"psychiatre": {"n_sans": 1, "n": 2, "autour_sans": .1, "autour_dotes": .1}},
+         "forme_inattendue": {"x": {"a": 1}}}
+    avant = len(JOURNAL.entrees)
+    with tempfile.TemporaryDirectory() as d:
+        export.ecrire_tables(R, Path(d), set())
+        ecrits = sorted(f.name for f in Path(d).iterdir())
+    assert ecrits == ["lisa.csv"], ecrits
+    notes = JOURNAL.entrees[avant:]
+    assert [n.source for n in notes] == ["Fichier de résultats forme_inattendue"], notes
+    del JOURNAL.entrees[avant:]
+
+
+def test_mention_ign_avec_millesime():
+    """Les temps de route calculés sur la BD TOPO portent la mention de l'IGN avec le service et le millésime du
+    réseau (réponse de l'IGN du 2 décembre 2026). Elle est écrite en un seul endroit (trajets.mention_ign) : aucun
+    gabarit ni module ne la recopie à la main."""
+    import re
+    from pipeline import trajets
+    m = trajets.mention_ign()
+    assert re.fullmatch(r"© IGN – BD TOPO, service d’isochrone de la Géoplateforme, réseau d[’e] ?\S.* 20\d\d", m), m
+    racine = Path(__file__).resolve().parent.parent
+    recopies = [str(f.relative_to(racine)) for d in ("gabarits", "pipeline", "atlas")
+                for f in (racine / d).rglob("*") if f.suffix in (".html", ".js", ".py") and f.name != "trajets.py"
+                and "© IGN – BD TOPO" in f.read_text(encoding="utf-8", errors="replace")]
+    assert recopies == ["pipeline\\licences.py"] or recopies == ["pipeline/licences.py"], recopies
+
+
 def test_catalogue_enrichi():
     """Catalogue unique, sur les vraies données (tables de contexte et indicateurs de la dernière version). Chaque
     indicateur porte l'identifiant de sa licence dans le registre, ses niveaux en codes, sa règle d'agrégation et le type
@@ -6501,6 +6541,8 @@ def test_referencement():
             # la page d'une adresse inconnue n'a pas d'adresse de référence ni de place dans le plan (25 novembre 2026)
             assert 'rel="canonical"' not in t and not any(u.endswith("/404.html") for u in locs), p
             continue
+        if '<meta name="robots" content="noindex">' in t:
+            continue    # page sans contenu gardée à son adresse, hors référencement (2 décembre 2026)
         assert t.count('rel="canonical"') == 1 and t.count(rf.MARQUE) <= 1, p
     fichiers = (site / "methode-fichiers.html").read_text(encoding="utf-8")
     jeu = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', fichiers).group(1))
@@ -6816,7 +6858,7 @@ def test_reseaux_suivre():
     from outils import reseaux as r
     lignes = r.lire_comptes()
     assert not r.controler_comptes(lignes), r.controler_comptes(lignes)
-    assert 20 <= len(lignes) <= 150     # 83 comptes ajoutés le 11 novembre 2026, cochés
+    assert 20 <= len(lignes) <= 300     # 83 comptes ajoutés le 11 novembre 2026, 45 le 1er décembre
     with (r.COMPTES_A_SUIVRE.parent / "linkedin_a_suivre.csv").open(encoding="utf-8-sig", newline="") as f:
         li = list(csv.DictReader(f, delimiter=";"))
     assert li and all(re.match(r"https://(www|fr)\.linkedin\.com/(company|school)/[^/]+/?$", x["adresse"])
@@ -9210,7 +9252,9 @@ def test_domaines_sous_themes_au_meme_style():
     import re
     h, _, _ = _domaines_rendue()
     listes = _domaines_sous_themes(h)
-    assert len(listes) == 8, len(listes)
+    # l'offre et les domaines qui ont une base (les domaines sans contenu sont masqués, 2 décembre 2026)
+    from pipeline import domaines as D
+    assert len(listes) == 1 + len(D.avec_contenu(_domaines_rendue()[1])), len(listes)
     n = 0
     for ul in listes:
         # chaque sous-thème commence une ligne de la liste : il a l'une des deux formes, et aucune autre
@@ -9235,7 +9279,11 @@ def test_domaines_a_venir_dernier_et_sans_base_integree():
     from pipeline import config, domaines as D
     h, cat, venir = _domaines_rendue()
     for d in D.DOMAINES:
-        sec = re.search(rf'<section class="dom" id="{d["id"]}".*?</section>', h, flags=re.S).group(0)
+        trouve = re.search(rf'<section class="dom" id="{d["id"]}".*?</section>', h, flags=re.S)
+        if trouve is None:
+            assert d["id"] in D.vides(cat), d["id"]     # domaine sans contenu, masqué (2 décembre 2026)
+            continue
+        sec = trouve.group(0)
         noms = re.findall(r'<details class="sous-pli" id="([^"]+)">', sec)
         if venir.get(d["id"]):
             assert noms and noms[-1] == f"st-{d['id']}-venir", (d["id"], noms)
@@ -9309,7 +9357,7 @@ def test_fiche_departement_indicateurs_de_la_region():
         """Ligne data-ind -> (valeur, position, réglette, limite) d'une fiche."""
         out = {}
         for m in re.finditer(r'<tr[^>]*?data-ind="([^"]+)"[^>]*>(.*?)</tr>(\s*<tr class="suite-ligne">.*?</tr>)?', h, re.S):
-            v = re.search(r'<td class="v"><b>(.*?)</b>', m.group(2), re.S)
+            v = re.search(r'<td class="v"[^>]*><b>(.*?)</b>', m.group(2), re.S)
             # la position seule, sans ses notes (« Région médiane », mention de la fourchette sur la fiche de région)
             pos = re.search(r'<td class="pos">(.*?)(?:<span class="note|</td>)', m.group(2), re.S)
             rg = re.search(r'aria-label="([^"]*)"', m.group(2))
@@ -9702,7 +9750,8 @@ def test_pages_indicateur_etape_3():
     # même réglette que la fiche, ligne par ligne
     pages = {x["page"]: i for i, x in cat.items()}
     for code in ("69", "48"):
-        h = (site / "territoire" / "dep" / f"{code}.html").read_text(encoding="utf-8")
+        # le dossier complet, qui garde les réglettes à étiquettes (la fiche courte a des réglettes réduites, 2 décembre 2026)
+        h = (site / "territoire" / "dep" / f"{code}-complet.html").read_text(encoding="utf-8")
         vus = 0
         for tr in re.findall(r'<tr id="l-[^"]+" data-ind="([^"]+)"[^>]*>(.*?)</tr>', h, re.S):
             i = tr[0] if tr[0] in R else tr[0].rsplit(":", 1)[0] if tr[0].rsplit(":", 1)[0] in R else None
@@ -10621,6 +10670,8 @@ def test_mots_du_lecteur_cibles_et_mots_permis():
         raise Ignore("site non construit")
     R = json.loads(rj.read_text(encoding="utf-8"))
     ids, urls = {i[0] for i in R["indicateurs"]}, {p[1] for p in R["pages"]}
+    # une ligne qui mène à un domaine masqué attend sa première base (2 décembre 2026)
+    L = M.sans_attente(L, urls)
     assert not M.erreurs_table(L, ids, urls), M.erreurs_table(L, ids, urls)[:5]
     assert len(R["mots"]["lignes"]) == len(L)
 
@@ -10696,7 +10747,10 @@ def test_classes_de_la_recherche_stylees_partout():
     js = (config.RACINE / "gabarits" / "presentation" / "chercher.js").read_text(encoding="utf-8")
     css = (config.RACINE / "gabarits" / "style.css").read_text(encoding="utf-8")
     classes = {c for m in re.finditer(r'class=\\?"([^"\\]+)\\?"', js) for c in m.group(1).split() if len(c) >= 4}
-    assert "aide-3114" in classes, sorted(classes)
+    # la ligne des numéros d'aide vient de pipeline/aide.py (window.UC_AIDE), la même partout (2 décembre 2026)
+    from pipeline import aide
+    assert "UC_AIDE" in js and "aide-3114" not in js
+    classes |= set(re.search(r'class="([^"]+)"', aide.html()).group(1).split())
     manque = sorted(c for c in classes if "." + c not in css)
     assert not manque, f"sans style dans style.css : {manque}"
     atlas = config.RACINE / "site" / "atlas.html"
@@ -10712,11 +10766,15 @@ def test_ligne_du_3114_pour_le_suicide():
     l'appellent, chacun présent dans la table des mots, et le texte publié est celui de la maquette, numéro cliquable."""
     import json
     from pipeline import mots_lecteur as M
-    assert set(M.AIDE_CIBLES) == {"suicides", "pensees_suicidaires_declarees", "tentative_suicide_vie_declaree"}
+    # la famille entière de la ligne des numéros d'aide (pipeline/aide.py, 2 décembre 2026)
+    from pipeline import aide
+    assert set(M.AIDE_CIBLES) == set(aide.FAMILLE) >= {"suicides", "pensees_suicidaires_declarees", "tentative_suicide_vie_declaree"}
     assert set(M.AIDE_CIBLES) <= {l["cible"] for l in M.lire()}
     js = (config.RACINE / "gabarits" / "presentation" / "chercher.js").read_text(encoding="utf-8")
     assert ('Si vous pensez au suicide, ou si un proche vous inquiète, le <a href="tel:3114">3114</a> répond jour et '
-            'nuit, gratuitement.') in js
+            'nuit, gratuitement.') in aide.html()
+    # le texte est écrit une fois (pipeline/aide.py) ; la recherche le reprend de la page (window.UC_AIDE)
+    assert "window.UC_AIDE" in js and "aide_html" in js
     rj = config.RACINE / "site" / "presentation" / "recherche.json"
     if not rj.exists():
         raise Ignore("site non construit")
@@ -11367,6 +11425,8 @@ def test_fiche_courte_choix_et_regles():
     assert FC.limites_communes(r) == ["a"] and [x["lims"] for x in r] == [["b"], [], ["c"]]
     assert FC.adresse_complet("243500139") == "243500139-complet.html"
     assert "la somme des intercommunalités compte dans chacune" in FC.phrase_totaux("epci")
+    L = FC.limites_tableau([{"nom": "A", "lims": ["x", "y"]}, {"nom": "B", "lims": ["x"]}])
+    assert L == [{"texte": "x", "lignes": ["A", "B"]}, {"texte": "y", "lignes": ["A"]}], L
     # sur la fiche construite
     F = _fiches_courtes("epci/243500139", "epci/200039204")
     if "epci/243500139" not in F:
@@ -11381,18 +11441,20 @@ def test_fiche_courte_choix_et_regles():
                                    "prof:pedopsychiatre:all", "prof:psychotherapeute:all", "prof:q_addictologie:all",
                                    "lieux_lieu_cmp_enfants", "lieux_lieu_cattp", "lieux_lieu_hdj_psy_adultes",
                                    "lieux_lieu_hdj_psy_enfants"], ids_bloc(h, "d-sm")
-    assert ids_bloc(h, "d-sante") == ["prof:medecin_generaliste:all", "prof:infirmier:all", "dist_lieu_urgences",
-                                      "prof:masseur_kinesitherapeute:all", "prof:chirurgien_dentiste:all", "prof:pediatre:all",
-                                      "prof:sage_femme:all", "prof:orthophoniste:all", "prof:psychomotricien:all",
-                                      "prof:pharmacien:all"], ids_bloc(h, "d-sante")
-    assert ids_bloc(h, "d-population") == ["densite_pop", "part_0_14", "part_80p"], ids_bloc(h, "d-population")
-    assert ids_bloc(h, "d-revenus") == ["revenu_median", "taux_pauvrete", "taux_chomage"], ids_bloc(h, "d-revenus")
+    # les médecins généralistes, tous modes d'exercice, suivis de leur ligne « dont libéraux » (2 décembre 2026)
+    assert ids_bloc(h, "d-sante") == ["prof:medecin_generaliste:all", "prof:medecin_generaliste:lib", "prof:infirmier:all",
+                                      "dist_lieu_urgences", "prof:masseur_kinesitherapeute:all",
+                                      "prof:chirurgien_dentiste:all", "prof:pediatre:all", "prof:sage_femme:all",
+                                      "prof:orthophoniste:all", "prof:psychomotricien:all", "prof:pharmacien:all"], ids_bloc(h, "d-sante")
+    # les domaines du contexte en renvois vers le dossier complet (2 décembre 2026)
+    assert ids_bloc(h, "d-population") == [] and ids_bloc(h, "d-revenus") == []
     import html as H
     t = re.sub(r"[   ]", " ", H.unescape(h)).replace("'", "’")
     # les affections de longue durée nomment leur population (audit du 27 novembre 2026)
     assert "Distance au service d’urgences" in t and "pour 100 000 personnes du régime général, standardisé" in t
-    assert "Repère, médiane des départements : 2 408 (taux standardisé sur l’âge, qui ne s’additionne pas)." in t
-    assert "Les 6 autres indicateurs de ce domaine" in t and "Les 9 autres indicateurs de ce domaine" in t
+    assert re.search(r'<span class="r-n">2 408</span><span class="r-sep">,</span> <span class="r-l">médiane des départements, taux qui ne '
+                     r's’additionne pas</span>', t), "repère du taux standardisé"
+    assert "9 indicateurs dans cette partie du dossier complet" in t and "12 indicateurs dans cette partie du dossier complet" in t
     assert "Ses 43 communes" in t and t.count('href="../epci/') >= 10
     # les mêmes Repères d'un territoire à l'autre du niveau
     if "epci/200039204" in F:
@@ -11551,13 +11613,16 @@ def test_fiche_courte_construite():
     def valeurs(h):
         out = {}
         for m in re.finditer(r'<tr[^>]*\bdata-ind="([^"]+)"[^>]*>(.*?)</tr>', h, re.S):
-            b = re.search(r'<(?:td class="v"|span class="m-v")>\s*<b>(.*?)</b>', m.group(2), re.S)
+            b = re.search(r'<(?:td class="v"[^>]*|span class="m-v")>\s*<b>(.*?)</b>', m.group(2), re.S)
             out.setdefault(m.group(1), re.sub(r"\s*km$", "", b.group(1).strip()) if b else None)
         return out
     for p, (h, k) in F.items():
         code = p.split("/")[1]
-        ordre = [h.index(x) for x in ('class="tete-fiche', 'class="cles-fiche"', 'id="d-sm"', 'id="d-sante"', 'id="bord"',
-                                      'class="renvoi-a-venir"', 'id="citer"')]
+        # l'ordre validé le 2 décembre 2026 : tuiles, lire les réglettes et le repère de la France, carte, Repères,
+        # renvois des domaines, citer ; aucun domaine sans base
+        ordre = [h.index(x) for x in ('class="tete-fiche', 'class="cles-fiche"', 'class="bande lire-fiche"', 'id="bord"',
+                                      'id="d-sm"', 'id="d-sante"', 'class="bande renvois-domaines"', 'id="citer"')]
+        assert "renvoi-a-venir" not in h and 'id="d-violences"' not in h and 'id="d-environnement"' not in h, p
         assert ordre == sorted(ordre), (p, ordre)
         assert h.count('class="sous-tuile"') >= 3 and h.count("Sa ligne détaillée") >= 2, p
         assert f'href="{code}-complet.html">Dossier complet</a>' in h, p
@@ -11572,8 +11637,8 @@ def test_fiche_courte_construite():
             assert a in I_k or a == "imprimer", (p, a)        # « #imprimer » lance l'impression, pas une ancre
         # les ancres des domaines restent sur la fiche courte
         I_h = ids(h)
-        for a in ("d-sm", "d-sante", "d-recours", "d-population", "d-revenus", "d-enfance", "d-mobilite", "d-violences",
-                  "d-environnement", "citer", "bord", "t-reperes", "t-lire-r"):
+        for a in ("d-sm", "d-sante", "d-recours", "d-population", "d-revenus", "d-enfance", "d-mobilite",
+                  "citer", "bord", "t-reperes", "t-lire-r", "t-qr"):
             assert a in I_h, (p, a)
         if not p.startswith("epci"):
             assert "territoires-inclus" in I_h, p
@@ -11591,6 +11656,8 @@ def test_fiche_courte_construite():
         # aucun « Voir sur la carte » : la carte de bloc est au dossier complet
         assert "voir-carte\" data-carte" not in h, p
         assert len(re.findall(r'<tr id="[^"]+" data-ind=', h[h.index('id="d-sm"'):h.index('id="d-sante"')])) <= 10, p
+        # le dossier complet ne montre pas non plus de domaine sans base (2 décembre 2026)
+        assert 'id="d-violences"' not in k and 'id="d-environnement"' not in k and "en sept domaines" not in k, p
 
 
 def test_chiffre_de_la_france_fiche_et_page_indicateur():
@@ -11610,6 +11677,13 @@ def test_chiffre_de_la_france_fiche_et_page_indicateur():
             t = re.sub(r"[  ]", " ", page)
             for m in re.finditer(r'<tr[^>]*data-ind="prof:([a-z_]+):all"[^>]*>(.*?)</tr>', t, re.S):
                 fr = re.search(r"France : ([\d ,]+) pour (10 000|100 000) habitants, ([\d ]+) personnes", m.group(2))
+                if page is h:
+                    # la fiche courte en tableau : colonne France, valeur et nombre de personnes, dans l'unité de la ligne
+                    # (2 décembre 2026)
+                    c = re.search(r'<td class="f"[^>]*>.*?<span class="r-n">([\d ,]+)</span>.*?<span class="r-l">([\d ]+) '
+                                  r'personnes</span>', m.group(2), re.S)
+                    u = re.search(r'<span class="note">pour (10 000|100 000) habitants', m.group(2))
+                    fr = re.match(r"(.*)\|(.*)\|(.*)", f"{c.group(1)}|{u.group(1)}|{c.group(2)}") if c and u else None
                 assert fr, (p, m.group(1))
                 ind = site / "indicateur" / f"prof-{m.group(1).replace('_', '-')}.html"
                 if not ind.exists():
@@ -11619,7 +11693,10 @@ def test_chiffre_de_la_france_fiche_et_page_indicateur():
                               r"personnes distinctes", q)
                 assert r and r.groups() == fr.groups(), (p, m.group(1), fr.groups(), r and r.groups())
                 vus += 1
-            assert t.count("Repère et chiffre de la France.") >= 2, p
+            if page is k:
+                assert t.count("Repère et chiffre de la France.") >= 2, p
+            else:   # une seule fois sur la fiche courte, en figure (2 décembre 2026)
+                assert "Repère et chiffre de la France." not in t and t.count('id="t-qr"') == 1, p
             for a in re.findall(r'href="\.\./\.\./(indicateur/[^"#]+)#t-tot"', page):
                 assert 'id="t-tot"' in (site / a).read_text(encoding="utf-8"), a
     assert vus >= 20, vus
@@ -12030,7 +12107,10 @@ def test_comparer_structure_26_novembre():
     T = AF.Affichage(sd, d)
     code = sd["niveaux"]["epci"]["units"][0]["c"]
     r = AT._reglette(T, T.serie("prof:psychologue:all", "epci"), "prof:psychologue:all", "epci", code)
-    assert r and r["b"] == 0 and r["h"] > 12.8 and r["rt"] == "12,8" and 0 < r["r"] < 100 and r["nb"] == 30
+    # repère écrit à la française avec une décimale, dans l'axe (12,8 le 27 novembre, 12,9 avec le RPPS du 3 décembre)
+    import re
+    assert r and r["b"] == 0 and re.fullmatch(r"\d+,\d", r["rt"]) and r["h"] > float(r["rt"].replace(",", "."))
+    assert 0 < r["r"] < 100 and r["nb"] == 30
     r = AT._reglette(T, T.serie("prof:q_psychiatrie_enfant:all", "epci"), "prof:q_psychiatrie_enfant:all", "epci", code)
     assert r["mt"] == ": aucun inscrit" and r["al"].startswith("aucun : ")
 
@@ -12346,10 +12426,584 @@ def test_sommaire_replie_sans_vide_et_chapeau_au_bord_de_sa_colonne():
     assert '!p.matches(".colonne .corps .chapeau:not(.version)")' in cf
 
 
+def test_ancre_des_intertitres_sans_code_de_caractere():
+    """L'ancre d'un intertitre se lit : « Provence-Alpes-Côte d'Azur » donnait « provence-alpes-cote-d-39-azur », le
+    texte arrivant échappé (audit d'un regard neuf du 1er décembre 2026)."""
+    from pipeline import site as S
+    assert S._ancre("Provence-Alpes-C&#244;te d&#39;Azur", "-") == "provence-alpes-cote-d-azur"
+    assert S._ancre("Allocataires de l&#39;AAH", "-") == "allocataires-de-l-aah"
+
+
+def test_recherche_accueil_memes_regles_que_l_entete():
+    """Les deux moteurs de recherche suivent les mêmes règles (audit du 1er décembre 2026) : presentation/chercher.js publie
+    ses règles (window.UbiRegles : pluriels, mots vides, sigles d'usage, fautes de frappe, formes d'un nom de lieu) et
+    presentation/recherche.js (accueil, Territoires, Comparer, Autour d'un lieu) les reprend, sans les recopier, pour
+    « psychiatres Rodez » ou un pluriel, au lieu de répondre « aucun »."""
+    g = config.RACINE / "gabarits" / "presentation"
+    ch = (g / "chercher.js").read_text(encoding="utf-8")
+    rc = (g / "recherche.js").read_text(encoding="utf-8")
+    assert "window.UbiRegles = {" in ch
+    # les règles sont publiées avant la sortie des pages sans panneau « Chercher »
+    assert ch.index("window.UbiRegles = {") < ch.index("if (!bouton || !panneau) return;")
+    for f in ("etendre", "couvre", "motsCherches", "formes", "mots"):
+        assert f in ch.split("window.UbiRegles = {")[1].split("}")[0], f
+        assert "R." + f in rc, f
+    assert "window.UbiRegles" in rc and "approchee(q)" in rc
+    # la normalisation et la coupe du pluriel ne sont pas recopiées dans le second moteur
+    assert "replace(/(s|x)$/" not in rc
+
+
+def test_zones_peu_dotees_territoires_sans_professionnel_disperses():
+    """« Aucune » zone peu dotée pour les psychiatres alors que des centaines d'intercommunalités n'en ont aucun (audit
+    d'un regard neuf du 1er décembre 2026) : la mesure de dispersion dit si ces territoires sont regroupés, et le rapport
+    l'écrit quand aucune zone ne ressort. Vraies densités publiées (lisa.csv) et voisins du fond de carte du site."""
+    import glob
+    import inspect
+    import pandas as pd
+    from pipeline import analyses as A, config, fiche_courte as FC, rapport
+    fichiers = sorted(glob.glob(str(config.RACINE / "resultats" / "*" / "lisa.csv")))
+    fond = config.RACINE / "site" / "explorer" / "fond.js"
+    if not fichiers or not fond.exists():
+        raise Ignore("lisa.csv ou fond de carte absent")
+    d = pd.read_csv(fichiers[-1], sep=None, engine="python", decimal=",", encoding="utf-8-sig", dtype={"code": str})
+    ve = FC.voisins_fond(fond)["epci"]
+    s = d[d["prof"] == "psychiatre"].set_index("code")["densite"].astype(float)
+    r = A.voisins_sans_professionnel(s, ve)
+    assert r and 0 < r["autour_dotes"] < 1 and 0 < r["autour_sans"] < 1 and r["n_sans"] > 100, r
+    # recalcul à la main pour un territoire sans psychiatre
+    c = next(c for c in s.index if s[c] == 0 and c in ve and any(v in s.index for v in ve[c]))
+    voisins = [v for v in ve[c] if v in s.index]
+    assert 0 <= sum(s[v] == 0 for v in voisins) / len(voisins) <= 1
+    assert A.voisins_sans_professionnel(pd.Series([0.0, 0.0]), {}) is None
+    src = inspect.getsource(rapport._zones)
+    assert "lisa_voisins_sans" in src and "elles sont dispersées" in src and "tous en dessous" not in src
+
+
+def test_de_devant_un_lieu_passe_par_deLieu():
+    """Le JavaScript écrit « d'Aurillac », « du Havre », « de l'Ain » comme le Python (fiche_territoire.de_nom) : plus de
+    « de Aurillac », « de Le Havre », « Profil de Ain » (audit d'un regard neuf, point A13). Aucun des trois fichiers ne
+    colle « de » à un nom de lieu sans passer par deLieu, les deux copies de la fonction sont identiques, et ses listes
+    d'articles des départements et des régions suivent le typeLiaison du référentiel."""
+    import json
+    import re
+    from pipeline import config
+    racine = Path(__file__).resolve().parent.parent
+    fichiers = ("atlas/moteur/atlas.js", "atlas/moteur/structures.js", "gabarits/presentation/zone.js")
+    motif = re.compile(r"""\b(?:de|du|des|d['’])\s*["'`]\s*\+\s*(?:esc\()?[\w.\[\]]*(?:\.nm\b|\.nom\b|com\[)""")
+    blocs = {}
+    for f in fichiers:
+        texte = (racine / f).read_text(encoding="utf-8")
+        trouves = [m.group(0) for m in motif.finditer(texte)]
+        assert not trouves, f"{f} : « de » collé à un nom de lieu, utiliser deLieu(nom, niveau) : {trouves}"
+        if "debut deLieu" in texte:
+            # la copie de zone.js est indentée dans sa fonction : on compare les lignes sans leur marge
+            bloc_f = texte[texte.index("// debut deLieu"):texte.index("// fin deLieu")]
+            blocs[f] = chr(10).join(l.strip() for l in bloc_f.splitlines() if l.strip())
+        else:
+            assert "deLieu(" not in texte or f.endswith("structures.js"), f
+    assert len(blocs) == 2 and len(set(blocs.values())) == 1, "les deux copies de deLieu doivent être identiques"
+    assert "deLieu(" in (racine / fichiers[1]).read_text(encoding="utf-8")
+    bloc = next(iter(blocs.values()))
+    for niv, ref in (("dep", "ref_departements.json"), ("reg", "ref_regions.json")):
+        chemin = config.BRUT / ref
+        if not chemin.exists():
+            continue
+        m = re.search(niv + r": \{(.*?)\}", bloc)
+        liste = {int(t): set(noms.split("|")) for t, noms in re.findall(r'(\d): "([^"]*)"', m.group(1))}
+        for r in json.loads(chemin.read_text(encoding="utf-8")):
+            assert r["nom"].replace("’", "'") in liste.get(r["typeLiaison"], set()), (niv, r["nom"], r["typeLiaison"])
+
+
+def test_signaler_une_erreur_mene_a_sa_partie():
+    """« Signaler une erreur » menait à une page titrée « Proposer une base de données » qui ne parlait pas d'erreurs
+    (audits d'un regard neuf des 30 novembre et 1er décembre 2026) : la page Contribuer a sa partie, et chaque lien
+    « Signaler une erreur » y mène."""
+    import re
+    from pipeline import config, site as S
+    md = (config.RACINE / "contenus" / "contribuer.md").read_text(encoding="utf-8")
+    assert "## Signaler une erreur" in md and "## Proposer une base de données" in md
+    assert S._ancre("Signaler une erreur", "-") == "signaler-une-erreur"
+    for f in (config.RACINE / "gabarits").glob("*.html"):
+        s = f.read_text(encoding="utf-8")
+        for m in re.finditer(r'href="[^"]*contribuer\.html(#[^"]*)?"[^>]*>([^<]*)', s):
+            if m.group(2).strip() in ("Signaler une erreur", "Contribuer"):
+                assert m.group(1), (f.name, m.group(0))
+
+
+def test_titre_d_onglet_des_intercommunalites_avec_departement():
+    """Le titre d'onglet d'une intercommunalité porte son département (« CC du Sud » et ses homonymes, audit d'un regard
+    neuf du 30 novembre 2026, A16), sur la fiche courte comme sur le dossier complet."""
+    import inspect
+    from pipeline import fiche_territoire as FT
+    src = inspect.getsource(FT)
+    assert "nom_onglet = f\"{f['nom']} ({f['parents_txt']})\" if lv == \"epci\"" in src
+    assert 'titre = f"{nom_onglet}, offre de soins et santé mentale"' in src
+    assert 'titre=f"{nom_onglet}, dossier complet"' in src
+
+
+def test_phrase_drees_des_pages_d_indicateur_en_deux_phrases():
+    """« écart de +6 %, −5 % face à ce chiffre prolongé » était illisible (audit d'un regard neuf du 30 novembre 2026,
+    A12) : deux phrases, chacune avec son écart nommé."""
+    from pipeline import config
+    s = (config.RACINE / "gabarits" / "fiche_indicateur.html").read_text(encoding="utf-8")
+    assert "face à ce chiffre prolongé" not in s
+    assert "Le nombre compté ici s’en écarte de" in s and "le chiffre de la DREES donne un écart de" in s
+
+
+def test_quadrants_axe_avec_unite_et_annee_points_au_dela_marques():
+    """Figure de la question 8 de la santé mentale (audit d'un regard neuf du 30 novembre 2026, point A17) : l'axe des
+    suicides porte son unité et son année, lues dans le catalogue, et les départements au-delà du haut du cadre (Paris
+    à 10,5 psychiatres pour 10 000 habitants, cadre arrêté à 3,4) sont des triangles comptés dans une légende, plus des
+    points posés sur le bord sans marque. Sur les vrais résultats en cache, pour les trois professions de la figure."""
+    import html
+    import re
+    from pipeline import config, graphiques as G
+    ds = [d for d in config.RESULTATS.glob("*") if d.is_dir() and re.match(r"\d{4}-\d{2}-\d{2}$", d.name)
+          and (d / "quadrants.csv").exists() and (d / "liste_indicateurs.csv").exists()]
+    if not ds:
+        raise Ignore("aucun dossier de résultats avec quadrants.csv et liste_indicateurs.csv")
+    d = max(ds, key=lambda x: x.name)
+    q = _csv(d, "quadrants.csv", dtype={"code": str})
+    s = _csv(d, "liste_indicateurs.csv", dtype=str).set_index("identifiant").loc["suicides"]
+    annee = str(s["annees"])
+    assert re.fullmatch(r"\d{4}", annee), annee
+    # l'année du catalogue : celle du descripteur, sinon « Année 2024. » que la lecture de Santé publique France écrit
+    assert G.annee_catalogue({"explication": "Décès rapportés à la population. Année 2024."}) == "2024"
+    assert G.annee_catalogue({"annee": "derniere", "explication": ""}) == ""
+    assert G.annee_catalogue({"annee": "2023"}) == "2023"
+    paris_vu = False
+    for p in ("psychiatre", "psychologue", "q_psychiatrie_enfant"):
+        svg = G.quadrants({"quadrants": q}, {p: p}, {"suicides": "Décès par suicide"}, p, {"suicides": s["unite"]},
+                          {"suicides": annee})
+        assert svg, p
+        textes = [html.unescape(t) for t in re.findall(r"<text[^>]*>([^<]*)</text>", svg)]
+        assert f"Décès par suicide pour 100 000 habitants, standardisé sur l'âge, {annee}" in textes, (p, textes[-3:])
+        # triangles des départements au-delà du cadre, chacun avec sa valeur vraie au survol, et leur nombre en légende
+        tri = re.findall(r'<path class="au-dela-du-cadre"[^>]*><title>([^<]*)</title>', svg)
+        leg = [t for t in textes if "posé" in t and "en haut du cadre" in t]
+        t = q[(q["prof"] == p) & (q["variable"] == "suicides")].dropna(subset=["quadrant"])
+        dens = t["densite"] * G.k_unite(p)
+        if not tri:
+            assert not leg, (p, leg)
+            continue
+        assert len(leg) == 1 and len(re.findall(r'class="au-dela-du-cadre"', svg)) == len(tri) + 1, (p, leg)
+        m = re.match(r"(\d+) départements? au-dessus de ([\d,]+), posés? en haut du cadre$", leg[0])
+        assert m and int(m.group(1)) == len(tri), (p, leg)
+        seuil = float(m.group(2).replace(",", "."))
+        assert int((dens > seuil + 1e-9).sum()) == len(tri), (p, seuil, len(tri))
+        assert all(t_.endswith("au-dessus du cadre") for t_ in tri)
+        # aucun point rond plus haut que le haut du cadre, aucun posé sur le bord
+        haut = min(float(y) for y in re.findall(r'<circle cx="[\d.]+" cy="([\d.]+)" r="3.2"', svg))
+        assert haut > 44.5, (p, haut)
+        paris_vu |= p == "psychiatre" and bool((t.loc[dens > seuil, "code"] == "75").any())
+    assert paris_vu, "Paris, au-delà du cadre des psychiatres, doit être marqué d'un triangle"
+
+
+def test_journal_des_sources_dates_coherentes():
+    """Journal des sources (audit d'un regard neuf du 30 novembre 2026, A11) : un « dernier changement constaté » n'est
+    jamais postérieur à la récupération de la version qui a changé, et les estimations de population reçoivent leur
+    date de récupération même quand le fichier précède l'écriture de cette date."""
+    import inspect
+    from pipeline import mises_a_jour, site as S
+    from pipeline.sources import insee_estimations as IE
+    entrees = mises_a_jour.lire()
+    if not entrees:
+        raise Ignore("journal vide")
+    for jeu in entrees[-1]["etat"]:
+        for e in entrees:
+            if any(s["jeu"] == jeu and s["nature"] != "retiré" for s in e["sources"]):
+                rec = (e["etat"].get(jeu) or {}).get("recupere")
+                assert not rec or min(e["date"], rec) <= rec
+    assert "min(e[\"date\"], (e[\"etat\"].get(jeu) or {}).get(\"recupere\") or e[\"date\"])" in inspect.getsource(S.journal_page)
+    assert "st_mtime" in inspect.getsource(IE)
+
+
+def test_typologie_noms_sans_mot_reserve_et_formes_en_un_seul_endroit():
+    """Typologie des intercommunalités (audit d'un regard neuf du 30 novembre 2026, A10) : ses noms de groupes
+    disaient « nettement moins dotés », mot réservé à la règle des couleurs, la section d'Explorer disait que les
+    groupes « ne classent aucun territoire », et le repli du JavaScript avait ses propres noms. Les noms se forment en
+    un seul endroit (lecture.noms_typologie), Explorer les reçoit de Python, et le contrôle des décisions le vérifie."""
+    import itertools
+    import json
+    import re
+    import shutil
+    import sys as _sys
+    import tempfile
+    from pipeline import config, explorer as E, lecture as Lc
+    _sys.path.insert(0, str(config.RACINE / "outils"))
+    import controle_decisions as CD
+    # tous les profils possibles de trois professions sur une grille d'indices : aucun nom ne dit « nettement »
+    grille = (5, 30, 60, 79, 90, 100, 110, 121, 150, 200, 400)
+    for a, b, c in itertools.product(grille, repeat=3):
+        nom = Lc.nom_classe({"Psychologue": a, "Psychiatre": b, "Infirmier": c})
+        assert nom.startswith("Territoires") and not CD.RX_TYPO_RESERVE.search(nom), nom
+    # l'ampleur d'un groupe moins doté pour toutes les professions est son écart mesuré, placé avant la suite du nom
+    n = Lc.noms_classes({1: {"Psychologue": 20, "Psychiatre": 30, "Infirmier": 40, "Pédiatre": 60, "Pharmacien": 110},
+                         2: {"Psychologue": 100, "Psychiatre": 105, "Infirmier": 95}})
+    assert n[1] == ("Territoires moins dotés pour presque toutes les professions (environ 2,5 fois moins que "
+                    "toutes les intercommunalités réunies), sauf pour les pharmaciens"), n
+    assert n[2] == "Territoires proches de l'indice 100", n
+    # vraies données en cache : noms distincts dans chaque famille, sans mot réservé, et les mêmes pour Explorer
+    R = CD.derniers_resultats()
+    sd = json.loads((R / "site_data.json").read_text(encoding="utf-8"))
+    noms = Lc.noms_typologie(sd["typologie"], {p["id"]: p["libelle"] for p in sd["professions"]})
+    assert noms and set(noms) == {f"{r['famille']}|{r['classe']}" for r in sd["typologie"]}
+    for fam in {k.split("|")[0] for k in noms}:
+        L = [v for k, v in noms.items() if k.startswith(fam + "|")]
+        assert len(L) == len(set(L)), L
+    assert not [v for v in noms.values() if CD.RX_TYPO_RESERVE.search(v)], noms
+    assert E.donnees_inegalites(sd)["typo"]["noms"] == noms
+    # le JavaScript lit les noms et n'en forme aucun ; la méthode dite est celle du calcul (k-moyennes, plus Ward)
+    gab = config.RACINE / "gabarits"
+    js = (gab / "explorer_typologie.js").read_text(encoding="utf-8")
+    assert not CD.RX_TYPO_NOM_JS.search(js) and "DI.typo.noms[" in js and "nomClasseT" not in js
+    assert "k-moyennes" in js and "Ward" not in js
+    page = (gab / "explorer.html").read_text(encoding="utf-8")
+    sec = re.search(r'<section class="question" id="qTypologie".*?</section>', page, flags=re.S).group(0)
+    assert not CD.RX_TYPO_RESERVE.search(sec) and "un seul groupe" in sec
+    # le contrôle des décisions ne voit rien dans les gabarits corrigés et voit les anciens textes
+    with tempfile.TemporaryDirectory() as tmp:
+        site = Path(tmp)
+        (site / "explorer").mkdir()
+        shutil.copy(gab / "explorer.html", site / "explorer.html")
+        shutil.copy(gab / "explorer_typologie.js", site / "explorer" / "explorer_typologie.js")
+        rap = site / "rapport.md"
+        rap.write_text("### Profils d'offre des intercommunalités\n\n| | " + " | ".join(noms.values()) + " |\n\n## Suite\n",
+                       encoding="utf-8")
+        assert CD.textes_typologie({"meta": {"noms_classes": noms}}, site, [rap]) == []
+        ancien = {"sm|1": "Territoires nettement moins dotés pour presque toutes les professions", "sm|2": "Territoires mieux dotés"}
+        rap.write_text("### Profils d'offre\n\n| " + ancien["sm|1"] + " |\n\n## Suite nettement\n", encoding="utf-8")
+        (site / "explorer.html").write_text('<section class="question" id="qTypologie"><p>Les groupes ne classent aucun '
+                                            'territoire.</p></section>', encoding="utf-8")
+        (site / "explorer" / "explorer_typologie.js").write_text('return "Territoires plutôt moins dotés";', encoding="utf-8")
+        d = CD.textes_typologie({"meta": {"noms_classes": ancien}}, site, [rap])
+        assert [x[0] for x in d] == ["site_data.json", "explorer.html", "explorer/explorer_typologie.js", "rapport.md"], d
+
+
+def test_aucun_caractere_de_controle_dans_les_sources():
+    """Un « \b » d'expression régulière devenu caractère retour arrière (chr(8)) en écrivant un fichier rendait des
+    contrôles muets sans erreur (test des titres du 30 novembre, contrôle des temps de route du 1er décembre 2026)."""
+    from pipeline import config
+    R = config.RACINE
+    fichiers = [f for d in ("pipeline", "outils", "tests", "gabarits", "atlas") for f in (R / d).rglob("*")
+                if f.suffix in (".py", ".js", ".html", ".css") and "__pycache__" not in f.parts]
+    fautes = [f.relative_to(R).as_posix() for f in fichiers
+              if any(chr(c) in f.read_text(encoding="utf-8", errors="ignore") for c in (8, 11, 12))]
+    assert not fautes, fautes
+
+
+def test_ligne_des_numeros_d_aide():
+    """La ligne des numéros d'aide (décision du 2 décembre 2026, prototypes/presentation_2026-12-02/) : une
+    seule source (pipeline/aide.py) ; 3114, 15, 112 et 114 en liens d'appel ou de SMS ; posée juste après le premier
+    bloc qui montre un chiffre de la famille dans un texte rédigé, sans casser une liste imbriquée ; les scripts (recherche,
+    Croiser, atlas) la lisent dans window.UC_AIDE, que l'en-tête commun pose. Sur le site construit : sur la page de chaque
+    indicateur de la famille, juste après sa réponse, et sur aucune autre page d'indicateur ; dans la question 8 de la
+    page Santé mentale ; dans les rapports de la dernière version ; dans chaque dossier complet de département, avant le
+    tableau du recours aux soins."""
+    import json
+    import re
+    from pipeline import aide, config
+    t = aide.texte()
+    for n in ("3114", "15", "112", "114"):
+        assert re.search(rf"\b{n}\b", t), n
+    h = aide.html()
+    assert all(x in h for x in ('href="tel:3114"', 'href="tel:15"', 'href="tel:112"', 'href="sms:114"'))
+    assert "jour et nuit, gratuitement" in t and "—" not in t
+    # placement dans un texte rédigé : après le bloc qui montre un chiffre de la famille (libellé et chiffre dans la
+    # même ligne ou la même phrase), liste imbriquée entière, une fois par partie (h2, h3 ou h4) ; rien sous Sources ni
+    # Glossaire, rien pour un nom de structure ni pour une mention sans chiffre (audit du 2 décembre 2026)
+    x = aide.poser_dans_rapport("<h2>A</h2><p>a</p><ul><li>b<ul><li>taux de décès par suicide : 14,2</li></ul></li></ul>"
+                                "<p>c</p><h4>B</h4><p>Le lien avec le taux de suicide est décrit plus bas.</p>"
+                                "<table><tr><td>Personnes hospitalisées pour geste auto-infligé</td><td>126,0</td></tr></table>"
+                                "<p>d</p>")
+    # avant une liste, un tableau ou une figure (jamais entre eux et leur « Comment lire »), après une phrase (audit du
+    # 3 décembre 2026)
+    assert x.count('class="aide-numeros"') == 2 and re.search(r'<p>a</p><p class="aide-numeros".*?</p><ul><li>b', x), x
+    assert re.search(r'<p class="aide-numeros".*?</p><table>', x), x
+    y = aide.poser_dans_rapport("<h2>A</h2><p>Le taux de décès par suicide est de 14,2.</p><p>suite</p>")
+    assert re.search(r'14,2\.</p><p class="aide-numeros"', y), y
+    assert aide.poser_dans_rapport(x) == x and aide.poser_dans_rapport("<p>rien</p>") == "<p>rien</p>"
+    for sans in ("<h2>Sources</h2><ul><li>Santé publique France, décès par suicide, 2024</li></ul>",
+                 "<h2>Glossaire</h2><h3>Indicateurs de contexte</h3><p>Décès par suicide : taux pour 100 000 habitants.</p>",
+                 "<h2>Structures</h2><ul><li>HDJ post crise suicidaire (12)</li><li>Conduites suicidaires, bilan 2024</li></ul>"):
+        assert 'class="aide-numeros"' not in aide.poser_dans_rapport(sans), sans
+    assert aide.de_la_famille("suicides") and not aide.de_la_famille("prof:psychiatre:all")
+    # une seule source, lue partout
+    R = config.RACINE
+    lire = lambda c: (R / c).read_text(encoding="utf-8")  # noqa: E731
+    assert "window.UC_AIDE" in lire("gabarits/nav.html")
+    for js in ("gabarits/presentation/chercher.js", "gabarits/presentation/atelier.js", "atlas/moteur/croisements.js",
+               "gabarits/explorer.js"):
+        assert "UC_AIDE" in lire(js) and "3114</a>" not in lire(js), js
+    # chaque bloc de l'atlas et d'Explorer qui peut montrer un indicateur de la famille, et la variable tenue égale de
+    # Croiser (audit du 2 décembre 2026)
+    cr = lire("atlas/moteur/croisements.js")
+    for bloc in ('"indPhrase",[ref].concat(rows.map(r=>r.v))', '"bvPhrase",S.bvVar', '"regPhrase",S.regRes'):
+        assert "aideApres(" in cr and bloc in cr, bloc
+    assert 'aideLigne("tAide", "tResultat", ETAT.tV)' in lire("gabarits/explorer.js")
+    assert "eff(S.z) === i" in lire("gabarits/presentation/atelier.js")
+    assert "liens_dom.aide" in lire("gabarits/page_domaine.html")
+    # recherche de l'en-tête (réponse directe, liste, recherche séparée, « 3114 »), recherche du dossier complet,
+    # questions préparées de Croiser, indicateurs publiés par région sur la fiche d'un département (audit du 3 décembre)
+    ch = lire("gabarits/presentation/chercher.js")
+    assert "deLaFamille(a.ind" in ch and "deLaFamille(r.ind" in ch and "3114|automutil|suicid" in ch
+    assert "UC_AIDE" in lire("gabarits/presentation/fiche_tout.js")
+    cz = lire("gabarits/croiser.html")
+    assert cz.index("aide_html") < cz.index('id="table-prep"') and cz.index('id="questions-prep"') < cz.index("aide_html")
+    ft = lire("gabarits/fiche_territoire.html")
+    assert ft.count("select('in', aide_ids)") >= 2
+    assert "aide_html" in lire("gabarits/fiche_indicateur.html") and "aide_html" in lire("gabarits/fiche_territoire.html")
+    assert "poser_dans_rapport" in lire("pipeline/pages_domaine.py") and lire("pipeline/site.py").count("poser_dans_rapport") >= 4
+    site = R / "site"
+    if not (site / "indicateur").exists():
+        raise Ignore("site non construit")
+    cat = json.loads((site / "presentation" / "catalogue.json").read_text(encoding="utf-8"))
+    ids = {i["id"] for i in cat}
+    assert set(aide.FAMILLE) <= ids, set(aide.FAMILLE) - ids
+    fautes = []
+    for i in cat:
+        f = site / i["page"]
+        if not f.exists():
+            continue
+        p = f.read_text(encoding="utf-8")
+        a = 'class="aide-numeros"' in p
+        if i["id"] in aide.FAMILLE:
+            if not re.search(r'<p class="reponse">.*?</p>\s*(?:\{#.*?#\}\s*)?<p class="aide-numeros"', p, re.S):
+                fautes.append(f"{i['page']} : sans la ligne d'aide après la réponse")
+        elif a:
+            fautes.append(f"{i['page']} : ligne d'aide hors de la famille")
+    sm = (site / "domaine" / "sante-mentale.html").read_text(encoding="utf-8")
+    q8 = sm[sm.index('id="q8"'):]
+    q8 = q8[:q8.index("</article>")]
+    if q8.count('class="aide-numeros"') != 1:
+        fautes.append(f"page Santé mentale : question 8 avec {q8.count('class=\"aide-numeros\"')} lignes d'aide (une attendue)")
+    for art in re.findall(r'<article class="question".*?</article>', sm, re.S):
+        if art.count('class="aide-numeros"') > 1:
+            fautes.append("page Santé mentale : une question avec plusieurs lignes d'aide")
+    res = sorted(p for p in (R / "resultats").glob("20*") if (p / "rapport_sante_mentale.md").exists())
+    rap = site / "rapports" / res[-1].name / "sante-mentale.html" if res else None
+    if rap and rap.exists():
+        rt = rap.read_text(encoding="utf-8")
+        # dans la partie du suicide, juste après le tableau, et jamais sous Sources, Précautions ou Glossaire
+        i = rt.find('id="suicide-gestes-auto-infliges-et-sante-declaree"')
+        part = rt[i:rt.find("<h4", i + 10)] if i >= 0 else ""
+        if 'class="aide-numeros"' not in part:
+            fautes.append("rapport national de santé mentale : pas de ligne d'aide dans la partie du suicide")
+        j = rt.find('id="sources-et-controles"')
+        if j >= 0 and 'class="aide-numeros"' in rt[j:]:
+            fautes.append("rapport national de santé mentale : ligne d'aide sous Sources ou Glossaire")
+    # aucun rapport de territoire n'a la ligne sous ses Sources, ni après une liste de structures
+    for f in sorted((site / "territoires").glob(f"{res[-1].name}/*.html")) if res else []:
+        k = f.read_text(encoding="utf-8")
+        for m in re.finditer(r'<p class="aide-numeros"', k):
+            hs = re.findall(r"<h[2-4][^>]*>(.*?)</h[2-4]>", k[:m.start()])
+            if hs and re.match(r"\s*(Sources|Précautions|Glossaire)", re.sub(r"<[^>]+>", "", hs[-1])):
+                fautes.append(f"{f.name} : ligne d'aide sous {hs[-1]}")
+                break
+    rec = (site / "domaine" / "recours.html").read_text(encoding="utf-8")
+    if 'Décès par suicide' in rec and 'class="aide-numeros"' not in rec:
+        fautes.append("page Recours : liste des liens avec les décès par suicide, sans la ligne d'aide")
+    n = 0
+    for f in sorted((site / "territoire" / "dep").glob("*-complet.html")):
+        k = f.read_text(encoding="utf-8")
+        if 'id="l-suicides"' not in k:
+            continue
+        n += 1
+        j = k.index('id="l-suicides"')
+        d = k.rindex('<div class="defile">', 0, j)
+        if 'class="aide-numeros"' not in k[max(0, d - 2000):d]:
+            fautes.append(f"{f.name} : pas de ligne d'aide avant le tableau du recours")
+        # les indicateurs publiés seulement par région (pensées suicidaires, tentatives de suicide), avec la leur
+        for m in re.finditer(r'<table class="indicateurs[^"]*t-region">.*?</table>', k, re.S):
+            if (re.search(r'<tr(?! class="non-pub")[^>]*data-ind="(pensees_suicidaires_declarees|tentative_suicide_vie_declaree)"', m.group(0))
+                    and 'class="aide-numeros"' not in k[max(0, m.start() - 2500):m.start()]):
+                fautes.append(f"{f.name} : indicateurs du suicide publiés par région, sans la ligne d'aide")
+    # jamais entre un tableau, une liste ou une figure et ce qui le suit (sa note, son « Comment lire »)
+    for f in [site / "domaine" / "recours.html", site / "domaine" / "sante-mentale.html"] + (
+            sorted((site / "territoires").glob(f"{res[-1].name}/dep-*-sante-mentale.html")) if res else []):
+        k = f.read_text(encoding="utf-8") if f.exists() else ""
+        if re.search(r'</(?:table|ul|ol|figure)>\s*(?:</div>\s*)*(?:<p[^>]*>Faites défiler[^<]*</p>\s*)?<p class="aide-numeros"', k):
+            fautes.append(f"{f.name} : ligne d'aide entre un tableau, une liste ou une figure et sa suite")
+    assert n > 90 and not fautes, (n, len(fautes), fautes[:6])
+
+
+def test_fiche_courte_tableau_lu_et_accorde():
+    """Audit du 2 décembre 2026 sur la fiche courte construite : le tableau des Repères garde ses rôles de tableau quand
+    ses lignes s'empilent (rôles explicites, nom accessible), « dont libéraux » se lit avec le nom de sa ligne mère, un
+    renvoi vers une partie d'un seul indicateur s'accorde au singulier, et de 701 à 1 100 px la ligne se range en deux
+    colonnes (la valeur près de son nom)."""
+    import re
+    from pipeline import config
+    R = config.RACINE
+    g = (R / "gabarits" / "fiche_courte.html").read_text(encoding="utf-8")
+    assert 'role="table" aria-labelledby="{{ B.tid }}"' in g and 'role="rowheader"' in g and g.count('role="cell"') >= 7
+    assert '{% if m.parent %}<span class="lecteur">' in g and "if D.n > 1" in g
+    css = (R / "gabarits" / "style.css").read_text(encoding="utf-8")
+    assert "@media (min-width:701px) and (max-width:1100px)" in css
+    site = R / "site" / "territoire"
+    if not (site / "reg" / "76.html").exists():
+        raise Ignore("fiches non construites")
+    fautes = []
+    for f in [site / "reg" / "76.html", site / "dep" / "48.html", site / "epci" / "243500139.html"]:
+        h = f.read_text(encoding="utf-8")
+        if re.search(r"\b1 indicateur dans cette partie du dossier complet, chacun", h):
+            fautes.append(f"{f.name} : « 1 indicateur …, chacun »")
+        if 'class="reperes-c"' in h and 'role="table"' not in h:
+            fautes.append(f"{f.name} : tableau sans rôle")
+        m = re.search(r'<tr[^>]*data-ind="prof:medecin_generaliste:lib"[^>]*>\s*<th[^>]*>(.*?)</th>', h, re.S)
+        if m and 'class="lecteur">Médecins généralistes, ' not in m.group(1):
+            fautes.append(f"{f.name} : « dont libéraux » sans le nom de sa ligne mère")
+    # audit du 3 décembre 2026 : le « Comment lire » des Repères en santé mentale nomme les lignes qui y sont (la
+    # région n'a pas de ligne d'affections de longue durée) ; un taux de structure non publié porte son « ! » et sa
+    # raison, sur toutes les fiches courtes
+    for f in sorted(site.glob("*/*.html")):
+        if f.stem.endswith("-complet") or not f.stem.replace("A", "").replace("B", "").isdigit():
+            continue
+        h = f.read_text(encoding="utf-8")
+        b = re.search(r'id="t-rep-sm".*?</table>', h, re.S)
+        if b and "longue durée" in b.group(0).split("<table")[0] and 'data-ind="ald_23"' not in b.group(0):
+            fautes.append(f"{f.parent.name}/{f.name} : « Comment lire » annonce les affections de longue durée")
+        for m in re.finditer(r'<tr[^>]*data-ind="(lieux_[^"]+)"[^>]*>(.*?)</tr>', h, re.S):
+            if '<span class="statut">non publié</span>' in m.group(2) and 'class="sig"' not in m.group(2):
+                fautes.append(f"{f.parent.name}/{f.name} : {m.group(1)} « non publié » sans « ! »")
+    assert not fautes, (len(fautes), fautes[:6])
+
+
+def test_une_mediane_des_departements():
+    """Audit du 3 décembre 2026 : le « département médian » d'un taux de Santé publique France est le même dans la
+    phrase de tête et dans le tableau de chaque rapport de département (Mayotte comptée, comme sur la fiche), et dans le
+    rapport national (pipeline/affichage.py)."""
+    import html as H
+    import re
+    from pipeline import config
+    R = config.RACINE
+    assert 'x["valeur"].drop(config.AMELI_DEPARTEMENTS_EXCLUS' not in (R / "pipeline" / "rapport_territoire.py").read_text(encoding="utf-8")
+    assert '"mediane": x["valeur"].median()' in (R / "pipeline" / "rapport.py").read_text(encoding="utf-8")
+    res = sorted(p for p in (R / "resultats").glob("20*") if (p / "rapport_sante_mentale.md").exists())
+    d = R / "site" / "territoires" / res[-1].name if res else None
+    if not d or not d.exists():
+        raise Ignore("rapports de territoire non construits")
+    # les rapports sont écrits au calcul (pipeline/export.py) : ceux d'avant la correction gardent l'ancienne médiane
+    # dans leur tableau, jusqu'au calcul suivant (7 décembre 2026)
+    if res[-1].name < "2026-12-03":
+        raise Ignore(f"rapports du {res[-1].name}, écrits avant la correction, vérifiés au calcul suivant")
+    vus, fautes = set(), []
+    for f in sorted(d.glob("dep-*-sante-mentale.html")):
+        t = re.sub(r"\s+", " ", H.unescape(re.sub(r"<[^>]+>", " ", f.read_text(encoding="utf-8")))).replace(" ", " ")
+        a = re.search(r"taux de décès par suicide est de [\d,]+ pour 100 000 habitants\. Le département médian est à ([\d,]+)", t)
+        b = re.search(r"Décès par suicide pour 100 000 hab\., standardisé sur l'âge [\d,]+(?: \([^)]*\))? ([\d,]+) Santé publique", t)
+        if a and b:
+            vus.add(a.group(1))
+            if a.group(1) != b.group(1):
+                fautes.append(f"{f.name} : {a.group(1)} en tête, {b.group(1)} dans le tableau")
+    assert len(vus) == 1 and not fautes, (vus, fautes[:5])
+
+
+def test_fiche_courte_en_tableau():
+    """Fiche courte en tableau (décision du 2 décembre 2026, prototypes/presentation_2026-12-02/) : chaque ligne
+    des Repères a sa réglette réduite, sa valeur ou son statut, sa position, son repère et son menu ; une ligne « aucun »
+    garde sa phrase (« comme dans… ») juste dessous ; chaque ligne signalée « ! » a sa limite sous le tableau, à son nom ;
+    les médecins généralistes, tous modes d'exercice, sont suivis de « dont libéraux » et de leur limite ; la figure « Le
+    repère et le chiffre de la France » paraît une fois, avec les densités de la table des totaux de la page des
+    psychologues ; la définition des classes de confirmation n'est écrite qu'une fois sur la page."""
+    import html as H
+    import re
+    from pipeline import config, fiche_courte as FC
+    F = _fiches_courtes("epci/243500139", "dep/35", "reg/53", "epci/249710047", "dep/48", "epci/200034825")
+    if len(F) < 2:
+        raise Ignore("fiches courtes non construites")
+    q = H.unescape((config.RACINE / "site" / "indicateur" / "prof-psychologue.html").read_text(encoding="utf-8"))
+    tot = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", q[q.index('id="t-tot"'):]))
+    dens = {cle: re.search(motif + r" [\d  ]+ (\d+,\d) ", tot).group(1) for cle, motif in (
+        ("france", "France, personnes distinctes qui exercent"), ("reg", "Somme des régions"),
+        ("dep", "Somme des départements, base du repère des départements"),
+        ("epci", "Somme des intercommunalités, base du repère des intercommunalités"))}
+    fautes = []
+    for p, (h, k) in F.items():
+        t = H.unescape(h)
+        if t.count('id="t-qr"') != 1:
+            fautes.append(f"{p} : figure du repère et de la France {t.count('id=\"t-qr\"')} fois")
+        fig = t[t.index('id="t-qr"'):t.index("</section>", t.index('id="t-qr"'))]
+        vus = re.findall(r'<span class="qc-v">([\d,]+)</span>', fig)
+        if sorted(vus) != sorted(dens.values()):
+            fautes.append(f"{p} : figure {vus} contre la table des totaux {dens}")
+        if t.count("« recoupée » quand") > 1:
+            fautes.append(f"{p} : définition des classes de confirmation écrite {t.count('« recoupée » quand')} fois")
+        for sec in re.findall(r'<section class="reperes-bloc".*?</section>', t, re.S):
+            lims = " ".join(re.findall(r'<span class="lim-qui">(.*?)</span>', sec))
+            lignes = re.findall(r'(<tr id="[^"]+" data-ind="([^"]+)"[^>]*>(.*?)</tr>)(\s*<tr class="suite".*?</tr>)?', sec, re.S)
+            if not lignes:
+                fautes.append(f"{p} : bloc de Repères sans ligne")
+            for tout, ind, c, suite in lignes:
+                if 'class="rg ' in c and "micro" not in re.search(r'class="rg [^"]*"', c).group(0):
+                    fautes.append(f"{p} {ind} : réglette qui n'est pas réduite")
+                if 'class="m-menu"' not in c or not ('class="m-pos"' in c or 'class="statut"' in c):
+                    fautes.append(f"{p} {ind} : position, statut ou menu absent")
+                st = re.search(r'<span class="statut">(.*?)</span>', c)
+                if st and st.group(1).startswith("aucun") and "comme dans" not in (suite or ""):
+                    fautes.append(f"{p} {ind} : « {st.group(1)} » sans sa phrase")
+                nom = re.sub(r"<[^>]+>", "", re.search(r'<span class="u">(.*?)</span>', c).group(1)) if 'class="u"' in c else ""
+                if 'class="sig"' in c and nom.split(",")[0] not in lims:
+                    fautes.append(f"{p} {ind} : limite absente sous le tableau")
+            ids = [x[1] for x in lignes]
+            if FC.GENERALISTES in ids:
+                i = ids.index(FC.GENERALISTES)
+                plat = lambda x: re.sub(r"[\s  ]+", " ", x)  # noqa: E731
+                if ids[i + 1:i + 2] != [FC.GENERALISTES_LIB] or plat(FC.LIM_GENERALISTES) not in plat(sec):
+                    fautes.append(f"{p} : généralistes sans « dont libéraux » ou sans leur limite")
+    assert not fautes, fautes[:8]
+
+
+def test_pages_sans_contenu_masquees():
+    """Pages sans contenu masquées (décision du 2 décembre 2026) : un domaine sans indicateur au catalogue ne
+    paraît ni sur l'accueil, ni sur la page Domaines, ni sur les fiches, ni dans la recherche ; sa page reste à son
+    adresse, marquée « noindex », hors du plan du site ; « Publications » n'est au pied de page que si une publication est
+    recensée ; le nombre de domaines dit sur l'accueil et la page Domaines est celui des domaines qui ont une base."""
+    import json
+    import re
+    from pipeline import config, domaines as D
+    assert D.en_mots(5) == "cinq" and D.vides([{"domaine": "recours"}]) >= {"violences", "environnement"}
+    site = config.RACINE / "site"
+    if not (site / "presentation" / "catalogue.json").exists():
+        raise Ignore("site non construit")
+    cat = [{"domaine": i["domaine_id"]} for i in json.loads((site / "presentation" / "catalogue.json").read_text(encoding="utf-8"))]
+    vides, n = D.vides(cat), len(D.avec_contenu(cat))
+    caches = {f"domaine/{v}.html" for v in vides} | (set() if config.PUBLICATIONS else {"publications.html"})
+    fautes = []
+    pages = [site / x for x in ("index.html", "domaines.html", "a-propos.html", "domaine/sante-mentale.html",
+                                "territoire/dep/48.html", "territoire/dep/48-complet.html", "atlas.html")]
+    for f in pages:
+        if not f.exists():
+            continue
+        h = f.read_text(encoding="utf-8")
+        for c in caches:
+            if re.search(rf'href="(?:\.\./)*{re.escape(c)}', h):
+                fautes.append(f"{f.relative_to(site).as_posix()} : lien vers {c}")
+    for c in caches:
+        f = site / c
+        if f.exists() and '<meta name="robots" content="noindex">' not in f.read_text(encoding="utf-8"):
+            fautes.append(f"{c} sans noindex")
+    plan = (site / "sitemap.xml").read_text(encoding="utf-8") if (site / "sitemap.xml").exists() else ""
+    for c in caches:
+        if c in plan:
+            fautes.append(f"{c} dans le plan du site")
+    rech = json.loads((site / "presentation" / "recherche.json").read_text(encoding="utf-8"))
+    for c in caches:
+        if any(pg[1] == c for pg in rech.get("pages", [])):
+            fautes.append(f"{c} dans la recherche")
+    mot = D.en_mots(n)
+    acc = (site / "index.html").read_text(encoding="utf-8")
+    dom = (site / "domaines.html").read_text(encoding="utf-8")
+    if f"Autour de l’offre, {mot} domaines" not in acc or f"au centre, {mot} domaines autour" not in dom:
+        fautes.append(f"nombre de domaines ({mot}) absent de l'accueil ou de la page Domaines")
+    assert not fautes, fautes[:8]
+
+
 def test_serie_lancee_en_dernier():
     """Le bloc qui lance la série est le dernier du fichier : aucun test n'est écrit après lui (19 novembre 2026)."""
     t = Path(__file__).read_text(encoding="utf-8")
     assert "\ndef test_" not in t[t.index('if __name__ == "__main__":'):]
+
 
 
 # en dernier, pour que tous les tests ci-dessus soient définis quand la série se lance (18 tests écrits après ce
@@ -12379,3 +13033,4 @@ if __name__ == "__main__":
     if echecs:
         print(f"{len(echecs)} échec(s) : {', '.join(echecs)}")
         sys.exit(1)
+

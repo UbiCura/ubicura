@@ -191,7 +191,7 @@ GLOSSAIRE = [
      "Le temps médian est celui en dessous duquel vit la moitié des habitants.", ""),
     ("zones","Zones peu dotées et zones de concentration",
      "Un territoire peu doté n'est pas forcément un désert, ses habitants peuvent consulter juste à côté. Une zone "
-     "peu dotée réunit des territoires voisins tous en dessous de l'ensemble des intercommunalités, ce qui rend le recours de proximité "
+     "peu dotée réunit un territoire en dessous de l'ensemble des intercommunalités et des voisins eux aussi en dessous en moyenne, plus souvent que le hasard ne le produirait, ce qui rend le recours de proximité "
      "plus difficile. Une zone de concentration est l'inverse. Ces zones sont repérées par un calcul qui vérifie "
      "que la ressemblance entre voisins ne tient pas au hasard (indice de Moran local).", ""),
     ("ecologique", "Corrélation n'est pas causalité",
@@ -441,45 +441,58 @@ def fois(a: float, b: float) -> str:
     return f"{1 / r:.1f} fois moins".replace(".", ",") if r > 0 else "aucun"
 
 
-def nom_classe(indices: dict) -> str:
-    """Nom lisible d'une classe de la typologie à partir de ses indices (100 = moyenne des intercommunalités).
-    indices associe un libellé de profession à son indice. Seuils, en dessous de 80 moins doté, au-dessus de 120
-    mieux doté, « nettement » quand l'indice médian est sous 50 ou au-dessus de 180. Formulation descriptive, sans
-    jugement."""
+PRESQUE_TOUTES = "pour presque toutes les professions"
+TOUTES = "toutes les professions"   # fin de la tête d'un groupe moins ou mieux doté pour toutes ou presque toutes
+
+
+def _parties_nom(indices: dict) -> tuple[str, str]:
+    """Nom d'une classe de la typologie en deux parties, la tête (« Territoires moins dotés pour presque toutes les
+    professions ») et la suite (« , sauf pour les psychiatres »). L'écart à l'ensemble, quand noms_classes le donne,
+    prend place entre les deux, pour ne jamais paraître se rapporter à la dernière profession citée."""
     if not indices:
-        return ""
+        return "", ""
     n = len(indices)
     bas = sorted([p for p, v in indices.items() if v < 80], key=indices.get)
-    haut = sorted([p for p, v in indices.items() if v > 120], key=indices.get, reverse=True)
-    med = float(np.median(list(indices.values())))
+    haut = sorted([p for p, v in indices.items() if v > 125], key=indices.get, reverse=True)
 
     def liste(ps):
         ps = [pluriel(p) for p in ps[:3]]
         return ps[0] if len(ps) == 1 else ", ".join(ps[:-1]) + " et " + ps[-1]
     if len(bas) >= .8 * n:
-        nom = ("Territoires nettement moins dotés" if med < 50 else "Territoires moins dotés") + " pour presque toutes les professions"
-        return nom + (f", mieux dotés pour les {liste(haut)}" if haut else
-                      f", sauf pour les {liste([p for p in indices if indices[p] >= 100])}"
-                      if any(v >= 100 for v in indices.values()) else "")
+        return (f"Territoires moins dotés {'pour toutes les professions' if len(bas) == n else PRESQUE_TOUTES}",
+                f", mieux dotés pour les {liste(haut)}" if haut else
+                f", sauf pour les {liste([p for p in indices if indices[p] >= 100])}"
+                if any(v >= 100 for v in indices.values()) else "")
     if len(haut) >= .8 * n:
-        nom = ("Territoires nettement mieux dotés" if med > 180 else "Territoires mieux dotés") + " pour presque toutes les professions"
-        return nom + (f", moins dotés pour les {liste(bas)}" if bas else
-                      f", sauf pour les {liste([p for p in indices if indices[p] <= 100])}"
-                      if any(v <= 100 for v in indices.values()) else "")
+        return (f"Territoires mieux dotés {'pour toutes les professions' if len(haut) == n else PRESQUE_TOUTES}",
+                f", moins dotés pour les {liste(bas)}" if bas else
+                f", sauf pour les {liste([p for p in indices if indices[p] <= 100])}"
+                if any(v <= 100 for v in indices.values()) else "")
     if len(bas) >= .5 * n:
-        return f"Territoires plutôt moins dotés, surtout pour les {liste(bas)}" + (
+        return "Territoires plutôt moins dotés", f", surtout pour les {liste(bas)}" + (
             f", mieux dotés pour les {liste(haut)}" if haut else "")
     if len(haut) >= .5 * n:
-        return f"Territoires plutôt mieux dotés, surtout pour les {liste(haut)}" + (
+        return "Territoires plutôt mieux dotés", f", surtout pour les {liste(haut)}" + (
             f", moins dotés pour les {liste(bas)}" if bas else "")
     if not bas and not haut:
-        return "Territoires proches de l'ensemble"
+        return "Territoires proches de l'indice 100", ""
     morceaux = []
     if bas:
         morceaux.append(f"moins dotés pour les {liste(bas)}")
     if haut:
         morceaux.append(f"mieux dotés pour les {liste(haut)}")
-    return "Territoires proches de l'ensemble, " + ", ".join(morceaux)
+    return "Territoires proches de l'indice 100", ", " + ", ".join(morceaux)
+
+
+def nom_classe(indices: dict) -> str:
+    """Nom lisible d'une classe de la typologie à partir de ses indices (100 pour la densité de toutes les
+    intercommunalités réunies, celle de la France, analyses.typologie).
+    indices associe un libellé de profession à son indice. Seuils, en dessous de 80 moins doté, au-dessus de 125
+    mieux doté, les bornes de la règle des couleurs (0,8 et 1,25 fois le repère). Formulation descriptive, sans jugement ni « nettement », mot réservé à la règle des couleurs du site
+    (audit d'un regard neuf du 30 novembre 2026, A10) : l'ampleur d'un groupe moins ou mieux doté pour toutes ou
+    presque toutes les professions est dite par son écart mesuré (noms_classes)."""
+    tete, suite = _parties_nom(indices)
+    return tete + suite
 
 
 def ecart_moyenne(indice: float) -> str:
@@ -496,12 +509,37 @@ def ecart_moyenne(indice: float) -> str:
 
 
 def noms_classes(profils: dict) -> dict:
-    """Noms de toutes les classes d'une typologie. Quand deux noms se répètent, chacun reçoit l'écart de son indice
-    médian à la moyenne, dit en mots (« environ 9 fois moins que la moyenne »), et l'indice médian en dernier
-    recours si ces écarts se confondent. profils associe le numéro de classe à ses indices."""
-    noms = {k: nom_classe(v) for k, v in profils.items()}
-    med = {k: float(np.median(list(v.values()))) for k, v in profils.items()}
+    """Noms de toutes les classes d'une typologie, seul endroit où ils se forment : le rapport les prend ici, Explorer
+    les lit dans site_data.json (meta.noms_classes) sans les recalculer. Un groupe moins ou mieux doté pour toutes ou
+    presque toutes les professions, et tout groupe dont le nom se répète, reçoit l'écart de son indice médian à l'ensemble,
+    dit en mots juste après la tête du nom (« Territoires moins dotés pour presque toutes les professions (environ
+    2,6 fois moins que toutes les intercommunalités réunies), sauf pour les pharmaciens »), et l'indice médian en dernier recours si ces écarts
+    se confondent. profils associe le numéro de classe à ses indices."""
+    parties = {k: _parties_nom(v) for k, v in profils.items()}
+    noms = {k: t + s for k, (t, s) in parties.items()}
+    med = {k: float(np.median(list(v.values()))) for k, v in profils.items() if v}
     doubles = {nom for nom in noms.values() if list(noms.values()).count(nom) > 1}
-    out = {k: f"{nom} ({ecart_moyenne(med[k])} que l'ensemble)" if nom in doubles else nom for k, nom in noms.items()}
-    encore = {nom for nom in out.values() if list(out.values()).count(nom) > 1}
-    return {k: f"{nom[:-1]}, indice médian {round(med[k])})" if nom in encore else nom for k, nom in out.items()}
+    ecart = {k: f"{ecart_moyenne(med[k])} que toutes les intercommunalités réunies" for k in noms
+             if k in med and (noms[k] in doubles or parties[k][0].endswith(TOUTES))}
+
+    def nom(k, detail):
+        t, s = parties[k]
+        return f"{t} ({detail}){s}" if detail else t + s
+    out = {k: nom(k, ecart.get(k, "")) for k in noms}
+    encore = {x for x in out.values() if list(out.values()).count(x) > 1}
+    return {k: nom(k, f"{ecart[k]}, indice médian {round(med[k])}") if out[k] in encore and k in ecart else out[k]
+            for k in out}
+
+
+def noms_typologie(profils: list[dict], libelles: dict) -> dict:
+    """Noms des groupes de toutes les typologies, clés « famille|classe », à partir des lignes du profil des groupes
+    (famille, classe, prof, indice_vs_national, dans_typologie : analyses.typologie, site_data.json « typologie »).
+    Les noms ne tiennent qu'aux professions qui forment les groupes, pas aux spécialités seulement décrites. Appelé par
+    l'export (meta.noms_classes) et par Explorer à la construction du site, qui ont ainsi les mêmes noms."""
+    par_famille: dict = {}
+    for r in profils or []:
+        if r.get("dans_typologie", True) is False or r.get("indice_vs_national") is None:
+            continue
+        par_famille.setdefault(r["famille"], {}).setdefault(r["classe"], {})[
+            libelles.get(r["prof"], r["prof"])] = float(r["indice_vs_national"])
+    return {f"{fam}|{k}": v for fam, groupes in par_famille.items() for k, v in noms_classes(groupes).items()}

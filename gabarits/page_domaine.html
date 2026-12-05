@@ -119,7 +119,7 @@ main.domaine .lien-d.pos{background:color-mix(in srgb,var(--d5) 45%,var(--panel)
   </section>
   {% endfor %}
 </div>
-<p class="discret familles-note">Les deux familles ne s’additionnent jamais. La santé mentale n’est pas un domaine de plus, c’est un fil qui traverse l’offre, le recours aux soins et les distances, et chaque indicateur qui la concerne en porte la marque dans les sept domaines.</p>
+<p class="discret familles-note">Les deux familles ne s’additionnent jamais. La santé mentale n’est pas un domaine de plus, c’est un fil qui traverse l’offre, le recours aux soins et les distances, et chaque indicateur qui la concerne en porte la marque, dans chaque domaine.</p>
 {% if seules %}
 <section class="famille-q seules" aria-labelledby="t-seules">
   <h2 id="t-seules"><a href="../explorer.html">Dans Explorer seulement</a></h2>
@@ -180,6 +180,8 @@ main.domaine .lien-d.pos{background:color-mix(in srgb,var(--d5) 45%,var(--panel)
 <section class="avec-offre" aria-labelledby="t-offre-d">
   <h2 id="t-offre-d">Ce domaine et l’offre de soins</h2>
   {% if liens_dom.lignes %}
+  {#- la ligne des numéros d'aide avant la liste, jamais entre elle et son « Comment lire » (audit du 3 décembre 2026) -#}
+  {% if liens_dom.aide and aide_html %}{{ aide_html|safe }}{% endif %}
   <ul class="liens-d">{% for o in liens_dom.lignes %}<li><span class="ind">{{ o.l.lab }}{% if o.niv == 'dep' %}<span class="meta">par département</span>{% endif %}</span><span class="pros">{% for x in o.liens %}<span class="lien-d {{ 'pos' if x.r > 0 else 'neg' }}">{{ x.court }} {{ x.r|nombre('ctx2') }}</span>{% endfor %}</span></li>{% endfor %}</ul>
   {# le « Comment lire » explique la liste : sans liste, il n'explique rien et reste seul sur toute la largeur sous la
      phrase à sept colonnes (10 novembre 2026, vu sur la page Violences) ; le lien vers la matrice demeure #}

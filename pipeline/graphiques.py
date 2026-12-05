@@ -419,7 +419,27 @@ def entonnoir(R, lab, cle, p=None):
     return f.svg(f"Diagramme en entonnoir, {pluriel_simple(lab.get(p, p)).lower()} par intercommunalité")
 
 
-def quadrants(R, lab, ctxlab, p="psychiatre", ctxunite=None):
+def annee_catalogue(d: dict) -> str:
+    """Année d'un indicateur du catalogue : celle de son descripteur quand elle est écrite en chiffres, sinon celle de sa
+    définition (« Année 2024. », que la lecture de Santé publique France ajoute à l'explication). Vide si aucune."""
+    import re
+    for texte, motif in ((str(d.get("annee") or ""), r"^(\d{4}(?: à \d{4})?)"),
+                         (d.get("explication") or "", r"\bAnnées? (\d{4}(?: à \d{4})?)")):
+        m = re.search(motif, texte)
+        if m:
+            return m.group(1)
+    return ""
+
+
+def titre_axe_indicateur(nom_var: str, unite_var: str = "", annee: str = "") -> str:
+    """Titre d'un axe qui porte un indicateur du catalogue, avec son unité et son année (audit d'un regard neuf du
+    30 novembre 2026, point A17 : « Décès par suicide » sans unité ni année). « hab. » s'écrit en toutes lettres."""
+    import re
+    u = re.sub(r"\bhab\.(?=,|$)", "habitants", (unite_var or "").strip())
+    return f"{nom_var}{' ' + u if u else ''}{', ' + annee if annee else ''}"
+
+
+def quadrants(R, lab, ctxlab, p="psychiatre", ctxunite=None, ctxannee=None):
     qd = R.get("quadrants")
     if not isinstance(qd, pd.DataFrame) or qd.empty:
         return None
@@ -432,11 +452,25 @@ def quadrants(R, lab, ctxlab, p="psychiatre", ctxunite=None):
     t = t.assign(densite=t["densite"] * kk, mediane_densite=t["mediane_densite"] * kk)
     xt, _px = graduations(t["valeur"].max() * 1.05, 5)
     yt, py = graduations(t["densite"].quantile(.98) * 1.1)
-    # marge du haut agrandie pour la ligne du signal, posée au-dessus du titre de l'axe et non dans le nuage
-    f = Figure(marges=(48, 16, 44 if var == "suicides" else 24, 46))
-    f.echelles(0, xt[-1] + _px * .3, 0, yt[-1] + py * .4)
+    # le cadre s'arrête un peu au-dessus du 98e centile des densités : les départements plus denses (Paris, quelques
+    # métropoles) sont posés en haut du cadre et marqués d'un triangle, dont la légende dit le nombre (audit d'un regard
+    # neuf du 30 novembre 2026, point A17 : Paris à 10,5 posé sans marque sur le bord, à 3,4)
+    y_haut = yt[-1] + py * .4
+    au_dela = t[t["densite"] > y_haut]
+    # marge du haut agrandie pour la ligne du signal, posée au-dessus du titre de l'axe et non dans le nuage, et pour la
+    # légende des triangles
+    f = Figure(marges=(48, 16, 44 if var == "suicides" or len(au_dela) else 24, 46))
+    # aucun point au-delà du bord droit, même quand la dernière graduation tombe sous la valeur la plus haute
+    f.echelles(0, max(xt[-1] + _px * .3, t["valeur"].max() * 1.02), 0, y_haut)
+    # chaque nombre avec son unité, l'indicateur dans la sienne (taux de suicide pour 100 000 habitants) et la densité
+    # dans celle de la profession (audit du 6 novembre 2026, « 9,4 et 1,3 pour 10 000 habitants »)
+    u_complet = (ctxunite or {}).get(var) or ""
+    u_var = u_complet.split(",")[0].strip()
+    u_var = u_var[:-4] + "habitants" if u_var.endswith(" hab.") else u_var
+    nom_var = ctxlab.get(var, var)
+    titre_y = f"{pluriel_simple(lab.get(p, p))} {unite(p)}"
     f.axes(xt, yt, lambda v: nombre(v, 0), lambda v: nombre(v, 1),
-           ctxlab.get(var, var), f"{pluriel_simple(lab.get(p, p))} {unite(p)}")
+           titre_axe_indicateur(nom_var, u_complet, (ctxannee or {}).get(var, "")), titre_y)
     mx, my = t["mediane_indicateur"].iloc[0], t["mediane_densite"].iloc[0]
     f.ligne(f.X(mx), f.hh, f.X(mx), f.h - f.b, REPERE, 1.2, "4 3")
     f.ligne(f.g, f.Y(my), f.w - f.d, f.Y(my), REPERE, 1.2, "4 3")
@@ -447,11 +481,6 @@ def quadrants(R, lab, ctxlab, p="psychiatre", ctxunite=None):
         f.texte(f.g + 16, 16, SIGNAL_SUICIDE)
     from .cartes import nom, signaux, symbole_fragile
     sig = signaux(t["code"], suicide=var == "suicides")
-    # chaque nombre avec son unité, l'indicateur dans la sienne (taux de suicide pour 100 000 habitants) et la densité
-    # dans celle de la profession (audit du 6 novembre 2026, « 9,4 et 1,3 pour 10 000 habitants »)
-    u_var = ((ctxunite or {}).get(var) or "").split(",")[0].strip()
-    u_var = u_var[:-4] + "habitants" if u_var.endswith(" hab.") else u_var
-    nom_var = ctxlab.get(var, var)
 
     def info_q(r):
         v_txt = AF.nombre(r["valeur"], "taux") + (f" {u_var}" if u_var else "")
@@ -461,19 +490,46 @@ def quadrants(R, lab, ctxlab, p="psychiatre", ctxunite=None):
     # un territoire signalé garde son point et ses valeurs au survol ; le signal « ! » se pose à côté du point, une seule
     # fois quand plusieurs points signalés se touchent (contrôle de mise en page du 7 novembre 2026 : les signaux de
     # l'Île-de-France se recouvraient, sans les valeurs des départements)
+    def triangle(x, y_pointe, cote, c, titre=""):
+        """Triangle pointé vers le haut, la pointe en y_pointe : un département au-delà du haut du cadre."""
+        h = cote * .87
+        return (f'<path class="au-dela-du-cadre" d="M{x - cote / 2:.1f},{y_pointe + h:.1f}L{x + cote / 2:.1f},'
+                f'{y_pointe + h:.1f}L{x:.1f},{y_pointe:.1f}Z" fill="{c}"' + (f' fill-opacity=".8"><title>{escape(titre)}'
+                                                                           f'</title></path>' if titre else "/>"))
+
     poses = []
     for _, r in t.iterrows():
         cx, cy = f.X(r["valeur"]), f.Y(min(r["densite"], f.y1))
         c = "var(--d0, #83451E)" if r["quadrant"] == "besoin+offre-" else VIOLET[2]
         info = info_q(r) + (f", {sig[r['code']]}" if r["code"] in sig else "")
-        f.ajout(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="3.2" fill="{c}" fill-opacity=".8">'
-                f'<title>{escape(info)}</title></circle>')
+        if r["densite"] > f.y1:
+            # au-delà du cadre : triangle posé sur le bord haut, la valeur vraie dans l'infobulle
+            f.ajout(triangle(cx, cy - 3, 8, c, info + ", au-dessus du cadre"))
+        else:
+            f.ajout(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="3.2" fill="{c}" fill-opacity=".8">'
+                    f'<title>{escape(info)}</title></circle>')
         if r["code"] in sig:
             # au-dessus du point, ou en dessous près du haut de la figure, où le titre de l'axe l'aurait touché
             sx, sy = cx + 7, (cy - 7 if cy - 7 > f.hh + 22 else cy + 7)
             if all((sx - a) ** 2 + (sy - b) ** 2 >= 100 for a, b in poses):
                 poses.append((sx, sy))
                 f.ajout(symbole_fragile(sx, sy, f'{nom(r["code"])}, {sig[r["code"]]}', 4.5))
+    if len(au_dela):
+        # légende des triangles, calée à droite sur la ligne du titre de l'axe vertical, ou sur la ligne du dessus
+        # quand elle toucherait ce titre (le signal « ! » y est à gauche)
+        n = len(au_dela)
+        s = "s" if n > 1 else ""
+        # le seuil écrit avec toutes ses décimales (0,54 et non 0,5, qui laisserait croire un département à 0,52 marqué)
+        dec = 0 if py * .4 >= 1 else math.ceil(-math.log10(py * .4) - 1e-9)
+        leg = f"{n} département{s} au-dessus de {nombre(round(f.y1, dec), dec)}, posé{s} en haut du cadre"
+        fs = f.fs("petit")
+        lg = largeur_texte(leg, fs) + fs * 1.5
+        x0 = f.w - f.d - lg
+        y_leg = f.hh - 12
+        if x0 < f.g + largeur_texte(titre_y, fs) + 2 * fs:
+            y_leg = 16
+        f.ajout(triangle(x0 + fs * .45, y_leg - fs * .8, fs * .85, DISCRET))
+        f.texte(x0 + fs * 1.5, y_leg, leg)
     return f.svg(f"Départements selon l'indicateur « {ctxlab.get(var, var).lower()} » et la densité "
                  f"{'de ' if pluriel_simple(lab.get(p, p))[0] not in 'AEIOUÉ' else 'd’'}"
                  f"{pluriel_simple(lab.get(p, p)).lower()}")
@@ -915,7 +971,9 @@ def ecrire(out, agg, ref, professions, contexte, R):
                 return
 
     ctxunite = {d["id"]: d["unite"] for d in indicateurs.liste(contexte)}
-    variantes("quadrants_sm", lambda q: quadrants(R, lab, ctxlab, q, ctxunite), ["psychiatre", "psychologue",
+    # année de chaque indicateur, lue dans le catalogue (point A17 de l'audit d'un regard neuf du 30 novembre 2026)
+    ctxannee = {d["id"]: annee_catalogue(d) for d in indicateurs.liste(contexte)}
+    variantes("quadrants_sm", lambda q: quadrants(R, lab, ctxlab, q, ctxunite, ctxannee), ["psychiatre", "psychologue",
                                                                                "q_psychiatrie_enfant"],
               "psychiatre")
     for cle in ("sm", "sante"):

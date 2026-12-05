@@ -6,7 +6,7 @@ Les principaux ajouts prévus, sans date ferme. Chacun ne sera intégré que si 
 
 **Chaque structure à son adresse.** Les structures de soins encore placées au centre de leur commune, à Paris d'abord, situées à leur adresse exacte, et décrites à la fois par les professionnels qui y déclarent leur activité et par les moyens de leur établissement, sans jamais additionner les deux.
 
-**Temps de trajet vers chaque type de structure de soins.** Les temps par la route publiés par l'INSEE portent sur onze types d'équipements de sa base. Ils seront calculés aussi vers les structures recensées ici (CMP pour adultes et pour enfants, CATTP, hôpitaux de jour, CMPP, CAMSP, structures d'addictologie), avec la part des habitants à plus de 15, 20, 30 et 45 minutes, et rejoindront la page « Autour d'un lieu ».
+**Temps de trajet vers chaque type de structure de soins.** Les temps par la route publiés par l'INSEE portent sur onze types d'équipements de sa base. Ils sont calculés aussi vers les structures recensées ici (CMP pour adultes et pour enfants, CATTP, hôpitaux de jour, CMPP, CAMSP, structures d'addictologie), avec la part des habitants à plus de 15, 20, 30 et 45 minutes, et se téléchargent déjà ; ils rejoindront les fiches et la page « Autour d'un lieu », où seules les urgences sont aujourd'hui en temps de route.
 
 **Sectorisation psychiatrique dans les autres régions.** Les secteurs des Hauts-de-France sont en ligne. Ceux des autres régions s'ajouteront à mesure que les agences régionales de santé communiqueront leur arrêté.
 

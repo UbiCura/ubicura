@@ -94,6 +94,9 @@ main.indicateur .fourchettes figure.graphique svg.fig-tel{display:none}
   {%- if f.prof and f.dens_fr is not none -%}
     <strong>{{ f.dens_fr|nombre }}</strong> {{ f.lab|lower }} pour {{ f.par }} habitants en France, soit {{ f.n_fr[2]|nombre('entier') }} personnes distinctes ({{ f.an }}).
   {%- endif %} Par {{ f.fin.nom[:-1] }}, la moitié des territoires se situe entre {{ f.fin.q1|nombre(f.g) }} et {{ f.fin.q3|nombre(f.g) }}{% if f.u %} {{ f.u }}{% endif %}, la médiane à {{ f.fin.med|nombre(f.g) }}{% if f.fin.rep_lib|lower != 'intercommunalité médiane' and f.fin.rep_lib|lower != 'département médian' and f.fin.rep_lib|lower != 'région médiane' %}, face à l’{{ f.fin.rep_lib|lower }}, {{ f.fin.rep|nombre(f.g) }}{% endif %}.</p>
+  {#- la ligne des numéros d'aide sur la page d'un indicateur de suicide ou de geste auto-infligé, juste après le résultat
+      (2 décembre 2026, pipeline/aide.py) #}
+  {% if aide_html %}{{ aide_html|safe }}{% endif %}
   <p class="vers"><a href="../{{ f.croiser }}">Croiser avec un autre indicateur</a>{% if f.atlas %}<a href="../{{ f.atlas }}">Sur la carte de l’atlas</a>{% endif %}<a href="../domaines.html#{{ f.dom.id }}">Les autres indicateurs du domaine</a></p>
   {#- étape 3 des portes d'entrée (maquette P3 validée le 14 novembre 2026) : la valeur d'un territoire, lue dans son
       fichier publié (territoire/<niveau>/<code>.json), et sa réglette, celle de sa fiche (indicateur/reglettes/) ;
@@ -183,7 +186,7 @@ main.indicateur .fourchettes figure.graphique svg.fig-tel{display:none}
     <thead><tr><th scope="col">Ce qui est compté</th><th scope="col" class="v">Personnes</th><th scope="col" class="v">Pour {{ f.par }} hab.</th><th scope="col">Fichier</th></tr></thead>
     <tbody>{% for t in f.totaux %}<tr{% if t.choisi %} class="choisi"{% endif %}><td>{{ t.quoi }}</td><td class="v">{{ t.n|nombre('entier') }}</td><td class="v">{{ t.dens|nombre }}</td><td>{{ t.fichier }}</td></tr>{% endfor %}</tbody>
   </table></div>
-  {% if f.drees %}<p class="discret" style="margin-top:8px">Comparaison avec la DREES, {{ f.drees.n|nombre('entier') }} en {{ f.drees.annee }} ({{ f.drees.champ }}), écart de {{ f.drees.ecart|ecart }}{% if f.drees.attendu is not none %}, {{ f.drees.attendu|ecart }} face à ce chiffre prolongé par sa croissance annuelle{% endif %}. La page <a href="../methode-controles.html">Contrôles</a> donne l’écart de chaque profession.</p>{% endif %}
+  {% if f.drees %}<p class="discret" style="margin-top:8px">Comparaison avec la DREES : {{ f.drees.n|nombre('entier') }} en {{ f.drees.annee }} ({{ f.drees.champ }}). Le nombre compté ici s’en écarte de {{ f.drees.ecart|ecart }}.{% if f.drees.attendu is not none %} Prolongé jusqu’à la date de l’extraction au rythme de sa croissance annuelle, le chiffre de la DREES donne un écart de {{ f.drees.attendu|ecart }}.{% endif %} La page <a href="../methode-controles.html">Contrôles</a> donne l’écart de chaque profession.</p>{% endif %}
 </section>
 {% endif %}
 

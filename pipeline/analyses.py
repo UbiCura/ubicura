@@ -300,6 +300,45 @@ def lisa(agg, ref, voisins, rng):
     return pd.concat(out, ignore_index=True) if out else None
 
 
+def voisins_sans_professionnel(dens: pd.Series, voisins: dict) -> dict | None:
+    """Les territoires sans aucun professionnel sont-ils regroupés ? Part moyenne des voisins eux aussi sans
+    professionnel, autour d'un territoire qui n'en a pas et autour d'un territoire qui en a. Deux parts proches disent
+    que les territoires sans professionnel sont dispersés : l'indice de Moran local ne peut alors faire ressortir aucune
+    zone peu dotée, alors même que ces territoires sont nombreux (psychiatres, audit d'un regard neuf du
+    1er décembre 2026)."""
+    sans = dens == 0
+    codes = [c for c in dens.index if c in voisins and any(v in dens.index for v in voisins[c])]
+    # comptés parmi les seuls territoires qui ont des voisins : un territoire sans professionnel et sans voisin (une
+    # île) laissait une part moyenne vide, écrite « nan % » dans les contrôles (édition du 4 décembre 2026)
+    s = sans[codes] if codes else sans.iloc[:0]
+    if not s.any() or s.all():
+        return None
+    part = pd.Series({c: float(np.mean([sans[v] for v in voisins[c] if v in dens.index])) for c in codes})
+    return {"n_sans": int(s.sum()), "n": len(codes), "autour_sans": float(part[s].mean()),
+            "autour_dotes": float(part[~s].mean())}
+
+
+def lisa_voisins_sans(agg, ref, voisins, libelles: dict | None = None) -> dict:
+    """voisins_sans_professionnel pour chaque profession principale, par intercommunalité (mêmes territoires et mêmes
+    voisins que lisa). libelles, {identifiant: nom de la profession} : le contrôle publié nomme la profession, jamais
+    son identifiant (édition du 4 décembre 2026)."""
+    if not voisins or "epci" not in voisins:
+        return {}
+    n, dens, _pop = tables(agg, ref, "epci", "all")
+    out = {}
+    for p in config.PROFESSIONS_PRINCIPALES:
+        if p not in dens or n[p].sum() < 100:
+            continue
+        r = voisins_sans_professionnel(dens[p], voisins["epci"])
+        if r:
+            out[p] = r
+            JOURNAL.controle(f"Zones peu dotées, intercommunalités sans {(libelles or {}).get(p, p).lower()} et leurs voisines",
+                             f"{r['n_sans']} sur {r['n']} sans ce professionnel ; voisines sans lui, "
+                             f"{100 * r['autour_sans']:.1f} % autour d'une intercommunalité qui n'en a pas, "
+                             f"{100 * r['autour_dotes']:.1f} % autour d'une qui en a")
+    return out
+
+
 def porte_offre(agg, ref, ctx):
     """Qui porte l'offre (point 9). Répartition des professionnels par grand secteur d'exercice (libéral,
     hôpital public, privé, médico-social, centre de santé) selon la densité de population de
@@ -1600,7 +1639,7 @@ def tension(agg, ref, offres):
     return t
 
 
-def tout(agg, ref, ctx, voisins, offres, externes=None, questions=()):
+def tout(agg, ref, ctx, voisins, offres, externes=None, questions=(), libelles=None):
     rng = np.random.default_rng(config.GRAINE)
     R = {}
     log.info("analyse : inégalités")
@@ -1638,6 +1677,7 @@ def tout(agg, ref, ctx, voisins, offres, externes=None, questions=()):
     R["spatial"] = spatial(agg, ref, voisins, rng)
     log.info("analyse : zones de désert et de concentration (Moran local)")
     R["lisa"] = lisa(agg, ref, voisins, rng)
+    R["lisa_voisins_sans"] = lisa_voisins_sans(agg, ref, voisins, libelles)
     log.info("analyse : accessibilité (distances et méthode à deux étapes)")
     R["accessibilite"], R["accessibilite_communes"], R["accessibilite_epci"] = accessibilite(agg, ref, voisins)
     R["ombre_urbaine"] = ombre_urbaine(agg, ref, R["accessibilite_epci"])

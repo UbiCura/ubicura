@@ -421,7 +421,9 @@
   if (bulle) {
     // la légende des réglettes a remplacé l'encadré qui portait une réglette (22 novembre 2026) : restent « En bref »
     // et les tableaux ; une fiche où aucune explication ne peut s'ouvrir est signalée
-    const sortes = ["table.matrice .rg-lab", "table:not(.matrice) .rg-lab"];
+    // la fiche courte en tableau (2 décembre 2026) : ses lignes ont des réglettes réduites sans étiquettes ; les
+    // explications s'ouvrent depuis les réglettes des tuiles
+    const sortes = ["table.matrice .rg-lab", "table:not(.matrice) .rg-lab", ".cles-fiche .rg-lab"];
     if (document.querySelector(".fiche .rg-lab .rg-mot") && !sortes.some(s => [...document.querySelectorAll(s)].some(x => x.querySelector(".rg-mot") && vis(x) && !cache(x))))
       sortes.length = 0, sortie.reglettes.push("aucune explication de réglette visible à ouvrir");
     for (const sel of sortes) {

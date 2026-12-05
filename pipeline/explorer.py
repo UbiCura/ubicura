@@ -169,8 +169,13 @@ def donnees_inegalites(site_data: dict) -> dict | None:
     # typologie et analyse en composantes principales des intercommunalités (lot 3), mêmes données que l'atlas
     e, libelles = niv["epci"], {p["id"]: (p["libelle"], p.get("groupe") or "Autres médecins") for p in profs}
     profils = site_data.get("typologie", [])
+    # noms des groupes refaits ici par la même fonction que l'export (lecture.noms_typologie), pour qu'une correction
+    # des noms paraisse dès la construction du site ; le JavaScript les lit sans jamais les recalculer (audit d'un
+    # regard neuf du 30 novembre 2026, A10)
+    from .lecture import noms_typologie
+    noms = noms_typologie(profils, {p["id"]: p["libelle"] for p in profs})
     sortie["typo"] = {"classe": e.get("classe"), "acp_pts": e.get("acp"), "profils": profils,
-                      "acp": site_data.get("acp", {}), "noms": (site_data.get("meta") or {}).get("noms_classes", {}),
+                      "acp": site_data.get("acp", {}), "noms": noms,
                       "lieux": (site_data.get("lieux") or {}).get("typologie", []),
                       "libelles": {p: libelles.get(p, (p, "Autres médecins")) for p in {r["prof"] for r in profils}},
                       "parent": [u.get("p") for u in e["units"]],

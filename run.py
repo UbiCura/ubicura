@@ -223,13 +223,15 @@ def executer(args):
     JOURNAL.controle("Spécialités médicales dont moins d'un tiers des médecins exercent en libéral",
                      ", ".join(L["nom"].split(",")[0] for L in _spec.values()) or "aucune")
     R = analyses.tout(agg, ref, ctx if contexte else None, voisins, offres, externes,
-                      questions=extras.get("questions", []))
+                      questions=extras.get("questions", []),
+                      libelles=dict(zip(professions["id"], professions["libelle"])))
     # effectifs rapprochés des séries publiées par la DREES (tableau de concordance, séries lues plus haut)
     R.update(concordance.calculer(agg, series))
     # évolution de l'offre sur dix ans, séries de la DREES et populations annuelles de l'INSEE
     R.update(evolution.calculer(series, insee_estimations.charger(hl, rf), ref))
     # ce qui a changé depuis l'exécution précédente (jeux de données, effectifs, site), avant l'écriture du journal
     # (pas pour une exécution de contrôle des brouillons, qui ne doit rien laisser dans l'historique publié)
+    journal_avant = mises_a_jour.lire()
     try:
         if not args.brouillons:
             mises_a_jour.consigner(args.date or date.today().isoformat(), agg.national,
@@ -240,7 +242,14 @@ def executer(args):
     if lieux_res:
         # distances des communes des départements sans mesure, retirées une fois faites les analyses nationales
         lieux.masquer_distances_communes(lieux_res, ref)
-    out = export.ecrire(agg, ref, professions, contexte, R, diplomes, jour=args.date)
+    try:
+        out = export.ecrire(agg, ref, professions, contexte, R, diplomes, jour=args.date)
+    except BaseException:
+        # une exécution arrêtée avant d'avoir écrit sa version ne laisse pas d'entrée dans le journal des
+        # mises à jour (calcul complet arrêté le 3 décembre 2026)
+        if not args.brouillons:
+            mises_a_jour.restaurer(journal_avant)
+        raise
     # en brouillon tant que l'auteur n'a pas validé la présentation (config.POPULATION_CONCERNEE_PUBLIEE)
     pc_ = (lieux_res or {}).get("population_concernee")
     if pc_ is not None and not pc_.empty and (args.brouillons or config.POPULATION_CONCERNEE_PUBLIEE):

@@ -1,6 +1,6 @@
 """Modèle des domaines de la présentation (partie 6 du second audit externe, 30 octobre 2026).
 
-L'offre de soins est au centre, sept domaines l'entourent, chacun avec une phrase qui dit ce qu'il éclaire de l'accès
+L'offre de soins est au centre, les domaines l'entourent (ceux qui ont une base paraissent sur le site), chacun avec une phrase qui dit ce qu'il éclaire de l'accès
 aux soins. La santé mentale n'est pas un domaine de plus : c'est l'entrée du site, qui traverse l'offre, le recours aux
 soins et les distances, d'où le drapeau « santé mentale » porté par chaque indicateur (famille de la profession ou
 groupe du catalogue). Source unique pour l'accueil, la fiche d'un territoire, l'atelier, la recherche et la page du
@@ -183,3 +183,28 @@ def bases_a_venir(registre) -> dict[str, list[str]]:
                 continue
             sortie.setdefault(d, []).append(REGISTRE_LIBELLE.get(l["id"]) or l["nom"].split(" (")[0])
     return sortie
+
+
+# -- domaines sans contenu (décision du 2 décembre 2026) ------------------------------------------------------
+# Un domaine sans indicateur publié ne paraît ni sur l'accueil, ni sur la page Domaines, ni sur les fiches, ni dans la
+# recherche ou le plan du site ; sa page reste à son adresse, sans être liée, et revient d'elle-même avec sa première
+# base. Les bases annoncées restent dans « À venir ».
+MOTS_NOMBRE = {1: "un", 2: "deux", 3: "trois", 4: "quatre", 5: "cinq", 6: "six", 7: "sept", 8: "huit", 9: "neuf",
+               10: "dix", 11: "onze", 12: "douze"}
+
+
+def en_mots(n: int) -> str:
+    return MOTS_NOMBRE.get(n, str(n))
+
+
+def avec_contenu(cat: list[dict]) -> list[dict]:
+    """Les domaines autour de l'offre qui ont au moins un indicateur au catalogue (champ « domaine »), dans leur ordre."""
+    ids = {i.get("domaine") for i in cat}
+    return [d for d in DOMAINES if not d.get("centre") and d["id"] in ids]
+
+
+def vides(cat: list[dict], cle: str = "domaine") -> set[str]:
+    """Les domaines autour de l'offre sans aucun indicateur au catalogue (cle : « domaine » pour le catalogue du portail,
+    « domb » pour celui de l'atelier)."""
+    ids = {i.get(cle) for i in cat}
+    return {d["id"] for d in DOMAINES if not d.get("centre") and d["id"] not in ids}

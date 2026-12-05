@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 
 from . import config, lieux_profil
+from .trajets import mention_ign
 
 NIVEAUX = {"com": "commune", "epci": "intercommunalité", "dep": "département", "reg": "région"}
 MODES = {"all": "tous modes d'exercice", "lib": "exercice libéral", "sal": "exercice salarié"}
@@ -39,10 +40,10 @@ FICHIERS = [
                                                     "où les bases inscrivent moins de la moitié des structures de la SAE."),
     (r"^temps_route_communes\.csv$", lambda m: "Temps de route en voiture des habitants de chaque commune vers la "
                                                 "structure la plus proche de chaque type, à l'échelle du distancier de "
-                                                "l'INSEE, et avec le moteur prudent de la Géoplateforme de l'IGN."),
+                                                "l'INSEE, et avec le moteur prudent de la Géoplateforme de l'IGN. " + mention_ign() + "."),
     (r"^temps_route_territoires\.csv$", lambda m: "Temps de route en voiture des habitants vers la structure la plus "
                                                    "proche de chaque type, par intercommunalité, département, région et "
-                                                   "pour la France, aux deux échelles."),
+                                                   "pour la France, aux deux échelles. " + mention_ign() + "."),
     (r"^distances_lieux_(epci|dep|reg|france)\.csv$",
      lambda m: "Distance à vol d'oiseau des habitants à la structure de soins la plus proche de chaque type, "
                + (f"par {NIVEAUX[m.group(1)]}." if m.group(1) in NIVEAUX else "France entière.")),
@@ -706,7 +707,7 @@ COLONNES = [
     (r"^attendu$", "Densité attendue pour 10 000 habitants."),
     (r"^manque$", "Effectif attendu moins effectif observé."),
     (r"^rapport$", "Effectif observé divisé par l'effectif attendu (1 conforme au profil, 0,5 deux fois moins)."),
-    (r"^indice_vs_national$", "Indice de densité, 100 pour l'ensemble des intercommunalités."),
+    (r"^indice_vs_national$", "Indice de densité, 100 pour toutes les intercommunalités réunies."),
     (r"^moran_I$", "Indice de Moran."),
     (r"^p_permutation$", "p-valeur par permutations."),
     (r"^diplome$", "Libellé du diplôme."),

@@ -45,6 +45,12 @@ def charger(hors_ligne=False, rafraichir=False):
                                            encoding="utf-8")
         if not DEST.exists():
             raise FileNotFoundError(DEST)
+        # un fichier récupéré avant que la date de récupération soit écrite (24 novembre 2026) la reçoit de la date du
+        # fichier lui-même : le journal des sources laissait « Récupéré le » vide (audit du 30 novembre 2026, A11)
+        ancien = lire_meta(DEST)
+        if ancien and not ancien.get("telecharge_le"):
+            ancien["telecharge_le"] = datetime.fromtimestamp(DEST.stat().st_mtime).isoformat(timespec="seconds")
+            meta_path(DEST).write_text(json.dumps(ancien, ensure_ascii=False, indent=1), encoding="utf-8")
         t = pd.read_csv(DEST, sep=";", dtype={"code": str, "statut": str})
     except Exception as e:  # noqa: BLE001
         JOURNAL.note(SOURCE, "erreur", str(e)[:300])

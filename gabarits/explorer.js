@@ -344,6 +344,14 @@ const tiretP = j => [null, null, null, "7 3", "2 3", "9 3 2 3"][j] || null;
 const SOURCES = {ADELI: "série tirée du répertoire ADELI, qui s'arrête en 2024 et compte les actifs occupés de moins de 62 ans, avec des effectifs plus élevés que le RPPS pour la même profession",
                  SNDS: "infirmiers libéraux ayant eu une activité remboursée dans l'année (SNDS), jusqu'en 2023",
                  "INSEE, base Tous salariés": "infirmiers salariés en poste principal au 31 décembre (base Tous salariés de l'INSEE), jusqu'en 2023"};
+// la ligne des numéros d'aide juste après le résultat, quand la variable choisie est un indicateur de suicide ou de geste
+// auto-infligé (pipeline/aide.py, window.UC_AIDE ; audit du 2 décembre 2026)
+function aideLigne(id, apres, v) {
+  const AI = window.UC_AIDE || {}, oui = !!AI.html && (AI.ids || []).includes(v), ap = document.getElementById(apres);
+  let pa = document.getElementById(id);
+  if (!pa && oui && ap) { ap.insertAdjacentHTML("afterend", AI.html.replace('<p class="aide-numeros"', `<p id="${id}" class="aide-numeros"`)); pa = document.getElementById(id); }
+  if (pa) pa.hidden = !oui;
+}
 function groupesT() { const vals = DT.vars[ETAT.tV].valeurs; const codes = Object.keys(vals).filter(c => vals[c] != null).sort((a, b) => vals[a] - vals[b]);
   const g = {}; codes.forEach((c, i) => g[c] = Math.floor(i * ETAT.tK / codes.length)); return g; }
 function nomGroupe(i) { const v = DT.vars[ETAT.tV]; if (i === 0) return v.bas; if (i === ETAT.tK - 1) return v.haut;
@@ -450,6 +458,7 @@ function trajectoires() {
   donneesFigure("figTraj", "trajectoires.csv", [["profession", "groupe", "pour_habitants", ...A], ...export_]);
   document.getElementById("tTable").innerHTML = `<table><caption>Densité ${export_.some(r => r[2] === 1e5) ? "pour 10 000 habitants, pour 100 000 pour les professions rares" : "pour 10 000 habitants"}${parProf ? ", " + nomGroupeLong(ETAT.tG) : ", par groupe de départements selon " + ARTICLE[ETAT.tV]}</caption><thead><tr><th>Profession</th><th>Groupe</th>${A.map(a => `<th>${a}</th>`).join("")}</tr></thead><tbody>`
     + export_.map(r => `<tr><td>${r[0]}${r[2] === 1e5 ? " (pour 100 000)" : ""}</td><td>${r[1]}</td>${r.slice(3).map(x => `<td>${fd(x)}</td>`).join("")}</tr>`).join("") + "</tbody></table>";
+  aideLigne("tAide", "tResultat", ETAT.tV);
   if (window.cesure) window.cesure(document.getElementById("trajectoires"));
 }
 const dl = document.getElementById("deps");

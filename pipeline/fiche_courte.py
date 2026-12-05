@@ -1,11 +1,14 @@
 """Fiche courte et dossier complet d'un territoire (structure du site validée le 26 novembre 2026, maquettes dans
 prototypes/structure_2026-11-25/, notes.md, sections 3 bis et 5).
 
-La fiche courte, à l'adresse de chaque fiche (territoire/<niveau>/<code>.html), montre dans l'ordre : l'en-tête ; les
-tuiles de chiffres clés, chacune avec sa réglette, sa phrase de lecture, sa définition et sa limite ; « Repères en santé
-mentale » et « Repères en santé », dix indicateurs chacun ; la carte « Où les patients sont reçus » en 7 + 5 avec le bloc
-« CMP pour adultes » ; chaque domaine en trois indicateurs phares ; les domaines sans base en une ligne de renvoi ; les
-territoires contenus et voisins ; « Citer cette fiche ». Le dossier complet (territoire/<niveau>/<code>-complet.html) est
+La fiche courte, à l'adresse de chaque fiche (territoire/<niveau>/<code>.html), montre dans l'ordre (présentation
+validée le 2 décembre 2026, prototypes/presentation_2026-12-02/) : l'en-tête ; les tuiles de chiffres clés,
+chacune avec sa réglette, sa phrase de lecture, sa définition et sa limite ; « Lire les réglettes » et la figure « Le
+repère et le chiffre de la France » ; la carte « Où les patients sont reçus » en 7 + 5 avec le bloc « CMP pour adultes » ;
+« Repères en santé mentale » et « Repères en santé », dix indicateurs chacun en tableau (une ligne par indicateur, sa
+phrase de lecture et la phrase d'un zéro dessous, les limites réunies sous le tableau), les médecins généralistes suivis
+de « dont libéraux » ; les domaines du contexte en renvois vers le dossier complet ; les territoires contenus et
+voisins ; « Citer cette fiche ». Les domaines sans base n'y paraissent pas. Le dossier complet (territoire/<niveau>/<code>-complet.html) est
 la fiche entière, avec un lien de retour.
 
 Ce module ne calcule aucun chiffre : il choisit et range les lignes que fiche_territoire.fiche, constats.constats et
@@ -17,7 +20,8 @@ Les règles de choix, écrites et sans choix à la main :
 - Repères : d'abord les indicateurs d'« En bref » (constats.CANDIDATS) de la partie, sans ceux des tuiles, puis les lignes
   suivantes des tableaux de la partie, dans leur ordre, jusqu'à dix ; un indicateur qu'aucun territoire du niveau n'a
   (CMP tous publics, dont le taux n'est pas publié) est écarté, pour tous les territoires du niveau ;
-- domaines : les trois premiers indicateurs phares du domaine (pipeline/domaines.py) que le territoire possède ;
+- domaines : un renvoi par domaine qui a une base, vers sa partie du dossier complet, avec son nombre d'indicateurs et
+  sa phrase de tête ;
 - voisins : territoires du même niveau dont le contour partage des sommets dans le fond de carte du site.
 """
 from __future__ import annotations
@@ -35,6 +39,11 @@ from .affichage import FINE, nombre
 TUILES = ("prof:psychologue:all", "prof:psychiatre:all", "dist_lieu_cmp_adultes")
 NB_REPERES = 10
 NB_PHARES = 3
+# la limite des généralistes, tous modes d'exercice, suivie de leur ligne « dont libéraux » (2 décembre 2026)
+GENERALISTES = "prof:medecin_generaliste:all"
+GENERALISTES_LIB = "prof:medecin_generaliste:lib"
+LIM_GENERALISTES = ("Tous les modes d’exercice, salariés des hôpitaux et des établissements compris : près d’un hôpital, "
+                    "ce chiffre peut dépasser de loin celui des seuls libéraux, donné à la ligne « dont libéraux ».")
 SUFFIXE_COMPLET = "-complet"
 MOTS = {1: "Un", 2: "Deux", 3: "Trois", 4: "Quatre", 5: "Cinq", 6: "Six", 7: "Sept", 8: "Huit", 9: "Neuf", 10: "Dix"}
 NIV_PLURIEL = {"reg": "régions", "dep": "départements", "epci": "intercommunalités"}
@@ -47,19 +56,19 @@ PLACES = [
     ("Tuiles de chiffres clés", "", "après l'en-tête", "cles-fiche"),
     ("Tous les indicateurs de ce territoire", "porte", "lien « Dossier complet »", "lien-complet"),
     ("Barre des domaines", "", "remplacée par l'ordre de la page", ""),
-    ("Carte « Où les patients sont reçus »", "bord", "après les Repères", "bord"),
+    ("Carte « Où les patients sont reçus »", "bord", "après « Lire les réglettes », avant les Repères", "bord"),
     ("Repères en santé mentale (sectorisation, CMP)", "t-reperes", "à droite de la carte, « CMP pour adultes »", "t-reperes"),
-    ("Lire les réglettes", "t-lire-r", "en tête des Repères", "t-lire-r"),
-    ("En bref, douze indicateurs phares", "t-bref", "dans les Repères et les domaines", ""),
+    ("Lire les réglettes", "t-lire-r", "sous les tuiles, avec le repère et le chiffre de la France", "t-lire-r"),
+    ("Repère et chiffre de la France (phrase des deux totaux)", "t-sm-pro",
+     "une fois, en figure « Le repère et le chiffre de la France », sous les tuiles", "t-qr"),
+    ("En bref, douze indicateurs phares", "t-bref", "dans les Repères et le dossier complet", ""),
     ("Santé mentale, tableaux, cartes, évolution", "d-sm", "dix lignes dans « Repères en santé mentale », lien", "d-sm"),
     ("Offre de soins, tableaux, cartes, évolution", "d-sante", "dix lignes dans « Repères en santé », lien", "d-sante"),
-    ("État de santé et recours aux soins", "d-recours", "trois indicateurs phares, lien vers les autres", "d-recours"),
-    ("Population et logement", "d-population", "trois indicateurs phares, lien vers les autres", "d-population"),
-    ("Revenus, emploi et pauvreté", "d-revenus", "trois indicateurs phares, lien vers les autres", "d-revenus"),
-    ("Enfance, éducation et familles", "d-enfance", "trois indicateurs phares, lien vers les autres", "d-enfance"),
-    ("Distances et mobilité", "d-mobilite", "trois indicateurs phares, lien vers les autres", "d-mobilite"),
-    ("Violences et victimes (sans base)", "d-violences", "ligne de renvoi, bases nommées", "d-violences"),
-    ("Environnement et cadre de vie (sans base)", "d-environnement", "ligne de renvoi", "d-environnement"),
+    ("État de santé et recours aux soins", "d-recours", "renvoi vers sa partie du dossier complet", "d-recours"),
+    ("Population et logement", "d-population", "renvoi vers sa partie du dossier complet", "d-population"),
+    ("Revenus, emploi et pauvreté", "d-revenus", "renvoi vers sa partie du dossier complet", "d-revenus"),
+    ("Enfance, éducation et familles", "d-enfance", "renvoi vers sa partie du dossier complet", "d-enfance"),
+    ("Distances et mobilité", "d-mobilite", "renvoi vers sa partie du dossier complet", "d-mobilite"),
     ("Comparer avec", "comparer", "lien « Comparer » de l'en-tête", ""),
     ("Confiance et citation", "confiance", "« Citer cette fiche » gardé", "citer"),
     ("Les territoires contenus", "territoires-inclus", "« Territoires »", "territoires-inclus"),
@@ -121,6 +130,8 @@ def poser_france(lignes: list, france: dict) -> None:
         if i.startswith("prof:") and i.endswith(":all") and not l.get("sous"):
             fr = france.get(i.split(":")[1])
             l["france"] = fr["txt"] if fr else ""
+            l["france_v"] = nombre(fr["dens"]) if fr else ""
+            l["france_n"] = f"{nombre(fr['n'], 'entier')} personnes" if fr else ""
 
 
 def page_totaux(lignes: list, cat_pages: dict) -> str:
@@ -132,6 +143,33 @@ def page_totaux(lignes: list, cat_pages: dict) -> str:
             if p:
                 return p
     return ""
+
+
+def reperes_france(dernier: Path, sd: dict, prof: str = "psychologue") -> dict:
+    """La figure « Le repère et le chiffre de la France » (validée le 2 décembre 2026), une fois par fiche : la densité de
+    la France (chaque personne une fois) et celle de l'ensemble des régions, des départements et des intercommunalités
+    (chaque personne dans chaque territoire où elle exerce), pour les psychologues. Les valeurs sont celles de la table
+    « Pourquoi plusieurs totaux » de la page de l'indicateur (fiche_indicateur.totaux), calculées au même endroit."""
+    from .fiche_indicateur import totaux
+    T = totaux(prof, Path(dernier), sd["france"])
+    cles = {"France, personnes distinctes qui exercent": "france", "Somme des régions": "reg",
+            "Somme des départements, base du repère des départements": "dep",
+            "Somme des intercommunalités, base du repère des intercommunalités": "epci"}
+    v = {cles[t["quoi"]]: t for t in T if t["quoi"] in cles and t.get("dens") is not None}
+    if set(v) != {"france", "reg", "dep", "epci"}:
+        return {}
+    noms = {"reg": "Ensemble des régions", "france": "France, chaque personne comptée une fois",
+            "dep": "Ensemble des départements", "epci": "Ensemble des intercommunalités"}
+    ds = [round(t["dens"], 1) for t in v.values()]
+    bas, haut = int(min(ds)), int(max(ds)) + 1
+    rangs = []
+    for c in sorted(v, key=lambda c: v[c]["dens"]):
+        d = v[c]["dens"]
+        rangs.append({"cle": c, "nom": noms[c], "txt": nombre(d), "pos": round((d - bas) / (haut - bas) * 100, 2)})
+    return {"prof": prof, "rangs": rangs, "graduations": [(x, round((x - bas) / (haut - bas) * 100, 2))
+                                                          for x in range(bas, haut + 1)],
+            "france_n": nombre(v["france"]["n"], "entier"), "france_txt": nombre(v["france"]["dens"]),
+            "aria": " ; ".join(f"{r['nom']} {r['txt']}" for r in rangs)}
 
 
 # -- une ligne des Repères et des domaines ------------------------------------------------------------------------------
@@ -192,6 +230,10 @@ def ligne(l: dict, f: dict, cat: dict, constats: dict, avec_unite: bool = True) 
                 + (f["niv_pluriel"] if l.get("lv") == f["niveau"] else "départements") + ".")
     # le menu de la ligne sans « Voir sur la carte » : la carte de bloc est au dossier complet
     menu = dict(l, k=dict(l["k"], carte=None) if l.get("k") else None)
+    # les valeurs du repère, celles que la réglette écrit (ensemble, médiane, part des territoires sans inscrit), pour la
+    # colonne du tableau des Repères (2 décembre 2026)
+    h = (l.get("reg") or {}).get("h") or {}
+    med = (h.get("med_txt") or "").lstrip(" :")
     return {"id": l.get("id"), "ancre": l.get("ancre"), "lv": l.get("lv"), "code_terr": l.get("code"),
             "nom": _nom(l), "page": l.get("page"), "sig": bool(l.get("limite") or (l.get("k") or {}).get("limite")),
             "etiq": (f"donnée du département{', ' + f['parent'] if f.get('parent') and f['niveau'] == 'epci' else ''}"
@@ -204,7 +246,23 @@ def ligne(l: dict, f: dict, cat: dict, constats: dict, avec_unite: bool = True) 
             "avant": l.get("avant") if publie else "", "avant_ecart": l.get("avant_ecart"), "couleur": l.get("couleur"),
             "mais": l.get("mais"), "pos": l.get("pos_txt") if publie else "", "marge": l.get("marge"),
             "zero": zero, "rep_med": rep, "defn": l.get("defn") or "", "lims": _limites(l, k),
-            "phrase": (l.get("k") or {}).get("phrase") or "", "france": l.get("france") or "", "menu": menu}
+            "phrase": (l.get("k") or {}).get("phrase") or "", "france": l.get("france") or "", "menu": menu,
+            "france_v": l.get("france_v") or "", "france_n": l.get("france_n") or "",
+            "ens": h.get("rep_txt") or "" if h.get("rep") is not None else "",
+            "med": med if h.get("med") is not None else "", "med_mot": bool(med) and not med[:1].isdigit(),
+            "aucun": h.get("aucun") or "", "structure": l.get("kind") != "prof",
+            "niv_pl": NIV_PLURIEL.get(l.get("lv") or "", f["niv_pluriel"]),
+            "sous": bool(l.get("sous")), "eff": l.get("n_txt") and f"{l['n_txt']} inscrit{'s' if l.get('n') != 1 else ''}"}
+
+
+def limites_tableau(rangs: list[dict]) -> list[dict]:
+    """Les limites d'un tableau des Repères, réunies sous lui : chacune une fois, avec les lignes qu'elle concerne, dans
+    l'ordre des lignes ; chaque ligne garde son signal « ! » à côté de son nom (2 décembre 2026)."""
+    out: dict = {}
+    for r in rangs:
+        for x in r["lims"]:
+            out.setdefault(x, []).append(r["nom"])
+    return [{"texte": x, "lignes": n} for x, n in out.items()]
 
 
 def limites_communes(rangs: list[dict]) -> list[str]:
@@ -380,7 +438,7 @@ def territoires(dn, lv: str, code: str, niveaux: dict, voisins: dict) -> dict:
 
 # -- la fiche courte -------------------------------------------------------------------------------------------------
 def donnees(f: dict, bandes: list, ks: list, dn, cat: dict, cat_pages: dict, niveaux: dict, voisins: dict,
-            lire_confirmation: str, confiance_france: str) -> dict:
+            lire_confirmation: str, confiance_france: str, reperes_france: dict | None = None) -> dict:
     """Ce que montre la fiche courte, rangé pour le gabarit fiche_courte.html."""
     lv, code = f["niveau"], f["code"]
     constats = {k["id"]: k for k in ks}
@@ -398,7 +456,8 @@ def donnees(f: dict, bandes: list, ks: list, dn, cat: dict, cat_pages: dict, niv
     for c in f["cles"]:
         i = c.get("id")
         if i == "structures":
-            sous.append({"structures": True, "defn": lire_confirmation, "ensemble": confiance_france,
+            sous.append({"structures": True, "defn": "" if f.get("carte_points") else lire_confirmation,
+                         "ensemble": confiance_france,
                          "lims": [x for x in (f.get("reserves_structures") or [])[:1]], "lien": f"{complet}#t-sm-str"})
             continue
         l = par_id.get(i)
@@ -417,38 +476,51 @@ def donnees(f: dict, bandes: list, ks: list, dn, cat: dict, cat_pages: dict, niv
              "d’abord le CMP pour adultes, les psychiatres qualifiés pour l’enfant et les affections psychiatriques de "
              "longue durée, qui résument l’offre et le recours"),
             (next(x for x in bandes if x["id"] == "sante"), "Repères en santé", "t-rep-sante",
-             "d’abord les médecins généralistes, les infirmiers et la distance au service d’urgences, qui résument "
-             "l’offre et l’accès")):
+             "d’abord les médecins généralistes (et, sous eux, ceux qui exercent en libéral), les infirmiers et la "
+             "distance au service d’urgences, qui résument l’offre et l’accès")):
         choix = choix_reperes(b, dn, lv, b["id"])
         rangs = [ligne(l, f, cat, constats) for l in choix]
-        communes = limites_communes(rangs)
+        # sous les médecins généralistes, tous modes d'exercice, leur ligne « dont libéraux » du dossier complet, et la
+        # limite qui dit ce que compte le premier chiffre (2 décembre 2026)
+        k = next((n for n, r in enumerate(rangs) if r["id"] == GENERALISTES), None)
+        lib = next((l for g in b["groupes"] if not g.get("region") for l in g["lignes"] if l.get("id") == GENERALISTES_LIB),
+                   None)
+        if k is not None and lib is not None:
+            rangs[k]["lims"] = [LIM_GENERALISTES] + rangs[k]["lims"]
+            rangs[k]["sig"] = True
+            rangs[k]["nom_tous"] = rangs[k]["nom"] + ", tous modes d’exercice"
+            r_lib = ligne(lib, f, cat, constats)
+            r_lib["parent"] = rangs[k]["nom"]     # nom lu avant « dont libéraux » par un lecteur d’écran (audit du 2 décembre)
+            r_lib["unite"] = r_lib["unite"] + (f", {r_lib['eff']}" if r_lib.get("eff") else "")
+            rangs.insert(k + 1, r_lib)
+        # un taux de structure non publié porte la raison que son tableau du dossier complet écrit (structures
+        # déclarées à la SAE et absentes des bases), et son « ! » (audit du 3 décembre 2026 : « non publié » laissé seul)
+        for r in rangs:
+            if r["statut"] and (r["id"] or "").startswith("lieux_"):
+                g = next((g for g in b["groupes"] if g.get("limite") and any(l.get("id") == r["id"] for l in g["lignes"])),
+                         None)
+                if g and g["limite"] not in r["lims"]:
+                    r["lims"].append(g["limite"])
+                    r["sig"] = True
         medians = any(r["rep_med"] for r in rangs)
-        profs = [l for l in choix if (l.get("id") or "").startswith("prof:")]
-        blocs.append({"id": "d-" + b["id"], "titre": titre, "tid": tid, "rangs": rangs, "communes": communes,
-                      "n_mot": MOTS.get(len(rangs), str(len(rangs))), "quoi": quoi, "tuiles": b["id"] == "sm",
-                      "medians": medians, "totaux": phrase_totaux(lv) if profs else "",
-                      "page_totaux": page_totaux(profs, cat_pages) if profs else "",
-                      "lien": f"{complet}#d-{b['id']}"})
-    doms, renvois = [], []
+        # la région n'a pas de ligne d'affections de longue durée : sa troisième ligne est nommée telle qu'elle est
+        # (audit du 3 décembre 2026, « Comment lire » qui annonçait une ligne absente)
+        if b["id"] == "sm" and "ald_23" not in [r["id"] for r in rangs[:3]]:
+            noms = [r["nom"] if r["nom"][1:2].isupper() else r["nom"][:1].lower() + r["nom"][1:] for r in rangs[:3]]
+            quoi = "d’abord " + (", ".join(noms[:-1]) + " et " + noms[-1] if len(noms) > 1 else "".join(noms)) +                 ", qui résument l’offre"
+        blocs.append({"id": "d-" + b["id"], "titre": titre, "tid": tid, "rangs": rangs,
+                      "limites": limites_tableau(rangs), "n_mot": MOTS.get(len(choix), str(len(choix))), "quoi": quoi,
+                      "tuiles": b["id"] == "sm", "medians": medians, "lien": f"{complet}#d-{b['id']}"})
+    # les domaines du contexte : un renvoi chacun vers sa partie du dossier complet, avec son nombre d'indicateurs et sa
+    # phrase de tête ; les domaines sans base n'y paraissent pas (2 décembre 2026)
+    doms = []
     for b in bandes:
-        if not b.get("contexte"):
-            continue
-        if b.get("vide"):
-            renvois.append({"id": "d-" + b["id"], "nom": b["nom"], "bases": list(b.get("venir") or [])})
+        if not b.get("contexte") or b.get("vide"):
             continue
         g = b["groupes"][0] if b["groupes"] else {"lignes": []}
-        phares = [l for l in g["lignes"] if not l.get("sous")][:NB_PHARES]
-        rangs = [ligne(l, f, cat, constats, avec_unite=False) for l in phares]
-        communes = limites_communes(rangs)
         n_tous = sum(1 for l in g["lignes"] if not l.get("sous")) + (b.get("autres_n") or 0)
-        from .fiche_territoire import parmi_les
-        lire = (b.get("lire_dom") or "") + (" " if b.get("lire_dom") else "") + \
-            f"Valeur, ensemble et position {parmi_les(phares, f['niveau'])}, sans couleur de jugement."
-        doms.append({"id": "d-" + b["id"], "nom": b["nom"], "compte": b["compte"], "lire": lire, "rangs": rangs,
-                     "communes": communes, "autres": n_tous - len(rangs), "lien": f"{complet}#d-{b['id']}"})
-    sous_f = [s for s in sous]
-    prof_tuiles = [par_id[i] for i in TUILES[:2] if i in par_id]
-    return {"complet": complet, "sous_tuiles": sous_f, "reperes": blocs, "domaines": doms, "renvois": renvois,
-            "territoires": territoires(dn, lv, code, niveaux, voisins),
-            "totaux_tuiles": phrase_totaux(lv) if prof_tuiles else "",
-            "page_totaux_tuiles": page_totaux(prof_tuiles, cat_pages) if prof_tuiles else ""}
+        doms.append({"id": "d-" + b["id"], "nom": b["nom"], "compte": b["compte"], "n": n_tous,
+                     "lien": f"{complet}#d-{b['id']}"})
+    return {"complet": complet, "sous_tuiles": sous, "reperes": blocs, "domaines": doms,
+            "territoires": territoires(dn, lv, code, niveaux, voisins), "lire_confirmation": lire_confirmation,
+            "reperes_france": reperes_france}

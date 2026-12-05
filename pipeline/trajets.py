@@ -24,8 +24,12 @@ la réponse), si bien qu'un calcul interrompu reprend où il s'était arrêté e
 structures nouvelles ou déplacées.
 
 Limites : trajet en voiture aux vitesses du réseau, sans trafic ni heure de la journée, ni transports en commun ; une
-structure placée au centre de sa commune faute d'adresse donne un temps approché. Les résultats ne sont pas publiés tant
-que leur réutilisation n'est pas établie (pipeline/licences.py, « cgu-geoplateforme »).
+structure placée au centre de sa commune faute d'adresse donne un temps approché. Les résultats sont publiés sur le site gratuit avec
+la mention « © IGN – BD TOPO » (décision du 1er décembre 2026 : calculés sur des données de l'IGN en Licence Ouverte,
+réponse de l'IGN du 29 octobre 2026). Réponse de l'IGN du 2 décembre 2026 : nos résultats agrégés peuvent être
+partagés, même dans un service payant, avec la mention de la source, du nom de la donnée ou du service et de son
+millésime (pipeline/licences.py, « cgu-geoplateforme ») ; la mention des pages et des fichiers vient de mention_ign(),
+avec le mois du réseau routier lu dans les isochrones.
 
     python -m pipeline.trajets pilote --dep 18            pilote du Cher (appels au service)
     python -m pipeline.trajets pilote --dep 18 --cache    même calcul sur le seul cache, sans appel
@@ -502,6 +506,33 @@ def national(appeler=True) -> dict:
 
 
 # ---------------------------------------------------------------- publication
+MOIS = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre",
+        "décembre")
+
+
+def _mois(iso: str) -> str:
+    a, m = iso[:4], int(iso[5:7])
+    return f"{MOIS[m - 1]} {a}"
+
+
+def mention_ign() -> str:
+    """Mention de l'IGN des temps de route, écrite en un seul endroit pour toutes les pages et les fichiers : le nom de
+    la donnée, du service et le millésime du réseau routier lu dans les isochrones du calcul national (réponse de
+    l'IGN du 2 décembre 2026, pipeline/licences.py, « cgu-geoplateforme »). Sans calcul national, la mention reste
+    sans millésime et le contrôle des pages le signale."""
+    base = "© IGN – BD TOPO, service d’isochrone de la Géoplateforme"
+    f = DOSSIER / "national" / "validation.json"
+    val = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+    versions = sorted({v[:7] for vs in (val.get("versions_reseau") or {}).values() for v in vs if v})
+    if not versions:
+        return base
+    debut, fin = _mois(versions[0]), _mois(versions[-1])
+    de = lambda t: ("d’" if t[0] in "aeiouéèh" else "de ") + t  # noqa: E731
+    if debut == fin:
+        return f"{base}, réseau {de(debut)}"
+    return f"{base}, réseau {de(debut.split()[0] if debut[-4:] == fin[-4:] else debut)} à {fin}"
+
+
 FICHIERS_PUBLIES = {"communes.csv": "temps_route_communes.csv", "territoires.csv": "temps_route_territoires.csv",
                     "centres.json": "temps_route_centres.json"}
 

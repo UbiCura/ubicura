@@ -3,7 +3,7 @@
    depuis la structure du site validée le 26 novembre 2026 (prototypes/structure_2026-11-25/, planches 2 et 5) : en tête,
    la recherche à gauche et les chiffres de la France à droite avec la phrase des deux totaux ; la carte des psychiatres
    par département à la place de l'atlas intégré, qui reste entier à un clic ; la santé mentale et ses questions, chacune
-   vers sa section ; une seule liste d'outils ; les sept domaines autour de l'offre et les derniers ajouts. Valeurs
+   vers sa section ; une seule liste d'outils ; les domaines autour de l'offre (ceux qui ont une base) et les derniers ajouts. Valeurs
    préparées par pipeline/portail.py. #}
 {% block contenu %}
 <header class="tete avec-chiffres">
@@ -23,7 +23,10 @@
   <section class="nationaux tete-chiffres" aria-labelledby="t-nat">
     <h2 id="t-nat">En France, version du {{ date_longue }}</h2>
     {% for c in nationaux %}<div><span class="n">{{ c.n }}</span><p>{{ c.texte }} <span class="src">{{ c.source }}</span></p></div>{% endfor %}
-    {% if deux_totaux %}<p class="deux-totaux">Sur les fiches, une intercommunalité se compare à l’ensemble des intercommunalités, {{ deux_totaux.ensemble }} psychologues pour 10&#8239;000 habitants, où une personne qui exerce dans deux d’entre elles compte dans chacune&#8239;; le chiffre de la France compte chaque personne une fois, y compris celles qu’aucun territoire ne compte (téléconsultation, activités sans soins à la population). <a href="{{ deux_totaux.lien }}">{{ deux_totaux.titre_lien }}</a>.</p>{% endif %}
+    {#- un renvoi d'une ligne à la place du paragraphe des doubles comptes, qui arrivait avant toute réponse (audit du
+        30 novembre 2026 ; présentation validée le 2 décembre 2026) ; l'explication est sur chaque fiche, dans la
+        figure « Le repère et le chiffre de la France » #}
+    {% if deux_totaux %}<p class="deux-totaux">Sur les fiches, chaque territoire se compare à l’ensemble des territoires de son niveau, et non à la France&#8239;: <a href="{{ deux_totaux.lien }}">pourquoi plusieurs repères</a>.</p>{% endif %}
   </section>
   {% endif %}
 </header>
@@ -87,9 +90,9 @@
 
 <section class="autour-acc" id="domaines" aria-labelledby="t-doms">
   <div class="autour-tete">
-    <h2 id="t-doms">Autour de l’offre, sept domaines</h2>
+    <h2 id="t-doms">Autour de l’offre, {{ n_autour_mot }} domaines</h2>
     {#- le texte dans sa propre case : la case décide du justifié (container query), un p de la grille ne le pouvait pas (25 novembre 2026) #}
-    <div class="autour-texte"><p>L’offre de soins est au centre. Sept domaines la mettent en regard de qui vit sur le territoire, de ce qu’il demande et de la façon d’y accéder. Chacun a ses questions, ses indicateurs et les bases qui viendront.</p></div>
+    <div class="autour-texte"><p>L’offre de soins est au centre. {{ n_autour_mot|capitalize }} domaines la mettent en regard de qui vit sur le territoire, de ce qu’il demande et de la façon d’y accéder. Chacun a ses questions, ses indicateurs et les bases qui viendront.</p></div>
   </div>
   <div class="tuiles-dom">
     {#- le titre mène à la page du domaine, sur toute la tuile ; le compteur à la liste filtrée de ses indicateurs #}

@@ -5,7 +5,6 @@
 // unique, territoire/<niveau>/<code>.json écrit par pipeline/reponses.py), une commune répondant par son intercommunalité.
 (function () {
   var bouton = document.getElementById("bouton-chercher"), panneau = document.getElementById("panneau-chercher");
-  if (!bouton || !panneau) return;
   var champ = document.getElementById("q-tete"), sortie = document.getElementById("res-tete"), etat = document.getElementById("etat-tete");
   var racine = document.documentElement.getAttribute("data-racine") || "";
   var D = null, idx = null, epci = {}, comNom = {}, comPop = {}, enCours = null, minuterie = null, demande = 0, META = null;
@@ -168,6 +167,11 @@
     var v = /(\d+)(er|e) [Aa]rrondissement$/.exec(nm); if (!v) return [];
     return [v[1], v[1] + "e", v[1] + "eme"].concat(v[1] === "1" ? ["1er", "1ere"] : []);
   }
+  // les règles de la recherche (normalisation, pluriels, mots vides, sigles d'usage, fautes de frappe, noms de lieux) sont
+  // reprises telles quelles par presentation/recherche.js (champ de l'accueil, Territoires, Comparer, Autour d'un lieu) :
+  // un seul jeu de règles pour les deux moteurs. Publié avant la sortie ci-dessous, pour les pages sans panneau.
+  window.UbiRegles = { mots: mots, motsCherches: motsCherches, etendre: etendre, couvre: couvre, formes: formes, proche: proche };
+  if (!bouton || !panneau) return;
   function trouver(q) {
     var V = etendre(q), res = { terr: [], ind: [], q: [], page: [] };
     if (!V.length || !idx) return res;
@@ -380,7 +384,7 @@
       // une seule apostrophe dans la réponse et ses liens, la droite, comme le reste du texte des fiches
       bloc.innerHTML = bloc.innerHTML.replace(/’/g, "'");
       // sous la phrase qui dit que la recherche a été approchée, quand elle l'a été
-      var ap = sortie.querySelector(":scope > p.approche");
+      var ap = sortie.querySelector(":scope > p.approche") || sortie.querySelector(":scope > p.aide-numeros");   // sous la ligne d'aide
       sortie.insertBefore(bloc, ap ? ap.nextSibling : sortie.firstChild);
       // les autres lieux du même nom, proposés sous la réponse (« Saint-Denis » : La Réunion et la Seine-Saint-Denis)
       if (a.homonymes && a.homonymes.length) {
@@ -418,8 +422,15 @@
       // la ligne du 3114 suit les indicateurs du suicide, même trouvés de façon approchée (décision du 23 novembre 2026)
       if (x.ind.some(function (e) { return ((D.mots || {}).aide || []).indexOf(e.c) >= 0; })) L.aide = true;
     }
-    if (L.aide) avant = '<p class="aide-3114">Si vous pensez au suicide, ou si un proche vous inquiète, le <a href="tel:3114">3114</a> répond jour et nuit, gratuitement.</p>' + avant;
-    sortie.innerHTML = h || x ? avant + (h ? '<div class="groupes">' + h.replace(/’/g, "'") + "</div>" : "") : (a ? "" :'<p class="vide">Rien ne porte ce nom. Essayez le début d\'un nom de commune, un code postal, ou un mot comme « CMP », « revenu » ou « logement ».</p>');
+    // la ligne des numéros d'aide, une seule source (pipeline/aide.py, window.UC_AIDE), validée le 2 décembre 2026 :
+    // dès qu'un indicateur de la famille est montré (liste, réponse directe, recherche séparée), ou que la recherche
+    // nomme le 3114 ou l'automutilation (audit du 3 décembre 2026 : « suicides Lozère » répondait sans elle)
+    var AH = (window.UC_AIDE || {}).html || (D.mots || {}).aide_html, AI = (window.UC_AIDE || {}).ids || (D.mots || {}).aide || [];
+    var deLaFamille = function (l) { return (l || []).some(function (e) { return e && AI.indexOf(e.c) >= 0; }); };
+    if (deLaFamille(r.ind.slice(0, 6)) || deLaFamille(L.ind) || (s && deLaFamille(s.ind.slice(0, 5))) || (a && deLaFamille(a.ind.slice(0, 1)))
+        || /3114|automutil|suicid/.test(base(q))) L.aide = true;
+    if (L.aide && AH) avant = AH + avant;
+    sortie.innerHTML = h || x ? avant + (h ? '<div class="groupes">' + h.replace(/’/g, "'") + "</div>" : "") : (a ? (L.aide && AH ? AH : "") : (L.aide && AH) ? AH :'<p class="vide">Rien ne porte ce nom. Essayez le début d\'un nom de commune, un code postal, ou un mot comme « CMP », « revenu » ou « logement ».</p>');
     annoncer();
     if (a) reponse(a, numero);
   }

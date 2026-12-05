@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ titre }} · {{ nom_projet }}</title>
 <meta name="description" content="{{ description }}">
+{% if noindex %}<meta name="robots" content="noindex">{% endif %}
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%230E5A5A%22/%3E%3Crect%20x%3D%227%22%20y%3D%2217%22%20width%3D%224.5%22%20height%3D%228%22%20rx%3D%221%22%20fill%3D%22%23B39BCB%22/%3E%3Crect%20x%3D%2213.75%22%20y%3D%2212%22%20width%3D%224.5%22%20height%3D%2213%22%20rx%3D%221%22%20fill%3D%22%23D4C3EA%22/%3E%3Crect%20x%3D%2220.5%22%20y%3D%227%22%20width%3D%224.5%22%20height%3D%2218%22%20rx%3D%221%22%20fill%3D%22%23FFFFFF%22/%3E%3C/svg%3E">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fr_FR">
@@ -24,7 +25,7 @@
 <footer>
   {{ date_calcul|default('Données du ' ~ date_longue) }}. Sources, répertoire RPPS, FINESS, Répertoire opérationnel des ressources, INSEE (dont Sirene), Assurance Maladie, CAF, Santé publique France, DREES, HAS, IGN (voir <a href="{{ racine }}methode.html">Méthode, données et limites</a>).
   {{ licences }}
-  <p class="pied-liens"><a href="{{ racine }}{{ page_atlas|default('atlas.html') }}">Atlas</a> <a href="{{ racine }}explorer.html">Explorer</a> <a href="{{ racine }}rapports.html">Rapports</a> <a href="{{ racine }}publications.html">Publications</a> <a href="{{ racine }}zone.html">Autour d’un lieu</a> <a href="{{ racine }}methode-fichiers.html">Télécharger les données</a> <a href="{{ racine }}methode-citer.html">Citer et réutiliser</a> <a href="{{ racine }}donnees-sources.html">Sources des données</a> <a href="{{ racine }}journal.html">Journal des mises à jour</a> <a href="{{ racine }}a-venir.html">À venir</a> <a href="{{ racine }}contribuer.html">Proposer une base de données</a> <a href="{{ racine }}a-propos.html">À propos</a></p>
+  <p class="pied-liens"><a href="{{ racine }}{{ page_atlas|default('atlas.html') }}">Atlas</a> <a href="{{ racine }}explorer.html">Explorer</a> <a href="{{ racine }}rapports.html">Rapports</a>{% if publications %} <a href="{{ racine }}publications.html">Publications</a>{% endif %} <a href="{{ racine }}zone.html">Autour d’un lieu</a> <a href="{{ racine }}methode-fichiers.html">Télécharger les données</a> <a href="{{ racine }}methode-citer.html">Citer et réutiliser</a> <a href="{{ racine }}donnees-sources.html">Sources des données</a> <a href="{{ racine }}journal.html">Journal des mises à jour</a> <a href="{{ racine }}a-venir.html">À venir</a> <a href="{{ racine }}contribuer.html">Signaler une erreur ou proposer une base</a> <a href="{{ racine }}a-propos.html">À propos</a></p>
 </footer>
 </main>
 <script>

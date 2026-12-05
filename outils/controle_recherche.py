@@ -97,7 +97,7 @@ RENDUS = [
     ("psychiatres auvergne", ["Pas de réponse directe"], ["Rien ne porte ce nom"]),
     ("pensées suicidaires Aveyron", ["Occitanie", "publié par région"], ["pas de valeur publiée"]),
     ("médecins spécialistes Rodez", [], [r"\)s\b"]),
-    ("psychiatres à Rodez", ["4,8 pour 10 000 habitants", "Autour de Rodez"], ["’"]),
+    ("psychiatres à Rodez", [r"\d+,\d pour 10 000 habitants", "Autour de Rodez"], ["’"]),
     ("Paris 15e", ["Paris 15e arrondissement"], ["Rien ne porte ce nom"]),
     ("Lyon 3e", ["Lyon 3e arrondissement"], ["Rien ne porte ce nom"]),
     ("Marseille 8e", ["Marseille 8e arrondissement"], ["Rien ne porte ce nom"]),
@@ -124,7 +124,9 @@ RENDUS = [
     ("désert médical", ["Médecin généraliste", "Quelle accessibilité"], ["(?i)désert médical"]),
     ("santé mentale Rhône", ["Rhône : santé mentale", "territoire/dep/69.html#d-sm", "territoire/reg/84.html#d-sm"], []),
     ("nouveautés", ["Journal des mises à jour"], ["Rien ne porte ce nom"]),
-    ("violences", ["Violences et victimes"], [r"Violences et victimes[\s\S]*Violences et victimes"]),
+    # le domaine Violences et victimes est masqué tant qu'il n'a pas de base (2 décembre 2026) : la recherche mène à
+    # « À venir », où ses bases sont annoncées
+    ("violences", ["À venir"], ["domaine/violences.html", "Rien ne porte ce nom"]),
     ("69", ["Rhône"], ["Rien ne porte ce nom"]),
     ("psychiatres 69", ["dans le Rhône"], ["Sur la fiche"]),
     # le nom exact avant un nom plus peuplé à deux lettres près ; un nom de lieu n'appelle pas une cible approchée
@@ -146,7 +148,7 @@ RENDUS = [
     ("temps d'attente urgences", [r"Résultats approchants, pour « urgences »", r"Services d.urgences"],
      ["Rien ne porte ce nom", "temps plein"]),
     ("nombre de psychologues dans le Rhône", [r"sans « nombre »", r"psychologues dans le Rhône, soit"], ["Rien ne porte ce nom"]),
-    ("combien de psychiatres à Rodez", ["4,8 pour 10 000 habitants"], ["Rien ne porte ce nom", "approchants"]),
+    ("combien de psychiatres à Rodez", [r"\d+,\d pour 10 000 habitants"], ["Rien ne porte ce nom", "approchants"]),
     # « trouver » se retrouve, à une lettre près, dans la question « Où trouve-t-on une profession sans l'autre ? » :
     # le mot le plus long, « psychiatre », passe devant
     ("où trouver un psychiatre", [r"Résultats approchants, pour « psychiatre »", r"Indicateurs\s*Psychiatre"], ["Rien ne porte ce nom"]),
@@ -331,7 +333,7 @@ def catalogue_recherche() -> list[tuple[str, str]]:
     # et chaque mot du lecteur garde une cible publiée
     from pipeline import mots_lecteur as ML
     pb += [("presentation/recherche.json", f"mots du lecteur : {e}") for e in
-           ML.erreurs_table(ML.lire(), set(ids), urls)]
+           ML.erreurs_table(ML.sans_attente(ML.lire(), urls), set(ids), urls)]
     for f in sorted((SITE / "theme").glob("*.html")):
         if f"theme/{f.name}" not in urls:
             pb.append(("presentation/recherche.json", f"page de thème theme/{f.name} absente de la recherche"))

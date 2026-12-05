@@ -33,6 +33,8 @@
   <p class="visuel-cache" id="etat-tete" role="status"></p>
   <div id="res-tete"></div>
 </div>
+{#- la ligne des numéros d'aide, une seule source (pipeline/aide.py), lue par la recherche, Croiser et l'atlas #}
+{% if aide_js %}<script>window.UC_AIDE={{ aide_js|safe }};</script>{% endif %}
 <script src="{{ racine }}presentation/chercher.js" defer></script>
 <script>
 // menu « Le projet », ouvert au clic ou au clavier, fermé par Échap ou par un clic ailleurs

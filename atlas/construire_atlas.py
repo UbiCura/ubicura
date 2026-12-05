@@ -241,6 +241,8 @@ def construire(src: Path, dest: Path, nav: str = "", accueil: str = "", titre: s
     for k, v in remplacements.items():
         html = html.replace(k, v.replace("</script", "<\\/script"), 1)
     html = html.replace("<!--NAV-->", nav, 1)
+    # « Publications » au pied de page dès qu'une publication est recensée (2 décembre 2026, config.PUBLICATIONS)
+    html = html.replace("<!--PUBLICATIONS-->", ' <a href="publications.html">Publications</a>' if config.PUBLICATIONS else "", 1)
     # première page du site (décision du 28 octobre 2026), l'atlas lui-même avec un bandeau d'accueil à la place
     # de son en-tête, la carte juste en dessous
     if accueil:

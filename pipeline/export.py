@@ -15,7 +15,7 @@ from . import (build, cartes, config, dictionnaire, graphiques, indicateurs, lib
                rapport_territoire)
 from .affichage import conserver
 from .analyses import professions_part_liberal, tables
-from .lecture import GLOSSAIRE, noms_classes as noms_classes_uniques
+from .lecture import GLOSSAIRE, noms_typologie
 from .util import JOURNAL, log, norm
 
 
@@ -140,6 +140,36 @@ def _r(x, d=2):
     return round(float(x), d)
 
 
+# résultats des analyses qui servent au rapport et au journal des contrôles sans être des tables à publier
+# (lisa_voisins_sans, un dictionnaire de parts par profession : calcul complet arrêté le 3 décembre 2026)
+SANS_FICHIER = {"lisa_voisins_sans"}
+
+
+def ecrire_tables(R: dict, out: Path, odbl: set) -> None:
+    """Un fichier par résultat des analyses (un par niveau pour un dictionnaire de tables). Un résultat d'une forme
+    inattendue est noté au journal et n'arrête pas l'écriture des autres ni la suite du calcul."""
+    for k, v in R.items():
+        if k in SANS_FICHIER:
+            continue
+        try:
+            if isinstance(v, dict):
+                for niv, m in v.items():
+                    _csv(m.reset_index().rename(columns={"prof": "prof"}), out / f"{k}_{niv}.csv")
+            elif isinstance(v, pd.DataFrame) and "variable_a" in v and odbl:
+                o = v["variable_a"].isin(odbl) | v["variable_b"].isin(odbl)
+                _csv(v[~o], out / f"{k}.csv")
+                _csv(v[o], out / f"{k}_odbl.csv")
+            elif isinstance(v, pd.DataFrame) and "variable" in v and odbl:
+                o = v["variable"].isin(odbl)
+                _csv(v[~o], out / f"{k}.csv")
+                _csv(v[o], out / f"{k}_odbl.csv")
+            else:
+                _csv(v, out / f"{k}.csv")
+        except Exception as e:  # noqa: BLE001
+            log.exception("résultat %s", k)
+            JOURNAL.note(f"Fichier de résultats {k}", "erreur", f"{e.__class__.__name__}: {e}"[:300])
+
+
 def ecrire(agg, ref, professions, insee, R, diplomes, jour=None):
     jour = jour or date.today().isoformat()
     out = config.RESULTATS / jour
@@ -239,20 +269,7 @@ def ecrire(agg, ref, professions, insee, R, diplomes, jour=None):
         if ext.get("reperes"):
             _csv(pd.DataFrame([{k: r.get(k) for k in ("id", "libelle", "unite", "valeur", "annee", "source")}
                                for r in ext["reperes"]]), out / "reperes_nationaux_complements.csv")
-    for k, v in R.items():
-        if isinstance(v, dict):
-            for niv, m in v.items():
-                _csv(m.reset_index().rename(columns={"prof": "prof"}), out / f"{k}_{niv}.csv")
-        elif isinstance(v, pd.DataFrame) and "variable_a" in v and odbl:
-            o = v["variable_a"].isin(odbl) | v["variable_b"].isin(odbl)
-            _csv(v[~o], out / f"{k}.csv")
-            _csv(v[o], out / f"{k}_odbl.csv")
-        elif isinstance(v, pd.DataFrame) and "variable" in v and odbl:
-            o = v["variable"].isin(odbl)
-            _csv(v[~o], out / f"{k}.csv")
-            _csv(v[o], out / f"{k}_odbl.csv")
-        else:
-            _csv(v, out / f"{k}.csv")
+    ecrire_tables(R, out, odbl)
     _csv(diplomes.dropna(axis=1, how="all") if diplomes is not None else None, out / "diplomes_psychologues.csv")
 
     # --- historique (effectifs départementaux datés)
@@ -970,13 +987,10 @@ def _site(agg, ref, professions, insee, R, serie, jour):
     prof_typo = R.get("typologie_profils")
     noms_classes = {}
     if isinstance(prof_typo, pd.DataFrame) and len(prof_typo):
-        lab = dict(zip(professions["id"], professions["libelle"]))
-        # les noms de groupes ne tiennent qu'aux professions qui forment les groupes, pas aux spécialités décrites
-        formees = prof_typo[prof_typo["dans_typologie"]] if "dans_typologie" in prof_typo else prof_typo
-        for fam, gf in formees.groupby("famille"):
-            profils = {k: {lab.get(p, p): v for p, v in zip(g["prof"], g["indice_vs_national"])}
-                       for k, g in gf.groupby("classe")}
-            noms_classes.update({f"{fam}|{k}": v for k, v in noms_classes_uniques(profils).items()})
+        # un seul jeu de noms (lecture.noms_typologie), le même qu'Explorer recalcule à la construction du site ; les
+        # noms ne tiennent qu'aux professions qui forment les groupes, pas aux spécialités décrites
+        noms_classes = noms_typologie(prof_typo.to_dict("records"),
+                                      dict(zip(professions["id"], professions["libelle"])))
     sp = R.get("spatial")
     nat = agg.national.pivot_table(index="prof", columns="mode", values="n", fill_value=0)
     return {

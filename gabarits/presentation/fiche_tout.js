@@ -152,7 +152,7 @@
       var a, o, tr = l.ech === "reg" && lv === "dep" ? document.querySelector('.fiche tr[data-ind="' + l.x.id + '"][id^="l-reg-"]') : l.tr;
       if (tr) { a = tr.id; o = ou(tr, l); } else { a = idTt(l.x.id); o = "Tableau complet, " + l.x.domaine + ", " + l.x.sous.toLowerCase(); }
       var v = l.val || (l.eff === "aucun" ? (l.note || "aucun") : "non publié");
-      return { n: l.x.nom, k: sa(l.x.nom + " " + l.x.sous), a: a, o: o, v: v, p: l.x.page };
+      return { n: l.x.nom, k: sa(l.x.nom + " " + l.x.sous), a: a, o: o, v: v, p: l.x.page, i: l.x.id };
     });
     // une ligne de la fiche que le catalogue ne tient pas (« CMP, tous publics ») se trouve aussi : la recherche porte sur
     // toute la fiche (relecture indépendante du 15 novembre 2026)
@@ -163,7 +163,7 @@
       var b = tr.querySelector("td.v b") || tr.querySelector("td.v .statut"), g = tr.closest(".groupe"), gt = g && g.querySelector("h3, h4");
       // le titre de son tableau distingue deux lignes de même nom (« CMP, tous publics » : structures, distance)
       var o = ou(tr, { ech: lv }) + (gt ? ", " + gt.textContent.trim().charAt(0).toLowerCase() + gt.textContent.trim().slice(1) : "");
-      if (nom) index.push({ n: nom, k: sa(nom), a: tr.id, o: o, v: b ? b.textContent.trim() : "", p: null });
+      if (nom) index.push({ n: nom, k: sa(nom), a: tr.id, o: o, v: b ? b.textContent.trim() : "", p: null, i: tr.dataset.ind });
     });
     // le repli des domaines, au téléphone, dit combien il en tient (maquette validée)
     var sm = P.querySelector(".p-doms-d > summary"), nd = Object.keys(t.nb).length;
@@ -215,6 +215,10 @@
       return '<li><a class="vers-ind avec-fl" href="#' + x.a + '" data-aller="' + x.a + '">' + fleche(x.n, "↓", "plus bas dans la fiche") + '</a><span class="p-v">' + e(x.v) +
         '</span><span class="p-ou">' + e(x.o) + "</span></li>"; }).join("");
     if (res.length > 6) h += '<li class="p-plus">Et ' + (res.length - 6) + " autres, dans le tableau complet.</li>";
+    // la ligne des numéros d'aide dès qu'un résultat montré est un indicateur de suicide ou de geste auto-infligé
+    // (une seule source, pipeline/aide.py et window.UC_AIDE ; audit du 3 décembre 2026)
+    var AI = window.UC_AIDE || {};
+    if (AI.html && res.slice(0, 6).some(function (x) { return (AI.ids || []).indexOf(x.i) >= 0; })) h = '<li class="p-aide">' + AI.html + "</li>" + h;
     if (!res.length) h = '<li class="p-plus">Aucun indicateur de ce nom dans la fiche. La recherche du site, en haut de page, cherche aussi les lieux et les pages.</li>';
     r.innerHTML = h;
     et.textContent = res.length ? res.length + (res.length > 1 ? " indicateurs trouvés" : " indicateur trouvé") : "Aucun indicateur trouvé";

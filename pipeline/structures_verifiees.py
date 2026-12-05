@@ -356,6 +356,23 @@ def appliquer(lieux: pd.DataFrame, ref, centres: dict | None = None,
         lieux_par = set(base.loc[base["type"].isin(ENFANTS_DE), "lieu"])
         enf_types = [c for t in parents for c in ENFANTS_DE.get(t, [])]
         base = pd.concat([base, x[x["type"].isin(enf_types) & x["lieu"].isin(lieux_par) & ~x.index.isin(base.index)]])
+        # inscriptions passées à une autre entité juridique dont la liste vérifiée réclame le numéro dans la même
+        # commune : elles en font partie, sinon la structure est comptée deux fois, une fois par la liste et une fois par
+        # l'inscription (hôpitaux de jour de la MGEN à Grenoble, Lyon et Chanay, repris par une autre entité dans
+        # FINESS du 1er décembre 2026 ; quatre inscriptions en France ce jour-là)
+        _v = s[(s["ej"] == ej) & s["type"].isin(types)]
+        reclames_ej = {(n.strip(), c) for f, c in zip(_v["finess"], _v["commune"]) for n in str(f).split(",")
+                       if n.strip()}
+        if reclames_ej:
+            _a = x[x["ej"].notna() & (x["ej"] != ej) & x["type"].isin(types) & ~x.index.isin(base.index)
+                   & ((x["dep"] == dep) if dep else True)]
+            _pris = [i for i, c in _a.iterrows() if any(
+                (n.strip(), c["commune"]) in reclames_ej for k in ("finess", "finess_rapproche", "finess_absorbes")
+                for n in str(c.get(k) or "").split(",") if n.strip())]
+            if _pris:
+                base = pd.concat([base, _a.loc[_pris]])
+                rendu.setdefault("autre_entite", []).extend(
+                    (ej, et["etablissement"], str(c.get("nom")), c["commune"]) for _, c in _a.loc[_pris].iterrows())
         # vérification limitée à un public, les inscriptions de l'autre public restent telles quelles, celles dont le
         # public n'est pas précisé (ou qui accueillent les deux) peuvent être rapprochées mais ne sont jamais retirées
         perim = perimetres(et["types"])
@@ -595,6 +612,10 @@ def appliquer(lieux: pd.DataFrame, ref, centres: dict | None = None,
     JOURNAL.controle("Structures des listes vérifiées fermées depuis dans FINESS, plus comptées (attendu, aucune)",
                      "aucune" if not f else f"{len(f)}, " + "; ".join(f"{r['nom']} ({r['nom_commune']}), "
                                                                   f"{r['raison'].split(' (')[0]}" for r in f[:8]))
+    ae = rendu.get("autre_entite", [])
+    JOURNAL.controle("Structures de soins, inscriptions passées à une autre entité juridique, rattachées à la liste "
+                     "vérifiée qui réclame leur numéro", "aucune" if not ae else
+                     f"{len(ae)} ({', '.join(sorted({n for _, n, _, _ in ae}))})")
     # le contrôle n'en cite que les dix premiers, la liste entière est dans etablissements_verifies.csv
     # (raison_reverification), d'où la comparaison avant publication relit le nombre exact
     JOURNAL.controle("Structures de soins, établissements à revérifier (attendu, aucun)",

@@ -1049,7 +1049,9 @@ def _besoins(B, T):
             fourch = (f" (de {AF.nombre(x.at[code, 'ic_bas'], g_i)} à {AF.nombre(x.at[code, 'ic_haut'], g_i)})"
                       if pd.notna(x.at[code, "ic_bas"]) else "")
             lignes.append({"libelle": ind["libelle"], "valeur": v, "fourchette": fourch,
-                           "milieu": x["valeur"].drop(config.AMELI_DEPARTEMENTS_EXCLUS, errors="ignore").median(),
+                           # Mayotte comptée, comme dans la fiche et la phrase de tête (règle de pipeline/affichage.py ;
+                           # audit du 3 décembre 2026 : 14,3 ici, 14,2 sur la fiche, sous le même nom)
+                           "milieu": x["valeur"].median(),
                            "unite": ind["unite"], "source": ind["source"]})
     if lignes and not all(pd.isna(l["valeur"]) for l in lignes):
         t = pd.DataFrame(lignes)

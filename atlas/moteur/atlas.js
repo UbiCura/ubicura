@@ -2,6 +2,45 @@
 // territoire, tableau par profession, sources et « Comprendre », réglages et barre de rappel, orchestration (render,
 // syncBar) et branchement des événements, lecture des réglages dans l'adresse, premier rendu.
 
+// debut deLieu (bloc identique dans gabarits/presentation/zone.js et atlas/moteur/atlas.js, contrôlé par un test)
+// « de » devant un nom de lieu, comme pipeline/fiche_territoire.de_nom : « d’Aurillac », « du Havre », « des Sables-d’Olonne »,
+// « de l’Ain », « du Cher », « de la Somme ». Pour un département ou une région, l'article vient du typeLiaison de l'INSEE
+// (ref_departements.json, ref_regions.json), classé ici par nom : un test compare ces listes au référentiel.
+// niv : "reg", "dep", "epci" ou "com".
+var DE_LIAISON = {
+  dep: {0: "Maine-et-Loire|Meurthe-et-Moselle|Saône-et-Loire|Paris|Seine-et-Marne|La Réunion|Mayotte|Saint-Pierre-et-Miquelon|Saint-Barthélemy|Saint-Martin|Terres australes et antarctiques françaises|Wallis et Futuna|Polynésie française|Nouvelle-Calédonie|Île de Clipperton", 1: "Eure-et-Loir|Ille-et-Vilaine|Indre-et-Loire", 2: "Calvados|Cantal|Cher|Doubs|Finistère|Gard|Gers|Jura|Loir-et-Cher|Loiret|Lot|Lot-et-Garonne|Morbihan|Nord|Pas-de-Calais|Puy-de-Dôme|Bas-Rhin|Haut-Rhin|Rhône|Tarn|Tarn-et-Garonne|Var|Vaucluse|Territoire de Belfort|Val-de-Marne|Val-d'Oise", 3: "Charente|Charente-Maritime|Corrèze|Côte-d'Or|Creuse|Dordogne|Drôme|Corse-du-Sud|Haute-Corse|Haute-Garonne|Gironde|Loire|Haute-Loire|Loire-Atlantique|Lozère|Manche|Marne|Haute-Marne|Mayenne|Meuse|Moselle|Nièvre|Haute-Saône|Sarthe|Savoie|Haute-Savoie|Seine-Maritime|Somme|Vendée|Vienne|Haute-Vienne|Seine-Saint-Denis|Guadeloupe|Martinique|Guyane", 4: "Alpes-de-Haute-Provence|Hautes-Alpes|Alpes-Maritimes|Ardennes|Bouches-du-Rhône|Côtes-d'Armor|Landes|Pyrénées-Atlantiques|Hautes-Pyrénées|Pyrénées-Orientales|Yvelines|Deux-Sèvres|Vosges|Hauts-de-Seine", 5: "Ain|Aisne|Allier|Ardèche|Ariège|Aube|Aude|Aveyron|Eure|Hérault|Indre|Isère|Oise|Orne|Yonne|Essonne"},
+  reg: {0: "La Réunion|Mayotte|Bourgogne-Franche-Comté|Normandie|Bretagne|Provence-Alpes-Côte d'Azur|Corse|Saint-Pierre-et-Miquelon|Saint-Barthélemy|Saint-Martin|Terres australes et antarctiques françaises|Wallis et Futuna|Polynésie française|Nouvelle-Calédonie|Île de Clipperton", 1: "Île-de-France|Occitanie|Auvergne-Rhône-Alpes", 2: "Centre-Val de Loire|Grand Est", 3: "Guadeloupe|Martinique|Guyane|Nouvelle-Aquitaine", 4: "Hauts-de-France|Pays de la Loire"}
+};
+var DE_ARTICLE = {0: "de ", 1: "d’", 2: "du ", 3: "de la ", 4: "des ", 5: "de l’", 6: "des "};
+function deAvecArticle(nom) {
+  var tete = [["CC ", "la communauté de communes "], ["CA ", "la communauté d'agglomération "], ["CU ", "la communauté urbaine "],
+    ["Métropole ", "la métropole "], ["Métropole d'", "la métropole d'"], ["Communauté de communes ", "la communauté de communes "],
+    ["Communauté d'agglomération ", "la communauté d'agglomération "], ["Eurométropole ", "l'eurométropole "]];
+  for (var i = 0; i < tete.length; i++) {
+    if (nom.indexOf(tete[i][0]) !== 0) continue;
+    var reste = nom.slice(tete[i][0].length), mots = tete[i][1].split(" ");
+    var nature = mots[mots.length - 1].split("'").pop();
+    return nature && reste.toLowerCase().indexOf(nature) >= 0 ? "l'intercommunalité " + reste : tete[i][1] + reste;
+  }
+  return nom;
+}
+function deLieu(nom, niv) {
+  nom = String(nom == null ? "" : nom);
+  var t = null;
+  if (niv === "dep" || niv === "reg") {
+    var cle = nom.replace(/’/g, "'");
+    for (var k in DE_LIAISON[niv]) if (("|" + DE_LIAISON[niv][k] + "|").indexOf("|" + cle + "|") >= 0) t = +k;
+  }
+  if (t === null) {
+    var n = niv === "epci" ? deAvecArticle(nom) : nom, art = [["Le ", "du "], ["Les ", "des "], ["La ", "de la "], ["L'", "de l’"], ["L’", "de l’"]];
+    for (var j = 0; j < art.length; j++) if (n.indexOf(art[j][0]) === 0) return art[j][1] + n.slice(art[j][0].length);
+    return (/^[aeiouyhâàéèêëîïôûùœ]/i.test(n) ? "d’" : "de ") + n;
+  }
+  if (/^(La |Le |Les |L'|L’)/.test(nom)) return "de " + nom;
+  return (DE_ARTICLE[t] || "de ") + nom;
+}
+// fin deLieu
+
 // ---------- sommaire en tête d'un onglet, une ligne par encadré avec son titre et ce qu'il permet (RESUMES),
 // tenu à jour à chaque nouveau choix. Un clic mène à l'encadré, qui reste entier (chantier d'organisation, 22 octobre 2026)
 // ce que permet chaque analyse, sans en citer un résultat particulier, chaque encadré étant un outil à régler
@@ -350,7 +389,7 @@ function selCard(){
     for(const pr of D.professions.filter(x=>(S.fam==="*"||famOf(x)===S.fam)&&!x.id.startsWith("esm_")&&natN(x.id)>0)){const n=unitN(lv,pr.id,i),d=unitD(lv,pr.id,i),r=refD(lv,pr.id);
       lignes.push([pr.libelle,fmt.format(n),fD(d),uniteP(pr.id),r?fmt.format(Math.round(d/r*100)):""])}
     if(u.x){lignes.push([]);lignes.push(["Indicateur","Valeur","Nombre de structures"]);for(const cx of ctxVisibles())if(u.x[cx.i]!=null){const ns=nombreStructures(cx,lv,i);lignes.push([libUnite(cx),fCtx(cx,u.x[cx.i]),ns==null?"":fmt.format(ns)])}}
-    return {titre:"Profil de "+u.nm+", offre de soins comparée à l’ensemble "+MOYLAB[lv],nom:nomFichier("profil_"+u.nm,"profil"),texte:lignes.map(l=>l.map(qCsv).join(";")).join("\r\n")}};
+    return {titre:"Profil "+deLieu(u.nm,lv)+", offre de soins comparée à l’ensemble "+MOYLAB[lv],nom:nomFichier("profil_"+u.nm,"profil"),texte:lignes.map(l=>l.map(qCsv).join(";")).join("\r\n")}};
   br.innerHTML='<h2>'+esc(u.nm)+'</h2><div class="muted small">'+esc(parent)+', '+fmt.format(u.pop)+' habitants</div>'+(court?'<p class="phrase">'+esc(court.split(". ")[0].replace(/\.$/,""))+'.'+(precision?' '+esc(precision):'')+'</p>':'')+'<button class="lien" id="selVoir">Voir son profil complet sous la carte</button>';
   document.getElementById("selVoir").onclick=()=>el.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
   document.getElementById("selReplier").onclick=()=>{S.selReplie=!S.selReplie;const b=document.getElementById("selReplier");

@@ -26,7 +26,8 @@ MOYENS = (r"pendaison|pendre|pendu|arme|fusil|medicament|intoxication|surdose|ov
           r"voie ferree")
 
 
-AIDE_CIBLES = ("suicides", "pensees_suicidaires_declarees", "tentative_suicide_vie_declaree")
+# les indicateurs qui font paraître la ligne des numéros d'aide dans la recherche : la famille de pipeline/aide.py
+from .aide import FAMILLE as AIDE_CIBLES  # noqa: E402
 
 
 def sans_accents(s: str) -> str:
@@ -59,6 +60,14 @@ def erreurs_table(lignes: list[dict], ids: set, pages: set) -> list[str]:
     return out
 
 
+def sans_attente(lignes: list[dict], pages: set) -> list[dict]:
+    """Les lignes dont la cible n'est pas un domaine sans contenu : une ligne qui mène à un domaine masqué attend sa
+    première base, sans être comptée en erreur (2 décembre 2026)."""
+    vides = {d["id"] for d in D.DOMAINES if not d.get("centre") and f"domaine/{d['id']}.html" not in pages}
+    attente = {f"page:domaine/{v}.html" for v in vides} | {f"partie:d-{v}" for v in vides}
+    return [l for l in lignes if l["cible"] not in attente]
+
+
 def lire() -> list[dict]:
     if not FICHIER.exists():
         return []
@@ -72,8 +81,8 @@ def lire() -> list[dict]:
 def donnees(ids: set, pages: list[list[str]], catalogue: list[dict]) -> dict:
     """Ce que recherche.json reprend : les lignes valides, les parties de fiche, et le nombre d'indicateurs publiés
     seulement par région dans chaque partie (« santé mentale Rhône » mène aussi à la partie de la fiche de la région)."""
-    L = lire()
     urls = {p[1] for p in pages}
+    L = sans_attente(lire(), urls)
     mauvaises = erreurs_table(L, ids, urls)
     if mauvaises:
         JOURNAL.controle("Mots du lecteur de la recherche écartés (cible absente ou mot proscrit)",
@@ -87,4 +96,7 @@ def donnees(ids: set, pages: list[list[str]], catalogue: list[dict]) -> dict:
                           and ((dom == "sm" and e.get("sm")) or (dom != "sm" and e.get("domb") == dom)))
     # une recherche qui mène aux indicateurs du suicide fait paraître, au-dessus des résultats, la ligne du 3114
     # (décision du 23 novembre 2026, texte de la maquette de l'étape 4 ; numéro vérifié sur 3114.fr le même jour)
-    return {"lignes": bon, "parties": parties(), "reg_seul": reg_seul, "aide": [c for c in AIDE_CIBLES if c in ids]}
+    # la ligne des numéros d'aide, la même partout (pipeline/aide.py), pour une page où l'en-tête ne l'a pas posée
+    from . import aide
+    return {"lignes": bon, "parties": parties(), "reg_seul": reg_seul, "aide": [c for c in AIDE_CIBLES if c in ids],
+            "aide_html": aide.html()}

@@ -6,9 +6,9 @@ Toutes les valeurs, leur repère, leur position, leur couleur et leur statut vie
 indicateur publié seulement par département se lit, pour une intercommunalité, sur son département comparé aux
 départements, avec le statut « donnée du département ».
 
-En tête, la santé mentale puis l'offre de soins en santé ; autour, les sept domaines du modèle (pipeline/domaines.py),
+En tête, la santé mentale puis l'offre de soins en santé ; autour, les domaines du modèle qui ont une base (pipeline/domaines.py),
 chacun avec une phrase qui compte les indicateurs nettement écartés du repère (moins de 0,8 fois ou plus de 1,25 fois,
-le seuil des couleurs et des cartes), sans score ni classement, cinq indicateurs phares et les autres à un clic. Les domaines sans base intégrée annoncent les bases décidées, sans aucune valeur.
+le seuil des couleurs et des cartes), sans score ni classement, cinq indicateurs phares et les autres à un clic. Les domaines sans base intégrée n'y paraissent pas (2 décembre 2026).
 """
 import csv
 import json
@@ -407,7 +407,15 @@ def fiche(dn: Donnees, lv: str, code: str, version: str) -> dict:
     # chiffres publiés au département sont ceux de son département de rattachement (défaut M5)
     f["deps"], f["parents_txt"] = [], parent_nom
     if lv == "epci" and code in dn.departements_epci():
-        f["deps"] = [{"code": d, "nom": dn.noms["dep"].get(d, d), "part": nombre(100 * x, "entier") + FINE + "%",
+        # une part non nulle ne s'écrit jamais « 0 % » ni « 100 % » (CC de Millau Grands Causses, « Lozère (0 % des
+        # habitants) » pour 126 habitants, audit d'un regard neuf du 1er décembre 2026)
+        def part_dep(x):
+            if 0 < x < .005:
+                return "moins de 1" + FINE + "%"
+            if .995 <= x < 1:
+                return "plus de 99" + FINE + "%"
+            return nombre(100 * x, "entier") + FINE + "%"
+        f["deps"] = [{"code": d, "nom": dn.noms["dep"].get(d, d), "part": part_dep(x),
                       "rattachement": d == dep} for d, x in dn.departements_epci()[code]]
         noms = [x["nom"] for x in f["deps"]]
         f["parents_txt"] = ", ".join(noms[:-1]) + " et " + noms[-1]
@@ -1639,7 +1647,10 @@ def construire(env, commun: dict, dernier: Path, site_data: dict, site: Path, re
     gabarit = env.get_template("fiche_territoire.html")
     gabarit_courte = env.get_template("fiche_courte.html")
     from . import fiche_courte as FC
+    from . import aide as AIDE
     france = FC.france_professions(dernier, site_data)
+    # la figure « Le repère et le chiffre de la France », la même sur toutes les fiches courtes (2 décembre 2026)
+    reperes_fr = FC.reperes_france(dernier, site_data)
     voisins = FC.voisins_fond(f_fond)
     # part des structures de soins psychiques confirmées en France, sur les mêmes types
     tot = conf = 0
@@ -1846,6 +1857,9 @@ def construire(env, commun: dict, dernier: Path, site_data: dict, site: Path, re
             ctx_b = {"f": f, "constats": ks, "extras": extras, "date_rpps": date_rpps, "venir": venir,
                      "confiance_france": confiance_ensemble(lv), "limite_sae": (lim_sae or {}).get("territoire")}
             bandes_f, bord_f = BF.bandes(ctx_b), BF.tableau_de_bord(ctx_b)
+            # les domaines sans base ne paraissent ni sur la fiche courte ni au dossier complet ; ils reviennent avec leur
+            # première base (décision du 2 décembre 2026, pages sans contenu masquées)
+            bandes_f = [b for b in bandes_f if not b.get("vide")]
             pages_indicateur(bandes_f, cat_pages)
             # le chiffre de la France sous la position de chaque profession, et la phrase des deux totaux une fois par
             # bloc (planche 5 validée le 26 novembre 2026)
@@ -1857,12 +1871,15 @@ def construire(env, commun: dict, dernier: Path, site_data: dict, site: Path, re
                         g["page_totaux"] = FC.page_totaux(g["lignes"], cat_pages)
             # la région d'un département, pour le tableau complet (indicateurs publiés seulement par région)
             extras["code_region"] = reg_code.get(u.get("p")) if lv == "dep" else None
-            titre = f"{f['nom']}, offre de soins et santé mentale"
+            # le département dans le titre de l'onglet d'une intercommunalité : « CC du Sud » et ses homonymes se
+            # distinguent dans l'historique et les favoris (audit d'un regard neuf du 30 novembre 2026, A16)
+            nom_onglet = f"{f['nom']} ({f['parents_txt']})" if lv == "epci" and f.get("parents_txt") else f["nom"]
+            titre = f"{nom_onglet}, offre de soins et santé mentale"
             adr = f"{adresse.replace('https://', '').rstrip('/')}/territoire/{lv}/{u['c']}"
             # la fiche courte à l'adresse de la fiche, le dossier complet (la fiche entière) à côté (structure validée le
             # 26 novembre 2026, pipeline/fiche_courte.py)
             C = FC.donnees(f, bandes_f, ks, dn, cat, cat_pages, niveaux, voisins, BF.LIRE_CONFIRMATION,
-                           confiance_ensemble(lv))
+                           confiance_ensemble(lv), reperes_fr)
             ctx_page = dict(
                 commun, f=f, C=C, adresse_courte=f"{u['c']}.html", adresse_complet=FC.adresse_complet(u["c"]),
                 marge_ligne=MARGE_LIGNE, racine="../../", page="fiche", classe_main="fiche",
@@ -1873,6 +1890,7 @@ def construire(env, commun: dict, dernier: Path, site_data: dict, site: Path, re
                 liens_fiche=liens, comparer=comparer, confiance_france=confiance_ensemble(lv), sources_fiche=sources,
                 zone=f"../../zone.html#epci={u['c']}" if lv == "epci" else None, niveaux=niveaux,
                 limite_sae=(lim_sae or {}).get("territoire"), venir=venir, limites_papier=limites_papier,
+                aide_html=AIDE.html(), aide_ids=list(AIDE.FAMILLE),
                 doi_donnees=doi, doi_toutes=doi == config.DOI_DONNEES, terr_id=comp, adresse_fiche=adr, menu_six=True,
                 temps_bornes=TEMPS_BORNES, src_route=config.SRC_INSEE_ROUTE[0], lim_route=config.LIMITES_COURT.get("route"),
                 lim_route_cmp=config.LIMITES_COURT.get("route_psychiatrie_ambulatoire"),
@@ -1881,7 +1899,7 @@ def construire(env, commun: dict, dernier: Path, site_data: dict, site: Path, re
                                f"version du {commun['date_longue']}, {adr}"
                                + ((f", toutes les versions doi:{doi}" if doi == config.DOI_DONNEES else f", doi:{doi}") if doi else "") + ".")
             html_complet = gabarit.render(
-                ctx_page, vue="complet", titre=f"{f['nom']}, dossier complet",
+                ctx_page, vue="complet", titre=f"{nom_onglet}, dossier complet",
                 description=f"Dossier complet de la fiche {f['de_nom']} : tous les indicateurs, leurs tableaux et leurs "
                             f"cartes, situés parmi les {f['niv_pluriel']}.")
             html = gabarit_courte.render(

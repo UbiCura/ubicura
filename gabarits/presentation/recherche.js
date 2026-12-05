@@ -35,6 +35,38 @@ var Recherche = (function () {
   // un arrondissement vaut sa commune quand le résultat est choisi (comparateur, « Autour d'un lieu », qui ne
   // connaissent que les communes)
   function commune(e) { return e.pc && communes[e.pc] ? communes[e.pc] : e; }
+  // En complément de la recherche stricte : les règles du panneau « Chercher » de l'en-tête (presentation/chercher.js,
+  // window.UbiRegles), c'est-à-dire pluriels, mots vides, sigles d'usage, faute de frappe, plusieurs mots, et
+  // « profession + lieu » (« psychiatres Rodez » trouve Rodez et l'indicateur). Un seul jeu de règles pour les deux moteurs.
+  function mm(e, R) { if (!e.m) e.m = R.mots(e.nm + (e.t === "ind" ? " " + e.domNom : "")); return e.m; }
+  function approchee(q) {
+    var R = window.UbiRegles; if (!R || !index) return [];
+    var res = [], V = R.etendre(q);
+    function couvert(e, G) { mm(e, R); return R.couvre(e, G); }
+    if (!V.length) return [];
+    // tous les mots dans une même entrée : pluriel d'un indicateur (« psychiatres »), nom de lieu à plusieurs mots
+    index.forEach(function (e) { if (couvert(e, V)) res.push({ e: e, s: e.t === "ind" ? 1 : 1.2 }); });
+    if (res.length) return res;
+    // une profession et un lieu : le plus long découpage dont un côté désigne un indicateur et l'autre un territoire
+    var ms = q.trim().split(/\s+/);
+    for (var k = 1; k < ms.length; k++) {
+      var a = ms.slice(0, k).join(" "), b = ms.slice(k).join(" ");
+      var essais = [[a, b], [b, a]];
+      for (var i = 0; i < 2; i++) {
+        var Gi = R.etendre(essais[i][0]), Gt = R.etendre(essais[i][1]); if (!Gi.length || !Gt.length) continue;
+        var ind = index.filter(function (e) { return e.t === "ind" && couvert(e, Gi); });
+        var lieu = R.motsCherches(essais[i][1]).join(" ");
+        var terr = index.filter(function (e) { return e.t !== "ind" && couvert(e, Gt); });
+        if (!ind.length || !terr.length) continue;
+        // un lieu nommé en entier d'abord ; les noms approchés (une faute de frappe) seulement quand aucun ne l'est
+        var justes = terr.filter(function (e) { return R.formes(e.nm).some(function (f) { return R.motsCherches(f).join(" ") === lieu; }); });
+        (justes.length ? justes : terr).forEach(function (e) { res.push({ e: e, s: justes.length ? 1.2 : 0.8 }); });
+        ind.forEach(function (e) { res.push({ e: e, s: 0.5 }); });
+        return res;
+      }
+    }
+    return res;
+  }
   function chercher(q) {
     var n = norm(q); if (!n || !index) return [];
     var estCp = /^\d{2,5}$/.test(n), mots = n.split(" "), res = [];
@@ -56,6 +88,12 @@ var Recherche = (function () {
       else if (!estCp) { if (e.n === n) s = 4; else if (e.n.indexOf(n) === 0) s = 3; else if (e.n.indexOf(" " + n) >= 0) s = 2; }
       if (s >= 0) res.push({ e: e, s: s });
     });
+    if (!estCp) {
+      // les pluriels (« psychiatres ») et « profession + lieu » : les règles du panneau de l'en-tête complètent la recherche
+      // stricte ; un nom de lieu déjà trouvé n'est pas élargi aux fautes de frappe
+      var deja = res.some(function (r) { return r.e.t !== "ind"; }), vus = res.map(function (r) { return r.e; });
+      approchee(q).forEach(function (r) { if (vus.indexOf(r.e) < 0 && !(deja && r.e.t !== "ind")) res.push(r); });
+    }
     res.sort(function (a, b) { return b.s - a.s || (b.e.pop || 0) - (a.e.pop || 0); });
     var terr = res.filter(function (r) { return r.e.t !== "ind"; }).slice(0, 6), ind = res.filter(function (r) { return r.e.t === "ind"; }).slice(0, terr.length ? 3 : 8);
     return terr.concat(ind).map(function (r) { return r.e; });

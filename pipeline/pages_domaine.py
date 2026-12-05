@@ -6,7 +6,7 @@ figure avec ses variantes par profession (« Faire varier »), le lien qui la r�
 lire », puis les chiffres détaillés et la méthode repliés. Aucun chiffre n'est calculé ici, tout est relu dans les
 rapports de la version (rapport_sante_mentale.md, rapport_sante.md) et leurs figures (graphiques/).
 
-Autour, une page pour chacun des sept domaines : pourquoi il compte pour l'accès aux soins, la répartition des
+Autour, une page pour chacun des domaines : pourquoi il compte pour l'accès aux soins, la répartition des
 territoires pour ses indicateurs phares (une figure, une variante par indicateur, comme les fiches des indicateurs), la
 question préparée de l'atelier « Croiser », tous ses indicateurs avec leur fiche et les bases à venir.
 """
@@ -131,13 +131,19 @@ def liens_du_domaine(L: dict, dom: str) -> dict:
            frozenset({"dep"}): "Par département",
            frozenset({"epci", "dep"}): "Par intercommunalité, ou par département pour ceux qui ne sont pas publiés "
                                        "par intercommunalité,"}.get(frozenset(niveaux), "")
-    return {"lignes": sortie, "testes": testes, "fort": sortie[0] if sortie else None, "par": par}
+    # la ligne des numéros d'aide sous la liste, si un indicateur du suicide y figure (audit du 2 décembre 2026)
+    from . import aide
+    return {"lignes": sortie, "testes": testes, "fort": sortie[0] if sortie else None, "par": par,
+            "aide": any(aide.de_la_famille(o["l"].get("id")) for o in sortie)}
 
 
-def _rendre(md_html, texte: str, graphiques: Path, donnees: dict) -> str:
+def _rendre(md_html, texte: str, graphiques: Path, donnees: dict, aide: bool = True) -> str:
     """Markdown du rapport en HTML, figures comprises, chaque tableau dans un cadre qui défile sur téléphone."""
     html = md_html(texte, graphiques, donnees=donnees)[1]
-    return re.sub(r"(<table.*?</table>)", r'<div class="defile">\1</div>', html, flags=re.S)
+    html = re.sub(r"(<table.*?</table>)", r'<div class="defile">\1</div>', html, flags=re.S)
+    # la ligne des numéros d'aide après le premier bloc qui montre un chiffre du suicide (2 décembre 2026, pipeline/aide.py)
+    from . import aide as AIDE
+    return AIDE.poser_dans_rapport(html) if aide else html
 
 
 def construire(env, commun: dict, A: dict, sd: dict, dernier: Path, site: Path, registre: Path, doi: str | None,
@@ -170,7 +176,9 @@ def construire(env, commun: dict, A: dict, sd: dict, dernier: Path, site: Path, 
             haut = "\n\n".join([m["resultat"]] + [f"<!--GRAPHIQUE {x}-->" for x in m["figures"]] + m["varier"]
                                + ([m["lire"]] if m["lire"] else []) + m["savoir"])
             html = _rendre(md_html, haut, graphiques, donnees)
-            preuve = _rendre(md_html, "\n\n".join(m["reste"]), graphiques, donnees) if m["reste"] else ""
+            # une seule ligne d'aide par question : la preuve repliée n'en reçoit que si le haut n'en a pas
+            preuve = (_rendre(md_html, "\n\n".join(m["reste"]), graphiques, donnees, aide='class="aide-numeros"' not in html)
+                      if m["reste"] else "")
             # liens du rapport ramenés à la place de la page (figures titrées sans numéro, 1er novembre 2026)
             html, preuve = (h.replace('href="../../', 'href="../') for h in (html, preuve))
             # pronom inversé jamais séparé de son verbe en fin de ligne (« trouve-t-on », « exercent-ils »), par un gluon
@@ -222,7 +230,7 @@ def construire(env, commun: dict, A: dict, sd: dict, dernier: Path, site: Path, 
         commun, racine="../", page="offre", titre=centre["nom"], classe_main="domaine", centre=False, porte=True,
         porte_cat=porte_cat, d=centre, chapeau=centre["pourquoi"], citation=None, familles=familles, seules=seules,
         nationaux=chiffres_nationaux(sd, dernier),
-        description="L'offre de soins, en santé mentale et en santé, au centre des sept domaines du site."))
+        description="L'offre de soins, en santé mentale et en santé, au centre des domaines du site."))
     (dossier / "offre-de-soins.html").write_text(insecables(html), encoding="utf-8")
     pages.append(dossier / "offre-de-soins.html")
 
@@ -277,7 +285,9 @@ def construire(env, commun: dict, A: dict, sd: dict, dernier: Path, site: Path, 
             chapeau=d["pourquoi"], variantes=variantes, croiser=d.get("croiser"), liens_dom=liens_dom, carte=carte,
             carte_ind=carte_ind, n_ind=len(mes),
             par_sous=[(so, [i for i in mes if i["sous"] == so]) for so in d["sous"]], venir=venir.get(d["id"], []),
-            citation=cit, description=f"{d['nom']}, ses indicateurs autour de l'offre de soins, leur répartition et les bases à venir."))
+            citation=cit, description=f"{d['nom']}, ses indicateurs autour de l'offre de soins, leur répartition et les bases à venir.",
+            # domaine sans contenu : la page reste à son adresse, hors du plan du site et des moteurs (2 décembre 2026)
+            noindex=not mes))
         (dossier / f"{d['id']}.html").write_text(insecables(html), encoding="utf-8")
         pages.append(dossier / f"{d['id']}.html")
     return pages
