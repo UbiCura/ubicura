@@ -1,0 +1,27 @@
+﻿prof;groupes;theil;entre;dans;part_entre
+psychologue;départements;0,119891;0,0324816;0,0874097;0,270925
+psychologue;classes de densité;0,119891;0,0355591;0,0843321;0,296595
+psychiatre;départements;0,382573;0,0934899;0,289083;0,244371
+psychiatre;classes de densité;0,382573;0,120289;0,262284;0,31442
+pedopsychiatre;départements;0,707854;0,203295;0,504559;0,287199
+pedopsychiatre;classes de densité;0,707854;0,128501;0,579353;0,181535
+medecin_generaliste;départements;0,0636417;0,0154524;0,0481894;0,242802
+medecin_generaliste;classes de densité;0,0636417;0,0083916;0,0552501;0,131857
+infirmier;départements;0,123051;0,0186022;0,104449;0,151175
+infirmier;classes de densité;0,123051;0,0183728;0,104678;0,149311
+masseur_kinesitherapeute;départements;0,0958248;0,0563115;0,0395133;0,587651
+masseur_kinesitherapeute;classes de densité;0,0958248;0,0125492;0,0832756;0,13096
+orthophoniste;départements;0,11009;0,0552084;0,0548819;0,501483
+orthophoniste;classes de densité;0,11009;0,0249866;0,0851037;0,226965
+psychomotricien;départements;0,147749;0,0460262;0,101723;0,311515
+psychomotricien;classes de densité;0,147749;0,0221701;0,125579;0,150052
+pharmacien;départements;0,0440231;0,0144029;0,0296202;0,327168
+pharmacien;classes de densité;0,0440231;0,0105752;0,033448;0,240218
+chirurgien_dentiste;départements;0,0983084;0,0431877;0,0551207;0,439309
+chirurgien_dentiste;classes de densité;0,0983084;0,0424758;0,0558325;0,432068
+sage_femme;départements;0,18929;0,01549;0,1738;0,0818322
+sage_femme;classes de densité;0,18929;0,0352083;0,154081;0,186003
+pediatre;départements;0,405517;0,0968219;0,308695;0,238762
+pediatre;classes de densité;0,405517;0,169741;0,235775;0,41858
+ens_medecin_specialiste;départements;0,249754;0,047069;0,202685;0,188462
+ens_medecin_specialiste;classes de densité;0,249754;0,0920218;0,157732;0,368451

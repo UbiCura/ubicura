@@ -1,0 +1,13 @@
+﻿niveau;medecin_generaliste;psychologue;psychiatre;territoires;population;part_population
+com;False;False;False;23364;9203350;0,134649
+com;False;False;True;46;39992;0,000585099
+com;False;True;False;1981;1766898;0,0258504
+com;False;True;True;68;81290;0,00118931
+com;True;False;False;2728;4262356;0,06236
+com;True;False;True;69;143095;0,00209354
+com;True;True;False;4830;17049179;0,249436
+com;True;True;True;1783;35804638;0,523836
+epci;True;False;False;17;177550;0,00259763
+epci;True;False;True;1;5169;7,56246e-05
+epci;True;True;False;486;8436413;0,123428
+epci;True;True;True;753;59731666;0,873899

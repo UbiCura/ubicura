@@ -1,0 +1,61 @@
+﻿code;type;distance_mediane_km;part_plus_20_km;part_plus_30_km;libelle_type;recensement_complet
+FR;lieu_accompagnement_handicap;3,37299;0,0494679;0,00875606;Services d'accompagnement à domicile pour adultes en situation de handicap;True
+FR;lieu_addicto_hosp;14,2599;0,38343;0,22953;Addictologie à l'hôpital;True
+FR;lieu_alzheimer;4,7478;0,107895;0,0342488;Équipes spécialisées Alzheimer, accueil de jour et répit;True
+FR;lieu_bapu;72,8628;0,742334;0,688113;BAPU, aide psychologique universitaire;False
+FR;lieu_caarud;11,6006;0,340661;0,190365;CAARUD, réduction des risques;True
+FR;lieu_camsp;6,22417;0,151272;0,0464079;CAMSP, centres d'action médico-sociale précoce;True
+FR;lieu_cancerologie;8,7335;0,300978;0,200517;Cancérologie et radiothérapie;False
+FR;lieu_cardiologie;8,99169;0,296193;0,192582;Cardiologie à l'hôpital;False
+FR;lieu_cattp;2,993;0,0659776;0,0321515;CATTP, accueil thérapeutique à temps partiel;True
+FR;lieu_centre_sante;1,97376;0,0298057;0,00463803;Centres de santé;True
+FR;lieu_chirurgie;7,01513;0,24836;0,161174;Chirurgie à l'hôpital;False
+FR;lieu_cmp;1,78914;0,0108839;0,00152225;CMP, tous publics;True
+FR;lieu_cmp_adultes;2,52115;0,0140814;0,00165555;CMP pour adultes;True
+FR;lieu_cmp_enfants;2,88935;0,0401252;0,0061932;CMP pour enfants et adolescents;True
+FR;lieu_cmpp;6,03049;0,182953;0,0805281;CMPP, centres médico-psycho-pédagogiques;True
+FR;lieu_consult_psy;8,90517;0,30094;0,189503;Consultations de psychiatrie hors CMP;False
+FR;lieu_cpts;9,58643;0,30737;0,208449;Communautés professionnelles territoriales de santé (CPTS);False
+FR;lieu_crise_psy;19,4521;0,492693;0,400618;Urgences psychiatriques, centres de crise et d'accueil permanent;False
+FR;lieu_csapa;5,11445;0,120178;0,0351596;CSAPA, soins et prévention en addictologie;True
+FR;lieu_depistage;7,35935;0,209367;0,093312;Dépistage, vaccination et lutte antituberculeuse;True
+FR;lieu_dialyse;3,98329;0,0802421;0,01648;Dialyse;True
+FR;lieu_douleur;31,5363;0,587415;0,510097;Structures douleur chronique;False
+FR;lieu_ehpad;0,801121;0,00105232;0,000799581;EHPAD;True
+FR;lieu_esat;3,2089;0,0226233;0,00396566;Établissements et services d'accompagnement par le travail (ESAT);True
+FR;lieu_foyers_handicap;2,38355;0,0185645;0,00638568;Foyers de vie et d'hébergement pour adultes en situation de handicap;True
+FR;lieu_geriatrie;10,9504;0,351105;0,248962;Gériatrie à l'hôpital;False
+FR;lieu_had;8,29784;0,199419;0,0754169;Hospitalisation à domicile;True
+FR;lieu_hc_psy_adultes;5,44432;0,150464;0,0486239;Hospitalisation complète en psychiatrie, adultes;True
+FR;lieu_hc_psy_enfants;12,4384;0,365005;0,223829;Hospitalisation complète en psychiatrie, enfants et adolescents;True
+FR;lieu_hdj_psy_adultes;3,6765;0,0795567;0,0197837;Hôpitaux de jour en psychiatrie, adultes;True
+FR;lieu_hdj_psy_enfants;5,1086;0,117669;0,0413979;Hôpitaux de jour en psychiatrie, enfants et adolescents;True
+FR;lieu_ime;3,05781;0,0351012;0,00544359;Instituts médico-éducatifs (IME);True
+FR;lieu_itep;6,80824;0,152472;0,049041;Instituts thérapeutiques, éducatifs et pédagogiques (ITEP);True
+FR;lieu_mas_fam;3,46769;0,0302275;0,00587266;Maisons d'accueil spécialisées et foyers d'accueil médicalisés;True
+FR;lieu_maternite;5,42522;0,130713;0,0317256;Maternités;True
+FR;lieu_mda;147,848;0,973167;0,963869;Maisons des adolescents;False
+FR;lieu_medecine;6,26838;0,192618;0,137577;Médecine polyvalente à l'hôpital;False
+FR;lieu_mobile_psy;11,0521;0,335803;0,225262;Équipes mobiles de psychiatrie;False
+FR;lieu_msp;2,11977;0,00475052;0,00156961;Maisons de santé pluriprofessionnelles;True
+FR;lieu_neonatalogie;20,7952;0,507774;0,42228;Néonatalogie;False
+FR;lieu_neurologie;12,5953;0,380878;0,276637;Neurologie à l'hôpital;False
+FR;lieu_pediatrie;12,8329;0,387636;0,279431;Pédiatrie à l'hôpital;False
+FR;lieu_perinatal_proximite;114,315;0,964711;0,926456;Centres périnatals de proximité;False
+FR;lieu_pmi;;;;PMI, protection maternelle et infantile;False
+FR;lieu_polyhandicap_enfants;7,42365;0,237818;0,107338;Établissements pour enfants en situation de polyhandicap, de handicap moteur ou sensoriel;True
+FR;lieu_precarite;5,70306;0,159719;0,0493601;Soins pour personnes en situation de précarité (PASS, LHSS, LAM, ACT);True
+FR;lieu_psychotrauma;24,807;0,552561;0,446509;Psychotraumatisme et urgences médico-psychologiques;False
+FR;lieu_reanimation;10,6846;0,348387;0,228869;Réanimation et soins intensifs;False
+FR;lieu_rehab_psy;9,81669;0,317225;0,194149;Réhabilitation psychosociale, appartements et accueil familial thérapeutiques;False
+FR;lieu_residence_autonomie;1,97695;0,0227892;0,00549338;Résidences autonomie;True
+FR;lieu_sante_sexuelle;8,0414;0,283404;0,187658;Centres de santé sexuelle;False
+FR;lieu_sessad;2,61029;0,03663;0,00478034;Services d'éducation spéciale et de soins à domicile (SESSAD);True
+FR;lieu_smr;2,6706;0,019031;0,00236086;Soins médicaux et de réadaptation;True
+FR;lieu_smur;25,1431;0,532985;0,478984;SMUR, interventions d'urgence;False
+FR;lieu_soins_non_programmes;8,9692;0,275249;0,194925;Soins non programmés;False
+FR;lieu_soins_palliatifs;10,4957;0,337128;0,229053;Soins palliatifs;False
+FR;lieu_ssiad;2,72916;0,0238213;0,0032811;Soins infirmiers à domicile (SSIAD);True
+FR;lieu_tnd;16,8002;0,444725;0,293314;Repérage et diagnostic des troubles du neurodéveloppement;False
+FR;lieu_urgences;4,57724;0,0762402;0,0104104;Services d'urgences;True
+FR;lieu_usld;5,75639;0,103787;0,0269082;Soins de longue durée (USLD);True
