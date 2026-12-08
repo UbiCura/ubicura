@@ -191,7 +191,7 @@
   function tohex(a) { return "#" + a.map(function (v) { var s = Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16); return s.length < 2 ? "0" + s : s; }).join(""); }
   // fond sombre : luminance du fond sous la moitié (la page comparait au fond sombre d'avant, plus clair que l'actuel, et dessinait
   // les classes du fond clair sur le fond sombre, relecture de l'étape 4 du 5 novembre 2026)
-  function sombre() { var c = hex(jeton("--bg") || "#F4F4F1"); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2] < .5; }
+  function sombre() { var c = hex(jeton("--bg") || "#FFFFFF"); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2] < .5; }
   // case de la carte à deux indicateurs, jetons --bv0 à --bv8 de la feuille du site (les mêmes que l'atlas et les
   // rapports) : i tiers de l'axe horizontal (canard), j tiers de l'axe vertical (cuivre)
   function bivar(i, j) { return jeton("--bv" + (i * 3 + j)); }

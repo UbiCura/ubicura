@@ -28,7 +28,7 @@ from pathlib import Path
 import markdown
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
-from . import config, dictionnaire, libelles, limites, mises_a_jour
+from . import config, dictionnaire, limites, mises_a_jour
 from .lecture import nombre, date_longue
 from .util import JOURNAL, controles_publics, date_version, lire_meta, log
 
@@ -550,6 +550,69 @@ def doi_version(cle: str, version: str | None = None) -> str | None:
     return ((e.get("doi_versions") or {}).get(v) or {}).get(cle)
 
 
+def rapports_archives() -> dict[str, dict[str, str]]:
+    """{date de version: {dépôt: DOI}} des versions archivées sur Zenodo, d'après le relevé public gardé
+    (donnees/zenodo_versions.json) ; pour deux versions du même jour, la plus récente (version corrigée). Vide sans
+    relevé lisible, si bien que le site garde alors tous ses rapports."""
+    from . import citer
+    hist = citer.historique()
+    if hist is None:
+        return {}
+    try:
+        V = citer.versions(hist)
+    except ValueError:
+        return {}
+    out = {}
+    for v in V:
+        out.setdefault(v["iso"], v["doi"])
+    return out
+
+
+def page_renvoi_rapport(iso: str, cle: str, doi: str) -> str:
+    """Page laissée à l'adresse datée d'un rapport archivé sur Zenodo : elle renvoie vers le DOI de sa version, pour
+    que les liens et les citations déjà diffusés restent bons (le site ne garde que les rapports de la version
+    actuelle, décision du porteur du projet du 5 décembre 2026)."""
+    import html as H
+    titre = f"{RAPPORTS[cle][1]}, version du {date_longue(iso)}"
+    cible = f"https://doi.org/{doi}"
+    return ('<!doctype html>\n<html lang="fr"><head><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width, initial-scale=1">'
+            f'<title>{H.escape(titre)} · {config.NOM_PROJET}</title><meta name="robots" content="noindex">'
+            f'<link rel="canonical" href="{cible}"><meta http-equiv="refresh" content="0; url={cible}"></head>'
+            f'<body><p>{H.escape(titre)} : cette version est archivée sur Zenodo, '
+            f'<a href="{cible}">{cible}</a>.</p></body></html>\n')
+
+
+def page_version_retiree(env, commun, iso: str, cle: str) -> str:
+    """Page laissée à l'adresse datée d'un rapport paru sur le site seul, sans archive sur Zenodo, et retiré du site
+    (décision du porteur du projet du 5 décembre 2026, poids du site) : elle le dit et mène aux rapports actuels et à
+    leurs versions archivées, pour qu'un lien déjà diffusé ne finisse pas sur une erreur. Rendue avec l'en-tête, le menu
+    et le pied de page du site (6 décembre 2026)."""
+    titre = f"{RAPPORTS[cle][1]}, version du {date_longue(iso)}"
+    ctx = dict(commun, racine="../../", page="rapports", titre=titre, noindex=True,
+               description="Cette version, parue sur le site sans archive sur Zenodo, n’est plus en ligne.",
+               doi=config.DOI_RAPPORTS[cle])
+    return rendre(env, "version_retiree.html", ctx)
+
+
+def archive_zenodo(iso: str) -> tuple[Path, str] | None:
+    """Archive de toutes les données d'une version, servie depuis Zenodo et non depuis le site quand la version y a
+    son DOI (réservé ou publié) et que l'archive déposée est sur cette machine : 45 Mo de moins sur le site (plan du
+    poids du site, 29 novembre 2026), même fichier que celui que cite le DOI. Adresse des fichiers de Zenodo vérifiée
+    le 5 décembre 2026 (https://zenodo.org/records/24826841/files/donnees_2026-12-04.zip, envoyé en pièce jointe)."""
+    doi = doi_version("donnees", iso)
+    z = config.DONNEES / "zenodo" / iso / f"donnees_{iso}.zip"
+    if not doi or not doi.startswith("10.5281/zenodo.") or not z.exists():
+        return None
+    return z, f"https://zenodo.org/records/{doi.rsplit('.', 1)[-1]}/files/{z.name}"
+
+
+def lien_archive(iso: str) -> str:
+    """Adresse de l'archive de toutes les données de la version, sur Zenodo ou sur le site."""
+    az = archive_zenodo(iso)
+    return az[1] if az else f"donnees/{iso}/donnees_{iso}.zip"
+
+
 def doi_cite(cle: str, version: str | None = None) -> str | None:
     """DOI à citer, celui de la version quand il est relevé, sinon le DOI général du dépôt."""
     general = config.DOI_DONNEES if cle == "donnees" else config.DOI_RAPPORTS.get(cle)
@@ -847,6 +910,27 @@ def _environnement() -> Environment:
     return env
 
 
+def SCRIPTS_COMMUNS() -> str:
+    """Scripts communs à toutes les pages (figures, épingle), servis depuis un seul fichier que le navigateur garde en
+    cache au lieu d'être recopiés dans chaque page : 48 Ko de moins par page, environ 0,13 Go sur les fiches (plan du
+    poids du site, 29 novembre 2026). Les rapports les gardent dans la page (base.html)."""
+    return "\n".join((GABARITS / n).read_text(encoding="utf-8") for n in ("figures.js", "epingle.js"))
+
+
+def SCRIPTS_COMMUNS_NOM() -> str:
+    """Nom du fichier des scripts communs, avec l'empreinte de son contenu pour que les navigateurs prennent la
+    nouvelle version après une mise à jour."""
+    return f"communs.{hashlib.sha1(SCRIPTS_COMMUNS().encode('utf-8')).hexdigest()[:10]}.js"
+
+
+def ecrire_scripts_communs() -> None:
+    nom = SCRIPTS_COMMUNS_NOM()
+    for vieux in SITE.glob("communs.*.js"):
+        if vieux.name != nom:
+            vieux.unlink()
+    (SITE / nom).write_text(SCRIPTS_COMMUNS(), encoding="utf-8")
+
+
 def _commun(dernier: Path, site_data: dict) -> dict:
     # une seule date d'extraction du répertoire, lue dans un seul fichier de la version (concordance_effectifs.csv,
     # colonne date_rpps, tirée du maj_source du fichier d'activité du RPPS), même formule sur toutes les pages
@@ -860,6 +944,7 @@ def _commun(dernier: Path, site_data: dict) -> dict:
             "adresse_site": config.ADRESSE_SITE.rstrip("/"),
             # empreinte de la feuille de style, pour que les navigateurs chargent la nouvelle version après une mise à jour
             "version_css": hashlib.sha1((GABARITS / "style.css").read_bytes()).hexdigest()[:10],
+            "scripts_communs": SCRIPTS_COMMUNS_NOM(),
             "compteur": _compteur(), "presentation": PRESENTATION,
             # l'atlas a sa page quand le nouvel accueil occupe la première page (réglage PRESENTATION["accueil"])
             "page_atlas": "atlas.html" if PRESENTATION["accueil"] == "portail" else "index.html"}
@@ -961,6 +1046,8 @@ def fichiers_zenodo(iso: str, cible: Path) -> dict[str, list[Path]]:
     cible.mkdir(parents=True, exist_ok=True)
     env = _environnement()
     commun = _commun(d, json.loads((d / "site_data.json").read_text(encoding="utf-8")))
+    from . import dictionnaire
+    dictionnaire.completer(d)   # aucun fichier de l'archive sans sa description
     sortie = {"donnees": [archive_donnees(d, cible / f"donnees_{iso}.zip", archivee=True)]}
     for cle, (_fichier, titre) in RAPPORTS.items():
         autre = "sante" if cle == "sante-mentale" else "sante-mentale"
@@ -979,12 +1066,22 @@ def fichiers_zenodo(iso: str, cible: Path) -> dict[str, list[Path]]:
 # ---------------------------------------------------------------- construction
 # groupes de pages que pipeline.site --pages peut refaire seuls (méthode de travail, 6 novembre 2026)
 GROUPES = ("rapports", "territoires", "fiches", "methode", "explorer", "atlas", "portail")
+# chronométrage de la construction (point 2, 6 décembre 2026) : un tour après chaque groupe de pages et chaque passe
+CHRONO = None
+
+
+def _tour(nom: str) -> None:
+    if CHRONO is not None:
+        CHRONO.tour(nom)
 
 
 def construire(pdf=True, groupes: set | None = None) -> Path:
     """Construit le site. groupes, les seuls groupes de pages à refaire (GROUPES), par le même chemin que la construction
     complète ; le référencement, la règle d'affichage et les contrôles de la construction sont toujours faits. None, tout."""
     fait = lambda g: groupes is None or g in groupes  # noqa: E731
+    global CHRONO
+    from .chrono import Chrono
+    CHRONO = Chrono("site")
     dates = sorted(p for p in config.RESULTATS.glob("20*") if (p / "rapport_sante_mentale.md").exists())
     # seules les versions depuis la première mise en ligne sont publiées (donnees/publication.json, écrit par
     # outils/publier.ps1), les versions de travail antérieures restent sur le PC
@@ -999,16 +1096,31 @@ def construire(pdf=True, groupes: set | None = None) -> Path:
         dates = [d for d in dates if d.name >= premiere] or dates[-1:]
     if publiees and dates:
         dates = [d for d in dates if d.name in publiees or d == dates[-1]]
+    # le site ne garde que les rapports de la version actuelle ; ceux d'une version archivée sur Zenodo laissent à leur
+    # adresse datée une page qui renvoie vers son DOI, ceux d'une version parue sur le site seul, sans archive, une page
+    # qui dit qu'elle n'est plus en ligne et mène aux rapports actuels (décisions du porteur du projet du 5 décembre
+    # 2026, plan du poids du site)
+    archives = rapports_archives()
+    renvois = {d.name: archives[d.name] for d in dates[:-1] if d.name in archives}
+    retirees = [d.name for d in dates[:-1] if d.name not in archives] if archives else []
+    dates = [d for d in dates if d.name not in renvois and d.name not in retirees]
     if premiere or publiees:
         gardees = {d.name for d in dates}
         for vieux in (SITE / "rapports").glob("20*"):
             if vieux.name not in gardees:
                 shutil.rmtree(vieux, ignore_errors=True)
+    for iso, dois in renvois.items():
+        (SITE / "rapports" / iso).mkdir(parents=True, exist_ok=True)
+        for cle in RAPPORTS:
+            if dois.get(cle):
+                (SITE / "rapports" / iso / f"{cle}.html").write_text(page_renvoi_rapport(iso, cle, dois[cle]),
+                                                                     encoding="utf-8")
     if not dates:
         raise FileNotFoundError("aucun résultat avec rapports séparés, lancez d'abord python run.py")
     dernier = dates[-1]
     SITE.mkdir(exist_ok=True)
     shutil.copy(GABARITS / "style.css", SITE / "style.css")
+    ecrire_scripts_communs()
     # polices hébergées sur le site (licence OFL, texte joint), aucune requête vers un service tiers
     shutil.copytree(GABARITS / "polices", SITE / "polices", dirs_exist_ok=True)
     # césure française du texte justifié (module hyphen, licence ISC, texte joint), servie par le site lui-même
@@ -1025,10 +1137,16 @@ def construire(pdf=True, groupes: set | None = None) -> Path:
     # limites calculées à l'exécution (spécialités surtout salariées), reprises pour la page méthode
     limites.completer(site_data.get("limites"))
     commun = _commun(dernier, site_data)
+    for iso in retirees:
+        (SITE / "rapports" / iso).mkdir(parents=True, exist_ok=True)
+        for cle in RAPPORTS:
+            (SITE / "rapports" / iso / f"{cle}.html").write_text(page_version_retiree(env, commun, iso, cle),
+                                                                 encoding="utf-8")
     exe = navigateur() if pdf else None
     if pdf and not exe:
         JOURNAL.note("Site, PDF des rapports", "ignoré", "aucun navigateur Edge, Chrome ou Chromium trouvé")
     pages = []
+    _tour("préparation")
 
     # rapports, une version par date
     versions = []
@@ -1036,7 +1154,7 @@ def construire(pdf=True, groupes: set | None = None) -> Path:
     for d in reversed(dates):
         dossier = SITE / "rapports" / d.name
         dossier.mkdir(parents=True, exist_ok=True)
-        v = {"date_longue": date_longue(d.name), "dossier": f"rapports/{d.name}"}
+        v = {"iso": d.name, "date_longue": date_longue(d.name), "dossier": f"rapports/{d.name}"}
         for cle, (fichier, titre) in RAPPORTS.items():
             texte = (d / fichier).read_text(encoding="utf-8")
             autre = "sante" if cle == "sante-mentale" else "sante-mentale"
@@ -1082,18 +1200,24 @@ def construire(pdf=True, groupes: set | None = None) -> Path:
         ctx = dict(commun, racine="", page="rapports", titre="Rapports nationaux")
         (SITE / "rapports.html").write_text(rendre(env, "rapports.html",
             ctx, versions=versions,
+            # versions précédentes : celles restées sur le site, puis celles archivées sur Zenodo, par leur DOI
+            precedentes=sorted(versions[1:] + [{"iso": i, "date_longue": date_longue(i), "doi": x}
+                                               for i, x in renvois.items()], key=lambda v: v["iso"], reverse=True),
             citation_donnees=citation_donnees(dernier.name),
             citation_sm=citation("sante-mentale", "Rapport santé mentale", date_longue(dernier.name), dernier.name)["texte"],
             citation_sante=citation("sante", "Rapport santé", date_longue(dernier.name), dernier.name)["texte"]), encoding="utf-8")
         pages.append(SITE / "rapports.html")
+    _tour("rapports")
     if fait("territoires"):
         pages += _territoires(env, commun, dernier)
+    _tour("territoires")
     # fiche de chaque territoire en tableau de bord, à adresse propre (présentation du 30 octobre 2026)
     from . import fiche_territoire
     if fait("fiches"):
         pages += fiche_territoire.construire(env, commun, dernier, site_data, SITE, config.RACINE / "docs" / "veille" / "registre_bases.csv",
                                          config.ADRESSE_SITE, config.CITATION_AUTEUR)
         rediriger_fiches_disparues(dernier)
+    _tour("fiches")
 
     # données à télécharger et dictionnaire des colonnes
     # seule la dernière version des données est publiée (les précédentes iront sur Zenodo). Les fichiers de plus
@@ -1101,10 +1225,13 @@ def construire(pdf=True, groupes: set | None = None) -> Path:
     ddir = SITE / "donnees" / dernier.name
     tout = ddir / f"donnees_{dernier.name}.zip"
     fiches_sources = donnees_sources(dernier, site_data)
+    _tour("sources des données")
     if fait("explorer"):
         construire_explorer(env, commun, dernier, site_data, pages)
+    _tour("explorer")
     if fait("atlas"):
         construire_atlas_site(env, commun, dernier)
+    _tour("atlas")
     if PRESENTATION["accueil"] == "portail":
         if fait("portail"):
             # nouvel accueil en première page, recherche, domaines et fiches (présentation du 30 octobre 2026)
@@ -1114,10 +1241,12 @@ def construire(pdf=True, groupes: set | None = None) -> Path:
             pages.append(construire_404(env, commun))
     else:
         (SITE / "atlas.html").write_text(ATLAS_REDIRECTION, encoding="utf-8")
+    _tour("portail")
     # la méthode vient après le portail : la page « Étendue des données » et la liste des indicateurs (étape 6 des
     # portes d'entrée, 24 novembre 2026) lisent le catalogue que la page Indicateurs vient de publier
     if fait("methode"):
         construire_methode(env, commun, dernier, site_data, ddir, pages, fiches_sources)
+    _tour("methode")
     finir(env, commun, dernier, site_data, pages, rapports_cites, tout, fiches_sources, exe, fait("rapports"),
           len(versions), rapide=groupes is not None)
     # les sept groupes demandés ensemble refont tout le site, comme une construction complète (27 novembre 2026)
@@ -1129,8 +1258,14 @@ def construire_404(env, commun) -> Path:
     """Page d'une adresse inconnue (audit du 25 novembre 2026 : GitHub Pages servait sa propre page d'erreur, en anglais).
     GitHub Pages sert 404.html à la place de n'importe quelle page, à n'importe quelle profondeur : tous ses liens
     partent de la racine du site (racine « / »)."""
+    # le PDF d'un rapport archivé sur Zenodo, qui n'est plus sur le site, mène au DOI de sa version (5 décembre 2026)
     ctx = dict(commun, racine="/", page="erreur", titre="Page introuvable",
-               description="Cette adresse ne mène à aucune page du site.")
+               description="Cette adresse ne mène à aucune page du site.",
+               rapports_doi={i: {c: d for c, d in x.items() if c in RAPPORTS} for i, x in rapports_archives().items()},
+               # le PDF d'une version parue sur le site seul et retirée mène à la page qui le dit, à son adresse datée
+               rapports_retires=sorted(d.name for d in (SITE / "rapports").glob("20*")
+                                       if (d / "sante.html").exists()
+                                       and "n’est plus en ligne" in (d / "sante.html").read_text(encoding="utf-8")))
     (SITE / "404.html").write_text(rendre(env, "erreur_404.html", ctx), encoding="utf-8")
     return SITE / "404.html"
 
@@ -1179,6 +1314,7 @@ def preparer_liste(dossier: Path, cat: list[dict]) -> Path:
     md = dossier / "dictionnaire_des_colonnes.md"
     if md.exists():
         md.write_text(dictionnaire.ajouter_section(md.read_text(encoding="utf-8"), liste), encoding="utf-8")
+    dictionnaire.completer(dossier)
     return liste
 
 
@@ -1219,7 +1355,8 @@ def construire_methode(env, commun, dernier, site_data, ddir, pages, fiches_sour
     cat_publie = etendue.catalogue(SITE, site_data, dernier)
     if cat_publie is not None and not version_figee(dernier.name):
         preparer_liste(dernier, cat_publie)
-    tout = archive_donnees(dernier, ddir / f"donnees_{dernier.name}.zip")
+    az = archive_zenodo(dernier.name)
+    tout = az[0] if az else archive_donnees(dernier, ddir / f"donnees_{dernier.name}.zip")
     fichiers = []
     for f in sorted(dernier.glob("*.csv")):
         cible = ddir / f.name
@@ -1272,7 +1409,7 @@ def construire_methode(env, commun, dernier, site_data, ddir, pages, fiches_sour
                    indicateurs=site_data["contexte"], depot_code=DEPOT_CODE,
                    libelles=table_lib, fichiers=fichiers, themes_fichiers=themes_fichiers, principaux=principaux,
                    concordance=concordance, inscrits=inscrits, lieux=lieux_m,
-                   archive={"lien": f"donnees/{dernier.name}/{tout.name}", "taille": f"{tout.stat().st_size / 1e6:.0f} Mo"},
+                   archive={"lien": lien_archive(dernier.name), "taille": f"{tout.stat().st_size / 1e6:.0f} Mo"},
                    lien_dictionnaire=f"donnees/{dernier.name}/dictionnaire.html",
                    lien_libelles=f"donnees/{dernier.name}/libelles.csv",
                    part_liberal=_part_liberal_methode(site_data), suivi=_suivi_methode())
@@ -1435,7 +1572,7 @@ ATLAS_REDIRECTION = ('<!doctype html>' + chr(10) + '<html lang="fr"><head><meta 
                      f'<title>Atlas de l’offre de soins · {config.NOM_PROJET}</title>'
                      '<link rel="canonical" href="index.html"><meta http-equiv="refresh" content="0; url=index.html">'
                      '<script>location.replace("index.html" + location.search + location.hash)</script>'
-                     '<style>body{font-family:system-ui,sans-serif;background:#F4F4F1;color:#1C2028;padding:40px}a{color:#0E5A5A}</style>'
+                     '<style>body{font-family:system-ui,sans-serif;background:#FFFFFF;color:#0F1424;padding:40px}a{color:#3B32A8}</style>'
                      '</head><body><p>L’atlas de l’offre de soins est désormais la première page du site. '
                      '<a href="index.html">Ouvrir l’atlas</a>.</p></body></html>' + chr(10))
 
@@ -1512,8 +1649,8 @@ def rediriger_fiches_disparues(dernier: Path) -> list[str]:
                 f'<title>{H.escape(nom_n or nom_a)} · {config.NOM_PROJET}</title><meta name="robots" content="noindex">'
                 f'<link rel="canonical" href="{cible}"><meta http-equiv="refresh" content="0; url={cible}">'
                 f'<script>location.replace("{cible}" + location.search + location.hash)</script>'
-                '<style>body{font-family:system-ui,sans-serif;background:#F4F4F1;color:#1C2028;padding:40px}'
-                'a{color:#0E5A5A}</style></head>'
+                '<style>body{font-family:system-ui,sans-serif;background:#FFFFFF;color:#0F1424;padding:40px}'
+                'a{color:#3B32A8}</style></head>'
                 f'<body><p>{texte} <a href="{cible}">Ouvrir sa fiche</a>.</p></body></html>\n', encoding="utf-8")
         (rep / f"{code}.json").unlink(missing_ok=True)
     if succ:
@@ -1524,7 +1661,7 @@ def rediriger_fiches_disparues(dernier: Path) -> list[str]:
 
 def finir(env, commun, dernier, site_data, pages, rapports_cites, tout, fiches_sources, exe, rapports_faits,
           nb_versions, rapide=False):
-    """Règle d'affichage, référencement, identifiant Bluesky, contrôles du langage et des PDF, planche de style :
+    """Règle d'affichage, référencement, identifiant Bluesky, contrôle des PDF, planche de style :
     toujours faits, que la construction soit complète ou limitée à quelques groupes de pages."""
     # règle d'affichage des chiffres (plan de reprise de la présentation, étape 1, 30 octobre 2026) : même valeur, même
     # repère et même statut sur toutes les pages et dans les CSV, aucune chaîne de maquette, une seule date par source,
@@ -1537,26 +1674,22 @@ def finir(env, commun, dernier, site_data, pages, rapports_cites, tout, fiches_s
             if niveau == "à regarder":
                 log.warning("Règle d'affichage des chiffres, à regarder : %s", texte[:300])
         JOURNAL.controle("Site, règle d'affichage des chiffres (attendu, aucun écart bloquant)", "aucun écart bloquant")
+    _tour("règle d'affichage")
 
     # référencement, adresse de référence et aperçu des liens sur chaque page, citation des rapports, description du
     # jeu de données, plan du site (feuille de route de la communication, phase 1, 29 octobre 2026)
     from . import referencement
     referencement.appliquer(SITE, dernier.name, rapports_cites,
-                            {"page": "methode-fichiers.html", "archive": f"donnees/{dernier.name}/{tout.name}",
+                            {"page": "methode-fichiers.html", "archive": lien_archive(dernier.name),
                              "sources": [u for f in fiches_sources for u in f["pages"]]},
                             exe, _apercu_carte(dernier))
     # identifiant Bluesky @ubicura.fr, prouvé par un fichier du site (phase 2, tutoriel 11)
     identifiant_bluesky(SITE, config.BLUESKY_DID)
+    _tour("référencement")
 
-    # contrôle du langage sur les pages (le texte visible, sans les balises)
-    pb = []
-    for p in pages:
-        texte = re.sub(r"<[^>]+>", " ", re.sub(r"<(svg|script|style)[\s\S]*?</\1>", " ",
-                                                libelles.sans_raisons_sociales(p.read_text(encoding="utf-8"))))
-        pb += [f"{p.name} : {x}" for x in libelles.termes_proscrits(texte)]
-    for x in pb:
-        log.warning("terme à proscrire dans le site : %s", x)
-    JOURNAL.controle("Site, termes à proscrire dans les pages", "aucun" if not pb else f"{len(pb)} occurrence(s)")
+    # les termes proscrits ne sont plus cherchés ici : le contrôle des décisions (contrôle 5, « Vocabulaire ») les cherche
+    # sur toutes les pages publiées, texte des figures compris, et arrête la publication ; la passe d'ici ne lisait que
+    # les pages refaites et n'écrivait qu'un avertissement (point 2, 6 décembre 2026 : cinq minutes pour les seules fiches)
     # mise en page des PDF de la dernière version, aucun titre seul en bas de page (outils/controle_pdf.py)
     if exe and rapports_faits:
         sys.path.insert(0, str(config.RACINE / "outils"))
@@ -1567,6 +1700,7 @@ def finir(env, commun, dernier, site_data, pages, rapports_cites, tout, fiches_s
             log.warning("mise en page PDF : %s", x)
         JOURNAL.controle("Rapports PDF, titres seuls en bas de page ou pages presque vides",
                          "aucun" if not pb_pdf else f"{len(pb_pdf)} cas")
+    _tour("contrôle des PDF")
     # planche de style (page de travail _planche.html, jamais publiée) refaite à chaque construction : une
     # reconstruction complète l'effaçait, et l'inventaire « ne rien perdre » la compte (4 novembre 2026)
     try:
@@ -1575,6 +1709,7 @@ def finir(env, commun, dernier, site_data, pages, rapports_cites, tout, fiches_s
         construire_planche.construire(config.RESULTATS, SITE)
     except Exception as e:  # noqa: BLE001
         JOURNAL.note("Planche de style", "erreur", f"{e.__class__.__name__}: {e}"[:200])
+    _tour("planche de style")
     nb_pdf = len(list((SITE / "rapports").glob("*/*.pdf")))
     JOURNAL.note("Site statique", "ok", f"{nb_versions} version(s) des rapports, {nb_pdf} PDF, dossier {SITE}")
 
@@ -1634,26 +1769,40 @@ def _territoires(env, commun, dernier) -> list[Path]:
                 from .typographie import insecables
                 (cible / f"{base}-{cle}.html").write_text(insecables(html), encoding="utf-8")
             pages.append(dossier / f"{base}-{cle}.html")
+    pages.append(index_territoires(env, commun, dernier, index))
+    return pages
+
+
+def index_territoires(env, commun, dernier, index) -> Path:
+    """Page Territoires (territoires/index.html) : la recherche, la carte pour choisir un territoire (maquette validée
+    le 7 décembre 2026, point 2 ter), puis toutes les fiches et tous les rapports, région par région (planche 7
+    de la structure du 26 novembre 2026). Écrite seule, sans refaire les rapports, quand seule la page change."""
+    import hashlib
+    dossier = SITE / "territoires"
+    from .util import norm
     lien = lambda t, c: f"{dernier.name}/{t['niveau']}-{t['code']}-{c}.html" if c in t["fichiers"] else None  # noqa: E731
     regions = []
     for r in sorted({t["reg"] for t in index}):
         nr = next((t for t in index if t["niveau"] == "reg" and t["code"] == r), None)
         deps = [t for t in index if t["niveau"] == "dep" and t["reg"] == r]
         nom = nr["nom"] if nr else (deps[0]["nom"] if deps else r)
-        regions.append({"nom": nom, "fiche": f"../territoire/reg/{r}.html" if nr else None,
+        # l'ancre de la région, pour la liste des régions en tête de la liste
+        regions.append({"nom": nom, "ancre": re.sub(r"[^a-z0-9]+", "-", norm(nom)).strip("-"),
+                        "fiche": f"../territoire/reg/{r}.html" if nr else None,
                         "rapport": {"sm": lien(nr, "sante-mentale"), "sante": lien(nr, "sante")} if nr else None,
                         "deps": [{"nom": d["nom"], "code": d["code"], "sm": lien(d, "sante-mentale"),
                                   "sante": lien(d, "sante")} for d in deps]})
-    from .util import norm
     regions.sort(key=lambda r: norm(r["nom"]))
-    ctx = dict(commun, racine="../", page="territoires", titre="Territoires, fiches et rapports")
+    ctx = dict(commun, racine="../", page="territoires", titre="Territoires, fiches et rapports", classe_main="accueil-ab",
+               dernier=dernier.name,
+               version_js={n: hashlib.sha1((GABARITS / "presentation" / f"{n}.js").read_bytes()).hexdigest()[:10]
+                           for n in ("accueil", "territoires")})
     (dossier / "index.html").write_text(rendre(env, "territoires.html",
         ctx, regions=regions,
         exemple_citation=citation_territoire("Offre de soins en santé mentale, Eure", date_longue(dernier.name),
                                              "dep-27-sante-mentale.html", dernier.name)["texte"]),
                                         encoding="utf-8")
-    pages.append(dossier / "index.html")
-    return pages
+    return dossier / "index.html"
 
 
 def _css_nav() -> str:

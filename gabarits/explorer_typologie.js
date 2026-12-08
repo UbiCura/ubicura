@@ -45,19 +45,19 @@ function typologieE() {
   const proj = d3.geoConicConformal().parallels([44, 49]).rotate([-3, 0]).fitSize([w, h], {type: "FeatureCollection", features: GEO}), path = d3.geoPath(proj);
   const svg = svgI(div, w, h, document.getElementById("tyTitre").textContent);
   svg.selectAll("path.territoire").data(GEO).join("path").attr("class", "territoire").attr("d", path)
-    .attr("fill", f => { const i = IDX_T[f.properties.epci], c = cl && i != null ? cl[i] : null; return c ? couleurT_(c) : "var(--nodata, #E6E6E9)"; })
+    .attr("fill", f => { const i = IDX_T[f.properties.epci], c = cl && i != null ? cl[i] : null; return c ? couleurT_(c) : "var(--nodata, #EEF0F4)"; })
     .append("title").text(f => { const i = IDX_T[f.properties.epci]; if (i == null) return ""; const u = L.units[i], c = cl?.[i];
       return `${u[1]}, ${T.deps[T.parent[i]] || T.parent[i] || ""}, ${f0(u[2])} habitants${c ? `, groupe « ${nomC(c)} »` : ""}`; });
-  svg.append("path").datum(DEP_T).attr("fill", "none").attr("stroke", "var(--ink, #1C2028)").attr("stroke-opacity", .45).attr("stroke-width", .6).attr("d", path);
+  svg.append("path").datum(DEP_T).attr("fill", "none").attr("stroke", "var(--ink, #0F1424)").attr("stroke-opacity", .45).attr("stroke-width", .6).attr("d", path);
   figer(svg.node());
   document.getElementById("tyLegende").innerHTML = classes.map(c => `<li><i style="background:${couleurT_(c)}"></i><span>${nomC(c)}</span><span class="n">${f0(r0(c).territoires)} intercommunalités, ${habitantsT(r0(c).population)}</span></li>`).join("");
   donneesFigure("figTy", `typologie_${fam}.csv`, [["code", "intercommunalite", "habitants", "groupe", "nom_du_groupe"],
     ...L.units.map((u, i) => [u[0], u[1], u[2], cl?.[i] ?? "", cl?.[i] ? nomC(cl[i]) : ""])]);
   // profil de chaque groupe, indice 100 pour toutes les intercommunalités réunies
-  const dv = DIV_T(), sc = d3.scaleThreshold().domain([50, 70, 90, 110, 140, 200]).range(dv);
+  const dv = DIV_T(), sc = d3.scaleThreshold().domain([50, 80, 125, 200]).range([1, 2, 3, 4, 6].map(i => dv[i]));   // classes de la carte : moitié, 0,8, 1,25 et 2 fois l'ensemble (relecture du 8 décembre 2026)
   let hT = `<table><caption>Densité de chaque profession dans chaque groupe, indice 100 pour toutes les intercommunalités réunies</caption><thead><tr><th>Profession</th>${classes.map(c => `<th class="ty-col"><i class="pastille" style="background:${couleurT_(c)}"></i>${nomC(c)}</th>`).join("")}</tr></thead><tbody>`;
   hT += `<tr><td class="muted small">Intercommunalités</td>${classes.map(c => `<td class="muted small">${f0(r0(c).territoires)}</td>`).join("")}</tr>`;
-  hT += `<tr><td class="muted small">Habitants</td>${classes.map(c => `<td class="muted small">${f0(Math.round(r0(c).population / 1e3))} k</td>`).join("")}</tr>`;
+  hT += `<tr><td class="muted small">Habitants</td>${classes.map(c => `<td class="muted small">${f1(r0(c).population / 1e6)} million${r0(c).population >= 2e6 ? "s" : ""}</td>`).join("")}</tr>`;
   const ligne = p => `<tr><td>${libT(p)}</td>${classes.map(c => { const v = get.get(c + "|" + p)?.indice_vs_national; return v == null ? "<td></td>" : `<td style="${caseT(sc(v))}">${f0(Math.round(v))}</td>`; }).join("")}</tr>`;
   profs.forEach(p => hT += ligne(p));
   for (const g of [...new Set(decrites.map(groupeT))]) { hT += `<tr class="ty-sous"><th colspan="${classes.length + 1}">${g}, à titre descriptif, sans servir à former les groupes</th></tr>`; decrites.filter(x => groupeT(x) === g).forEach(p => hT += ligne(p)); }
@@ -82,7 +82,7 @@ function acpE(fam, A, cl, nomC) {
   svg.append("line").attr("class", "repere").attr("x1", x(0)).attr("x2", x(0)).attr("y1", m.t).attr("y2", h - m.b);
   svg.append("line").attr("class", "repere").attr("x1", m.l).attr("x2", w - m.r).attr("y1", y(0)).attr("y2", y(0));
   svg.append("g").selectAll("circle").data(pts).join("circle").attr("cx", d => x(d.x)).attr("cy", d => y(d.y)).attr("r", 2.6)
-    .attr("fill", d => d.c ? couleurT_(d.c) : "var(--muted, #5D6371)").attr("fill-opacity", .8).append("title").text(d => d.u[1] + (d.c ? ", " + nomC(d.c) : ""));
+    .attr("fill", d => d.c ? couleurT_(d.c) : "var(--muted, #5B6275)").attr("fill-opacity", .8).append("title").text(d => d.u[1] + (d.c ? ", " + nomC(d.c) : ""));
   svg.append("text").attr("class", "etiq").attr("x", w - m.r).attr("y", h - 6).attr("text-anchor", "end").text(`axe 1, ${Math.round(ax[0] * 100)} % des différences`);
   svg.append("text").attr("class", "etiq").attr("x", m.l + 6).attr("y", m.t + 12).text(`axe 2, ${Math.round(ax[1] * 100)} %`);
   figer(svg.node());
@@ -93,7 +93,7 @@ function acpE(fam, A, cl, nomC) {
   document.getElementById("acpResultat").textContent = ph;
   donneesFigure("figAcp", `acp_${fam}.csv`, [["intercommunalite", "axe_1", "axe_2", "groupe"], ...pts.map(d => [d.u[1], d.x, d.y, d.c ?? ""])]);
   // poids de chaque profession dans les deux axes, barres de -1 à +1 autour de zéro
-  const barre = v => { const l = v < 0 ? 50 - Math.abs(v) * 50 : 50; return `<svg viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true"><line x1="50" x2="50" y1="0" y2="12" stroke="var(--muted)" stroke-width=".6"/><rect x="${l}" width="${Math.abs(v) * 50}" y="2" height="8" fill="${v < 0 ? "var(--d1, #BC6B3B)" : "var(--d5, #2A6B66)"}"/></svg>`; };
+  const barre = v => { const l = v < 0 ? 50 - Math.abs(v) * 50 : 50; return `<svg viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true"><line x1="50" x2="50" y1="0" y2="12" stroke="var(--muted)" stroke-width=".6"/><rect x="${l}" width="${Math.abs(v) * 50}" y="2" height="8" fill="${v < 0 ? "var(--d1, #B4380A)" : "var(--d5, #5A55CF)"}"/></svg>`; };
   document.getElementById("acpCharges").innerHTML = `<table><caption>Corrélation de chaque profession avec les deux premiers axes, de −1 à +1</caption><thead><tr><th>Profession</th><th>Axe 1</th><th></th><th>Axe 2</th><th></th></tr></thead><tbody>`
     + ch.map(r => `<tr><td>${libT(r.p)}</td><td>${f2(r.a)}</td><td class="barre-acp">${barre(r.a)}</td><td>${f2(r.b)}</td><td class="barre-acp">${barre(r.b)}</td></tr>`).join("") + "</tbody></table>";
   document.getElementById("acpAxes").innerHTML = `<table><caption>Part des différences entre intercommunalités résumée par chaque axe</caption><thead><tr><th>Axe</th><th>Part des différences</th></tr></thead><tbody>`

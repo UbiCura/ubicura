@@ -36,6 +36,12 @@ EXPLORER = {
 EXPLORER_SEULEMENT = ["qTypologie", "qTraj"]
 
 _CROISER = ("croiser", None, None)
+# la réponse de la question qui s'ouvre sur un tableau (« Combien de professionnels, et où exercent-ils ? »), sous sa
+# question dans la table de l'Offre de soins (maquette validée le 7 décembre 2026) : le tableau ne se résume
+# pas en une phrase, la phrase dit ce qu'il montre
+REPONSE_TABLEAU = ("Le tableau des effectifs et des densités, profession par profession, avec l’inégalité de leur "
+                   "répartition (indice de Gini), puis leur carte par département.")
+
 FAMILLES = {
     "sm": [
         {"titre": "Combien de professionnels, et où exercent-ils ?", "intertitre": "Les professions de santé mentale",

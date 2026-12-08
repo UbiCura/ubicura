@@ -2,6 +2,15 @@
 {% block contenu %}
 <h1>{{ titre_page }}</h1>
 <p class="chapeau">{{ chapeau_page }}</p>
+{#- quatre entrées selon ce que l'on vient faire, avant le sommaire et le texte, inchangés (maquette validée le 7 décembre 2026, point 2 ter) ; sur la vue d'ensemble seulement #}
+{% if vue == 'entree' %}
+<nav class="portes-m" aria-label="Ce que l’on vient faire">
+  <a href="{{ racine }}methode-fichiers.html"><span class="r-quoi">Télécharger les données</span><span class="r-ou">Les fichiers de chaque niveau, leur dictionnaire des colonnes, leur licence, et l’archive zip de toute la version.</span><span class="r-pour">Page « Fichiers à télécharger »</span></a>
+  <a href="{{ racine }}methode-citer.html"><span class="r-quoi">Citer et réutiliser</span><span class="r-ou">La citation prête à copier, les DOI de chaque version, les conditions de réutilisation.</span><span class="r-pour">Page « Citer et réutiliser »</span></a>
+  <a href="{{ racine }}donnees-sources.html"><span class="r-quoi">Sources et dates</span><span class="r-ou">Chaque base, son producteur, sa date d’extraction et sa licence.</span><span class="r-pour">Page « Sources des données »</span></a>
+  <a href="{{ racine }}methode-controles.html"><span class="r-quoi">Vérifier les chiffres</span><span class="r-ou">Les contrôles faits à chaque édition et la comparaison avec les chiffres publiés ailleurs.</span><span class="r-pour">Page « Contrôles et concordance »</span></a>
+</nav>
+{% endif %}
 <div class="rapport">
 <aside class="sommaire" aria-label="Sommaire de la méthode">
 <ul>
@@ -352,7 +361,7 @@ c.addEventListener("input",function(){var q=norm(c.value.trim()),k=0;
 <ul class="adresses">
 <li>Une fiche de territoire : {{ C.adresses.fiche|safe }}, avec le code officiel du département, de la région (<span class="adr">reg</span>) ou de l’intercommunalité (<span class="adr">epci</span>, numéro SIREN).</li>
 <li>Une page d’indicateur : {{ C.adresses.indicateur|safe }}.</li>
-<li>Les rapports nationaux de chaque version mise en ligne : {{ C.adresses.rapport|safe }}. Ils restent à cette adresse après les éditions suivantes ({{ C.n_rapports }} adresses datées aujourd’hui).</li>
+<li>Les rapports nationaux de chaque version mise en ligne : {{ C.adresses.rapport|safe }}. L’adresse reste bonne après les éditions suivantes ({{ C.n_rapports }} adresses datées aujourd’hui) : celle d’une version archivée sur Zenodo mène alors au DOI de sa version.</li>
 <li>Les fichiers de données de la version en ligne : {{ C.adresses.fichiers|safe }}. Ceux des versions archivées restent sur Zenodo, sous le DOI de chaque version.</li>
 </ul>
 <p>Une intercommunalité issue d’une fusion reçoit un nouveau numéro SIREN, et sa fiche une nouvelle adresse.</p>
@@ -376,7 +385,7 @@ c.addEventListener("input",function(){var q=norm(c.value.trim()),k=0;
 <p>Une édition paraît chaque mois, sur ce site et sur Zenodo, avec ses DOI. Une édition corrective paraît dès qu’un chiffre publié est corrigé, sans attendre le mois suivant. Sa description sur Zenodo commence par la liste des corrections et dit si des chiffres changent ; la version qu’elle remplace renvoie vers elle. Chaque correction est aussi notée dans le <a href="journal.html">journal des mises à jour</a>.</p>
 {% if C.n_versions %}
 <h3>Versions archivées</h3>
-<p>Pendant la construction du site, les versions se sont succédé de près. Celles de ce tableau sont archivées sur Zenodo ; sous chaque date, le tableau reprend ce que dit la tête de sa description sur Zenodo{% if C.n_remplacees %}, et {{ C.n_renvoi }} des {{ C.n_remplacees }} versions remplacées y renvoient vers la version qui les corrige{% endif %}.{% if C.site_seul %} Les rapports des versions parues sur ce site seul, sans archive sur Zenodo, restent à leur adresse datée : ce sont les versions {{ C.site_seul }}.{% endif %}</p>
+<p>Pendant la construction du site, les versions se sont succédé de près. Celles de ce tableau sont archivées sur Zenodo ; sous chaque date, le tableau reprend ce que dit la tête de sa description sur Zenodo{% if C.n_remplacees %}, et {{ C.n_renvoi }} des {{ C.n_remplacees }} versions remplacées y renvoient vers la version qui les corrige{% endif %}.{% if C.site_seul %} Les rapports des versions parues sur ce site seul, sans archive sur Zenodo, ne sont plus en ligne : ce sont les versions {{ C.site_seul }}, dont l’adresse datée le dit et mène aux rapports actuels.{% endif %}</p>
 {% macro table_versions(V, en_ligne) %}<table class="simple versions"><colgroup><col class="c-version"><col class="c-donnees"><col class="c-rapports"></colgroup><thead><tr><th>Version</th><th>DOI des données</th><th>DOI des rapports</th></tr></thead><tbody>
 {% for v in V %}<tr><td class="d">{{ v.date }}{% if v.corrigee %}, version corrigée{% endif %}{% if v.en_ligne and en_ligne %} (en ligne){% endif %}{% if v.suite %}<span class="suite">{{ v.suite }}</span>{% endif %}</td><td class="doi" data-l="Données"><a href="https://doi.org/{{ v.doi.donnees }}">{{ v.doi.donnees }}</a></td>
 <td data-l="Rapports"><span class="rap"><a href="https://doi.org/{{ v.doi['sante-mentale'] }}">santé mentale</a></span><span class="rap"><a href="https://doi.org/{{ v.doi.sante }}">santé</a></span></td></tr>

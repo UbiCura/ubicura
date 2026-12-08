@@ -111,7 +111,7 @@ def jeu_de_donnees(iso: str, archive: str, sources: list[str]) -> dict:
         "spatialCoverage": {"@type": "Place", "name": "France"},
         "temporalCoverage": f"2016-01-01/{iso}",
         "distribution": [{"@type": "DataDownload", "encodingFormat": "application/zip",
-                          "contentUrl": f"{adresse}/{archive}"}],
+                          "contentUrl": archive if archive.startswith("https://") else f"{adresse}/{archive}"}],
         "isBasedOn": list(dict.fromkeys(s for s in sources if s.startswith("http"))),
     }
 
@@ -141,10 +141,10 @@ def image_apercu(site: Path, carte_svg: str, exe: str | None, iso: str) -> bool:
     page = f"""<!doctype html><html lang="fr"><head><meta charset="utf-8"><link rel="stylesheet" href="{polices}">
 <style>html,body{{margin:0;width:{LARGEUR_APERCU}px;height:{HAUTEUR_APERCU}px;overflow:hidden;background:#fff}}
 body{{display:flex;align-items:center;font-family:"Work Sans",system-ui,sans-serif;color:#15171C}}
-.texte{{flex:1;padding:0 40px 0 72px}}.nom{{font:600 30px "Work Sans",sans-serif;color:#0E5A5A;margin:0 0 26px}}
+.texte{{flex:1;padding:0 40px 0 72px}}.nom{{font:600 30px "Work Sans",sans-serif;color:#3B32A8;margin:0 0 26px}}
 h1{{font:500 54px/1.12 "Newsreader",Georgia,serif;margin:0 0 26px}}p{{font-size:24px;line-height:1.4;margin:0;color:#4A4F5A}}
 .carte{{width:470px;height:{HAUTEUR_APERCU}px;display:flex;align-items:center;justify-content:center;padding-right:40px}}
-.carte svg{{height:590px;width:auto}}.leg{{font-size:17px;line-height:1.4;color:#5A606C;margin-top:30px}}</style></head><body>
+.carte svg{{height:590px;width:auto}}.leg{{font-size:17px;line-height:1.4;color:#5B6275;margin-top:30px}}</style></head><body>
 <div class="texte"><p class="nom">{config.NOM_PROJET}</p><h1>L’offre de soins en France, territoire par territoire</h1>
 <p>Professionnels et structures de santé et de santé mentale, profil des habitants. Données publiques, sourcées et
 citables.</p><p class="leg">Carte, psychiatres pour 10 000 habitants par département, comparés à l'ensemble des
@@ -188,10 +188,16 @@ def appliquer(site: Path, iso: str, rapports: dict[str, dict], fichiers: dict | 
     # la page d'une adresse inconnue (404.html) n'a ni adresse de référence ni place dans le plan du site
     # une page sans contenu, gardée à son adresse mais marquée « noindex » (domaine sans base, Publications sans
     # publication, 2 décembre 2026), n'y entre pas non plus
-    pages = [p for p in pages_publiques(site) if 'http-equiv="refresh"' not in (t := p.read_text(encoding="utf-8"))
-             and '<meta name="robots" content="noindex">' not in t and p.relative_to(site).as_posix() != "404.html"]
+    # chaque page lue une seule fois : le site pèse plus d'un gigaoctet de pages, relues trois fois elles coûtaient
+    # 215 s quand la construction des fiches venait de vider le cache du disque (point 2, 6 décembre 2026)
+    pages = []
     n_cit = n_jeu = 0
-    for p in pages:
+    for p in pages_publiques(site):
+        lu = p.read_text(encoding="utf-8")
+        if ('http-equiv="refresh"' in lu or '<meta name="robots" content="noindex">' in lu
+                or p.relative_to(site).as_posix() == "404.html"):
+            continue
+        pages.append(p)
         chemin = _chemin(site, p)
         balises = balises_page(chemin, avec_image)
         r = rapports.get(p.relative_to(site).as_posix())
@@ -204,7 +210,7 @@ def appliquer(site: Path, iso: str, rapports: dict[str, dict], fichiers: dict | 
                              ensure_ascii=False).replace("</", "<\\/")
             balises += f'<script type="application/ld+json">{jeu}</script>'
             n_jeu += 1
-        texte = _sans_bloc(p.read_text(encoding="utf-8"))
+        texte = _sans_bloc(lu)
         # la première page vient de l'atlas (atlas_template.html), qui ne porte ni le nom du site ni la description
         # de l'aperçu, ajoutés ici sans toucher au gabarit de l'atlas
         if 'property="og:site_name"' not in texte:
@@ -214,7 +220,7 @@ def appliquer(site: Path, iso: str, rapports: dict[str, dict], fichiers: dict | 
             if m:
                 balises += _meta("og:description", html.unescape(m.group(1)), True)
         nouveau = _injecter(texte, balises)
-        if nouveau != p.read_text(encoding="utf-8"):
+        if nouveau != lu:
             p.write_text(nouveau, encoding="utf-8")
     (site / "sitemap.xml").write_text(sitemap(site, pages, iso), encoding="utf-8")
     (site / "robots.txt").write_text(robots(), encoding="utf-8")

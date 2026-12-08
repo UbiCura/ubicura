@@ -1,7 +1,7 @@
 """Contrôles de la règle d'affichage, qui bloquent la construction du site (plan de reprise de la présentation, étape 1,
 30 octobre 2026, docs/comparaison_et_feuille_de_route_2026-10-30.md, partie 3.5).
 
-1. Cohérence. Pour 20 territoires et 20 indicateurs, la valeur, le repère et le statut écrits par la règle d'affichage
+1. Cohérence. Pour tous les territoires et tous les indicateurs, la valeur, le repère et le statut écrits par la règle d'affichage
    (pipeline/affichage.py) se retrouvent à l'identique sur la fiche du territoire, dans les données du comparateur et
    de Croiser, dans l'atlas, dans le rapport du département et dans les fichiers CSV publiés.
 2. Aucune chaîne de maquette : « réel » ou « réelle », « exemple » hors de « par exemple », lien vide href="#".
@@ -22,36 +22,22 @@ from pathlib import Path
 
 from . import affichage as AF
 
-# 20 indicateurs : professions (dont une rare et un mode d'exercice), structures, distances, profil, recours
-INDICATEURS = ["prof:psychologue:all", "prof:psychiatre:all", "prof:q_psychiatrie_enfant:all", "prof:psychologue:lib",
-               "prof:medecin_generaliste:all", "prof:infirmier:all", "prof:masseur_kinesitherapeute:all",
-               "prof:sage_femme:all", "lieux_lieu_cmp_adultes", "lieux_lieu_cmp_enfants", "lieux_lieu_cattp",
-               "lieux_lieu_cmpp", "lieux_lieu_csapa", "dist_lieu_cmp_adultes", "dist_lieu_urgences", "revenu_median",
-               "taux_pauvrete", "part_0_14", "densite_pop", "suicides"]
-# territoires nommés par l'audit (Ain, Cher, Vierzon, Colmar), d'autres choisis à pas fixe dans chaque niveau
-NOMMES = [("dep", "01"), ("dep", "18"), ("reg", "84"), ("reg", "24")]
-NOMS_EPCI = ("Vierzon", "Colmar")
-N_TERRITOIRES = 20
+def indicateurs(sd: dict) -> list[str]:
+    """Tous les indicateurs : chaque profession dans chacun de ses modes d'exercice qui compte au moins un inscrit
+    (un mode sans inscrit nulle part, les libéraux des établissements médico-sociaux, n'est publié ni sur les pages ni
+    dans les fichiers effectifs_<niveau>_<mode>.csv), puis chaque indicateur du profil, structures et distances
+    comprises (relecture finale du point 2, 7 décembre 2026 : 20 seulement jusque-là, règles du projet, partie 4)."""
+    profs = [f"prof:{p['id']}:{m}" for p in sd.get("professions", [])
+             for m in dict.fromkeys(m for lv in ("reg", "dep", "epci")
+                                    for m, x in (sd["niveaux"][lv]["n"].get(p["id"]) or {}).items() if any(x))]
+    return profs + [c["id"] for c in sd.get("contexte", [])]
 
 
-def echantillon(sd: dict) -> list[tuple[str, str]]:
-    us = sd["niveaux"]
-    out = list(NOMMES)
-    for mot in NOMS_EPCI:
-        c = next((u["c"] for u in us["epci"]["units"] if mot in u["nm"]), None)
-        if c:
-            out.append(("epci", c))
-    # puis, à pas fixe dans chaque niveau, sans doublon, jusqu'à N_TERRITOIRES
-    for lv, n in (("dep", 6), ("epci", 6), ("reg", 2)):
-        codes = sorted(u["c"] for u in us[lv]["units"])
-        pas, ajoutes = max(1, len(codes) // (n + 1)), 0
-        for c in codes[pas::pas] + codes:
-            if ajoutes == n or len(out) == N_TERRITOIRES:
-                break
-            if (lv, c) not in out:
-                out.append((lv, c))
-                ajoutes += 1
-    return out
+def territoires(sd: dict) -> list[tuple[str, str]]:
+    """Tous les territoires, régions, départements et intercommunalités : la cohérence entre pages ne porte plus sur un
+    échantillon de 20 (règles du projet, partie 4 ; audit du contrôle du 6 décembre 2026). Mesuré le 7 décembre :
+    26 s pour 1 376 territoires et 27 502 valeurs, contre 2,7 s pour 20."""
+    return [(lv, u["c"]) for lv in ("reg", "dep", "epci") for u in sd["niveaux"][lv]["units"]]
 
 
 def _texte(fragment: str) -> str:
@@ -156,16 +142,17 @@ def _num(x):
 
 def coherence(site: Path, dernier: Path, sd: dict, T: AF.Affichage) -> list[tuple[str, str]]:
     out, ecarts, vus = [], [], 0
+    inds = indicateurs(sd)
     A = _atelier(site)
     atlas = _atlas(site)
     rapports = {}
-    for lv, code in echantillon(sd):
+    for lv, code in territoires(sd):
         fiche = _fiche(site, lv, code)
         if not fiche:
             ecarts.append(f"fiche {lv} {code} absente")
             continue
         u = sd["niveaux"][lv]["units"][T.pos[lv][code]]
-        for ident in INDICATEURS:
+        for ident in inds:
             c = T.cellule(ident, lv, code)
             echelle = None
             if (c is None or (c["v"] is None and not c["statut"])) and lv == "epci" and u.get("p") in T.pos["dep"]:
@@ -218,8 +205,8 @@ def coherence(site: Path, dernier: Path, sd: dict, T: AF.Affichage) -> list[tupl
             # rapport du département ou de la région, phrase des densités
             if lv in ("dep", "reg") and ident in ("prof:psychologue:all", "prof:psychiatre:all"):
                 ecarts += _rapport_ecart(site, dernier, lv, code, ident, c, rapports)
-    out.append(("info", f"Cohérence entre les pages, {vus} valeurs de {len(echantillon(sd))} territoires et "
-                        f"{len(INDICATEURS)} indicateurs comparées sur la fiche, le comparateur et Croiser, l'atlas, "
+    out.append(("info", f"Cohérence entre les pages, {vus} valeurs de {len(territoires(sd))} territoires et "
+                        f"{len(inds)} indicateurs comparées sur la fiche, le comparateur et Croiser, l'atlas, "
                         f"le rapport et les fichiers CSV"))
     for e in dict.fromkeys(ecarts):
         # l'atlas suit la règle des autres pages depuis le 5 novembre 2026 (C4) : un écart y arrête la construction ; le
@@ -258,8 +245,14 @@ def _csv(dernier: Path, lv: str, code: str, ident: str, c: dict, T: AF.Affichage
         elif c["statut"] == "non_publie" and not l.get("taux_non_publies"):
             out.append(f"CSV {lieu} : statut « non publié » absent de taux_non_publies")
     elif ident.startswith("dist_"):
-        rows = _lire_lignes_cache(dernier / f"distances_lieux_{lv}.csv")
-        l = next((r for r in rows if r["code"] == code and r["type"] == ident[5:]), None)
+        # lignes rangées une fois par (code, type), la première gardée, comme la recherche ligne à ligne d'avant
+        fd = dernier / f"distances_lieux_{lv}.csv"
+        if ("d", fd) not in _CACHE:
+            idx: dict = {}
+            for r in _lire_lignes_cache(fd):
+                idx.setdefault((r["code"], r["type"]), r)
+            _CACHE[("d", fd)] = idx
+        l = _CACHE[("d", fd)].get((code, ident[5:]))
         if l is None:
             if c["v"] is not None:
                 out.append(f"CSV {lieu} : ligne absente de distances_lieux_{lv}.csv")
@@ -311,14 +304,23 @@ def _atlas_ecart(D: dict, lv: str, code: str, ident: str, c: dict) -> list[str]:
     L = D["niveaux"].get(lv)
     if not L or p not in L["n"]:
         return []
-    k = next((i for i, u in enumerate(L["units"]) if u["c"] == code), None)
+    # rang de chaque territoire et repère de chaque série, calculés une fois par série et non pour chacun des
+    # territoires (point 2, 7 décembre 2026 : la cohérence porte sur tous les territoires et tous les indicateurs)
+    if ("ai", id(D), lv) not in _CACHE:
+        idx: dict = {}
+        for i, u in enumerate(L["units"]):
+            idx.setdefault(u["c"], i)
+        _CACHE[("ai", id(D), lv)] = idx
+    k = _CACHE[("ai", id(D), lv)].get(code)
     if k is None:
         return []
     fac = (D.get("unites") or {}).get(p, 10000)
     a = L["n"][p][mode]
     d = a[k] / L["units"][k]["pop"] * fac if L["units"][k]["pop"] else None
-    P = sum(u["pop"] for u in L["units"])
-    r = sum(x for x in a if x) / P * fac if P else None
+    if ("ar", id(D), lv, p, mode) not in _CACHE:
+        P = sum(u["pop"] for u in L["units"])
+        _CACHE[("ar", id(D), lv, p, mode)] = sum(x for x in a if x) / P * fac if P else None
+    r = _CACHE[("ar", id(D), lv, p, mode)]
     out = []
     if fac != c["fac"]:
         return [f"atlas {lv} {code} {ident} : densité écrite pour {fac:,} habitants, pour {c['fac']:,} sur les autres pages"

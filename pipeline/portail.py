@@ -260,6 +260,45 @@ def derniers_ajouts(journal: Path, n=4) -> list[list[str]]:
     return sortie
 
 
+def contexte_accueil(commun: dict, dernier: Path, site_data: dict, site: Path, gabarits: Path, fiches: dict) -> dict:
+    """Écrit les données de l'accueil A+B et rend le contexte de son gabarit (construire, et la reconstruction de
+    l'accueil seul)."""
+    # accueil A+B (maquette validée le 7 décembre 2026, prototypes/clarte_2026-12-06/accueil_AB.html, point 2 ter
+    # de la feuille de route) : les données de ses figures (pipeline/accueil.py), son sommaire tiré du catalogue
+    from . import accueil as AC, affichage as AF, regle_lien
+    from .pages_domaine import QUESTIONS
+    from .site import doi_cite
+    AC.ecrire_carte(site_data, dernier, site, fiches)
+    AC.ecrire_questions(site_data, dernier, site)
+    T_acc = AF.Affichage(site_data, dernier)
+    doi = doi_cite("donnees", dernier.name)
+    import hashlib
+    return dict(commun, racine="", page="accueil", classe_main="accueil-ab", dernier=dernier.name,
+                sommaire=sommaire(AC.avec_page(AF.catalogue(site_data, dernier), fiches)), deux_totaux=deux_totaux(T_acc),
+                n_dep=len(site_data["niveaux"]["dep"]["units"]), seuil_lien=regle_lien.phrase_seuil(),
+                src_rpps=config.SRC_RPPS[0], n_questions_sm=len(QUESTIONS["sm"]), n_questions_sante=len(QUESTIONS["sante"]),
+                # renvois vers les sections de la page Santé mentale, lus dans la table unique des questions
+                ancres=ancres_accueil(),
+                # aucune date de l'édition suivante : son annonce est suspendue jusqu'à la fin des chantiers de
+                # structure (décision du 8 décembre 2026, au moins une édition par mois sans date annoncée)
+                doi=doi,
+                ajouts=derniers_ajouts(config.RACINE / "contenus" / "journal_resume.csv"),
+                version_accueil=hashlib.sha1((gabarits / "presentation" / "accueil.js").read_bytes()).hexdigest()[:10])
+
+
+def ancres_accueil() -> dict[str, str]:
+    """Adresses des sections de la page Santé mentale vers lesquelles renvoient les questions de l'accueil, lues dans la
+    table unique des questions (relecture du 8 décembre 2026 : elles étaient écrites à la main)."""
+    from . import questions as Q
+    titres = {"niveau": Q.NIVEAU_DE_VIE, "sans": Q.SANS_L_AUTRE, "combien": Q.FAMILLES["sm"][0]["titre"],
+              "distance": Q.DISTANCE_SM, "addicto": Q.ADDICTO}
+    out = {k: Q.section("sm", t) for k, t in titres.items()}
+    manque = [k for k, v in out.items() if not v]
+    if manque:
+        raise ValueError(f"questions de l'accueil absentes de la page Santé mentale : {manque}")
+    return out
+
+
 def construire(env, commun: dict, dernier: Path, site_data: dict, site: Path, gabarits: Path, registre: Path) -> list[Path]:
     """Écrit l'accueil (index.html), la page des domaines, les scripts et les données de la présentation."""
     dossier = site / "presentation"
@@ -270,9 +309,6 @@ def construire(env, commun: dict, dernier: Path, site_data: dict, site: Path, ga
                                                        ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     cat = catalogue(site_data)
     venir = D.bases_a_venir(registre)
-    tuiles = tuiles_domaines(cat, venir)
-    nsm = sum(1 for i in cat if i["sm"])
-    part = part_psychologue_sans_psychiatre(dernier)
     pages = []
     # atelier « Croiser », tout indicateur contre tout autre (reprend « Croiser deux indicateurs » d'Explorer)
     from . import atelier
@@ -301,19 +337,7 @@ def construire(env, commun: dict, dernier: Path, site_data: dict, site: Path, ga
     pages += pages_domaine.construire(env, commun, A, site_data, dernier, site, registre, doi_cite("donnees", dernier.name), fiches)
     # pages des thèmes transversaux (navigation, étape 2, 8 novembre 2026)
     pages += pages_domaine.construire_themes(env, commun, site_data, dernier, site, A, fiches, doi_cite("donnees", dernier.name))
-    # accueil plus court (structure du site validée le 26 novembre 2026) : chiffres de la France en tête avec la phrase
-    # des deux totaux, carte des psychiatres à la place de l'atlas intégré, questions vers leur section
-    from . import affichage as AF
-    T_acc = AF.Affichage(site_data, dernier)
-    doi = doi_cite("donnees", dernier.name)
-    cit_carte = (f"{commun['citation_auteur']} ({commun['annee_version']}). Santé mentale, questions et figures. Ubi Cura, "
-                 f"version du {commun['date_longue']}" + (f", doi:{doi}" if doi else ""))
-    ctx = dict(commun, racine="", page="accueil", tuiles=tuiles, nationaux=chiffres_nationaux(site_data, dernier),
-               deux_totaux=deux_totaux(T_acc), carte=carte_accueil(site_data, dernier, T_acc, cit_carte),
-               questions_sm=questions_sm_accueil(),
-               part_sans_psychiatre=(nombre(part * 100, "distance") + FINE + "%") if part else None,
-               n_sm=nsm, n_total=len(cat), ajouts=derniers_ajouts(config.RACINE / "contenus" / "journal_resume.csv"),
-               dernier=dernier.name, classe_main="accueil", n_autour_mot=D.en_mots(len(D.avec_contenu(cat))))
+    ctx = contexte_accueil(commun, dernier, site_data, site, gabarits, fiches)
     (site / "index.html").write_text(env.get_template("portail.html").render(ctx, titre="L’offre de soins en France, territoire par territoire"), encoding="utf-8")
     pages.append(site / "index.html")
     (site / "domaines.html").write_text(page_domaines(env, commun, cat, venir, doi_cite("donnees", dernier.name)),
@@ -332,10 +356,7 @@ def construire(env, commun: dict, dernier: Path, site_data: dict, site: Path, ga
              description="Matrice des liens entre chaque profession et les indicateurs des autres domaines, à densité de population égale, au-delà d'un seuil unique.")),
         encoding="utf-8")
     pages.append(site / "liens.html")
-    (site / "comparer.html").write_text(env.get_template("comparer.html").render(
-        dict(commun, racine="", page="comparer", titre="Comparer des territoires", classe_main="comparer",
-             description="Jusqu'à quatre territoires côte à côte, chaque valeur face au repère de son niveau.")),
-        encoding="utf-8")
+    (site / "comparer.html").write_text(page_comparer(env, commun), encoding="utf-8")
     pages.append(site / "comparer.html")
     # autour d'un lieu, ou sur un périmètre composé commune par commune
     from . import zone
@@ -383,6 +404,41 @@ def colle(texte: str):
     import re
     from markupsafe import Markup, escape
     return Markup(re.sub(r"(\w+(?:-\w+)+)", r'<span class="colle">\1</span>', str(escape(texte))))
+
+
+def sommaire(cat: list[dict]) -> dict:
+    """Le sommaire de l'accueil A+B, tiré du catalogue unique (affichage.catalogue) : le nombre d'indicateurs de chaque
+    domaine et de chaque thème, du plus grand au plus petit, la santé mentale en tête des thèmes ; les pages des domaines
+    (l'offre de soins, la santé mentale et la santé, puis chaque domaine qui a une base) et des thèmes qui ont leur page.
+    Une base ajoutée y prend place d'elle-même."""
+    from collections import Counter
+    nom_d = {d["id"]: d["nom"] for d in D.DOMAINES}
+    nom_t = {t["id"]: t["nom"] for t in TH.THEMES}
+    dom = Counter(e["domaine"] for e in cat)
+    th = Counter(t for e in cat for t in (e.get("themes") or []))
+    themes = sorted(th.items(), key=lambda x: (x[0] != "sante_mentale", -x[1]))
+    pages_d = [["Offre de soins", "domaine/offre-de-soins.html"], ["Santé mentale", "domaine/sante-mentale.html"],
+               ["Santé", "domaine/sante.html"]]
+    pages_d += [[d["nom"], f"domaine/{d['id']}.html"] for d in D.DOMAINES if not d.get("centre") and dom.get(d["id"])]
+    pages_t = [[t["nom"], f"theme/{TH.slug(t['id'])}.html"] for t in TH.THEMES
+               if not t.get("a_venir") and not t.get("page") and th.get(t["id"])]
+    return {"domaines": [[nom_d.get(i, i), n] for i, n in dom.most_common()],
+            "themes": [[nom_t.get(i, i), n] for i, n in themes],
+            "pages_domaines": pages_d, "pages_themes": pages_t, "total": len(cat)}
+
+
+def page_comparer(env, commun: dict) -> str:
+    """Comparer (comparer.html). Figure de synthèse au-dessus du tableau et exemple à l'arrivée (maquette validée
+    le 7 décembre 2026) : les professions de « En bref » des fiches, et les quatre départements de l'exemple de
+    l'accueil (accueil.CHOIX), choisis une seule fois, ni premiers ni derniers d'un classement
+    (test_comparer_exemple_sans_palmares)."""
+    from . import accueil as AC
+    reglages = {"profs": AC.professions_comparer(),
+                "exemple": ["dep:" + c for c in AC.CHOIX["comparer_dep"]]}
+    return env.get_template("comparer.html").render(
+        dict(commun, racine="", page="comparer", titre="Comparer des territoires", classe_main="comparer",
+             description="Jusqu'à quatre territoires côte à côte, chaque valeur face au repère de son niveau.",
+             reglages_comparer=json.dumps(reglages, ensure_ascii=False, separators=(",", ":"))))
 
 
 def phares_professions() -> list[str]:

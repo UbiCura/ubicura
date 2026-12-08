@@ -70,6 +70,27 @@ CONTROLES_INTERNES = re.compile(r"^(Archive mensuelle|Photographie des comptes|C
                                 r"référentiel)")
 
 
+
+def execution_en_cours(exclure_pid: int | None = None) -> int | None:
+    """Numéro du processus Python qui tient le verrou du calcul (donnees/execution.verrou, posé par run.py), ou None.
+    Le verrou d'une exécution arrêtée net (processus disparu) ne compte pas. Partagé par run.py et le contrôle complet
+    (une seule exécution lourde à la fois, règles du projet, partie 2)."""
+    import psutil
+    from . import config
+    f = config.DONNEES / "execution.verrou"
+    if not f.exists():
+        return None
+    try:
+        autre = int(f.read_text(encoding="utf-8").split()[0])
+    except (ValueError, IndexError, OSError):
+        return None
+    try:
+        vivant = psutil.pid_exists(autre) and "python" in psutil.Process(autre).name().lower()
+    except psutil.Error:
+        vivant = False
+    return autre if vivant and autre != exclure_pid else None
+
+
 def controles_publics(controles: list) -> list:
     """Contrôles montrés au lecteur (page Contrôles, rapports nationaux), sans ceux qui décrivent la mécanique de
     l'exécution."""

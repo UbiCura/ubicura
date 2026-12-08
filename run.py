@@ -76,20 +76,16 @@ def verrou_execution():
     de remplacer. Le verrou d'une exécution arrêtée net (processus disparu) est repris."""
     import contextlib
     import os
-    import psutil
+    from pipeline import util
     f = config.DONNEES / "execution.verrou"
 
     @contextlib.contextmanager
     def tenir():
-        if f.exists():
-            try:
-                autre = int(f.read_text(encoding="utf-8").split()[0])
-            except (ValueError, IndexError):
-                autre = None
-            if autre and autre != os.getpid() and psutil.pid_exists(autre)                     and "python" in psutil.Process(autre).name().lower():
-                logging.error("Une autre exécution est en cours (processus %s, verrou %s). Attendre qu'elle se "
-                              "termine, puis relancer.", autre, f)
-                sys.exit(3)
+        autre = util.execution_en_cours(exclure_pid=os.getpid())
+        if autre:
+            logging.error("Une autre exécution est en cours (processus %s, verrou %s). Attendre qu'elle se "
+                          "termine, puis relancer.", autre, f)
+            sys.exit(3)
         f.write_text(f"{os.getpid()} {time.strftime('%Y-%m-%dT%H:%M:%S')}", encoding="utf-8")
         try:
             yield
@@ -101,30 +97,46 @@ def verrou_execution():
 def executer(args):
     t0 = time.time()
     hl, rf = args.hors_ligne, args.rafraichir
+    # chronométrage de chaque étape (point 2, 6 décembre 2026) : un tour après chacune, sans rien déplacer
+    from pipeline.chrono import Chrono
+    chrono = Chrono("calcul")
 
     ref = referentiel.charger(hl, rf)
+    chrono.tour("référentiel")
     fichiers = rpps.telecharger_tout(hl, rf)
     act, professions = rpps.lire_activites(fichiers, ref)
     act.to_parquet(config.INTER / "rpps_activites.parquet", index=False)
     ids_psy = set(act.loc[act["prof"] == "psychologue", "id"])
     diplomes = rpps.diplomes_psychologues(fichiers, ids_psy)
+    chrono.tour("RPPS")
     fin = finess.charger(hl, rf)
+    chrono.tour("FINESS")
     ins = insee.charger(ref, hl, rf)
+    chrono.tour("INSEE")
     # bases complémentaires (descripteurs versionnés dans complements/) et Assurance Maladie ; les descripteurs de la
     # voie légère rangent leurs séries, repères nationaux, dérivés et questions préparées dans extras (30 octobre 2026)
     extras = {}
     ctx, indicateurs = complements.charger(ref, ins["contexte"] if ins else None, hl, rf, extras=extras)
+    chrono.tour("bases complémentaires")
     am = ameli.charger(ref, hl, rf)
+    chrono.tour("Assurance Maladie")
     spf = odisse.charger(hl, rf, ref)
+    chrono.tour("Santé publique France")
     acc = ameli_acces.charger(ref, hl, rf)
+    chrono.tour("Assurance Maladie, accès aux soins")
     isd = drees_isd.charger(hl, rf)
+    chrono.tour("DREES, indicateurs de santé")
     hop = sae.charger(ref, ctx.get("dep"), hl, rf)
+    chrono.tour("SAE")
     ald = ameli_ald.charger(hl, rf)
+    chrono.tour("affections de longue durée")
     allo = caf.charger(ref, hl, rf)
+    chrono.tour("CAF")
     # séries de la DREES (tableau de concordance, évolution), lues avant les analyses, et part des 60 ans et plus des
     # professionnels par département tirée des mêmes classeurs (28 octobre 2026)
     series = drees_demographie.charger(hl, rf)
     age = drees_demographie.ages(dict(zip(professions["id"], professions["famille"])))
+    chrono.tour("séries de la DREES")
     for src in (am, spf, acc, isd, hop, ald, allo, age):
         if src:
             for niv, t in src["contexte"].items():
@@ -139,9 +151,11 @@ def executer(args):
         contexte.update(externes)
     voisins = None if args.sans_spatial else optionnels.voisinages(ref, hl, rf)
     offres = optionnels.offres_france_travail(ref, hl)
+    chrono.tour("accès, voisinages, offres d'emploi")
     # lieux de soins, FINESS et ROR réunis sans double compte (version 2, 12 octobre 2026)
     lieux_res = lieux.calculer(ror.charger(hl, rf), fin, act, ref, voisins, hl,
                                has_certification.charger(hl, rf), sirene.charger(hl, rf), has_essms.charger(hl, rf))
+    chrono.tour("structures de soins")
     # types recoupés par la SAE, territoires où les bases en inscrivent moins de la moitié, distances et taux retirés
     # avec leur limite (audit des chiffres du 30 octobre 2026)
     if lieux_res:
@@ -207,6 +221,7 @@ def executer(args):
             logging.exception("sectorisation")
             JOURNAL.note("Sectorisation psychiatrique", "erreur", str(e)[:300])
 
+    chrono.tour("analyses des structures")
     act, professions = build.perimetre_elargi(act, fin, professions)
     agg = build.agreger(act, ref, fin, lieux_res)
     if lieux_res:
@@ -222,13 +237,17 @@ def executer(args):
     _limites.completer(_spec)
     JOURNAL.controle("Spécialités médicales dont moins d'un tiers des médecins exercent en libéral",
                      ", ".join(L["nom"].split(",")[0] for L in _spec.values()) or "aucune")
+    chrono.tour("agrégation")
     R = analyses.tout(agg, ref, ctx if contexte else None, voisins, offres, externes,
                       questions=extras.get("questions", []),
                       libelles=dict(zip(professions["id"], professions["libelle"])))
+    chrono.tour("analyses")
     # effectifs rapprochés des séries publiées par la DREES (tableau de concordance, séries lues plus haut)
     R.update(concordance.calculer(agg, series))
+    chrono.tour("concordance")
     # évolution de l'offre sur dix ans, séries de la DREES et populations annuelles de l'INSEE
     R.update(evolution.calculer(series, insee_estimations.charger(hl, rf), ref))
+    chrono.tour("évolution")
     # ce qui a changé depuis l'exécution précédente (jeux de données, effectifs, site), avant l'écriture du journal
     # (pas pour une exécution de contrôle des brouillons, qui ne doit rien laisser dans l'historique publié)
     journal_avant = mises_a_jour.lire()
@@ -250,10 +269,14 @@ def executer(args):
         if not args.brouillons:
             mises_a_jour.restaurer(journal_avant)
         raise
+    chrono.tour("écriture des résultats")
     # en brouillon tant que l'auteur n'a pas validé la présentation (config.POPULATION_CONCERNEE_PUBLIEE)
     pc_ = (lieux_res or {}).get("population_concernee")
     if pc_ is not None and not pc_.empty and (args.brouillons or config.POPULATION_CONCERNEE_PUBLIEE):
         pc_.to_csv(Path(out) / "population_concernee.csv", sep=";", decimal=",", index=False, encoding="utf-8-sig")
+        # écrit après le dictionnaire des colonnes : sa section y est ajoutée, pour l'archive comme pour le site
+        from pipeline import dictionnaire
+        dictionnaire.completer(Path(out))
     try:
         if args.brouillons:
             logging.info("Exécution de contrôle des brouillons, site non construit, résultats dans %s", out)
@@ -263,6 +286,7 @@ def executer(args):
     except Exception as e:  # noqa: BLE001
         logging.exception("site")
         JOURNAL.note("Site statique", "erreur", str(e)[:300])
+    chrono.tour("site")
     logging.info("Terminé en %.0f s. Ouvrez %s", time.time() - t0, out / "rapport.md")
     erreurs = [e for e in JOURNAL.entrees if e.statut == "erreur"]
     if erreurs:

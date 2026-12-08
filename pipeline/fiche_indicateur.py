@@ -126,22 +126,22 @@ def repartition(vals: list, repere: float | None, nom_niv: str, unite: str, g: s
         bord = " et moins" if k == 0 and v[0] < lo else " et plus" if k == nb - 1 and v[-1] > hi else ""
         compte = f"{aucun} {sing}" if n == 0 else f"{n} {nom_niv if n > 1 else sing}"
         s.append(f'<rect x="{sx(x0) + 1:.1f}" y="{sy(n):.1f}" width="{max(1, sx(x0 + pas) - sx(x0) - 2):.1f}" '
-                 f'height="{H - mb - sy(n):.1f}" fill="var(--r2, #2A6B66)"><title>{ecrire(x0)} à {ecrire(x0 + pas)}{bord}, '
+                 f'height="{H - mb - sy(n):.1f}" fill="var(--r2, #4B46AE)"><title>{ecrire(x0)} à {ecrire(x0 + pas)}{bord}, '
                  f'{compte}</title></rect>')
     for x in graduations(lo, hi):
-        s.append(f'<text x="{sx(x):.1f}" y="{H - 22}" text-anchor="middle" font-size="14" fill="var(--muted, #5D6371)" '
+        s.append(f'<text x="{sx(x):.1f}" y="{H - 22}" text-anchor="middle" font-size="14" fill="var(--muted, #5B6275)" '
                  f'font-family="Work Sans, sans-serif">{nombre(x, 'entier') if x == int(x) else nombre(x)}</text>')
-    s.append(f'<text x="{W - mr}" y="{H - 4}" text-anchor="end" font-size="14" fill="var(--muted, #5D6371)" '
+    s.append(f'<text x="{W - mr}" y="{H - 4}" text-anchor="end" font-size="14" fill="var(--muted, #5B6275)" '
              f'font-family="Work Sans, sans-serif">{unite}</text>')
     for n in (0, top):
-        s.append(f'<text x="{ml - 8}" y="{sy(n) + 4:.1f}" text-anchor="end" font-size="14" fill="var(--muted, #5D6371)" '
+        s.append(f'<text x="{ml - 8}" y="{sy(n) + 4:.1f}" text-anchor="end" font-size="14" fill="var(--muted, #5B6275)" '
                  f'font-family="Work Sans, sans-serif">{n}</text>')
-    s.append(f'<line x1="{ml}" x2="{W - mr}" y1="{H - mb}" y2="{H - mb}" stroke="var(--line, #DCDDE0)"/>')
+    s.append(f'<line x1="{ml}" x2="{W - mr}" y1="{H - mb}" y2="{H - mb}" stroke="var(--line, #E6E8EE)"/>')
     if repere is not None and lo <= repere <= hi:
-        s.append(f'<line x1="{sx(repere):.1f}" x2="{sx(repere):.1f}" y1="{mt}" y2="{H - mb}" stroke="var(--ink, #1C2028)" '
+        s.append(f'<line x1="{sx(repere):.1f}" x2="{sx(repere):.1f}" y1="{mt}" y2="{H - mb}" stroke="var(--ink, #0F1424)" '
                  f'stroke-width="1.5"/>')   # repère en encre, trait plein, comme sur la fiche ; l'ocre reste au signal « ! »
         s.append(f'<text x="{sx(repere) + (6 if sx(repere) < W / 2 else -6):.1f}" y="{mt - 10}" '
-                 f'text-anchor="{"start" if sx(repere) < W / 2 else "end"}" font-size="14" fill="var(--ink, #1C2028)" '
+                 f'text-anchor="{"start" if sx(repere) < W / 2 else "end"}" font-size="14" fill="var(--ink, #0F1424)" '
                  f'font-family="Work Sans, sans-serif">repère {nombre(repere, g)}</text>')
     s.append("</svg>")
     r = {"svg": "".join(s), "n": len(v), "q1": quantile(v, .25), "med": quantile(v, .5), "q3": quantile(v, .75),

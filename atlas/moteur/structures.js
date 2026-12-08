@@ -250,7 +250,7 @@ const IGN_PLAN="https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=
 const IGN_MENTION='© IGN – <a href="https://cartes.gouv.fr/" target="_blank" rel="noopener">Plan IGN</a>';
 // points posés sur le fond clair du plan, mêmes couleurs dans les deux thèmes : canard, et la structure choisie à
 // l'encre (l'ocre est réservé au signal « ! », direction visuelle du 31 octobre 2026)
-const PLAN_POINT="#0E5A5A",PLAN_CHOISI="#1C2028";
+const PLAN_POINT="#3B32A8",PLAN_CHOISI="#0F1424";
 const planIgn=()=>!!(window.L&&window.L.map);
 let LX_PLAN=null;
 // ---------- secteurs de psychiatrie sur le plan (demande du 29 octobre 2026), d'après les arrêtés des ARS reçus
@@ -279,8 +279,8 @@ function dessinerSecteurs(lv,code){const P=LX_PLAN,LF=window.L;if(!P||!LF)return
   const t=LX_SECTEURS.teintes||[];
   const fs=LX_SECTEURS.features.filter(f=>f.properties.region===reg&&f.properties.type===ty);
   LF.geoJSON({type:"FeatureCollection",features:fs},{style:f=>f.properties.secteur
-    ?{color:"#1C2028",weight:1.2,opacity:.75,fillColor:t[f.properties.teinte]||"#E3E2DC",fillOpacity:.5}
-    :{color:"#1C2028",weight:1,opacity:.75,dashArray:"4 3",fillColor:"#FFFFFF",fillOpacity:.55},
+    ?{color:"#0F1424",weight:1.2,opacity:.75,fillColor:t[f.properties.teinte]||"#E3E2DC",fillOpacity:.5}
+    :{color:"#0F1424",weight:1,opacity:.75,dashArray:"4 3",fillColor:"#FFFFFF",fillOpacity:.55},
     onEachFeature:(f,lay)=>{lay.on("mousemove",ev=>showTip(ev.originalEvent,bulleSecteur(f.properties)));lay.on("mouseout",hideTip)}}).addTo(P.secteurs);
   if(leg){const d=fs.find(f=>f.properties.secteur);leg.textContent=d?"Secteurs de "+d.properties.type_lib+", d'après l'arrêté de l'ARS du "
     +new Date(d.properties.date+"T00:00").toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"})+", établissement responsable dans l'infobulle.":""}}
@@ -299,7 +299,7 @@ function dessinerPlanIgn(lv,code,lignes,l){
     el.addEventListener("wheel",ev=>{if(!ev.ctrlKey)return;ev.preventDefault();carte.setZoom(carte.getZoom()+(ev.deltaY<0?.5:-.5))},{passive:false});
     LX_PLAN={el,carte,cle,cadre:vue?cle:null,points:LF.layerGroup()};
     if(f){LF.geoJSON(f,{interactive:false,style:{color:"#FFFFFF",weight:5,opacity:.8,fill:false}}).addTo(carte);
-      LX_PLAN.contour=LF.geoJSON(f,{interactive:false,style:{color:"#1C2028",weight:2,opacity:.9,fill:false}}).addTo(carte)}
+      LX_PLAN.contour=LF.geoJSON(f,{interactive:false,style:{color:"#0F1424",weight:2,opacity:.9,fill:false}}).addTo(carte)}
     LX_PLAN.points.addTo(carte);
     if(vue)carte.setView(vue[0],vue[1],{animate:false})}
   const P=LX_PLAN;

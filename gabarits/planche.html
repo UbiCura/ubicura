@@ -24,7 +24,7 @@
   {% endfor %}
   </tbody>
 </table>
-<p class="cle-reglette"><span><i></i>de la couleur du texte : écart dans la marge de 0,8 à 1,25 fois l'ensemble, ou que le hasard explique</span><span><i class="bas"></i><i class="haut"></i>cuivre ou canard : nettement en dessous ou au-dessus</span><span><i class="petit"></i>vide : moins de 5 inscrits</span><span>l'écart à l'ensemble suit la valeur, « 17 % sous l'ensemble »</span></p>
+<p class="cle-reglette"><span><i></i>de la couleur du texte : écart dans la marge de 0,8 à 1,25 fois l'ensemble, ou que le hasard explique</span><span><i class="bas"></i><i class="haut"></i>corail ou indigo : nettement en dessous ou au-dessus</span><span><i class="petit"></i>vide : moins de 5 inscrits</span><span>l'écart à l'ensemble suit la valeur, « 17 % sous l'ensemble »</span></p>
 {%- endmacro %}
 {% macro encadre_type(lignes, titre_niveau='h3') -%}
 <section class="encadre bloc">
@@ -120,7 +120,7 @@ table.simple.pl-resserre{width:auto}table.simple.pl-resserre th,table.simple.pl-
 <header class="pl-tete grille-12">
   <div class="c-7">
     <h1>Planche de style</h1>
-    <p class="chapeau">La direction visuelle du site sur des données réelles : une grille, cinq tailles de texte, une palette d'encre bleue et de cuivre, un encadré type sans cadre, une réglette par indicateur. Toutes les pages en dériveront.</p>
+    <p class="chapeau">La direction visuelle du site sur des données réelles : une grille, cinq tailles de texte, une palette indigo et corail, un encadré type sans cadre, une réglette par indicateur. Toutes les pages en dériveront.</p>
     <p class="pl-note">Page de travail, non liée au site. Valeurs de la version du {{ date_longue }} ({{ lignes[0].an }}), lues dans le module des chiffres, le même que les fiches.</p>
   </div>
   <nav class="c-5 marge pl-sommaire" aria-label="Parties de la planche"><ol>
@@ -176,8 +176,8 @@ table.simple.pl-resserre{width:auto}table.simple.pl-resserre th,table.simple.pl-
   </div>
   <div class="pl-nuanciers">
     {{ nuancier('Fond, texte et signal', fonds) }}
-    {{ nuancier('Densités, canard', densite, 'Cinq classes de même effectif.') }}
-    {{ nuancier('Écart au repère', ecart, 'Cuivre dessous, gris au milieu, canard dessus.') }}
+    {{ nuancier('Densités, indigo', densite, 'Cinq classes de même effectif.') }}
+    {{ nuancier('Écart au repère', ecart, 'Corail dessous, gris au milieu, indigo dessus.') }}
     {{ nuancier('Catégories', categories, 'Zonages, secteurs, typologie. Les trois premières se distinguent aussi pour les daltonismes ; au-delà, un second codage.') }}
   </div>
 </section>
@@ -302,7 +302,7 @@ table.simple.pl-resserre{width:auto}table.simple.pl-resserre th,table.simple.pl-
 <section class="pl-section" id="fiche">
   <div class="grille-12">
     <div class="c-7"><h2>Les composants de la fiche</h2>
-      <p class="chapeau">Validés le 31 octobre 2026 (composition B+, palette canard et cuivre, fond clair par défaut) : les chiffres clés en tuiles, sous un filet appuyé, le chiffre en 56 px ; l'écart et la position côte à côte ; l'état « non diffusé à cette échelle », hachuré, avec sa raison et son lien ; sur chaque carte, un liseré de la couleur du fond sous le contour du territoire choisi, et la petite France qui situe la carte posée à côté d'elle.</p>
+      <p class="chapeau">Validés le 31 octobre 2026 (composition B+, fond clair par défaut ; palette indigo et corail du 8 décembre 2026) : les chiffres clés en tuiles, sous un filet appuyé, le chiffre en 56 px ; l'écart et la position côte à côte ; l'état « non diffusé à cette échelle », hachuré, avec sa raison et son lien ; sur chaque carte, un liseré de la couleur du fond sous le contour du territoire choisi, et la petite France qui situe la carte posée à côté d'elle.</p>
     </div>
   </div>
   <div class="fiche">

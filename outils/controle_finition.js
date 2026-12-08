@@ -10,6 +10,23 @@
 //    notée par le script de césure (cesure/cesure.js, data-lache) ; elle se corrige dans le texte ou la mise en page.
 (async () => {
   const sortie = { tailles: [], defauts: [], defilements: [], couleurs: [] };
+  // étiquettes placées (point 2, étape 5, 7 décembre 2026) : la page place les étiquettes de ses réglettes par sa propre
+  // fonction (gabarits/figures.js, etiquettesReglettes), au chargement, à l'arrivée des polices, et à chaque réglette
+  // qu'elle ajoute après coup (Comparer, fiche, page d'indicateur). Le contrôle note chaque appel de cette fonction et
+  // chaque réglette ajoutée, et mesure quand un appel suit le dernier ajout, au lieu d'attendre un délai fixe : sous la
+  // charge de trois navigateurs, le délai tombait parfois avant le placement (Comparer au téléphone, 5 décembre 2026).
+  let tour = 0, place = 0, ajout = 0, fn;
+  const suivre = f => typeof f === "function" ? function () { const r = f.apply(this, arguments); place = ++tour; return r; } : f;
+  fn = suivre(window.etiquettesReglettes);
+  Object.defineProperty(window, "etiquettesReglettes", { configurable: true, get: () => fn, set: f => { fn = suivre(f); } });
+  new MutationObserver(ms => {
+    if (ms.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && (n.matches(".rg") || n.querySelector(".rg"))))) ajout = ++tour;
+  }).observe(document.documentElement, { childList: true, subtree: true });
+  const etiquettesPlacees = async () => {
+    if (document.readyState !== "complete") await new Promise(r => addEventListener("load", r, { once: true }));
+    for (let i = 0; i < 100 && ajout > place; i++) await new Promise(r => setTimeout(r, 100));
+    return ajout <= place;
+  };
   try { if (document.fonts) await document.fonts.ready; } catch (e) {}
   await new Promise(r => setTimeout(r, 400));
   for (let i = 0; i < 300 && window.cesure && document.documentElement.dataset.cesure !== "prete"; i++) await new Promise(r => setTimeout(r, 100));
@@ -49,9 +66,11 @@
     return vus;
   };
   // une image dessinée, pour que les observateurs de taille de la page aient replacé ce qu'ils suivent (sans fenêtre,
-  // une image peut ne jamais venir : 200 ms au plus)
+  // une image peut ne jamais venir : 200 ms au plus), puis les étiquettes placées par la page
   await new Promise(r => { requestAnimationFrame(() => requestAnimationFrame(r)); setTimeout(r, 200); });
+  const placees = await etiquettesPlacees();
   const reglettesAuChargement = etiquettesQuiSeTouchent("au chargement");
+  if (!placees) reglettesAuChargement.push("réglettes ajoutées par la page, étiquettes jamais placées (etiquettesReglettes non appelée)");
   // la page suit d'elle-même un changement de largeur des étiquettes, sans attendre un événement : la police arrivée
   // après la première mesure les élargissait et rien ne les replaçait (audit du 25 novembre 2026). Les étiquettes sont
   // élargies un instant, comme par une autre police, puis rendues ; elles ne doivent se toucher à aucun des deux moments.
@@ -351,6 +370,7 @@
     const cel = rg.closest("td,figure") || rg.parentElement, C = cel.getBoundingClientRect();
     return [...rg.querySelectorAll(".rg-lab")].filter(vis).some(l => { const a = l.getBoundingClientRect(); return a.left < C.left - .5 || a.right > C.right + .5; });
   })());
+  await etiquettesPlacees();
   if (window.etiquettesReglettes) window.etiquettesReglettes();
   for (let i = 0; i < 20 && horsCellule(); i++) await new Promise(r => setTimeout(r, 100));
   document.querySelectorAll(".rg").forEach(rg => {
@@ -968,7 +988,13 @@
       for (const b of seg.querySelectorAll("button[data-v]")) {
         if (b.disabled || !vis(b)) continue;
         const v = b.dataset.v, t = TERMES[v];
-        b.click(); await new Promise(r => setTimeout(r, 300));
+        // la carte redessinée sous la mesure choisie : attendue jusqu'à 10 s, au lieu de 300 ms fixes qui tombaient avant
+        // le dessin sous la charge de trois navigateurs (passages du 7 décembre 2026, 3 s ne suffisaient pas toujours)
+        b.click();
+        const lu = () => { const h = document.getElementById("mapHow"); return h && vis(h) && (!t || [...h.querySelectorAll("p > strong")].some(s => net(s.textContent) === net(t))); };
+        for (let i = 0; i < 100 && !lu(); i++) await new Promise(r => setTimeout(r, 100));
+        // puis 300 ms encore, comme avant l'attente : une définition d'une autre mesure ajoutée juste après reste vue
+        await new Promise(r => setTimeout(r, 300));
         const how = document.getElementById("mapHow");
         if (!how || !vis(how)) { sortie.defauts.push(`atlas : « Comment lire » de la carte absent ou caché, mesure « ${v} »`); continue; }
         const lus = [...how.querySelectorAll("p > strong")].map(s => net(s.textContent)).filter(x => x !== "Comment lire");

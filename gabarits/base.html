@@ -12,7 +12,7 @@
 <meta property="og:site_name" content="{{ nom_projet }}">
 <meta property="og:title" content="{{ titre }}">
 <meta property="og:description" content="{{ description }}">
-<meta name="theme-color" content="#F4F4F1">
+<meta name="theme-color" content="#FFFFFF">
 <link rel="stylesheet" href="{{ racine }}polices/polices.css">
 <link rel="stylesheet" href="{{ racine }}style.css?v={{ version_css }}">
 <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("fond")||"{{ presentation.fond|default('light') }}")}catch(e){document.documentElement.setAttribute("data-theme","{{ presentation.fond|default('light') }}")}</script>
@@ -44,10 +44,13 @@ var ts=document.querySelectorAll(".corps table,.methode > table.simple");ts.forE
 function tous(){ts.forEach(function(t){cadre(t);maj(t)})}
 addEventListener("resize",tous);if(document.fonts)document.fonts.ready.then(tous)})();
 </script>
-<script>
+{# scripts communs dans un fichier partagé, mis en cache par le navigateur (plan du poids du site, 29 novembre 2026) ;
+   recopiés dans la page pour les rapports, dont la version HTML déposée sur Zenodo se lit seule #}
+{% if scripts_communs and page != "rapports" %}<script src="{{ racine }}{{ scripts_communs }}"></script>
+{% else %}<script>
 {% include "figures.js" %}
 {% include "epingle.js" %}
-</script>
+</script>{% endif %}
 {# pas de césure dans la page imprimée en PDF : Edge écrit les césures invisibles dans le texte du PDF, qui se copie
    abîmé (« rapp­ ort », audit externe du 30 octobre 2026) #}
 {% if not impression %}<script src="{{ racine }}cesure/hyphen.js" defer></script>

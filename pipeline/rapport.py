@@ -1959,7 +1959,7 @@ def _eloignement(C, L, famille):
         "Pour la figure, les intercommunalités sont classées de la plus modeste à la plus aisée selon le niveau de vie "
         "médian de leurs habitants, puis réparties en dix groupes qui réunissent chacun environ un dixième de la "
         "population. Chaque barre donne la distance à vol d'oiseau en deçà de laquelle vit la moitié des habitants du "
-        "groupe, depuis le centre de leur commune jusqu'à la structure la plus proche. Les barres cuivre dépassent la distance "
+        "groupe, depuis le centre de leur commune jusqu'à la structure la plus proche. Les barres corail dépassent la distance "
         "médiane de l’ensemble des habitants, tracée en pointillés. Les dixièmes modestes réunissent à la fois des villes et des "
         "campagnes, la distance suit donc surtout le caractère urbain ou rural des territoires, que le tableau montre à "
         "part. Ni la figure ni le tableau ne disent pourquoi. " + _grande_epci(C),
@@ -2610,22 +2610,19 @@ def _correlations(C: Contexte, famille, ctxlab):
     return L
 
 
-def _phrase_revenu(C, cp, densites, p):
-    """Phrase de tête de l'escalier social, fondée sur l'indice de concentration et son intervalle."""
-    ci, lo, hi = cp["indice_concentration"], cp["ic95_bas"], cp["ic95_haut"]
-    lab = pluriel(C.lab[p])
+def phrase_revenu(lab: str, ci: float, lo: float, hi: float, rho, q, densites: dict, dens_txt, unite: str) -> str:
+    """Phrase de tête de l'escalier social, fondée sur l'indice de concentration et son intervalle, écrite une seule
+    fois pour les rapports et l'accueil (pipeline/accueil.py). lab, la profession au pluriel ; rho et q, la corrélation
+    de rang entre intercommunalités avec le niveau de vie et son q de Benjamini-Hochberg (None si absente) ;
+    densites, {dixième (1 à 10): densité pour 10 000} ; dens_txt, l'écriture d'une densité dans l'unité de la
+    profession ; unite, cette unité en mots."""
     # règle unique du lien (pipeline/regle_lien.py) : l'escalier, pondéré par les habitants, ne dit pas « plus
     # présents » là où la corrélation de rang entre intercommunalités reste sous le seuil, comme « Croiser » sur la
     # même page (avis de l'auditeur externe du 30 octobre 2026)
     from .regle_lien import est_lien
-    cc = C.R.get("correlations_contexte")
-    r = None
-    if isinstance(cc, pd.DataFrame) and len(cc):
-        r = cc[(cc["niveau"] == "epci") & (cc["mode"] == "all") & (cc["prof"] == p) & (cc["variable"] == "revenu_median")]
-        r = r.iloc[0] if len(r) else None
-    if r is not None and not est_lien(r["rho_spearman"], r["q_bh"]):
+    if rho is not None and not est_lien(rho, q):
         tete = (f"Le niveau de vie des intercommunalités et la présence des {lab} ne sont pas liés au-delà du seuil "
-                f"retenu sur tout le site (corrélation de rang {nombre(r['rho_spearman'], 2)}). Pondéré par les "
+                f"retenu sur tout le site (corrélation de rang {nombre(rho, 2)}). Pondéré par les "
                 f"habitants, l'écart entre territoires aisés et modestes reste "
                 f"{'à peine marqué' if abs(ci) < .05 else 'faible' if abs(ci) < .15 else 'net'}")
     elif lo <= 0 <= hi:
@@ -2634,25 +2631,47 @@ def _phrase_revenu(C, cp, densites, p):
         ampleur = "à peine" if abs(ci) < .05 else "un peu" if abs(ci) < .15 else "nettement"
         tete = (f"Les {lab} sont {ampleur} plus présents dans les territoires "
                 f"{'aisés' if ci > 0 else 'modestes'} que dans les territoires {'modestes' if ci > 0 else 'aisés'}")
-    hautd, basd = densites.idxmax(), densites.idxmin()
+    # premier dixième atteignant le maximum, puis le minimum (comme idxmax et idxmin d'une série rangée par dixième)
+    ordre = sorted(densites)
+    hautd, basd = max(ordre, key=densites.get), min(ordre, key=densites.get)
     return (f"{tete} (indice de concentration {nombre(ci, 2)}). L'écart n'est pas régulier d'une tranche à "
-            f"l'autre. La tranche la mieux dotée est la {hautd}e, avec {C.dens_txt(p, densites[hautd])} "
-            f"{C.unite(p)}, la moins dotée la {basd}e{'re' if basd == 1 else ''}, avec "
-            f"{C.dens_txt(p, densites[basd])}."
+            f"l'autre. La tranche la mieux dotée est la {hautd}e, avec {dens_txt(densites[hautd])} "
+            f"{unite}, la moins dotée la {basd}e{'re' if basd == 1 else ''}, avec "
+            f"{dens_txt(densites[basd])}."
             ).replace("la 1ere", "la première").replace("la 1e,", "la première,")
+
+
+def _phrase_revenu(C, cp, densites, p):
+    """Phrase de tête de l'escalier social du rapport (phrase_revenu, avec le contexte du rapport)."""
+    cc = C.R.get("correlations_contexte")
+    r = None
+    if isinstance(cc, pd.DataFrame) and len(cc):
+        r = cc[(cc["niveau"] == "epci") & (cc["mode"] == "all") & (cc["prof"] == p) & (cc["variable"] == "revenu_median")]
+        r = r.iloc[0] if len(r) else None
+    return phrase_revenu(pluriel(C.lab[p]), cp["indice_concentration"], cp["ic95_bas"], cp["ic95_haut"],
+                         None if r is None else r["rho_spearman"], None if r is None else r["q_bh"],
+                         {int(k): float(v) for k, v in densites.items()}, lambda v: C.dens_txt(p, v), C.unite(p))
+
+
+def phrase_grande_epci(pop: dict, noms: dict) -> str:
+    """Signale une intercommunalité assez peuplée pour remplir presque à elle seule une tranche (plus de 6 % des
+    habitants) : pop et noms par code. Écrite une seule fois, pour les rapports et l'accueil."""
+    tot = sum(v for v in pop.values() if v)
+    grandes = [c for c, v in pop.items() if v and v > .06 * tot]
+    if not grandes:
+        return ""
+    from .fiche_territoire import avec_article
+    # avec leur article (« comme la métropole du Grand Paris »), relecture du 17 novembre 2026
+    liste = _liste(avec_article(noms.get(c) or "") for c in grandes)
+    return (f"Une intercommunalité très peuplée comme {liste} remplit à elle seule une grande partie d'une tranche, ce "
+            f"qui explique les ruptures dans l'escalier.")
 
 
 def _grande_epci(C):
     """Signale une intercommunalité assez peuplée pour remplir presque à elle seule une tranche."""
     pop = C.pop_epci
-    grandes = pop[pop > .06 * pop.sum()]
-    if grandes.empty:
-        return ""
-    from .fiche_territoire import avec_article
-    # avec leur article (« comme la métropole du Grand Paris »), relecture du 17 novembre 2026
-    noms = _liste(avec_article(n) for n in C.nom_epci.reindex(grandes.index).fillna(""))
-    return (f"Une intercommunalité très peuplée comme {noms} remplit à elle seule une grande partie d'une tranche, ce "
-            f"qui explique les ruptures dans l'escalier.")
+    return phrase_grande_epci({c: float(v) for c, v in pop.items()},
+                              C.nom_epci.reindex(pop.index).fillna("").to_dict())
 
 
 def _revenu(C: Contexte, famille):

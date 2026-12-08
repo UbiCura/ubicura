@@ -210,7 +210,7 @@ ZONES_TERRESTRES = {"2A": "corse", "2B": "corse", "971": "971", "972": "972", "9
 # Carte bivariée offre et besoin (audit 4.2), 3 tiers de l'offre (canard) sur 3 tiers de l'indicateur (cuivre), les
 # couleurs du fond clair des jetons --bv0 à --bv8 de style.css (le bleu et rouge de Joshua Stevens jusqu'au 5 novembre
 # 2026). Indice offre x 3 + indicateur, du plus bas au plus haut.
-BIVARIEE = ["#ABAEB4", "#93796B", "#7E492A", "#70898B", "#605F53", "#523A20", "#3A6866", "#32483D", "#2B2C18"]  # canard et cuivre, jetons --bv0 à --bv8 de style.css (étape 4, 5 novembre 2026)
+BIVARIEE = ["#ACAAAC", "#B78A7E", "#AA614B", "#8688AF", "#8E6E7F", "#844D4C", "#595BA0", "#5F4975", "#583346"]  # indigo et corail, jetons --bv0 à --bv8 de style.css (8 décembre 2026)
 
 # ---------------------------------------------------------------- Assurance Maladie, accès financier et médecin traitant
 GROUPE_ACCES = "Accès financier et médecin traitant"
@@ -2106,6 +2106,21 @@ TITRES_DEPOTS = {"donnees": "Offre de soins et santé mentale en France par terr
                  "sante-mentale": "L'offre de soins en santé mentale en France, rapport national",
                  "sante": "L'offre de soins en France, rapport national"}
 ADRESSE_SITE = "https://ubicura.fr"   # adresse publique du site, en ligne depuis le 10 octobre 2026 (GitHub Pages)
+# poids du site publié (pages que publier.ps1 envoie), en mégaoctets : GitHub Pages refuse les sites de plus de 1 Go
+# (« Published GitHub Pages sites may be no larger than 1 GB », docs.github.com, page « GitHub Pages limits », lue le
+# 29 novembre 2026). Le but est 950 Mo (docs/plan_poids_site_2026-11-29.md). Le plafond part du poids publié le
+# 5 décembre 2026 (2 056 Mo), abaissé à 1 800 Mo après les scripts communs, les histogrammes partagés et l'archive servie
+# depuis Zenodo (1 753 Mo mesurés le 5 décembre), puis à 1 500 Mo une fois les rapports des versions archivées
+# remplacés par un renvoi vers leur DOI (1 479 Mo mesurés le 5 décembre), puis à 1 450 Mo une fois le script des
+# fiches servi depuis un fichier commun (1 432 Mo mesurés le 5 décembre), puis à 1 400 Mo une fois retirées les
+# versions d'octobre parues sans archive sur Zenodo (1 373 Mo mesurés le 6 décembre), et descend après chaque allègement mesuré : une construction plus lourde est refusée
+# par outils/controle_decisions.py, donc par publier.ps1.
+POIDS_SITE_BUT_MO = 950
+POIDS_SITE_PLAFOND_MO = 1400
+
+# mémoire libre minimale avant une exécution lourde (règles du projet, partie 2), vérifiée par outils/controle_complet.py
+# (point 2 de la feuille de route, 6 décembre 2026 : le contrôle tournait parfois sous ce seuil sans le savoir)
+MEMOIRE_LIBRE_MIN_GO = 6
 
 # ---------------------------------------------------------------- journal des mises à jour
 # Chaque fichier brut porte sa date côté producteur (maj_source dans le .meta.json). Le journal regroupe les fichiers

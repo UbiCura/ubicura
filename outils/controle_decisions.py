@@ -3,6 +3,13 @@ les rapports, et non sur un échantillon (demande du 6 novembre 2026 : les audit
 d'autres défauts, la machine les cherche désormais partout à chaque construction).
 
     python outils/controle_decisions.py            # dernier site construit, code de sortie 1 s'il reste un défaut
+    python outils/controle_decisions.py --memoire  # entre deux publications : pages inchangées gardent leur verdict
+
+La mémoire des verdicts (décision du 6 décembre 2026, outils/memoire_verdicts.py) ne sert que si elle est
+demandée : une page inchangée à l'octet près garde le verdict des contrôles qui ne lisent qu'elle (verdicts_page),
+sous le même contexte et les mêmes fichiers lus ; les contrôles qui croisent les pages tournent toujours en entier.
+Sans elle, toutes les pages sont recontrôlées : c'est la règle avant toute publication (publier.ps1) et avant de
+montrer un travail fini.
 
 Chaque contrôle dit « ok » ou le nombre de défauts, avec trois exemples. Les versions archivées (rapports et
 territoires d'avant la dernière date) restent telles qu'elles ont été publiées et ne sont pas jugées. Le contrôle lit
@@ -13,6 +20,7 @@ from __future__ import annotations
 import collections
 import html
 import json
+import os
 import re
 import sys
 from html.parser import HTMLParser
@@ -21,6 +29,11 @@ from urllib.parse import unquote, urlsplit
 
 RACINE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RACINE))
+sys.path.insert(0, str(RACINE / "outils"))
+# mémoire des verdicts (6 décembre 2026) : le relevé des fichiers lus commence avant les imports du projet, pour
+# compter aussi ceux qu'ils lisent en se chargeant ; il s'arrête après les contrôles page par page
+import memoire_verdicts as MV  # noqa: E402
+MV.RELEVE.commencer()
 from pipeline import config  # noqa: E402
 from pipeline.affichage import nombre, unite_prof  # noqa: E402
 from pipeline.libelles import sans_raisons_sociales, termes_proscrits  # noqa: E402
@@ -41,10 +54,14 @@ MENU_ATTENDU = {"comparer.html": "Comparer", "croiser.html": "Croiser", "liens.h
                 "journal.html": "Méthode et données", "publications.html": "Méthode et données"}
 ESP = "[\\s  ]"
 defauts: dict[str, list] = collections.OrderedDict()
+# chronométrage de chaque contrôle (point 2, 6 décembre 2026) : posé par controler(), absent quand un test importe le module
+CHRONO = None
 
 
-def note(controle: str, liste: list):
+def note(controle: str, liste: list, tour: bool = True):
     defauts[controle] = liste
+    if CHRONO is not None and tour:
+        CHRONO.tour(controle)   # le temps écoulé depuis la note précédente est celui de ce contrôle
 
 
 class _Texte(HTMLParser):
@@ -81,6 +98,45 @@ def cellules(ligne: str) -> list[str]:
             for c in re.findall(r"<t[hd][^>]*>.*?</t[hd]>", ligne, flags=re.S)]
 
 
+def liens_absents(sources: dict, site: Path = SITE) -> list:
+    """Liens internes (href, src) vers un fichier absent, (page relative, lien) ; chaque chemin cible n'est cherché sur
+    le disque qu'une fois (6 décembre 2026 : 113 s, les fiches se renvoient les unes aux autres par milliers)."""
+    casses, vus = [], {}
+    for p, s in sources.items():
+        for h in set(re.findall(r'(?:href|src)="([^"]+)"', re.sub(r"<script.*?</script>", "", s, flags=re.S))):
+            h = html.unescape(h)
+            if re.match(r"(https?:|mailto:|data:|javascript:|tel:|sms:|#|//)", h) or "${" in h or "{{" in h:
+                continue
+            chemin = unquote(urlsplit(h).path)
+            if not chemin:
+                continue
+            # un lien qui part de la racine du site (« /index.html », page 404.html, 25 novembre 2026)
+            base = site if chemin.startswith("/") else p.parent
+            cible = os.path.normpath(os.path.join(base, chemin.lstrip("/")))
+            if cible not in vus:
+                vus[cible] = os.path.exists(cible)
+            if not vus[cible]:
+                casses.append((p.relative_to(site).as_posix(), h))
+    return casses
+
+
+# un guillemet sans insécable dans le texte lu suppose, dans la source, « suivi d'une espace ou d'une balise (lue comme
+# une espace), ou » précédé d'une espace ou d'une balise : les pages qui n'en ont pas sont écartées sans être découpées
+_GUILLEMET_POSSIBLE = re.compile(r"«[ <]|[ >]»")
+
+
+def guillemets_sans_insecable(s: str) -> str:
+    """Premier guillemet français suivi ou précédé d'une espace ordinaire dans le texte lu de la page, avec son
+    contexte ; chaîne vide s'il n'y en a pas."""
+    if not _GUILLEMET_POSSIBLE.search(s):
+        return ""
+    from pipeline.typographie import _PROTEGES
+    morceaux = _PROTEGES.split(s)
+    lu = " ".join(morceaux[i] for i in range(0, len(morceaux), 3))
+    m = re.search(r".{0,30}(« | »).{0,30}", lu)
+    return m.group(0).strip() if m else ""
+
+
 def derniers_resultats() -> Path:
     return sorted(p for p in (RACINE / "resultats").glob("20*") if (p / "site_data.json").exists())[-1]
 
@@ -99,6 +155,36 @@ def pages_publiques(date: str) -> list[Path]:
             continue
         out.append(p)
     return sorted(out)
+
+
+# dossiers et pages que publier.ps1 ne copie pas (robocopy /XD prototype prototype2 prototype3 prototype4 maquettes _*
+# /XF _*.html)
+DOSSIERS_NON_PUBLIES = re.compile(r"^(prototype\d*|maquettes|_.*)$")
+
+
+def poids_publie(site: Path = SITE) -> tuple[int, dict]:
+    """Poids en octets des fichiers que publier.ps1 envoie, et poids par dossier de premier niveau."""
+    total, par = 0, collections.Counter()
+    for p in site.rglob("*"):
+        if not p.is_file():
+            continue
+        parts = p.relative_to(site).parts
+        if any(DOSSIERS_NON_PUBLIES.match(d) for d in parts[:-1]) or (p.name.startswith("_") and p.suffix == ".html"):
+            continue
+        s = p.stat().st_size
+        total += s
+        par[parts[0] if len(parts) > 1 else "(racine)"] += s
+    return total, dict(par)
+
+
+def poids_trop_lourd(site: Path = SITE, plafond_mo: float | None = None) -> list:
+    """Le site publié ne dépasse pas le plafond de config.POIDS_SITE_PLAFOND_MO (GitHub Pages refuse plus de 1 Go)."""
+    plafond = config.POIDS_SITE_PLAFOND_MO if plafond_mo is None else plafond_mo
+    total, par = poids_publie(site)
+    if total <= plafond * 1e6:
+        return []
+    detail = ", ".join(f"{k} {v / 1e6:.0f} Mo" for k, v in sorted(par.items(), key=lambda x: -x[1])[:4])
+    return [("site", f"{total / 1e6:.0f} Mo publiés, plafond {plafond} Mo ({detail})")]
 
 
 # un seul nom pour l'intervalle de confiance à 95 % (audit du 27 novembre 2026, « fourchette plausible » dans Explorer)
@@ -173,17 +259,458 @@ def textes_typologie(sd: dict, site: Path = SITE, rapports=()) -> list:
     return out
 
 
-def controler() -> int:
+def renvoi(s: str) -> bool:
+    """Page de renvoi d'une fiche disparue du référentiel (site.rediriger_fiches_disparues, 27 novembre 2026)."""
+    return 'http-equiv="refresh"' in s and 'name="robots" content="noindex"' in s
+
+
+# contrôles qui ne lisent qu'une page : leur verdict est gardé page par page par la mémoire des verdicts (décision du
+# 6 décembre 2026) ; tous les autres croisent les pages ou lisent d'autres fichiers et tournent toujours en entier
+CONTROLES_PAR_PAGE = (
+    "Menu à sept entrées et entrée allumée",
+    "Mots du programme ou code HTML visibles (undefined, NaN, None, balises)",
+    "Aucun intitulé sans texte (« Comment lire. » vide)",
+    "Guillemets français tenus par une espace insécable",
+    "Limites des sous-lignes de population concernée dites dans leur tableau",
+    "Chaque fiche de territoire garde sa carte",
+    "Carte des structures : légende et phrase justes quand seules des structures voisines sont dessinées",
+    "Ce que compte la position suit ses mots (plus haut, plus bas, plus loin, plus près)",
+    "Le « Comment lire » nomme le niveau où les lignes sont situées",
+    "Signe moins, et non trait d'union, devant un pourcentage négatif",
+    "Phrase de tête des domaines juste (indicateurs comparés à leur repère)",
+    "Classes de confirmation des structures définies une seule fois par page",
+    "Limite Mayotte d'un seul tenant, sources une seule fois",
+    "Aucun article devant l'article élidé (« de la l'ensemble »)",
+    "Petite France annoncée seulement si elle est dessinée",
+    "Chaque limite de la page Méthode a un nom lisible",
+    "Un lien au titre d'une partie de la page mène à cette partie",
+    "Séparateur des milliers : l'espace fine insécable seulement",
+    "DOI cliquables et nommés selon la version",
+    "Vocabulaire (termes proscrits, Figure N., « moyenne » des territoires)",
+    "Professions rares pour 100 000 habitants",
+    "Arrondis des densités (une décimale à partir de 1)",
+    "Aucun 0 laissé seul",
+    "Temps de route publiés jamais dits « à venir »",
+    "Titre d'onglet des intercommunalités avec leur département",
+    "Noms des fichiers à télécharger jamais coupés",
+    "Aucun groupe de mots répété deux fois de suite",
+    "« 1er », jamais « 1e »",
+    "Mention de l'IGN des temps de route avec le service et le millésime du réseau",
+    "Titres des fiches avec l'article du territoire",
+    "Valeurs des figures lisibles au survol",
+    "Navigation : liens entre niveaux, « Autour d'un lieu », pied de page",
+    "Aucune unité répétée dans un titre",
+    "Aucune unité écrite deux fois de suite",
+    "Un seul lieu par question (titres, table de l'Offre de soins, accueil)",
+    "Aucune trace de programme (constante, message d'exécution, valeur vide, page inachevée)",
+)
+RX_TRACE = re.compile(r"\b(?:config\.)?(?!TRE_R\d+\b|JDV_J\d+\b)[A-Z][A-Z0-9]{1,}_[A-Z0-9_]{2,}\b|déjà gardée|fichier lu"
+                      r"|Traceback|\bdéfinir [A-Z]|\bNone\b|\bnan\b|en préparation|indiquée à la mise en ligne"
+                      r"|sera publié avec")
+_MOTIFS_RARES: dict = {}
+
+
+def _motif_rares(rares) -> re.Pattern | None:
+    cle = frozenset(rares)
+    if cle not in _MOTIFS_RARES:
+        _MOTIFS_RARES[cle] = re.compile(r"\b(" + "|".join(sorted((re.escape(x) for x in rares), key=len, reverse=True))
+                                        + r")\b") if rares else None
+    return _MOTIFS_RARES[cle]
+
+
+def verdicts_page(p: Path, s: str, ctx: dict) -> dict[str, list]:
+    """Défauts d'une page pour chaque contrôle qui ne lit qu'elle, {contrôle: [(page, détail), …]}, dans l'ordre où le
+    contrôle les trouvait quand il parcourait toutes les pages. s : la page sans ses scripts ; ctx : rares (noms des
+    professions rares), v_site (version des rapports du site), route_publie (temps de route publiés)."""
+    from pipeline.affichage import ZERO as _Z
+    v: dict[str, list] = {}
+
+    def pose(nom, entree):
+        v.setdefault(nom, []).append(entree)
+    r = p.relative_to(SITE).as_posix()
+    t = texte(s)
+
+    # 2. menu à sept entrées identique, la bonne entrée allumée
+    n = "Menu à sept entrées et entrée allumée"
+    m = re.search(r'<nav class="site".*?</nav>', s, flags=re.S)
+    if not m:
+        if 'http-equiv="refresh"' not in s and not r.startswith(("atlas_", "explorer/")):
+            pose(n, (r, "pas de menu"))
+    else:
+        ent = [html.unescape(re.sub("<[^>]+>", "", x)).strip() for x in re.findall(r'<a class="l[^"]*"[^>]*>.*?</a>', m.group(0), flags=re.S)]
+        if ent != MENU:
+            pose(n, (r, ent))
+        on = [html.unescape(x).strip() for x in re.findall(r'<a class="l on"[^>]*>([^<]*)</a>', m.group(0))]
+        att = MENU_ATTENDU.get(r) or ("Territoires" if r.startswith(("territoire/", "territoires/")) else
+                                      "Domaines" if r.startswith(("domaine/", "indicateur/")) else None)
+        if att and on != [att]:
+            pose(n, (r, f"allumé {on}, attendu {att}"))
+
+    # 3. mots de programme visibles et code HTML brut affiché au lecteur
+    n = "Mots du programme ou code HTML visibles (undefined, NaN, None, balises)"
+    for w in re.findall(r"\b(undefined|NaN|None|nan|null|\[object Object\])\b", t):
+        pose(n, (r, w))
+    for a in re.findall(r'(?:title|aria-label)="([^"]*)"', s):
+        if re.search(r"\b(undefined|NaN|None|nan)\b", a):
+            pose(n, (r, a[:100]))
+    for m in re.finditer(r"<title>([^<]*)</title>", s):
+        if re.search(r"\b(undefined|NaN|None|nan)\b", m.group(1)):
+            pose(n, (r, m.group(1)[:100]))
+    if re.search(r"<(a|span|div|p|strong|b|i)[\s>]|</(a|span|div|p)>|&lt;|&gt;", t):
+        m = re.search(r".{0,50}(<(a|span|div|p|strong|b|i)[\s>]|</(a|span|div|p)>|&lt;|&gt;).{0,50}", t)
+        pose(n, (r, "code HTML visible : " + m.group(0)))
+
+    # 3 bis. intitulé laissé sans texte (« Comment lire. » vide dans les groupes d'indicateurs phares des fiches,
+    # vu le 10 novembre 2026 sur les captures de la population concernée)
+    for m in re.finditer(r"<b>([^<]{2,40}\.)</b>(?:\s|&nbsp;)*</(p|span|div|li)>", s):
+        pose("Aucun intitulé sans texte (« Comment lire. » vide)", (r, m.group(1)))
+
+    # 3 ter. guillemets français tenus par une espace insécable dans le texte lu (relecture du 10 novembre 2026)
+    if (g := guillemets_sans_insecable(s)):
+        pose("Guillemets français tenus par une espace insécable", (r, g))
+
+    # 3 quater. une sous-ligne de population concernée garde ses limites là où elle se lit : son tableau dit « à vol
+    # d'oiseau » et « pas un temps de trajet » (relecture du 10 novembre 2026)
+    for x in re.findall(r"<table\b.*?</table>", s, flags=re.S):
+        if 'data-ind="distp_' in x and not (re.search(r"vol d(?:'|&#39;|’)oiseau", x) and "temps de trajet" in x):
+            pose("Limites des sous-lignes de population concernée dites dans leur tableau",
+                 (r, "tableau avec une sous-ligne de population concernée sans ses limites"))
+
+    # 3 quinquies. chaque fiche de territoire garde sa carte (ne rien perdre, règle 18) ; une fiche disparue du
+    # référentiel n'est plus qu'une page de renvoi (27 novembre 2026)
+    if (re.match(r"territoire/(dep|reg|epci)/[^/_][^/]*\.html$", r) and not renvoi(s)
+            and not re.search(r'class="carte-svg plan\b', s)):
+        pose("Chaque fiche de territoire garde sa carte", (r, "fiche sans sa carte"))
+    # relecture du 28 novembre 2026 : carte dite vide alors qu'elle dessine les structures des territoires voisins
+    if re.match(r"territoire/(dep|reg|epci)/", r) and not renvoi(s):
+        n = "Carte des structures : légende et phrase justes quand seules des structures voisines sont dessinées"
+        m = re.search(r'<svg[^>]*class="carte-svg plan\b.*?</svg>', s, flags=re.S)
+        points_voisins = bool(m and re.search(r'class="hors"', m.group(0)))
+        if points_voisins and re.search(r"n(?:'|&#39;|’)est placée sur cette carte", s):
+            pose(n, (r, "carte dite vide alors qu'elle dessine des structures voisines"))
+        if points_voisins and 'class="pt hors"' not in s:
+            pose(n, (r, "structures voisines dessinées sans légende"))
+    # relecture du 28 novembre 2026 : ce que compte la position suit ses mots, dans « Pourquoi on le dit »
+    if re.match(r"territoire/", r):
+        n = "Ce que compte la position suit ses mots (plus haut, plus bas, plus loin, plus près)"
+        sens = {"plus haut que": "dont la valeur est plus basse", "plus bas que": "dont la valeur est plus haute",
+                "plus loin que": "dont la distance est plus courte", "plus près que": "dont la distance est plus longue"}
+        if "La position compte les" in t:
+            pose(n, (r, "ancienne phrase « La position compte les … », sans le sens de la position"))
+        for m in re.finditer(r"La position, « (plus \w+ que)[^»]*», compte les \S+ (dont la \w+ est plus \w+)", t):
+            if sens.get(m.group(1)) != m.group(2):
+                pose(n, (r, m.group(0)[:120]))
+        # relecture du 28 novembre 2026 : « position parmi les intercommunalités » au-dessus de lignes situées parmi
+        # les départements
+        debuts = [m.start() for m in re.finditer(r'<div class="groupe"', s)] + [len(s)]
+        for a, b in zip(debuts, debuts[1:]):
+            tg = texte(s[a:b])
+            m = re.search(r"position (parmi les [^,]+?(?:, ou parmi les [^,]+?)?)(?: pour les valeurs publiées à leur niveau)?, sans couleur", tg)
+            if not m:
+                continue
+            dits = set(re.findall(r"(régions|départements|intercommunalités)", m.group(1)))
+            vus = set(re.findall(r"(?:plus (?:haut|bas|loin|près) que [^ ]+ ?% des|tou(?:s|tes) les autres) "
+                                 r"(régions|départements|intercommunalités)", tg))
+            if vus - dits:
+                pose("Le « Comment lire » nomme le niveau où les lignes sont situées",
+                     (r, f"« {m.group(1)[:60]} » pour des lignes situées parmi les {', '.join(sorted(vus - dits))}"))
+    # relecture du 28 novembre 2026 : un pourcentage négatif s'écrit avec le signe moins
+    for m in re.finditer(r"(?<![\w−-])-\d+(?:,\d+)?\s?%", t):
+        pose("Signe moins, et non trait d'union, devant un pourcentage négatif", (r, m.group(0)))
+
+    # 3 quinquies bis. phrase de tête des domaines (relecture du 28 novembre 2026) : la part de chaque page ; la
+    # comparaison entre fiche courte et dossier complet croise deux pages et reste dans controler()
+    if re.match(r"territoire/(dep|reg|epci)/[^/_][^/]*\.html$", r) and not renvoi(s):
+        n = "Phrase de tête des domaines juste (indicateurs comparés à leur repère)"
+        debuts = [m.start() for m in re.finditer(r'<section\b[^>]*\bid="d-[a-z-]+"', s)] + [len(s)]
+        for a, b in zip(debuts, debuts[1:]):
+            sec = s[a:b]
+            dom = re.search(r'id="d-([a-z-]+)"', sec).group(1)
+            m = re.search(r'<p class="compte">(.*?)</p>', sec, flags=re.S)
+            ph = texte(m.group(1)).strip() if m else ""
+            # le « Comment lire » ne parle d'un comptage en tête que si le domaine en a un (audit du 30 novembre 2026)
+            if not ph and "Le comptage en tête du domaine" in texte(sec):
+                pose(n, (r, f"{dom} : « Comment lire » parle d'un comptage absent"))
+            # seule la phrase des domaines du contexte compte « les indicateurs du domaine »
+            if not r.endswith("-complet.html") or not re.match(r"Sur (les \d+ |l'|le seul )indicateurs? du domaine", ph):
+                continue
+            lignes = [x for x in re.findall(r'<tr\b[^>]*data-ind="([^"]+)"[^>]*>(.*?)</tr>', sec, flags=re.S)
+                      if not x[0].startswith("distp_")]
+            dist = [i for i, x in lignes if re.search(r"plus (?:près|loin) que", x)]
+            k = re.match(r"Sur (?:les (\d+)|l'indicateur|le seul)", ph.replace("&#39;", "'"))
+            k = int(k.group(1)) if k and k.group(1) else 1
+            if "comparé" in ph:
+                if k >= len(lignes):
+                    pose(n, (r, f"{dom} : {k} comparés sur {len(lignes)} indicateurs"))
+            elif dist or k != len(lignes):
+                pose(n, (r, f"{dom} : « {ph[:60]} » pour {len(lignes)} indicateurs dont {len(dist)} distances"))
+    # audit du 30 novembre 2026 : les classes de confirmation des structures définies une seule fois
+    if (k := t.count("« à confirmer » quand")) > 1:
+        pose("Classes de confirmation des structures définies une seule fois par page", (r, k))
+
+    # 3 sexies. relecture du 11 novembre 2026 : la limite Mayotte d'un seul tenant et ses sources une seule fois ;
+    # « la l'ensemble » ; la petite France annoncée seulement si elle est dessinée
+    n = "Limite Mayotte d'un seul tenant, sources une seule fois"
+    for b in re.findall(r"<(?:p|div)\b[^>]*>(.*?)</(?:p|div)>", s, flags=re.S):
+        if "recensement exhaustif mené fin 2025" in b and "À Mayotte" not in b:
+            pose(n, (r, "phrase de la limite Mayotte séparée de son sujet"))
+    if r.startswith("domaine/"):
+        vus = set()
+        for x in [texte(x).strip() for x in re.findall(r"<p\b[^>]*>\s*(Sources\b.*?)</p>", s, flags=re.S)]:
+            if x and x in vus:
+                pose(n, (r, "paragraphe de sources écrit deux fois : " + x[:60]))
+            vus.add(x)
+    for m in re.finditer(r"\b(?:[Dd]e la|[Ll]a|[Ll]e|[Dd]u) l['’][a-zàâçéèêëîïôûùüÿœæ]", t):
+        pose("Aucun article devant l'article élidé (« de la l'ensemble »)", (r, t[max(0, m.start() - 30):m.end() + 20]))
+    if re.match(r"territoire/", r) and "La petite France situe la carte" in t and 'class="situer"' not in s:
+        pose("Petite France annoncée seulement si elle est dessinée", (r, "petite France annoncée, absente"))
+
+    # 3 octies. audit du 12 novembre 2026 : chaque limite de la page Méthode a un nom lisible ; un seul séparateur des
+    # milliers, l'espace fine insécable, dans tout le texte lu
+    for x in re.findall(r'<table class="simple limites">(.*?)</table>', s, flags=re.S):
+        for c in re.findall(r"<tr><td>(.*?)</td>", x, flags=re.S):
+            c = texte(c).strip()
+            if "_" in c or not c[:1].isupper():
+                pose("Chaque limite de la page Méthode a un nom lisible", (r, c))
+    # un lien qui porte le titre d'une partie de la page mais mène ailleurs (audit du 12 novembre 2026, point 22)
+    m = re.search(r"<main\b.*?</main>", s, flags=re.S)
+    corps = m.group(0) if m else ""
+    titres = {texte(x).strip() for x in re.findall(r"<h[23]\b[^>]*>(.*?)</h[23]>", corps, flags=re.S)
+              if "<a " not in x}   # un titre qui est lui-même un lien n'a pas d'homonyme
+    for h, x in re.findall(r'<a\b[^>]*href="([^"]*)"[^>]*>(.*?)</a>', corps, flags=re.S):
+        x = texte(x).strip()
+        if x in titres and len(x) >= 12 and not h.startswith("#") and h.split("#")[0] != p.name:
+            pose("Un lien au titre d'une partie de la page mène à cette partie", (r, x[:60]))
+    # sur le texte brut : texte() ramène toute espace (fine comprise) à l'espace ordinaire (faux défaut sur 1 635
+    # pages le 12 novembre 2026) ; une balise devient \x00 pour ne pas souder deux cellules voisines ; rapports des
+    # versions passées archivés tels qu'ils ont été publiés
+    if not (re.match(r"rapports/(\d{4}-\d{2}-\d{2})/", r) and r.split("/")[1] != ctx["v_site"]):
+        brut = html.unescape(re.sub(r"<[^>]+>", "\x00", re.sub(
+            r"<script\b[^>]*>.*?</script\s*>|<style\b[^>]*>.*?</style\s*>", "\x00", s, flags=re.S | re.I)))
+        k = len(re.findall(r"\d[ \u00a0]\d{3}(?!\d)", brut))
+        if k:
+            pose("Séparateur des milliers : l'espace fine insécable seulement", (r, f"{k} nombre(s) à espace ordinaire ou large"))
+
+    # 4. DOI écrit sans lien, DOI général présenté comme celui d'une version archivée
+    n = "DOI cliquables et nommés selon la version"
+    for d in set(re.findall(r"10\.5281/zenodo\.\d+", t)):
+        if not re.search(r'href="[^"]*' + re.escape(d) + '"', s):
+            pose(n, (r, d))
+    for m in re.finditer(r"version archivée[^<]{0,30}<a href=\"https://doi.org/([^\"]+)\"", s):
+        if m.group(1) == config.DOI_DONNEES:
+            pose(n, (r, "DOI de toutes les versions dit « version archivée »"))
+    if f'data-doi="{config.DOI_DONNEES}"' in s and "data-doi-general" in s:
+        pose(n, (r, "data-doi porte le DOI de toutes les versions"))
+
+    # 5. textes : termes proscrits, « Figure N. », « moyenne » comme repère
+    n = "Vocabulaire (termes proscrits, Figure N., « moyenne » des territoires)"
+    # raisons sociales marquées comme telles (noms propres gardés tels quels, 6 novembre 2026) : non lues ici
+    tv = texte(sans_raisons_sociales(s)) if 'class="raison-sociale"' in s else t
+    for x in termes_proscrits(tv):
+        pose(n, (r, x[:140]))
+    # infobulles portées par un attribut, que le texte de la page ne contient pas (relecture finale du point 2,
+    # 7 décembre 2026)
+    sr = sans_raisons_sociales(s) if 'class="raison-sociale"' in s else s
+    infos = " | ".join(html.unescape(a) for a in re.findall(r'\s(?:data-tip|data-info|title|aria-label)="([^"]*)"', sr))
+    for x in termes_proscrits(infos):
+        pose(n, (r, "infobulle : " + x[:130]))
+    for m in re.finditer(r"\b(Figure|Tableau|Carte|Graphique)\s+\d+\s*[.:]", t):
+        pose(n, (r, t[max(0, m.start() - 30):m.end() + 30]))
+    for m in re.finditer(r"\b[Mm]oyenne des (intercommunalités|départements|régions|territoires)\b", t):
+        pose(n, (r, t[max(0, m.start() - 40):m.end() + 20]))
+
+    # 6. une profession rare jamais lue pour 10 000 (infobulles, lignes de tableau, phrases courtes)
+    motif_r = _motif_rares(ctx["rares"])
+    morceaux = re.findall(r"<title>([^<]*)</title>", s) + [" ".join(cellules(l)) for l in re.findall(r"<tr.*?</tr>", s, flags=re.S)]
+    for x in morceaux:
+        x = html.unescape(x).replace("\u202f", " ").replace("\u00a0", " ")
+        if motif_r and motif_r.search(x.lower()) and re.search(r"pour 10 000 hab", x) and "100 000" not in x:
+            if not re.search(r"(et|,) [^,]*pour 10 000", x):        # deux nombres, chacun son unité
+                pose("Professions rares pour 100 000 habitants", (r, x[:140]))
+
+    # 7. arrondis de la règle unique : une densité de 1 ou plus a une décimale
+    for x in [t] + re.findall(r"<title>([^<]*)</title>", s):
+        x = html.unescape(x).replace("\u202f", " ").replace("\u00a0", " ")
+        for m in re.finditer(r"(?<![\d,])[1-9]\d{0,2},\d{2}(?![\d%])\s(pour 10 000|pour 100 000)", x):
+            pose("Arrondis des densités (une décimale à partir de 1)", (r, x[max(0, m.start() - 50):m.end()]))
+
+    # 8. aucun 0 seul : infobulles « 0 pour … », « 0,0 fois », cellules ; les tableaux des rapports Markdown sont
+    #    lus dans controler()
+    n = "Aucun 0 laissé seul"
+    zero = list(_Z.values())
+    for x in re.findall(r"<title>([^<]*)</title>", s) + re.findall(r'(?:data-tip|data-info|title)="([^"]*)"', s):
+        x = html.unescape(x).replace("\u202f", " ").replace("\u00a0", " ")
+        # un 0 suivi de la note qui dit ce qu'il signifie (affichage.ZERO) n'est pas seul
+        if re.search(r"(^|[ :]|, )0([,.]0+)? (pour 1|fois l)|, 0([,.]0+)?$", x) and not any(
+                x.endswith(", " + z) for z in zero):
+            pose(n, (r, x[:120]))
+    for l in re.findall(r"<tr.*?</tr>", s, flags=re.S):
+        c = cellules(l)
+        if re.match(r"(rapports|territoires)/", r) and any(re.fullmatch(r"0", x) for x in c[1:]):
+            pose(n, (r, " | ".join(c)[:120]))
+        # toutes les pages : une cellule « 0 » porte son infobulle, ou la ligne son signe ou son abréviation
+        # (13 novembre 2026)
+        elif "<abbr" not in l and 'class="sig' not in l:
+            for attrs, x in re.findall(r"<td\b([^>]*)>(.*?)</td>", l, flags=re.S):
+                if "title=" not in attrs and html.unescape(re.sub(r"<[^>]+>", "", x)).strip() == "0":
+                    pose(n, (r, " | ".join(c)[:120]))
+                    break
+    # part d'une intercommunalité dans un département : jamais « 0 % » ni « 100 % » quand elle s'étend sur plusieurs
+    # départements (audit d'un regard neuf du 1er décembre 2026)
+    for m in re.finditer(r'<p class="groupe-note note-deps">(.*?)</p>', s, flags=re.S):
+        x = html.unescape(re.sub(r"<[^>]+>", "", m.group(1))).replace(" ", " ")
+        if re.search(r"\((0|100) % des habitants\)", x):
+            pose(n, (r, x[:120]))
+
+    # temps de route publiés : aucune page ne les dit « à venir » (audits des 30 novembre et 1er décembre 2026)
+    if ctx["route_publie"]:
+        rx_route = re.compile(r"[Tt]emps de route[^.]{0,80}?(est |sont )?à venir")
+        for par in re.findall(r"<(?:p|li)\b[^>]*>(.*?)</(?:p|li)>", s, flags=re.S):
+            x = html.unescape(re.sub(r"<[^>]+>", "", par))
+            m = rx_route.search(x)
+            if m:
+                pose("Temps de route publiés jamais dits « à venir »", (r, x[max(0, m.start() - 30):m.end() + 10]))
+
+    # titre d'onglet d'une intercommunalité avec son département (homonymes, audit du 30 novembre 2026, A16)
+    if r.startswith("territoire/epci/") and 'http-equiv="refresh"' not in s:   # renvois des fusions exclus
+        m = re.search(r"<title>([^<]*)</title>", s)
+        # le nom peut porter une virgule (« CC de Vitry, Champagne et Der ») : on lit la fin du titre
+        if m and not re.search(r"\([^()]+\), (offre de soins et santé mentale|dossier complet)", html.unescape(m.group(1))):
+            pose("Titre d'onglet des intercommunalités avec leur département", (r, m.group(1)[:80]))
+
+    # noms des fichiers à télécharger sur une ligne (audit du 13 novembre 2026, R3)
+    for x in re.findall(r'<table class="[^"]*\bfichiers\b[^"]*">.*?</table>', s, flags=re.S):
+        if "<wbr" in x:
+            pose("Noms des fichiers à télécharger jamais coupés", (r, str(x.count("<wbr"))))
+
+    # un groupe de mots répété aussitôt après une virgule (audit du 13 novembre 2026, R5), dans les paragraphes
+    for par in re.findall(r"<p\b[^>]*>(.*?)</p>", s, flags=re.S):
+        x = html.unescape(re.sub(r"<[^>]+>", "", par))
+        for m in RX_REPETE.finditer(x):
+            if m.group(2)[0].isupper() and m.group(1)[0].islower():
+                pose("Aucun groupe de mots répété deux fois de suite", (r, x[max(0, m.start() - 40):m.end() + 20]))
+
+    # « 1er », jamais « 1e » (audit du 13 novembre 2026, R8) ; une raison sociale reste telle quelle
+    for x in [t] + re.findall(r"<title>([^<]*)</title>", s) + re.findall(r'(?:title|aria-label)="([^"]*)"', s):
+        if re.search(r"(?<![\w,])1e (?:dixième|décile|quart|quartile|centile|tranche|groupe|rang|classe)", html.unescape(x)):
+            pose("« 1er », jamais « 1e »", (r, x[:120]))
+            break
+
+    # mention de l'IGN des temps de route avec le service et le millésime du réseau (2 décembre 2026)
+    m = re.search(r"© IGN – BD TOPO(?!, service d.isochrone de la Géoplateforme, réseau d)", t)
+    if m:
+        pose("Mention de l'IGN des temps de route avec le service et le millésime du réseau", (r, t[m.start():m.start() + 90]))
+
+    # 10. titres de fiches avec l'article et l'élision (« Fiche de l'Aveyron », « d'Orléans Métropole »)
+    for m in re.finditer(r'data-titre="Fiche (de|du|des|d’|de la|de l’) ?([^"]*)"', s):
+        if m.group(1) == "de" and re.match(r"[AEIOUYÉÈÊÎÏÔÂH]", m.group(2)):
+            pose("Titres des fiches avec l'article du territoire", (r, m.group(0)))
+
+    # 12. tout chiffre d'une figure se lit aussi au survol (règle du 6 novembre 2026)
+    for m in re.finditer(r'<svg\b([^>]*role="img"[^>]*)>(.*?)</svg>', s, flags=re.S):
+        att, g = m.group(1), m.group(2)
+        if 'aria-hidden="true"' in att or "Schéma" in att:
+            continue
+        g = re.sub(r"<defs>.*?</defs>", "", g, flags=re.S)
+        marques = [x for x in re.findall(r"<(?:rect|circle|use)\b[^>]*>", g)
+                   # les territoires de contexte, sans valeur à lire (fond gris « nodata »), ne sont pas comptés
+                   if 'fill="none"' not in x and "choisi" not in x and "--nodata" not in x and 'class="nd"' not in x
+                   and not re.search(r'width="(16|92|12|0)"', x)]
+        if len(marques) < 5 or "<g><title>" in g:
+            continue
+        if g.count("<title>") < .3 * len(marques):
+            lab = re.search(r'aria-label="([^"]*)"', att)
+            pose("Valeurs des figures lisibles au survol", (r, html.unescape(lab.group(1))[:90] if lab else "figure sans nom"))
+
+    # 15. navigation (audit du 8 novembre 2026, étape 1 validée)
+    n = "Navigation : liens entre niveaux, « Autour d'un lieu », pied de page"
+    m = re.match(r"territoire/(reg|dep|epci)/([^/]+)\.html$", r)
+    if m and not renvoi(s):
+        lv = m.group(1)
+        tete = re.search(r'<p class="tete-l2">(.*?)</p>', s, flags=re.S)
+        tete = tete.group(1) if tete else ""
+        if lv in ("dep", "epci") and 'href="../reg/' not in tete:
+            pose(n, (r, "pas de lien vers la région"))
+        if lv == "epci" and 'href="../dep/' not in tete:
+            pose(n, (r, "pas de lien vers le département"))
+        if lv in ("reg", "dep") and 'id="territoires-inclus"' not in s:
+            pose(n, (r, "pas de liste des territoires contenus"))
+        if "zone.html" not in (re.search(r'<p class="tete-outils.*?</p>', s, flags=re.S) or [""])[0]:
+            pose(n, (r, "pas d'« Autour d'un lieu » en tête de fiche"))
+    pied = re.search(r'<p class="pied-liens">.*?</p>', s, flags=re.S)
+    if pied and not ("zone.html" in pied.group(0) and "methode-fichiers.html" in pied.group(0)):
+        pose(n, (r, "pied de page sans « Autour d'un lieu » ou « Télécharger les données »"))
+    # « Citer et réutiliser » à côté de « Télécharger les données » (décision du 24 novembre 2026)
+    if pied and 'methode-citer.html">Citer et réutiliser</a>' not in pied.group(0):
+        pose(n, (r, "pied de page sans « Citer et réutiliser »"))
+    if "Données sources" in t:
+        pose(n, (r, "ancien nom « Données sources »"))
+
+    # 16. une unité n'est jamais répétée dans un titre (relecture du 8 novembre 2026)
+    for h in re.findall(r"<h1[^>]*>(.*?)</h1>", s, flags=re.S):
+        x = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", h)).replace("\u202f", " ").replace("\u00a0", " "))
+        if len(re.findall(r"pour 1[0 ]*0 hab", x)) > 1 or x.count("%") > 1:
+            pose("Aucune unité répétée dans un titre", (r, x))
+
+    # 16 bis. une unité jamais écrite deux fois de suite dans tout texte lu (audit du 8 novembre 2026) ; le catalogue
+    #     est lu dans controler()
+    if (m := re.search(r"(pour [^,;.]{6,}), \1\b", t)):
+        pose("Aucune unité écrite deux fois de suite", (r, m.group(0)[:80]))
+
+    # 17 bis. un seul lieu par question (26 novembre 2026) : aucune page ne garde un ancien titre de question
+    #     d'Explorer ; la table de l'Offre de soins et l'accueil sont lus dans controler()
+    for a in ("Les territoires modestes sont-ils moins bien dotés", "À quelle distance des structures de soins vit-on",
+              "L'addictologie, de l'offre aux consommations", "L’addictologie, de l’offre aux consommations"):
+        if a in t.replace("⁠", ""):
+            pose("Un seul lieu par question (titres, table de l'Offre de soins, accueil)", (r, f"ancien titre « {a} »"))
+
+    # 22. aucune trace de programme (audit externe du 30 octobre 2026) : nom de constante ou de variable, message
+    #     d'exécution, valeur vide de Python, page annoncée inachevée ; sur toutes les pages depuis le 6 décembre 2026
+    #     (un test ne lisait qu'un échantillon). Ni les adresses, ni les nomenclatures officielles de l'ANS (« TRE_R244 »,
+    #     « JDV_J34 »), citées par le dictionnaire des données, ne sont des traces.
+    x = re.sub(r"<(script|style)[\s\S]*?</\1>", " ", s)
+    # adresses, avec ou sans protocole ; <wbr> (coupure permise dans une adresse longue) ne la sépare pas en morceaux
+    x = re.sub(r"https?://\S+|\b[\w-]+(?:\.[\w-]+)+/\S*", " ", re.sub(r"<[^>]+>", " ", x.replace("<wbr>", "")))
+    for m in RX_TRACE.finditer(x):
+        pose("Aucune trace de programme (constante, message d'exécution, valeur vide, page inachevée)", (r, m.group(0)))
+    return v
+
+
+def avec_memoire(argv: list[str]) -> bool:
+    """La mémoire des verdicts seulement si elle est demandée (--memoire) : sans elle par défaut, donc toujours avant
+    une publication (publier.ps1 ne la demande pas) et avant de montrer un travail fini (règles du projet, partie 4)."""
+    return "--memoire" in argv
+
+
+def _modules_du_projet() -> set[str]:
+    """Code du contrôle et des modules du projet qu'il a importés : leur changement invalide la mémoire."""
+    dossiers = (str((RACINE / "pipeline").resolve()).lower(), str((RACINE / "outils").resolve()).lower())
+    out = {str(Path(__file__).resolve())}
+    for m in list(sys.modules.values()):
+        f = getattr(m, "__file__", None)
+        if f and str(Path(f).resolve()).lower().startswith(dossiers):
+            out.add(str(Path(f).resolve()))
+    return out
+
+
+def controler(memoire: bool = False) -> int:
+    global CHRONO
+    from pipeline.chrono import Chrono
     from pipeline.util import marquer_seance
     marquer_seance()
+    CHRONO = Chrono("decisions")
     R = derniers_resultats()
     date = R.name
     sd = json.loads((R / "site_data.json").read_text(encoding="utf-8"))
     pages = pages_publiques(date)
-    # le code des scripts n'est pas lu par le lecteur : ses chaînes (« '<title>' + … ») ne sont jamais jugées
-    sources = {p: re.sub(r"<script\b[^>]*>.*?</script\s*>", " ", p.read_text(encoding="utf-8"), flags=re.S | re.I)
-               for p in pages}
-    textes = {p: texte(s) for p, s in sources.items()}
+    # le code des scripts n'est pas lu par le lecteur : ses chaînes (« '<title>' + … ») ne sont jamais jugées ; chaque
+    # page est lue une fois, en octets pour son empreinte (mémoire des verdicts), puis comme read_text (fins de ligne)
+    sources, empreintes = {}, {}
+    for p in pages:
+        b = p.read_bytes()
+        empreintes[p] = MV.empreinte(b)
+        s = b.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
+        sources[p] = re.sub(r"<script\b[^>]*>.*?</script\s*>", " ", s, flags=re.S | re.I)
     rel = lambda p: p.relative_to(SITE).as_posix()   # noqa: E731
 
     # professions rares (règle unique, affichage.unite_prof) et leurs noms, au singulier et au pluriel
@@ -197,153 +724,49 @@ def controler() -> int:
         noms = {pr["libelle"].lower(), pluriel(pr["libelle"]).lower()}
         (rares if unite_prof(n, pop) == 100000 else communes).update(noms)
     rares -= communes
+    v_site = max((d.name for d in (SITE / "rapports").iterdir() if re.fullmatch(r"\d{4}-\d{2}-\d{2}", d.name)), default="")
+    route = (SITE / "donnees" / date / "temps_route_territoires.csv.zip").exists()
+    ctx = {"rares": rares, "v_site": v_site, "route_publie": route}
+
+    CHRONO.tour("lecture des pages et professions rares")
+
+    # contrôles qui ne lisent qu'une page : repris de la mémoire pour une page inchangée à l'octet près, sous le même
+    # contexte et les mêmes fichiers lus (décision du 6 décembre 2026) ; sinon recontrôlés
+    M = MV.Memoire(config.DONNEES / "verdicts" / "decisions.json",
+                   {"date": date, "v_site": v_site, "route_publie": route, "python": sys.version, "format": 1},
+                   active=memoire)
+    par_page = {k: [] for k in CONTROLES_PAR_PAGE}
+    refaites = 0
+    for p in pages:
+        v = M.verdicts(rel(p), empreintes[p])
+        if v is None:
+            v = verdicts_page(p, sources[p], ctx)
+            refaites += 1
+        M.garder(rel(p), empreintes[p], v)
+        for k, x in v.items():
+            par_page[k].extend(x)
+    lus = MV.RELEVE.arreter() | _modules_du_projet()
+    M.ecrire(MV.dependances(lus, RACINE, {str(p.resolve()) for p in pages}))
+    CHRONO.tour(f"contrôles page par page ({refaites} pages contrôlées, {len(pages) - refaites} reprises)")
+
+    def note_page(controle, limite=None):
+        x = par_page[controle]
+        note(controle, x[:limite] if limite else x, tour=False)
 
     # 1. liens internes vers un fichier absent
-    casses = []
-    for p, s in sources.items():
-        for h in set(re.findall(r'(?:href|src)="([^"]+)"', re.sub(r"<script.*?</script>", "", s, flags=re.S))):
-            h = html.unescape(h)
-            if re.match(r"(https?:|mailto:|data:|javascript:|tel:|sms:|#|//)", h) or "${" in h or "{{" in h:
-                continue
-            chemin = unquote(urlsplit(h).path)
-            # un lien qui part de la racine du site (« /index.html », page 404.html, 25 novembre 2026)
-            base = SITE if chemin.startswith("/") else p.parent
-            if chemin and not (base / chemin.lstrip("/")).resolve().exists():
-                casses.append((rel(p), h))
-    note("Liens internes vers un fichier absent", casses)
+    note("Liens internes vers un fichier absent", liens_absents(sources))
+    note_page("Menu à sept entrées et entrée allumée")
+    note_page("Mots du programme ou code HTML visibles (undefined, NaN, None, balises)")
+    note_page("Aucun intitulé sans texte (« Comment lire. » vide)")
+    note_page("Guillemets français tenus par une espace insécable")
+    note_page("Limites des sous-lignes de population concernée dites dans leur tableau")
+    note_page("Chaque fiche de territoire garde sa carte")
+    note_page("Carte des structures : légende et phrase justes quand seules des structures voisines sont dessinées")
+    note_page("Ce que compte la position suit ses mots (plus haut, plus bas, plus loin, plus près)")
+    note_page("Le « Comment lire » nomme le niveau où les lignes sont situées", 100)
+    note_page("Signe moins, et non trait d'union, devant un pourcentage négatif", 50)
 
-    # 2. menu à six entrées identique, la bonne entrée allumée
-    menus = []
-    for p, s in sources.items():
-        m = re.search(r'<nav class="site".*?</nav>', s, flags=re.S)
-        if not m:
-            if 'http-equiv="refresh"' not in s and not rel(p).startswith(("atlas_", "explorer/")):
-                menus.append((rel(p), "pas de menu"))
-            continue
-        ent = [html.unescape(re.sub("<[^>]+>", "", x)).strip() for x in re.findall(r'<a class="l[^"]*"[^>]*>.*?</a>', m.group(0), flags=re.S)]
-        if ent != MENU:
-            menus.append((rel(p), ent))
-        on = [html.unescape(x).strip() for x in re.findall(r'<a class="l on"[^>]*>([^<]*)</a>', m.group(0))]
-        att = MENU_ATTENDU.get(rel(p)) or ("Territoires" if rel(p).startswith(("territoire/", "territoires/")) else
-                                            "Domaines" if rel(p).startswith(("domaine/", "indicateur/")) else None)
-        if att and on != [att]:
-            menus.append((rel(p), f"allumé {on}, attendu {att}"))
-    note("Menu à sept entrées et entrée allumée", menus)
-
-    # 3. mots de programme visibles et code HTML brut affiché au lecteur
-    brut = []
-    for p, s in sources.items():
-        t = textes[p]
-        for w in re.findall(r"\b(undefined|NaN|None|nan|null|\[object Object\])\b", t):
-            brut.append((rel(p), w))
-        for a in re.findall(r'(?:title|aria-label)="([^"]*)"', s):
-            if re.search(r"\b(undefined|NaN|None|nan)\b", a):
-                brut.append((rel(p), a[:100]))
-        for m in re.finditer(r"<title>([^<]*)</title>", s):
-            if re.search(r"\b(undefined|NaN|None|nan)\b", m.group(1)):
-                brut.append((rel(p), m.group(1)[:100]))
-        if re.search(r"<(a|span|div|p|strong|b|i)[\s>]|</(a|span|div|p)>|&lt;|&gt;", t):
-            m = re.search(r".{0,50}(<(a|span|div|p|strong|b|i)[\s>]|</(a|span|div|p)>|&lt;|&gt;).{0,50}", t)
-            brut.append((rel(p), "code HTML visible : " + m.group(0)))
-    note("Mots du programme ou code HTML visibles (undefined, NaN, None, balises)", brut)
-
-    # 3 bis. intitulé laissé sans texte (« Comment lire. » vide dans les groupes d'indicateurs phares des fiches,
-    # vu le 10 novembre 2026 sur les captures de la population concernée)
-    vides = []
-    for p, s in sources.items():
-        for m in re.finditer(r"<b>([^<]{2,40}\.)</b>(?:\s|&nbsp;)*</(p|span|div|li)>", s):
-            vides.append((rel(p), m.group(1)))
-    note("Aucun intitulé sans texte (« Comment lire. » vide)", vides)
-
-    # 3 ter. guillemets français tenus par une espace insécable dans le texte lu : les pages de domaine, d'indicateur
-    # et la page Indicateurs s'écrivaient sans la règle des insécables (relecture du 10 novembre 2026, « » et les
-    # infirmiers » rejeté en début de ligne sur téléphone)
-    from pipeline.typographie import _PROTEGES
-    guill = []
-    for p, s in sources.items():
-        morceaux = _PROTEGES.split(s)
-        lu = " ".join(morceaux[i] for i in range(0, len(morceaux), 3))
-        m = re.search(r".{0,30}(« | »).{0,30}", lu)
-        if m:
-            guill.append((rel(p), m.group(0).strip()))
-    note("Guillemets français tenus par une espace insécable", guill)
-
-    # 3 quater. une sous-ligne de population concernée garde ses limites là où elle se lit : son tableau dit « à vol
-    # d'oiseau » et « pas un temps de trajet » (relecture du 10 novembre 2026, bande santé mentale sans ces limites)
-    lim_sous = []
-    for p, s in sources.items():
-        for t in re.findall(r"<table\b.*?</table>", s, flags=re.S):
-            if 'data-ind="distp_' in t and not (re.search(r"vol d(?:'|&#39;|’)oiseau", t) and "temps de trajet" in t):
-                lim_sous.append((rel(p), "tableau avec une sous-ligne de population concernée sans ses limites"))
-    note("Limites des sous-lignes de population concernée dites dans leur tableau", lim_sous)
-
-    # 3 quinquies. chaque fiche de territoire garde sa carte (« Où les patients sont reçus », « Ses départements ») :
-    # construites dans un dossier neuf, les fiches du brouillon du 10 novembre 2026 l'avaient perdue sans bruit, le fond
-    # de carte d'Explorer n'y étant pas encore écrit (ne rien perdre, règle 18)
-    # la fiche d'une intercommunalité disparue du référentiel n'est plus qu'une page de renvoi vers celle qui l'a
-    # remplacée (site.rediriger_fiches_disparues, 27 novembre 2026) : ni carte ni navigation à y chercher
-    def renvoi(s):
-        return 'http-equiv="refresh"' in s and 'name="robots" content="noindex"' in s
-    sans_carte = [(rel(p), "fiche sans sa carte") for p, s in sources.items()
-                  if re.match(r"territoire/(dep|reg|epci)/[^/_][^/]*\.html$", rel(p)) and not renvoi(s)
-                  and not re.search(r'class="carte-svg plan\b', s)]
-    note("Chaque fiche de territoire garde sa carte", sans_carte)
-    # relecture du 28 novembre 2026 : « Aucune structure de soins psychiques n'est placée sur cette carte » sur 371
-    # intercommunalités dont la carte dessine les structures des territoires voisins, sans légende
-    carte_vide = []
-    for p, s in sources.items():
-        if not re.match(r"territoire/(dep|reg|epci)/", rel(p)) or renvoi(s):
-            continue
-        m = re.search(r'<svg[^>]*class="carte-svg plan\b.*?</svg>', s, flags=re.S)
-        points_voisins = bool(m and re.search(r'class="hors"', m.group(0)))
-        if points_voisins and re.search(r"n(?:'|&#39;|’)est placée sur cette carte", s):
-            carte_vide.append((rel(p), "carte dite vide alors qu'elle dessine des structures voisines"))
-        if points_voisins and 'class="pt hors"' not in s:
-            carte_vide.append((rel(p), "structures voisines dessinées sans légende"))
-    note("Carte des structures : légende et phrase justes quand seules des structures voisines sont dessinées", carte_vide)
-    # relecture du 28 novembre 2026 : « La position compte les départements plus proches » sous « plus près que 94 % »
-    # (Rhône, distance au CMP) ; ce que compte la position suit ses mots, dans « Pourquoi on le dit » de chaque fiche
-    sens = {"plus haut que": "dont la valeur est plus basse", "plus bas que": "dont la valeur est plus haute",
-            "plus loin que": "dont la distance est plus courte", "plus près que": "dont la distance est plus longue"}
-    positions = []
-    for p, s in sources.items():
-        if not re.match(r"territoire/", rel(p)):
-            continue
-        t = textes[p]
-        if "La position compte les" in t:
-            positions.append((rel(p), "ancienne phrase « La position compte les … », sans le sens de la position"))
-        for m in re.finditer(r"La position, « (plus \w+ que)[^»]*», compte les \S+ (dont la \w+ est plus \w+)", t):
-            if sens.get(m.group(1)) != m.group(2):
-                positions.append((rel(p), m.group(0)[:120]))
-    note("Ce que compte la position suit ses mots (plus haut, plus bas, plus loin, plus près)", positions)
-    # relecture du 28 novembre 2026 : « position parmi les intercommunalités » au-dessus de lignes situées parmi les
-    # départements (valeurs publiées par département sur la fiche d'une intercommunalité)
-    niveaux_lire = []
-    for p, s in sources.items():
-        if not re.match(r"territoire/", rel(p)):
-            continue
-        debuts = [m.start() for m in re.finditer(r'<div class="groupe"', s)] + [len(s)]
-        for a, b in zip(debuts, debuts[1:]):
-            t = texte(s[a:b])
-            m = re.search(r"position (parmi les [^,]+?(?:, ou parmi les [^,]+?)?)(?: pour les valeurs publiées à leur niveau)?, sans couleur", t)
-            if not m:
-                continue
-            dits = set(re.findall(r"(régions|départements|intercommunalités)", m.group(1)))
-            vus = set(re.findall(r"(?:plus (?:haut|bas|loin|près) que [^ ]+ ?% des|tou(?:s|tes) les autres) "
-                                 r"(régions|départements|intercommunalités)", t))
-            if vus - dits:
-                niveaux_lire.append((rel(p), f"« {m.group(1)[:60]} » pour des lignes situées parmi les {', '.join(sorted(vus - dits))}"))
-    note("Le « Comment lire » nomme le niveau où les lignes sont situées", niveaux_lire[:100])
-    # relecture du 28 novembre 2026 : « -2,8 % » avec un trait d'union sur la page Contrôles et concordance ; un
-    # pourcentage négatif s'écrit avec le signe moins, partout dans le texte lu
-    tirets = [(rel(p), m.group(0)) for p in sources for m in re.finditer(r"(?<![\w−-])-\d+(?:,\d+)?\s?%", textes[p])]
-    note("Signe moins, et non trait d'union, devant un pourcentage négatif", tirets[:50])
-
-    # 3 quinquies bis. relecture du 28 novembre 2026 : « Sur les 8 indicateurs du domaine, aucun ne sort de la marge »
-    # se lisait sous des distances, qui ne portent pas d'écart à leur repère (maternités à 1,9 km pour un ensemble de
-    # 5,4 km). Dans chaque dossier complet, la phrase qui compte tout le domaine ne se pose que si chacun de ses
-    # indicateurs est comparé à son repère, et le compte est juste ; la fiche courte reprend la même phrase.
-    comptes = []
+    # 3 quinquies bis. la phrase de tête d'un domaine est la même sur la fiche courte et dans le dossier complet
     phrase_dom = {}
     for p, s in sources.items():
         r = rel(p)
@@ -354,94 +777,18 @@ def controler() -> int:
             sec = s[a:b]
             dom = re.search(r'id="d-([a-z-]+)"', sec).group(1)
             m = re.search(r'<p class="compte">(.*?)</p>', sec, flags=re.S)
-            ph = texte(m.group(1)).strip() if m else ""
-            phrase_dom.setdefault((r.replace("-complet", ""), dom), set()).add(ph)
-            # le « Comment lire » ne parle d'un comptage en tête que si le domaine en a un (audit du 30 novembre 2026,
-            # 2 752 sections Distances et mobilité)
-            if not ph and "Le comptage en tête du domaine" in texte(sec):
-                comptes.append((r, f"{dom} : « Comment lire » parle d'un comptage absent"))
-            # les domaines de l'offre comptent leurs écarts nets à part (« Sur les 18 professions et structures du
-            # tableau ») ; seule la phrase des domaines du contexte compte « les indicateurs du domaine »
-            if not r.endswith("-complet.html") or not re.match(r"Sur (les \d+ |l'|le seul )indicateurs? du domaine", ph):
-                continue
-            lignes = [t for t in re.findall(r'<tr\b[^>]*data-ind="([^"]+)"[^>]*>(.*?)</tr>', sec, flags=re.S)
-                      if not t[0].startswith("distp_")]
-            dist = [i for i, t in lignes if re.search(r"plus (?:près|loin) que", t)]
-            n = re.match(r"Sur (?:les (\d+)|l'indicateur|le seul)", ph.replace("&#39;", "'"))
-            n = int(n.group(1)) if n and n.group(1) else 1
-            if "comparé" in ph:
-                if n >= len(lignes):
-                    comptes.append((r, f"{dom} : {n} comparés sur {len(lignes)} indicateurs"))
-            elif dist or n != len(lignes):
-                comptes.append((r, f"{dom} : « {ph[:60]} » pour {len(lignes)} indicateurs dont {len(dist)} distances"))
-    comptes += [(f, f"{d} : phrase différente entre fiche courte et dossier complet") for (f, d), x in phrase_dom.items()
-                if len(x - {""}) > 1]
-    note("Phrase de tête des domaines juste (indicateurs comparés à leur repère)", comptes)
-    # audit d'un regard neuf du 30 novembre 2026 : les classes de confirmation des structures étaient définies deux fois
-    # sur la même fiche, en deux versions (cinq classes sous le tableau, quatre sous la carte) ; une seule définition
-    defs = [(rel(p), n) for p in sources if (n := textes[p].count("« à confirmer » quand")) > 1]
-    note("Classes de confirmation des structures définies une seule fois par page", defs[:50])
-
-    # 3 sexies. relecture indépendante du 11 novembre 2026 : la limite Mayotte d'un seul tenant et ses sources une seule
-    # fois (2.1) ; « la l'ensemble » (2.2) ; la petite France annoncée seulement si elle est dessinée (2.6)
-    savoir, articles, petite = [], [], []
-    for p, s in sources.items():
-        r = rel(p)
-        for b in re.findall(r"<(?:p|div)\b[^>]*>(.*?)</(?:p|div)>", s, flags=re.S):
-            if "recensement exhaustif mené fin 2025" in b and "À Mayotte" not in b:
-                savoir.append((r, "phrase de la limite Mayotte séparée de son sujet"))
-        if r.startswith("domaine/"):
-            src = [texte(x).strip() for x in re.findall(r"<p\b[^>]*>\s*(Sources\b.*?)</p>", s, flags=re.S)]
-            vus = set()
-            for x in src:
-                if x and x in vus:
-                    savoir.append((r, "paragraphe de sources écrit deux fois : " + x[:60]))
-                vus.add(x)
-        for m in re.finditer(r"\b(?:[Dd]e la|[Ll]a|[Ll]e|[Dd]u) l['’][a-zàâçéèêëîïôûùüÿœæ]", textes[p]):
-            articles.append((r, textes[p][max(0, m.start() - 30):m.end() + 20]))
-        if re.match(r"territoire/", r) and "La petite France situe la carte" in textes[p] and 'class="situer"' not in s:
-            petite.append((r, "petite France annoncée, absente"))
-    note("Limite Mayotte d'un seul tenant, sources une seule fois", savoir)
-    note("Aucun article devant l'article élidé (« de la l'ensemble »)", articles)
-    note("Petite France annoncée seulement si elle est dessinée", petite)
-
-    # 3 octies. audit du 12 novembre 2026 : chaque limite de la page Méthode a un nom lisible (« file_active »,
-    # « addictions » s'affichaient) ; un seul séparateur des milliers, l'espace fine insécable, dans tout le texte lu
-    noms_lim, milliers = [], []
-    v_site = max((d.name for d in (SITE / "rapports").iterdir() if re.fullmatch(r"\d{4}-\d{2}-\d{2}", d.name)), default="")
-    for p, s in sources.items():
-        r = rel(p)
-        for t in re.findall(r'<table class="simple limites">(.*?)</table>', s, flags=re.S):
-            for c in re.findall(r"<tr><td>(.*?)</td>", t, flags=re.S):
-                c = texte(c).strip()
-                if "_" in c or not c[:1].isupper():
-                    noms_lim.append((r, c))
-        # sur le texte brut : textes[p] ram\u00e8ne toute espace (fine comprise) \u00e0 l'espace ordinaire, et ne peut donc pas
-        # distinguer les s\u00e9parateurs (faux d\u00e9faut sur 1 635 pages le 12 novembre 2026) ; une balise devient \x00 pour ne
-        # pas souder deux cellules voisines
-        if re.match(r"rapports/(\d{4}-\d{2}-\d{2})/", r) and r.split("/")[1] != v_site:
-            continue  # rapports des versions passées, archivés tels qu'ils ont été publiés
-        brut = html.unescape(re.sub(r"<[^>]+>", "\x00", re.sub(
-            r"<script\b[^>]*>.*?</script\s*>|<style\b[^>]*>.*?</style\s*>", "\x00", s, flags=re.S | re.I)))
-        n = len(re.findall(r"\d[ \u00a0]\d{3}(?!\d)", brut))
-        if n:
-            milliers.append((r, f"{n} nombre(s) à espace ordinaire ou large"))
-    note("Chaque limite de la page Méthode a un nom lisible", noms_lim)
-    # un lien qui porte le titre d'une partie de la page mais mène ailleurs, alors que le sommaire mène à cette partie
-    # sous le même intitulé (thème Addictologie, deux « De l'offre aux consommations en addictologie », audit du
-    # 12 novembre 2026, point 22) ; les liens d'action répétés sous chaque figure ne sont pas concernés
-    homonymes = []
-    for p, s in sources.items():
-        m = re.search(r"<main\b.*?</main>", s, flags=re.S)
-        corps = m.group(0) if m else ""
-        titres = {texte(t).strip() for t in re.findall(r"<h[23]\b[^>]*>(.*?)</h[23]>", corps, flags=re.S)
-                  if "<a " not in t}   # un titre qui est lui-même un lien n'a pas d'homonyme
-        for h, t in re.findall(r'<a\b[^>]*href="([^"]*)"[^>]*>(.*?)</a>', corps, flags=re.S):
-            t = texte(t).strip()
-            if t in titres and len(t) >= 12 and not h.startswith("#") and h.split("#")[0] != p.name:
-                homonymes.append((rel(p), t[:60]))   # un onglet vers la page elle-même n'est pas un homonyme
-    note("Un lien au titre d'une partie de la page mène à cette partie", homonymes)
-    note("Séparateur des milliers : l'espace fine insécable seulement", milliers)
+            phrase_dom.setdefault((r.replace("-complet", ""), dom), set()).add(texte(m.group(1)).strip() if m else "")
+    note("Phrase de tête des domaines juste (indicateurs comparés à leur repère)",
+         par_page["Phrase de tête des domaines juste (indicateurs comparés à leur repère)"]
+         + [(f, f"{d} : phrase différente entre fiche courte et dossier complet") for (f, d), x in phrase_dom.items()
+            if len(x - {""}) > 1])
+    note_page("Classes de confirmation des structures définies une seule fois par page", 50)
+    note_page("Limite Mayotte d'un seul tenant, sources une seule fois")
+    note_page("Aucun article devant l'article élidé (« de la l'ensemble »)")
+    note_page("Petite France annoncée seulement si elle est dessinée")
+    note_page("Chaque limite de la page Méthode a un nom lisible")
+    note_page("Un lien au titre d'une partie de la page mène à cette partie")
+    note_page("Séparateur des milliers : l'espace fine insécable seulement")
 
     # 3 septies. le repère d'une page d'indicateur dit si Mayotte y est comptée, d'après les valeurs mêmes (relecture du
     # 11 novembre 2026, 2.3 : « Mayotte comprise » sous une patientèle calculée sans elle)
@@ -468,151 +815,25 @@ def controler() -> int:
             break
     note("Repère des pages d'indicateur : Mayotte dite comptée seulement si elle l'est", mayotte_rep)
 
-    # 4. DOI écrit sans lien, DOI général présenté comme celui d'une version archivée
-    dois = []
-    for p, s in sources.items():
-        for d in set(re.findall(r"10\.5281/zenodo\.\d+", textes[p])):
-            if not re.search(r'href="[^"]*' + re.escape(d) + '"', s):
-                dois.append((rel(p), d))
-        for m in re.finditer(r"version archivée[^<]{0,30}<a href=\"https://doi.org/([^\"]+)\"", s):
-            if m.group(1) == config.DOI_DONNEES:
-                dois.append((rel(p), "DOI de toutes les versions dit « version archivée »"))
-        if f'data-doi="{config.DOI_DONNEES}"' in s and "data-doi-general" in s:
-            dois.append((rel(p), "data-doi porte le DOI de toutes les versions"))
-    note("DOI cliquables et nommés selon la version", dois)
+    note_page("DOI cliquables et nommés selon la version")
+    note_page("Vocabulaire (termes proscrits, Figure N., « moyenne » des territoires)")
+    note_page("Professions rares pour 100 000 habitants")
+    note_page("Arrondis des densités (une décimale à partir de 1)")
 
-    # 5. textes : termes proscrits, « Figure N. », « moyenne » comme repère, offre payante
-    mots = []
-    for p in pages:
-        t = textes[p]
-        # raisons sociales marquées comme telles (noms propres gardés tels quels, 6 novembre 2026) : non lues ici
-        tv = texte(sans_raisons_sociales(sources[p])) if 'class="raison-sociale"' in sources[p] else t
-        mots += [(rel(p), x[:140]) for x in termes_proscrits(tv)]
-        for m in re.finditer(r"\b(Figure|Tableau|Carte|Graphique)\s+\d+\s*[.:]", t):
-            mots.append((rel(p), t[max(0, m.start() - 30):m.end() + 30]))
-        for m in re.finditer(r"\b[Mm]oyenne des (intercommunalités|départements|régions|territoires)\b", t):
-            mots.append((rel(p), t[max(0, m.start() - 40):m.end() + 20]))
-    note("Vocabulaire (termes proscrits, Figure N., « moyenne » des territoires)", mots)
-
-    # 6. une profession rare jamais lue pour 10 000 (infobulles, lignes de tableau, phrases courtes)
-    unite = []
-    motif_r = re.compile(r"\b(" + "|".join(sorted((re.escape(x) for x in rares), key=len, reverse=True)) + r")\b") if rares else None
-    for p, s in sources.items():
-        morceaux = re.findall(r"<title>([^<]*)</title>", s) + [" ".join(cellules(l)) for l in re.findall(r"<tr.*?</tr>", s, flags=re.S)]
-        for x in morceaux:
-            x = html.unescape(x).replace(" ", " ").replace(" ", " ")
-            if motif_r and motif_r.search(x.lower()) and re.search(r"pour 10 000 hab", x) and "100 000" not in x:
-                if not re.search(r"(et|,) [^,]*pour 10 000", x):        # deux nombres, chacun son unité
-                    unite.append((rel(p), x[:140]))
-    note("Professions rares pour 100 000 habitants", unite)
-
-    # 7. arrondis de la règle unique : une densité de 1 ou plus a une décimale (« 1,68 pour 10 000 » est faux)
-    arr = []
-    for p, s in sources.items():
-        for x in [textes[p]] + re.findall(r"<title>([^<]*)</title>", s):
-            x = html.unescape(x).replace(" ", " ").replace(" ", " ")
-            for m in re.finditer(r"(?<![\d,])[1-9]\d{0,2},\d{2}(?![\d%])\s(pour 10 000|pour 100 000)", x):
-                arr.append((rel(p), x[max(0, m.start() - 50):m.end()]))
-    note("Arrondis des densités (une décimale à partir de 1)", arr)
-
-    # 8. aucun 0 seul : tableaux des rapports, infobulles « 0 pour … », « 0,0 fois »
+    # 8. aucun 0 seul : tableaux des rapports Markdown, puis les pages
     zeros = []
-    from pipeline.affichage import ZERO as _Z
-    AF_ZERO = list(_Z.values())
     for f in sorted(R.glob("rapport*.md")) + sorted((R / "territoires").glob("*.md")):
         for l in f.read_text(encoding="utf-8").splitlines():
             if l.startswith("|") and re.search(r"\| 0 (?=\|)", l):
                 zeros.append((f.name, l[:120]))
-    for p, s in sources.items():
-        for x in re.findall(r"<title>([^<]*)</title>", s) + re.findall(r'(?:data-tip|data-info|title)="([^"]*)"', s):
-            x = html.unescape(x).replace(" ", " ").replace(" ", " ")
-            # un 0 suivi de la note qui dit ce qu'il signifie (affichage.ZERO) n'est pas seul
-            if re.search(r"(^|[ :]|, )0([,.]0+)? (pour 1|fois l)|, 0([,.]0+)?$", x) and not any(
-                    x.endswith(", " + z) for z in AF_ZERO):
-                zeros.append((rel(p), x[:120]))
-        for l in re.findall(r"<tr.*?</tr>", s, flags=re.S):
-            c = cellules(l)
-            if re.match(r"(rapports|territoires)/", rel(p)) and any(re.fullmatch(r"0", v) for v in c[1:]):
-                zeros.append((rel(p), " | ".join(c)[:120]))
-            # toutes les pages : une cellule « 0 » porte son infobulle, ou la ligne son signe ou son abréviation (même
-            # règle que controle_finition.js, qui ne voit qu'une page par type ; quartiles à 0 des pages d'indicateur,
-            # 13 novembre 2026)
-            elif "<abbr" not in l and 'class="sig' not in l:
-                for attrs, v in re.findall(r"<td\b([^>]*)>(.*?)</td>", l, flags=re.S):
-                    if "title=" not in attrs and html.unescape(re.sub(r"<[^>]+>", "", v)).strip() == "0":
-                        zeros.append((rel(p), " | ".join(c)[:120]))
-                        break
-        # part d'une intercommunalité dans un département : jamais « 0 % » ni « 100 % » quand elle s'étend sur
-        # plusieurs départements (audit d'un regard neuf du 1er décembre 2026, Millau Grands Causses en Lozère)
-        for m in re.finditer(r'<p class="groupe-note note-deps">(.*?)</p>', s, flags=re.S):
-            x = html.unescape(re.sub(r"<[^>]+>", "", m.group(1))).replace("\u202f", " ")
-            if re.search(r"\((0|100) % des habitants\)", x):
-                zeros.append((rel(p), x[:120]))
-    note("Aucun 0 laissé seul", zeros)
+    note("Aucun 0 laissé seul", zeros + par_page["Aucun 0 laissé seul"])
 
-    # temps de route publiés (fichiers de la version) : aucune page ne les dit « à venir » (audits d'un regard neuf des
-    # 30 novembre et 1er décembre 2026, décision du 1er décembre de les garder sur le site gratuit avec « © IGN »)
-    route = []
-    if (SITE / "donnees" / date / "temps_route_territoires.csv.zip").exists():
-        rx_route = re.compile(r"[Tt]emps de route[^.]{0,80}?(est |sont )?à venir")
-        for p, s in sources.items():
-            for par in re.findall(r"<(?:p|li)\b[^>]*>(.*?)</(?:p|li)>", s, flags=re.S):
-                x = html.unescape(re.sub(r"<[^>]+>", "", par))
-                m = rx_route.search(x)
-                if m:
-                    route.append((rel(p), x[max(0, m.start() - 30):m.end() + 10]))
-    note("Temps de route publiés jamais dits « à venir »", route)
-
-    # titre d'onglet d'une intercommunalité avec son département (homonymes, audit du 30 novembre 2026, A16)
-    onglets = []
-    for p, s in sources.items():
-        if rel(p).startswith("territoire/epci/") and 'http-equiv="refresh"' not in s:   # renvois des fusions exclus
-            m = re.search(r"<title>([^<]*)</title>", s)
-            # le nom peut porter une virgule (« CC de Vitry, Champagne et Der ») : on lit la fin du titre
-            if m and not re.search(r"\([^()]+\), (offre de soins et santé mentale|dossier complet)",
-                                   html.unescape(m.group(1))):
-                onglets.append((rel(p), m.group(1)[:80]))
-    note("Titre d'onglet des intercommunalités avec leur département", onglets)
-
-    # noms des fichiers à télécharger sur une ligne : aucun point de coupure dans leur tableau, qu'Edge suit malgré
-    # white-space: nowrap (audit du 13 novembre 2026, R3)
-    coupes = []
-    for p, s in sources.items():
-        for t in re.findall(r'<table class="[^"]*\bfichiers\b[^"]*">.*?</table>', s, flags=re.S):
-            if "<wbr" in t:
-                coupes.append((rel(p), str(t.count("<wbr"))))
-    note("Noms des fichiers à télécharger jamais coupés", coupes)
-
-    # un groupe de mots répété aussitôt après une virgule, la reprise en majuscule (« publie vers les urgences, Vers les
-    # urgences, 5,0 % », audit du 13 novembre 2026, R5), dans les paragraphes seulement (les listes de tableaux se
-    # répètent par nature)
-    repete, rx_rep = [], RX_REPETE
-    for p, s in sources.items():
-        for par in re.findall(r"<p\b[^>]*>(.*?)</p>", s, flags=re.S):
-            x = html.unescape(re.sub(r"<[^>]+>", "", par))
-            for m in rx_rep.finditer(x):
-                if m.group(2)[0].isupper() and m.group(1)[0].islower():
-                    repete.append((rel(p), x[max(0, m.start() - 40):m.end() + 20]))
-    note("Aucun groupe de mots répété deux fois de suite", repete)
-
-    # « 1er », jamais « 1e », dans les ordinaux que le site écrit (infobulles des dixièmes, audit du 13 novembre
-    # 2026, R8) ; une raison sociale (« SSR Gériatrique 1e Lagache ») reste telle quelle
-    premier = []
-    for p, s in sources.items():
-        for x in [textes[p]] + re.findall(r"<title>([^<]*)</title>", s) + re.findall(r'(?:title|aria-label)="([^"]*)"', s):
-            if re.search(r"(?<![\w,])1e (?:dixième|décile|quart|quartile|centile|tranche|groupe|rang|classe)", html.unescape(x)):
-                premier.append((rel(p), x[:120]))
-                break
-    note("« 1er », jamais « 1e »", premier)
-
-    # mention de l'IGN des temps de route toujours avec le service et le millésime du réseau (réponse de l'IGN du
-    # 2 décembre 2026, pipeline/trajets.mention_ign)
-    ign = []
-    for p in sources:
-        m = re.search(r"© IGN – BD TOPO(?!, service d.isochrone de la Géoplateforme, réseau d)", textes[p])
-        if m:
-            ign.append((rel(p), textes[p][m.start():m.start() + 90]))
-    note("Mention de l'IGN des temps de route avec le service et le millésime du réseau", ign)
+    note_page("Temps de route publiés jamais dits « à venir »")
+    note_page("Titre d'onglet des intercommunalités avec leur département")
+    note_page("Noms des fichiers à télécharger jamais coupés")
+    note_page("Aucun groupe de mots répété deux fois de suite")
+    note_page("« 1er », jamais « 1e »")
+    note_page("Mention de l'IGN des temps de route avec le service et le millésime du réseau")
 
     # 9. un même chiffre sur la fiche et dans le rapport du département (effectif et densité, toutes les professions
     #    des deux tableaux, tous les départements)
@@ -654,14 +875,7 @@ def controler() -> int:
                         ecarts.append((f"dep {c} {cle}", f"fiche {eff_f} / {dens_f}, rapport {eff_r} / {dens_r}"))
                 break
     note("Même effectif et même densité sur la fiche et dans le rapport du département", ecarts)
-
-    # 10. titres de fiches avec l'article et l'élision (« Fiche de l'Aveyron », « d'Orléans Métropole »)
-    titres = []
-    for p, s in sources.items():
-        for m in re.finditer(r'data-titre="Fiche (de|du|des|d’|de la|de l’) ?([^"]*)"', s):
-            if m.group(1) == "de" and re.match(r"[AEIOUYÉÈÊÎÏÔÂH]", m.group(2)):
-                titres.append((rel(p), m.group(0)))
-    note("Titres des fiches avec l'article du territoire", titres)
+    note_page("Titres des fiches avec l'article du territoire")
 
     # 11. PDF nationaux : un nombre jamais coupé entre ses groupes de chiffres en fin de ligne
     pdf = []
@@ -678,26 +892,7 @@ def controler() -> int:
     except ImportError:
         pdf.append(("pypdf", "absent, contrôle des PDF non fait"))
     note("PDF : nombres jamais coupés en fin de ligne", pdf)
-
-    # 12. tout chiffre d'une figure se lit aussi au survol (règle du 6 novembre 2026) : une figure de données
-    #     (role="img") dont les barres, points ou territoires n'ont pas d'infobulle est signalée
-    survol = []
-    for p, s in sources.items():
-        for m in re.finditer(r'<svg\b([^>]*role="img"[^>]*)>(.*?)</svg>', s, flags=re.S):
-            att, g = m.group(1), m.group(2)
-            if 'aria-hidden="true"' in att or "Schéma" in att:
-                continue
-            g = re.sub(r"<defs>.*?</defs>", "", g, flags=re.S)
-            marques = [x for x in re.findall(r"<(?:rect|circle|use)\b[^>]*>", g)
-                       # les territoires de contexte, sans valeur à lire (fond gris « nodata »), ne sont pas comptés
-                       if 'fill="none"' not in x and "choisi" not in x and "--nodata" not in x and 'class="nd"' not in x
-                       and not re.search(r'width="(16|92|12|0)"', x)]
-            if len(marques) < 5 or "<g><title>" in g:
-                continue
-            if g.count("<title>") < .3 * len(marques):
-                lab = re.search(r'aria-label="([^"]*)"', att)
-                survol.append((rel(p), html.unescape(lab.group(1))[:90] if lab else "figure sans nom"))
-    note("Valeurs des figures lisibles au survol", survol)
+    note_page("Valeurs des figures lisibles au survol")
 
     # 13. règle d'affichage des chiffres sur tout le site (pipeline/controle_affichage.py) : même valeur, même repère et
     #     même statut sur toutes les pages et dans les CSV. Faite ici aussi, car une reconstruction de quelques pages
@@ -721,45 +916,8 @@ def controler() -> int:
         for nom in sorted({p.stem for p in (avant[-1] / "graphiques").glob("*.svg")} - faites):
             perdues.append((avant[-1].name, nom, "présente dans la version précédente, absente ici"))
     note("Aucune figure perdue (annoncée par le rapport, présente dans la version précédente)", perdues)
-
-    # 15. navigation (audit du 8 novembre 2026, étape 1 validée) : chaque fiche relie le territoire qui la
-    #     contient et ceux qu'elle contient, propose « Autour d'un lieu » ; chaque page a au pied « Autour d'un lieu » et
-    #     « Télécharger les données » ; plus d'ancien nom « Données sources »
-    nav = []
-    for p, s in sources.items():
-        r = rel(p)
-        m = re.match(r"territoire/(reg|dep|epci)/([^/]+)\.html$", r)
-        if m and not renvoi(s):
-            lv = m.group(1)
-            tete = re.search(r'<p class="tete-l2">(.*?)</p>', s, flags=re.S)
-            tete = tete.group(1) if tete else ""
-            if lv in ("dep", "epci") and 'href="../reg/' not in tete:
-                nav.append((r, "pas de lien vers la région"))
-            if lv == "epci" and 'href="../dep/' not in tete:
-                nav.append((r, "pas de lien vers le département"))
-            if lv in ("reg", "dep") and 'id="territoires-inclus"' not in s:
-                nav.append((r, "pas de liste des territoires contenus"))
-            if "zone.html" not in (re.search(r'<p class="tete-outils.*?</p>', s, flags=re.S) or [""])[0]:
-                nav.append((r, "pas d'« Autour d'un lieu » en tête de fiche"))
-        pied = re.search(r'<p class="pied-liens">.*?</p>', s, flags=re.S)
-        if pied and not ("zone.html" in pied.group(0) and "methode-fichiers.html" in pied.group(0)):
-            nav.append((r, "pied de page sans « Autour d'un lieu » ou « Télécharger les données »"))
-        # « Citer et réutiliser » à côté de « Télécharger les données » (décision du 24 novembre 2026)
-        if pied and 'methode-citer.html">Citer et réutiliser</a>' not in pied.group(0):
-            nav.append((r, "pied de page sans « Citer et réutiliser »"))
-        if "Données sources" in textes[p]:
-            nav.append((r, "ancien nom « Données sources »"))
-    note("Navigation : liens entre niveaux, « Autour d'un lieu », pied de page", nav)
-
-    # 16. une unité n'est jamais répétée dans un titre (« CSAPA, pour 100 000 habitants, pour 100 000 hab. », dix pages
-    #     d'indicateur, relevé par la relecture du 8 novembre 2026)
-    double = []
-    for p, s in sources.items():
-        for h in re.findall(r"<h1[^>]*>(.*?)</h1>", s, flags=re.S):
-            t = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", h)).replace(" ", " ").replace(" ", " "))
-            if len(re.findall(r"pour 1[0 ]*0 hab", t)) > 1 or t.count("%") > 1:
-                double.append((rel(p), t))
-    note("Aucune unité répétée dans un titre", double)
+    note_page("Navigation : liens entre niveaux, « Autour d'un lieu », pied de page")
+    note_page("Aucune unité répétée dans un titre")
 
     # 17. catalogue des indicateurs complet (navigation, étape 2) : chaque page d'indicateur y figure, chaque entrée mène
     #     à une page qui existe (8 novembre 2026 : « prof:allergologue:all » perdait son lien, 216 sur 217)
@@ -774,25 +932,17 @@ def controler() -> int:
         cat_pb.append(("presentation/catalogue.json", "absent"))
     note("Catalogue des indicateurs complet", cat_pb)
 
-    # 16 bis. une unité jamais écrite deux fois de suite, dans tout texte lu et dans le catalogue (« EHPAD, pour 100 000
-    #     personnes de 80 ans et plus, pour 100 000 personnes de 80 ans et plus », audit indépendant du 8 novembre 2026)
+    # 16 bis. une unité jamais écrite deux fois de suite, dans tout texte lu (page par page) et dans le catalogue
     rep = re.compile(r"(pour [^,;.]{6,}), \1\b")
-    deux = [(rel(p), m.group(0)[:80]) for p in pages if (m := rep.search(textes[p]))]
+    deux = list(par_page["Aucune unité écrite deux fois de suite"])
     if f_cat.exists():
         deux += [("presentation/catalogue.json", x["nom"]) for x in json.loads(f_cat.read_text(encoding="utf-8")) if rep.search(x["nom"])]
     note("Aucune unité écrite deux fois de suite", deux)
 
-    # 17 bis. un seul lieu par question (structure du site validée le 26 novembre 2026) : aucune page ne garde un ancien
-    #     titre de question d'Explorer ; la page Offre de soins mène à chaque question des deux familles, chacune vers sa
-    #     section, qui existe ; l'accueil n'envoie plus ses questions de santé mentale vers Explorer
+    # 17 bis. un seul lieu par question (26 novembre 2026) : anciens titres (page par page), table de l'Offre de soins
+    #     et accueil
     from pipeline import questions as QQ
-    lieux = []
-    anciens = ("Les territoires modestes sont-ils moins bien dotés", "À quelle distance des structures de soins vit-on",
-               "L'addictologie, de l'offre aux consommations", "L’addictologie, de l’offre aux consommations")
-    for p, t in textes.items():
-        for a in anciens:
-            if a in t.replace("⁠", ""):
-                lieux.append((rel(p), f"ancien titre « {a} »"))
+    lieux = list(par_page["Un seul lieu par question (titres, table de l'Offre de soins, accueil)"])
     offre = SITE / "domaine" / "offre-de-soins.html"
     if offre in sources:
         so = sources[offre]
@@ -809,6 +959,7 @@ def controler() -> int:
         if q and "explorer.html" in q.group(1):
             lieux.append(("index.html", "question de santé mentale envoyée vers Explorer"))
     note("Un seul lieu par question (titres, table de l'Offre de soins, accueil)", lieux)
+    note_page("Aucune trace de programme (constante, message d'exécution, valeur vide, page inachevée)")
 
     # 18. recherche de l'en-tête et réponses directes (outils/controle_recherche.py) : articles, « aucun » sans position,
     #     département de rattachement, pluriels, codes postaux, et requêtes types essayées dans le navigateur
@@ -827,6 +978,11 @@ def controler() -> int:
     note("Typologie : noms des groupes formés en un seul endroit, sans « nettement » ni « aucun territoire » classé",
          textes_typologie(sd, SITE, sorted(R.glob("rapport*.md"))))
 
+    # 21. poids du site publié sous le plafond (GitHub Pages refuse plus de 1 Go ; plan du 29 novembre 2026, plafond
+    #     abaissé après chaque allègement jusqu'à config.POIDS_SITE_BUT_MO)
+    note(f"Poids du site publié sous {config.POIDS_SITE_PLAFOND_MO} Mo ({poids_publie()[0] / 1e6:.0f} Mo, but "
+         f"{config.POIDS_SITE_BUT_MO} Mo)", poids_trop_lourd())
+
     # compte rendu
     total = 0
     print(f"Contrôle des décisions sur le site construit ({date}), {len(pages)} pages")
@@ -843,4 +999,4 @@ def controler() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(controler())
+    sys.exit(controler(memoire=avec_memoire(sys.argv[1:])))

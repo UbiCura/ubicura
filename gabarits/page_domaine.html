@@ -22,6 +22,16 @@ main.domaine .famille-q .discret{margin:0 0 var(--e-2)}
 main.domaine .famille-q ol{margin:0;padding-left:1.6em;text-align:left}
 main.domaine .famille-q li{margin:0 0 8px;line-height:1.45}
 main.domaine .famille-q .reg-q{display:block;width:fit-content;font-size:var(--t-note);color:var(--muted);margin-top:2px}
+/* la réponse sous chaque question (maquette validée le 7 décembre 2026) : deux colonnes égales, une question par filet */
+main.domaine .questions-offre{grid-template-columns:repeat(2,minmax(0,1fr))}
+main.domaine .famille-q ol.qr{list-style:none;padding:0;margin:0}
+main.domaine .famille-q ol.qr li{border-top:1px solid var(--line);padding:14px 0 16px;margin:0}
+main.domaine .qr .q{font-weight:500;font-size:var(--t-texte);line-height:1.35}
+main.domaine .qr .r,main.domaine .qr .r p{font-size:var(--t-note);line-height:1.55;margin:6px 0 0;text-align:left;hyphens:manual}
+main.domaine .qr .r.decrit{color:var(--muted)}
+main.domaine .qr .r .aide-numeros{margin-top:8px}
+main.domaine .qr .aussi{font-size:var(--t-note);margin:6px 0 0;text-align:left}
+main.domaine .qr .aussi a{color:var(--muted)}
 main.domaine .famille-q.seules{margin-top:var(--e-4);padding-top:var(--e-3);border-top:1px solid var(--line)}
 main.domaine .familles-note{margin-top:4px}
 main.domaine .portes-titre{font-size:var(--t-encadre);margin:var(--e-5) 0 0;border:0;padding:var(--e-3) 0 0;border-top:1px solid var(--line-fort)}
@@ -115,7 +125,9 @@ main.domaine .lien-d.pos{background:color-mix(in srgb,var(--d5) 45%,var(--panel)
   <section class="famille-q" aria-labelledby="t-fam-{{ f.cle }}">
     <h2 id="t-fam-{{ f.cle }}"><a href="{{ f.page }}">{{ f.titre }}</a></h2>
     <p class="discret">{{ f.intro }}</p>
-    <ol>{% for q in f.questions %}<li><a href="{{ f.page }}#{{ q.id }}">{{ q.titre }}</a>{% if q.reglage %}<a class="reg-q" href="../{{ q.reglage[0] }}">la régler dans {{ q.reglage[1] }}</a>{% endif %}</li>{% endfor %}</ol>
+    {#- sous chaque question, sa réponse telle qu'en tête de sa page, ligne d'aide comprise ; la figure, la lecture et les
+        limites restent sur la page (maquette validée le 7 décembre 2026, point 2 ter) #}
+    <ol class="qr">{% for q in f.questions %}<li><a class="q" href="{{ f.page }}#{{ q.id }}">{{ q.titre }}</a>{% if q.reponse %}<div class="r">{{ q.reponse|safe }}</div>{% else %}<p class="r decrit">{{ reponse_tableau }}</p>{% endif %}{% if q.reglage %}<p class="aussi"><a href="../{{ q.reglage[0] }}">La régler dans {{ q.reglage[1] }}</a></p>{% endif %}</li>{% endfor %}</ol>
   </section>
   {% endfor %}
 </div>
@@ -185,7 +197,7 @@ main.domaine .lien-d.pos{background:color-mix(in srgb,var(--d5) 45%,var(--panel)
   <ul class="liens-d">{% for o in liens_dom.lignes %}<li><span class="ind">{{ o.l.lab }}{% if o.niv == 'dep' %}<span class="meta">par département</span>{% endif %}</span><span class="pros">{% for x in o.liens %}<span class="lien-d {{ 'pos' if x.r > 0 else 'neg' }}">{{ x.court }} {{ x.r|nombre('ctx2') }}</span>{% endfor %}</span></li>{% endfor %}</ul>
   {# le « Comment lire » explique la liste : sans liste, il n'explique rien et reste seul sur toute la largeur sous la
      phrase à sept colonnes (10 novembre 2026, vu sur la page Violences) ; le lien vers la matrice demeure #}
-  <p class="comment-lire"><strong>Comment lire.</strong> Chaque nombre est la corrélation de rang entre l’indicateur et la densité de la profession, d’un territoire à l’autre, à densité de population égale. En canard, les deux montent ensemble, en cuivre, l’un monte quand l’autre baisse. Ces territoires se ressemblent sur ces deux points, cela ne dit pas pourquoi. <a href="../liens.html">La matrice des liens</a>{% if croiser %}, et la question préparée « <a href="../croiser.html#{{ croiser[1] }}">{{ croiser[0] }}</a> » dans Croiser{% endif %}.</p>
+  <p class="comment-lire"><strong>Comment lire.</strong> Chaque nombre est la corrélation de rang entre l’indicateur et la densité de la profession, d’un territoire à l’autre, à densité de population égale. En indigo, les deux montent ensemble, en corail, l’un monte quand l’autre baisse. Ces territoires se ressemblent sur ces deux points, cela ne dit pas pourquoi. <a href="../liens.html">La matrice des liens</a>{% if croiser %}, et la question préparée « <a href="../croiser.html#{{ croiser[1] }}">{{ croiser[0] }}</a> » dans Croiser{% endif %}.</p>
   {% else %}<p class="discret">{% if n_ind %}Aucun lien au-delà du seuil entre ces indicateurs et les professions de santé.{% else %}Rien à croiser tant qu’aucun indicateur n’est publié.{% endif %} Les liens des autres domaines sont dans <a href="../liens.html">la matrice des liens</a>{% if croiser %}, et la question préparée « <a href="../croiser.html#{{ croiser[1] }}">{{ croiser[0] }}</a> » dans Croiser{% endif %}.</p>{% endif %}
 </section>
 <section style="margin-top:32px" aria-labelledby="t-tous">

@@ -25,12 +25,10 @@ RACINE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RACINE))
 
 INTERVALLE_JOURS = 6        # une photographie par semaine, avec un jour de marge
-MEMOIRE_MIN_GO = 6.0        # règles du projet, partie 2 : 6 Go libres avant une exécution lourde
+from pipeline import config as _config  # noqa: E402
+from pipeline.chrono import memoire_libre_go  # noqa: E402,F401 (seule mesure du projet, 6 décembre 2026)
 
-
-def memoire_libre_go() -> float:
-    import psutil
-    return psutil.virtual_memory().available / 1024 ** 3
+MEMOIRE_MIN_GO = _config.MEMOIRE_LIBRE_MIN_GO   # règles du projet, partie 2 : un seul seuil pour tout le projet
 
 
 def derniere_photographie() -> dt.date | None:

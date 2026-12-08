@@ -913,6 +913,21 @@ def remplacer_section(md: str, p: Path) -> str:
 SECTIONS_CORRIGEES = ("distances_lieux_communes.csv",)
 
 
+def completer(dossier: Path) -> None:
+    """Le dictionnaire d'une version, complété de la section de chaque fichier CSV qu'il ne décrit pas encore :
+    population_concernee.csv, écrit après le dictionnaire, partait sans description (contrôle du 8 décembre 2026).
+    Appelé avant toute archive des données, pour le site comme pour Zenodo."""
+    md = dossier / "dictionnaire_des_colonnes.md"
+    if not md.exists():
+        return
+    avant = md.read_text(encoding="utf-8")
+    texte = avant
+    for p in sorted(dossier.glob("*.csv")):
+        texte = ajouter_section(texte, p)
+    if texte != avant:
+        md.write_text(texte, encoding="utf-8")
+
+
 def ajouter_section(md: str, p: Path) -> str:
     """Le dictionnaire d'une version, complété de la section d'un fichier qu'il ne décrit pas encore, à sa place dans
     l'ordre des fichiers."""

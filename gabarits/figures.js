@@ -115,7 +115,7 @@
               navigator.clipboard.write([new ClipboardItem({"image/png":png})]).then(function(){b.textContent="Image copiée"},function(){b.textContent="Copie impossible ici, utilisez PNG"})})};img.src=url}})}})}
   // cartes des fiches : les contours sont écrits une fois par page et repris par <use> ; l'export les remet en place,
   // avec les couleurs du fond clair des classes de même effectif et le motif des territoires sans valeur
-  var COUL={q0:"#579891",q1:"#3B7E78",q2:"#2A6B66",q3:"#1C5652",q4:"#0D3D3B"};
+  var COUL={q0:"#797DCD",q1:"#5D5DBF",q2:"#4B46AE",q3:"#3A3392",q4:"#1F1A5A"};
   function deplier(c){
     var ns="http://www.w3.org/2000/svg";
     c.querySelectorAll("use").forEach(function(u){

@@ -17,6 +17,16 @@
   <li><a href="{{ racine }}indicateurs.html">Les indicateurs</a>, chacun avec sa définition, sa carte et sa source</li>
 </ul>
 <script>
+// le rapport d'une version archivée sur Zenodo (HTML ou PDF) n'est plus sur le site : son adresse datée mène au DOI de
+// sa version (décision du 5 décembre 2026)
+(function () {
+  var m = /\/rapports\/(\d{4}-\d{2}-\d{2})\/(sante-mentale|sante)\.(pdf|html)$/.exec(location.pathname);
+  var R = {{ (rapports_doi or {})|tojson }};
+  if (m && R[m[1]] && R[m[1]][m[2]]) location.replace("https://doi.org/" + R[m[1]][m[2]]);
+  // le PDF d'une version parue sur le site seul, retirée : la page de son adresse datée le dit
+  else if (m && m[3] === "pdf" && {{ (rapports_retires or [])|tojson }}.indexOf(m[1]) >= 0)
+    location.replace("/rapports/" + m[1] + "/" + m[2] + ".html");
+})();
 // le bouton ouvre le champ de recherche de l'en-tête, le même que sur toutes les pages
 document.getElementById("chercher-404").addEventListener("click", function () {
   var b = document.getElementById("bouton-chercher"), p = document.getElementById("panneau-chercher");

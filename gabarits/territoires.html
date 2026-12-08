@@ -8,21 +8,51 @@ table.pages-terr td.pages-t a{white-space:nowrap}
  table.pages-terr td.pages-t{display:flex;margin-top:4px;gap:4px 18px}
  table.pages-terr td.pages-t a{min-height:44px;display:inline-flex;align-items:center}}
 </style>
-<div class="etroit">
-<h1>Territoires</h1>
-<div class="cherche-fiche accueil">
-  <div class="cherche">
-    <label for="q">Votre commune, pour la fiche de son intercommunalité, ou un département, une région</label>
-    <input id="q" type="search" autocomplete="off" placeholder="Commune, code postal ou territoire" role="combobox" aria-controls="sugg" aria-autocomplete="list" aria-expanded="false">
+{#- Territoires, une carte pour choisir (maquette validée le 7 décembre 2026, point 2 ter) : la recherche du
+    site, la carte et le territoire choisi, trois renvois, puis toutes les fiches région par région (planche 7) #}
+<section class="hero">
+  <h1>Territoires</h1>
+  <p class="chapo chapeau">Chaque territoire a sa fiche en tableau de bord, imprimable, et chaque région et chaque département ses deux rapports. Pour chaque région et chaque département, l'offre de soins en santé mentale et l'offre de soins générale. Effectifs et densités par profession, répartition dans le territoire, temps de trajet, évolution depuis 2016, indicateurs d’état de santé et de recours aux soins, comparés à la région, à l’ensemble des départements et à des départements de profil comparable. Chaque chiffre renvoie à sa source.</p>
+  <div class="cherche-t">
+    <label class="lib-champ" for="q">Votre commune, pour la fiche de son intercommunalité, ou un département, une région</label>
+    <div class="champ-grand"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="M11 11l4 4"/></svg><input id="q" type="search" autocomplete="off" placeholder="Commune, code postal ou territoire" role="combobox" aria-controls="sugg" aria-autocomplete="list" aria-expanded="false"></div>
     <ul class="suggestions" id="sugg" role="listbox" hidden></ul>
     <p class="cherche-msg" id="msg" aria-live="polite"></p>
   </div>
-</div>
-{#- les deux outils voisins de la fiche, sous la recherche (audit de la navigation, étape 1 validée le 8 novembre 2026) #}
-<p class="outils-ligne"><a href="../zone.html">Autour d’un lieu</a> : les habitants et les structures de soins dans un rayon autour d’une commune, ou sur un périmètre composé commune par commune. <a href="../comparer.html">Comparer</a> deux à quatre territoires.</p>
-{#- porte vers l'atlas, qui allume l'entrée Territoires du menu (structure du site validée le 26 novembre 2026) #}
-<p class="outils-ligne porte-atlas"><a href="../{{ page_atlas }}">L’atlas</a> : la carte de chaque profession par région, département ou intercommunalité ; pour un territoire choisi sur la carte, ses chiffres, le profil de ses habitants et ses structures de soins, avec le lien vers sa fiche.</p>
-<p class="chapeau">Chaque territoire a sa fiche en tableau de bord, imprimable, et chaque région et chaque département ses deux rapports. Pour chaque région et chaque département, l'offre de soins en santé mentale et l'offre de soins générale. Effectifs et densités par profession, répartition dans le territoire, temps de trajet, évolution depuis 2016, indicateurs d’état de santé et de recours aux soins, comparés à la région, à l’ensemble des départements et à des départements de profil comparable. Chaque chiffre renvoie à sa source.</p>
+</section>
+
+<section class="choisir" aria-label="Choisir sur la carte">
+  <div>
+    <h2>Ou choisir sur la carte</h2>
+    <p class="quoi note">Un clic sur un territoire l’affiche avec le lien vers sa fiche. La carte peut montrer chacun des indicateurs publiés. Au clavier, le champ ci-dessus mène à chaque fiche.</p>
+    <div class="reglages"><div class="chI" style="flex:3 1 240px"><span class="chI-lib" id="lbI">Indicateur de la carte</span><button type="button" id="btI" class="chI-bouton" aria-haspopup="listbox" aria-expanded="false" aria-controls="panI" aria-labelledby="lbI btI"><span id="valI"></span><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="chI-panneau" id="panI" hidden><input id="chI" type="search" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="lstI" aria-label="Chercher un indicateur" autocomplete="off" spellcheck="false" placeholder="Chercher : psychiatres, CMP, revenu…"><p class="chI-n" id="nI" aria-live="polite"></p><ul id="lstI" role="listbox" aria-label="Indicateurs"></ul></div><select id="selI" hidden aria-hidden="true" tabindex="-1"></select></div><label style="flex:1 1 150px">Niveau<select id="selN"><option value="dep">Départements</option><option value="epci">Intercommunalités</option></select></label></div>
+    <div id="carteT" class="carte" data-acc-figure></div><div id="carteTE" class="carte" hidden></div><p class="cle" id="noteN" hidden></p>
+    <div class="leg" id="legA"></div>
+    <p class="lire-court" id="lectA"></p>
+    <div id="srcA"></div><div id="aideA"></div>
+  </div>
+  <div class="choisi" aria-live="polite">
+    <h2>Le territoire choisi</h2>
+    <p class="exemple" id="exempleT"><span class="etiq">Exemple</span><span>Le même département que sur l’accueil, remplacé dès que l’on choisit sur la carte.</span></p>
+    <p class="nomT" id="nomT"></p>
+    <p class="quoiT" id="quoiT"></p>
+    <div id="chiffreT"></div>
+    <div id="essT"></div>
+    <div id="autresT"></div>
+    <div class="boutons"><a class="bouton plein" id="ficheT" href="#toutes">Ouvrir la fiche</a><a class="bouton trait" id="compT" href="../comparer.html">Le comparer à d’autres</a></div>
+  </div>
+</section>
+
+{#- les outils voisins de la fiche (audit de la navigation, 8 novembre 2026), et l'atlas, qui allume l'entrée Territoires #}
+<nav class="renvois trois" aria-label="Autres façons de choisir">
+  <a href="../zone.html"><span class="r-quoi">Autour d’un lieu</span><span class="r-ou">Les habitants et les structures de soins dans un rayon autour d’une commune, ou sur un périmètre composé commune par commune.</span></a>
+  <a href="../comparer.html"><span class="r-quoi">Comparer</span><span class="r-ou">Comparer deux à quatre territoires.</span></a>
+  <a href="../{{ page_atlas }}"><span class="r-quoi">L’atlas</span><span class="r-ou">La carte de chaque profession par région, département ou intercommunalité ; pour un territoire choisi sur la carte, ses chiffres, le profil de ses habitants et ses structures de soins, avec le lien vers sa fiche.</span></a>
+</nav>
+
+<section class="garde" id="toutes">
+<h2>Toutes les fiches, région par région</h2>
+<nav class="regions" aria-label="Les régions"><ul>{% for r in regions %}<li><a href="#{{ r.ancre }}">{{ r.nom }}</a></li>{% endfor %}</ul></nav>
 <p class="small muted">{{ date_calcul|default('Données du ' ~ date_longue) }}. Pour les régions d'outre-mer, qui ne comptent qu'un département, le rapport départemental tient lieu de rapport régional. Chaque rapport s'enregistre en PDF.</p>
 {# la citation d'exemple, avec son adresse, dans un paragraphe à elle et alignée à gauche, comme toute citation : dans la
    phrase justifiée, sa date tenue par les espaces insécables et son adresse étiraient une ligne à 2,6 fois l'espace
@@ -30,7 +60,7 @@ table.pages-terr td.pages-t a{white-space:nowrap}
 <p class="small muted">Pour citer un rapport par territoire, indiquez l'auteur, le titre du rapport, sa version et l'adresse de la page. Chaque rapport donne sa citation en tête de page, par exemple :</p>
 <p class="small muted" style="text-align:left">{{ exemple_citation|liens }}</p>
 {% for r in regions %}
-<h2>{{ r.nom }}</h2>
+<h2 id="{{ r.ancre }}">{{ r.nom }}</h2>
 {#- liens qui disent où ils mènent, réunis dans une colonne « Pages du territoire » ; au téléphone, le nom sur sa ligne
     et les trois liens dessous (structure du site validée le 26 novembre 2026, planche_7_territoires). Les rapports
     s'enregistrent en PDF depuis leur page : ce ne sont pas des fichiers PDF, la mention « (PDF) » n'est pas mise. #}
@@ -45,7 +75,10 @@ table.pages-terr td.pages-t a{white-space:nowrap}
 </tbody>
 </table>
 {% endfor %}
-</div>
+</section>
 <script src="../presentation/recherche.js"></script>
 <script>Recherche.brancher(document.getElementById("q"), document.getElementById("sugg"), document.getElementById("msg"), "../");</script>
+<script>window.UC_ACCUEIL={base:"../presentation/accueil/",v:"{{ dernier }}",racine:'../'};</script>
+<script src="../presentation/accueil.js?v={{ version_js.accueil }}"></script>
+<script src="../presentation/territoires.js?v={{ version_js.territoires }}"></script>
 {% endblock %}

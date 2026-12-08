@@ -8,9 +8,9 @@
 /* groupes rangés du moins au mieux doté : cuivre, gris, canard, comme les écarts du site (étape 4, 5 novembre 2026, la
    palette bleue d'Explorer ne suivait pas la direction visuelle) ; professions dans les catégories du site --c1 à --c6,
    les trois dernières avec un tireté en second codage */
-:root{--k1:#83451E;--k2:#BC6B3B;--k3:#ABAEB4;--k4:#3B7E78;--k5:#0D3D3B}
-:root[data-theme="dark"]{--k1:#E9BB9C;--k2:#B97D5C;--k3:#6B717B;--k4:#5BA39C;--k5:#CDEBE7}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]):not([data-theme="chaud"]){--k1:#E9BB9C;--k2:#B97D5C;--k3:#6B717B;--k4:#5BA39C;--k5:#CDEBE7}}
+:root{--k1:#6B1F02;--k2:#B4380A;--k3:#ACAEB2;--k4:#5D5DBF;--k5:#1F1A5A}
+:root[data-theme="dark"]{--k1:#FFD3C4;--k2:#F28058;--k3:#6B717B;--k4:#6668C4;--k5:#CCD1FC}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]):not([data-theme="chaud"]){--k1:#FFD3C4;--k2:#F28058;--k3:#6B717B;--k4:#6668C4;--k5:#CCD1FC}}
 /* une seule ligne de réglages gardée sous la barre du site pendant la lecture, les trois familles puis le réglage de
    la question en cours de lecture (profession et niveau, type de structure), qui change en descendant (remarque de
    l'auteur du 29 octobre 2026, le choix de la profession n'était qu'en haut de la question) */
@@ -182,7 +182,7 @@
 .etiq{font-size:12px;font-family:"Work Sans",system-ui,sans-serif;fill:var(--muted)}
 .etiq.forte{fill:var(--ink)}
 .curseur{stroke:var(--muted);stroke-width:1}
-.territoire{stroke:var(--contour, #F4F4F1);stroke-width:.3}
+.territoire{stroke:var(--contour, #FFFFFF);stroke-width:.3}
 .territoire:hover{stroke:var(--ink);stroke-width:1}
 .bulle-x{position:fixed;pointer-events:none;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:var(--t-note);box-shadow:0 4px 16px rgba(0,0,0,.18);display:none;z-index:50;min-width:200px;text-align:left}
 .bulle-x b{font-weight:500}

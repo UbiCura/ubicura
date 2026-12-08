@@ -97,8 +97,8 @@ function escalierI() {
   if (!v) { div.innerHTML = `<p class="small muted">Pas de données de niveau de vie pour cette profession.</p>`; document.getElementById("iEsResultat").textContent = ""; document.getElementById("iEsLegende").innerHTML = ""; return; }
   // couleur d'écart seulement hors de 0,8 à 1,25 fois l'ensemble (décision du 30 octobre 2026) ; chaque tranche
   // réunit un dixième de la population, le hasard n'y joue presque pas
-  const coulEs = d => d < .8 * nd ? "var(--d1, #BC6B3B)" : d > 1.25 * nd ? "var(--r3, #1C5652)" : "var(--d3, #ABAEB4)";
-  legende("iEsLegende", [["var(--d1, #BC6B3B)", `moins de 0,8 fois l'ensemble ${NIV_I[lv][3]}`], ["var(--d3, #ABAEB4)", "proche de l'ensemble"], ["var(--r3, #1C5652)", "plus de 1,25 fois"], [null, `ensemble ${NIV_I[lv][3]}, ${fDI(nd)}`, true]]);
+  const coulEs = d => d < .8 * nd ? "var(--d1, #B4380A)" : d > 1.25 * nd ? "var(--r3, #3A3392)" : "var(--d3, #ACAEB2)";
+  legende("iEsLegende", [["var(--d1, #B4380A)", `moins de 0,8 fois l'ensemble ${NIV_I[lv][3]}`], ["var(--d3, #ACAEB2)", "proche de l'ensemble"], ["var(--r3, #3A3392)", "plus de 1,25 fois"], [null, `ensemble ${NIV_I[lv][3]}, ${fDI(nd)}`, true]]);
   const w = largeur(div), h = haut(w, 380), m = {l: 52, r: 16, t: 22, b: 48}, svg = svgI(div, w, h, document.getElementById("iEsTitre").textContent);
   const x = d3.scaleBand().domain(d3.range(1, 11)).range([m.l, w - m.r]).padding(.22), y = d3.scaleLinear().domain([0, d3.max(v) * 1.12 || 1]).nice().range([h - m.b, m.t]);
   grilleY(svg, y, m, w, 5); axeY(svg, y, m, 5, f1); axeX(svg, x, h, m, d3.axisBottom);
@@ -128,14 +128,14 @@ function escalierI() {
 // ---------------------------------------------------------------- écarts qui dépassent le hasard (entonnoir)
 const STATUT_I = {"-2": "nettement en dessous de l'ensemble des territoires, au-delà de ce que le hasard expliquerait", "-1": "en dessous de l'ensemble des territoires, un écart que le hasard expliquerait rarement",
   "0": "proche de l'ensemble des territoires, l'écart peut tenir au hasard", "1": "au-dessus de l'ensemble des territoires, un écart que le hasard expliquerait rarement", "2": "nettement au-dessus de l'ensemble des territoires, au-delà de ce que le hasard expliquerait"};
-const COUL_STATUT = s => s <= -2 ? "var(--d0, #83451E)" : s === -1 ? "var(--d1, #BC6B3B)" : s >= 2 ? "var(--d6, #0E5A5A)" : s === 1 ? "var(--d5, #2A6B66)" : "var(--muted, #5D6371)";
+const COUL_STATUT = s => s <= -2 ? "var(--d0, #6B1F02)" : s === -1 ? "var(--d1, #B4380A)" : s >= 2 ? "var(--d6, #3B32A8)" : s === 1 ? "var(--d5, #5A55CF)" : "var(--muted, #5B6275)";
 function entonnoirI() {
   const lv = ETAT.iNiv, p = ETAT.iProf, lab = libI(p), lim0 = DI.entonnoir?.limites?.[lv]?.[p], lim = lim0 ? lim0.map(r => [r[0], ...r.slice(1).map(x => x * kI(p))]) : lim0, st = DI.niv[lv].statut?.[p];
   const div = document.getElementById("iEntonnoir");
   document.getElementById("iEnTitre").textContent = `${cap(plurielI(lab))} ${uniteI(p)} selon la population des ${NIV_I[lv][1]}, avec les limites de ce que le hasard pourrait produire, tous modes d'exercice`;
   if (!lim) { div.innerHTML = `<p class="small muted">Profession trop peu nombreuse pour ce diagramme.</p>`; document.getElementById("iEnResultat").textContent = ""; document.getElementById("iEnLegende").innerHTML = ""; return; }
   const L = DI.niv[lv], pts = L.units.map((u, i) => ({u, i, x: u[2], y: dI(lv, p, i), s: st ? st[i] : null})).filter(d => d.x > 0), nd = refI(lv, p, "all");
-  legende("iEnLegende", [["var(--d0, #83451E)", "nettement en dessous"], ["var(--d1, #BC6B3B)", "en dessous"], ["var(--muted, #5D6371)", "proche de l'ensemble"], ["var(--d5, #2A6B66)", "au-dessus"], ["var(--d6, #0E5A5A)", "nettement au-dessus"], [null, `ensemble ${NIV_I[lv][3]}, ${fDI(nd)}`, true]]);
+  legende("iEnLegende", [["var(--d0, #6B1F02)", "nettement en dessous"], ["var(--d1, #B4380A)", "en dessous"], ["var(--muted, #5B6275)", "proche de l'ensemble"], ["var(--d5, #5A55CF)", "au-dessus"], ["var(--d6, #3B32A8)", "nettement au-dessus"], [null, `ensemble ${NIV_I[lv][3]}, ${fDI(nd)}`, true]]);
   const w = largeur(div), h = haut(w, 460), m = {l: 52, r: 16, t: 14, b: 44}, svg = svgI(div, w, h, document.getElementById("iEnTitre").textContent);
   const x = d3.scaleLog().domain(d3.extent(pts, d => d.x)).nice().range([m.l, w - m.r]);
   const ymax = Math.max(d3.quantile(pts.map(d => d.y).sort(d3.ascending), .98) || 1, d3.max(lim, r => r[2]) * .5 || 1) * 1.1;
@@ -165,8 +165,8 @@ function entonnoirI() {
   const yl = y.copy().clamp(false), clipId = "clipEnt" + Math.random().toString(36).slice(2, 8);
   svg.append("clipPath").attr("id", clipId).append("rect").attr("x", m.l).attr("y", m.t).attr("width", w - m.l - m.r).attr("height", h - m.t - m.b);
   const bande = svg.append("g").attr("clip-path", `url(#${clipId})`);
-  bande.append("path").datum(bornes).attr("class", "bande95").attr("fill", "var(--r1, #3B7E78)").attr("opacity", .35).attr("d", d3.area().x(r => r[0]).y0(r => yl(r[1])).y1(r => yl(r[2])));
-  [3, 4].forEach(k => bande.append("path").datum(bornes).attr("fill", "none").attr("stroke", "var(--muted, #5D6371)").attr("stroke-dasharray", "3 3").attr("d", d3.line().x(r => r[0]).y(r => yl(r[k]))));
+  bande.append("path").datum(bornes).attr("class", "bande95").attr("fill", "var(--r1, #5D5DBF)").attr("opacity", .35).attr("d", d3.area().x(r => r[0]).y0(r => yl(r[1])).y1(r => yl(r[2])));
+  [3, 4].forEach(k => bande.append("path").datum(bornes).attr("fill", "none").attr("stroke", "var(--muted, #5B6275)").attr("stroke-dasharray", "3 3").attr("d", d3.line().x(r => r[0]).y(r => yl(r[k]))));
   // contrôle dans la page : le statut publié de chaque territoire doit être celui que donnent ces limites à sa population
   // (controle_finition.js lit data-ecarts, qui doit valoir 0)
   const ecarts = pts.filter(d => d.s != null && statutPoissonI(nI(lv, p, d.i), d.x * taux) !== d.s).length;
@@ -201,7 +201,7 @@ function concentrationI(apres) {
   // la profession choisie en canard et plus épaisse, les professions de comparaison en catégories du site, chacune avec
   // son tracé (trois tons de canard proches se confondaient, remarque du 31 octobre 2026 ; l'ocre est réservé
   // au signal « ! »)
-  const cols = ["var(--action, #0E5A5A)", "var(--c1, #B473A4)", "var(--c2, #2E672F)", "var(--c3, #998E3B)"], tirets = [null, "7 3", "2 3", "9 3 2 3"];
+  const cols = ["var(--action, #3B32A8)", "var(--c1, #B473A4)", "var(--c2, #2E672F)", "var(--c3, #998E3B)"], tirets = [null, "7 3", "2 3", "9 3 2 3"];
   document.getElementById("iLoTitre").textContent = `Part cumulée des professionnels selon la part cumulée de la population, ${NIV_I[lv][1]} classées de la moins à la mieux dotée, ${MODES.find(x => x[0] === md)[1]}`;
   const courbes = comp.map(q => ({q, l: lorenzI(lv, q, md)}));
   legende("iLoLegende", courbes.map((c, k) => [cols[k], `${libI(c.q)}, Gini ${f2(c.l.gini)}`, false, tirets[k]]).concat([[null, "répartition parfaitement égale", true]]));
@@ -239,12 +239,12 @@ function distancesI(apres) {
   document.getElementById("iDnTitre").textContent = `Distance médiane à la structure la plus proche (${lib}) selon le niveau de vie médian des intercommunalités, dix tranches de population égale, en km`;
   // distances en barres neutres, comme sur la fiche d'un territoire où seule l'offre prend la couleur de l'écart
   // (relecture de l'étape 4, 5 novembre 2026 : « plus loin » en cuivre contredisait le sens des couleurs du site)
-  legende("iDnLegende", [["var(--hist, #858B96)", "distance médiane des habitants de la tranche"]].concat(frm != null ? [[null, `distance médiane de tous les habitants, ${f1(frm)} km`, true]] : []));
+  legende("iDnLegende", [["var(--hist, #8D93A3)", "distance médiane des habitants de la tranche"]].concat(frm != null ? [[null, `distance médiane de tous les habitants, ${f1(frm)} km`, true]] : []));
   const w = largeur(document.getElementById("iDistNv")), h = haut(w, 380), m = {l: 52, r: 16, t: 22, b: 48}, svg = svgI(document.getElementById("iDistNv"), w, h, document.getElementById("iDnTitre").textContent);
   const x = d3.scaleBand().domain(d3.range(1, 11)).range([m.l, w - m.r]).padding(.22), y = d3.scaleLinear().domain([0, Math.max(d3.max(v), frm || 0) * 1.15 || 1]).nice().range([h - m.b, m.t]);
   grilleY(svg, y, m, w, 5); axeY(svg, y, m, 5, f1); axeX(svg, x, h, m, d3.axisBottom);
   svg.selectAll("rect.b").data(es).join("rect").attr("x", d => x(d.decile)).attr("width", x.bandwidth()).attr("y", d => y(d.distance_mediane_km)).attr("height", d => y(0) - y(d.distance_mediane_km)).attr("rx", 2)
-    .attr("fill", "var(--hist, #858B96)")
+    .attr("fill", "var(--hist, #8D93A3)")
     .append("title").text(d => `Tranche ${d.decile}, niveau de vie de ${f0(d.niveau_de_vie_min)} à ${f0(d.niveau_de_vie_max)} €, distance médiane ${f1(d.distance_mediane_km)} km, ${f1(d.part_plus_20_km * 100)} % des habitants à plus de 20 km`);
   if (frm != null) svg.append("line").attr("class", "repere").attr("x1", m.l).attr("x2", w - m.r).attr("y1", y(frm)).attr("y2", y(frm));
   halo(svg.selectAll("text.v").data(es).join("text").attr("class", "etiq forte").attr("x", d => x(d.decile) + x.bandwidth() / 2).attr("y", d => yValeur(y, d.distance_mediane_km, frm)).attr("text-anchor", "middle").text(d => f1(d.distance_mediane_km)));
@@ -269,7 +269,7 @@ function distancesI(apres) {
   axeX(s2, x2, h2, m2, s => d3.axisBottom(s).ticks(5).tickFormat(f1));
   s2.selectAll("text.c").data(cl).join("text").attr("class", "etiq forte").attr("x", m2.l - 14).attr("y", d => y2(d.classe) + y2.bandwidth() / 2 + 4).attr("text-anchor", "end").text(d => nomC(d.classe));
   s2.selectAll("rect").data(cl).join("rect").attr("x", m2.l).attr("y", d => y2(d.classe)).attr("height", y2.bandwidth()).attr("width", d => x2(d.distance_mediane_km) - m2.l).attr("rx", 2)
-    .attr("fill", "var(--hist, #858B96)")
+    .attr("fill", "var(--hist, #8D93A3)")
     .append("title").text(d => `${d.classe}, ${f0(d.population)} habitants, distance médiane ${f1(d.distance_mediane_km)} km, ${f1(d.part_plus_20_km * 100)} % à plus de 20 km`);
   s2.selectAll("text.v").data(cl).join("text").attr("class", "etiq forte").attr("x", d => x2(d.distance_mediane_km) + 8).attr("y", d => y2(d.classe) + y2.bandwidth() / 2 + 4).text(d => `${f1(d.distance_mediane_km)} km`);
   s2.append("text").attr("class", "etiq").attr("x", w - m2.r).attr("y", h2 - 4).attr("text-anchor", "end").text("distance médiane, en km");

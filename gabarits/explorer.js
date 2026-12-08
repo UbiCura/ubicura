@@ -7,8 +7,13 @@ const f1 = fr.format(",.1f"), f0 = fr.format(",.0f"), fp = v => (v >= 0 ? "+" : 
 const fd = v => v == null ? "" : (Math.abs(v) < 0.995 ? fr.format(",.2f")(v) : Math.abs(v) >= 999.95 ? f0(v) : f1(v));
 // deux valeurs qui ont changé ne s'écrivent jamais pareil (« de 1,7 à 1,7 (+2,7 %) », audit du 30 novembre 2026) : une
 // décimale de plus, au plus deux, tant que l'arrondi les confond
+// et la variation lue sur les valeurs écrites ne s'écarte pas de plus d'un point de la vraie (« de 3,2 à 3,1 (−0,8 %) »,
+// 7 décembre 2026)
+const lu = s => +s.replace(/[\s  ]/g, "").replace("−", "-").replace(",", ".");
+const coherent = (x, y, a, b) => { const u = lu(x), w = lu(y);
+  return x !== y && (!u || !a || Math.abs((w / u - b / a) * 100) <= 1); };
 const deA = (a, b) => { let x = fd(a), y = fd(b);
-  for (let d = (Math.abs(a) < 0.995 || Math.abs(b) < 0.995 ? 3 : 2); x === y && a !== b && d <= 4; d++) { x = fr.format(`,.${d}f`)(a); y = fr.format(`,.${d}f`)(b); }
+  for (let d = (Math.abs(a) < 0.995 || Math.abs(b) < 0.995 ? 3 : 2); !coherent(x, y, a, b) && a !== b && d <= 4; d++) { x = fr.format(`,.${d}f`)(a); y = fr.format(`,.${d}f`)(b); }
   return `de ${x} à ${y}`; };
 const pc = v => v < .001 && v > 0 ? "moins de 0,1 %" : fr.format(",.1f")(v * 100) + " %";
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -35,14 +40,14 @@ function donneesFigure(id, nom, lignes) {
 function figer(svg) {
   const s = d3.select(svg), police = "Work Sans, Segoe UI, sans-serif";
   s.attr("font-family", police);
-  s.selectAll(".grillage line").attr("stroke", "var(--line, #DCDDE0)").attr("stroke-width", 1);
-  s.selectAll(".axe text").attr("fill", "var(--muted, #5D6371)").attr("font-size", 12).attr("font-family", police);
+  s.selectAll(".grillage line").attr("stroke", "var(--line, #E6E8EE)").attr("stroke-width", 1);
+  s.selectAll(".axe text").attr("fill", "var(--muted, #5B6275)").attr("font-size", 12).attr("font-family", police);
   s.selectAll(".courbe").attr("fill", "none").attr("stroke-width", 2).attr("stroke-linejoin", "round").attr("stroke-linecap", "round");
-  s.selectAll(".repere").attr("fill", "none").attr("stroke", "var(--ink, #1C2028)").attr("stroke-width", 1.5).attr("stroke-dasharray", "4 3");
-  s.selectAll(".etiq").attr("fill", "var(--muted, #5D6371)").attr("font-size", 12).attr("font-family", police);
-  s.selectAll(".etiq.forte").attr("fill", "var(--ink, #1C2028)");
-  s.selectAll(".territoire").attr("stroke", "var(--contour, #F4F4F1)").attr("stroke-width", .3);
-  s.selectAll(".curseur").attr("stroke", "var(--muted, #5D6371)");
+  s.selectAll(".repere").attr("fill", "none").attr("stroke", "var(--ink, #0F1424)").attr("stroke-width", 1.5).attr("stroke-dasharray", "4 3");
+  s.selectAll(".etiq").attr("fill", "var(--muted, #5B6275)").attr("font-size", 12).attr("font-family", police);
+  s.selectAll(".etiq.forte").attr("fill", "var(--ink, #0F1424)");
+  s.selectAll(".territoire").attr("stroke", "var(--contour, #FFFFFF)").attr("stroke-width", .3);
+  s.selectAll(".curseur").attr("stroke", "var(--muted, #5B6275)");
   surLesBarres(svg);
   ecarterValeurs(svg);
   dansLeCadre(svg);
@@ -74,7 +79,7 @@ function surLesBarres(svg) {
     // l'encre se lit sur la barre et, quand l'étiquette en déborde, sur le fond de la page aussi
     const deborde = b.x < sous.b.x - .5 || b.x + b.width > sous.b.x + sous.b.width + .5;
     const fonds = [rgbDe(getComputedStyle(sous.r).fill)].concat(deborde ? [fondSous(svg)] : []);
-    const encres = ["var(--ink, #1C2028)", "#FFFFFF"];
+    const encres = ["var(--ink, #0F1424)", "#FFFFFF"];
     const encre = encres.map(e => [Math.min(...fonds.map(f => contrasteRgb(rgbDe(e), f))), e]).sort((x, y) => y[0] - x[0])[0][1];
     t.removeAttribute("stroke"); t.removeAttribute("stroke-width"); t.removeAttribute("paint-order"); t.removeAttribute("stroke-linejoin");
     t.classList.add("sur-barre"); t.setAttribute("fill", encre);
@@ -265,10 +270,10 @@ function paires() {
   if (!VARS_P[ETAT.pV]) ETAT.pV = VARS_P.revenu_median ? "revenu_median" : Object.keys(VARS_P)[0];
   liste("pV", INFOS_VP, [ETAT.pV], v => ETAT.pV = v, [], apres);
   const A = ETAT.pA, B = ETAT.pB;
-  const CL = [["a", `${min(A)} mais aucun ${min(B)}`, "var(--d1, #BC6B3B)"],
-              ["b", `${min(B)} mais aucun ${min(A)}`, "var(--r3, #1C5652)"],
-              ["aucun", "ni l'un ni l'autre", "var(--d0, #83451E)"],
-              ["deux", "les deux professions", "var(--d3, #ABAEB4)"]];
+  const CL = [["a", `${min(A)} mais aucun ${min(B)}`, "var(--d1, #B4380A)"],
+              ["b", `${min(B)} mais aucun ${min(A)}`, "var(--r3, #3A3392)"],
+              ["aucun", "ni l'un ni l'autre", "var(--d0, #6B1F02)"],
+              ["deux", "les deux professions", "var(--d3, #ACAEB2)"]];
   const coul = Object.fromEntries(CL.map(c => [c[0], c[2]])), lib = Object.fromEntries(CL.map(c => [c[0], c[1]]));
   // totaux, toutes les intercommunalités, outre-mer compris
   const tot = {deux: [0, 0], a: [0, 0], b: [0, 0], aucun: [0, 0]}; let P = 0;
@@ -290,7 +295,7 @@ function paires() {
   const svg = d3.select(div).append("svg").attr("xmlns", "http://www.w3.org/2000/svg").attr("viewBox", `0 0 ${W} ${H}`).attr("role", "img")
     .attr("aria-label", document.getElementById("pTitreCarte").textContent);
   svg.selectAll("path").data(GEO).join("path").attr("class", "territoire").attr("d", path)
-    .attr("fill", f => coul[classeP(f.properties.epci, A, B)] || "var(--nodata, #E6E6E9)")
+    .attr("fill", f => coul[classeP(f.properties.epci, A, B)] || "var(--nodata, #EEF0F4)")
     .on("mousemove", (ev, f) => { const r = DC.epci[f.properties.epci]; if (!r) return;
       montrer(ev, `<b>${r[0]}</b><div class="l"><span>Habitants</span><span>${f0(r[1])}</span></div><div class="l"><span>${NOMP(A)}, déclarés</span><span>${f0(r[IDX[A]])}</span></div><div class="l"><span>${NOMP(B)}, déclarés</span><span>${f0(r[IDX[B]])}</span></div>`); })
     .on("mouseleave", cacher);
@@ -311,7 +316,7 @@ function paires() {
   sb.append("g").attr("class", "axe").attr("transform", `translate(0,${bh - m.b + 4})`).call(d3.axisBottom(x).tickFormat(i => i + 1).tickSize(0).tickPadding(8)).call(s => s.select(".domain").remove());
   sb.append("text").attr("class", "etiq").attr("x", (m.l + bw - m.r) / 2).attr("y", bh - 4).attr("text-anchor", "middle").text(`dixièmes des intercommunalités, ${vsens}`);
   for (const d of dec) { let y0 = 0;
-    const g = sb.append("g").on("mousemove", ev => montrer(ev, `<b>${d.i + 1}<sup>e</sup> dixième, ${f0(d.n)} intercommunalités</b>` + ordre.map(q => `<div class="l"><span><i style="background:${coul[q]}"></i>${lib[q]}</span><span>${pc(d.parts[q])}</span></div>`).join(""))).on("mouseleave", cacher);
+    const g = sb.append("g").on("mousemove", ev => montrer(ev, `<b>${d.i ? `${d.i + 1}<sup>e</sup>` : "1<sup>er</sup>"} dixième, ${f0(d.n)} intercommunalités</b>` + ordre.map(q => `<div class="l"><span><i style="background:${coul[q]}"></i>${lib[q]}</span><span>${pc(d.parts[q])}</span></div>`).join(""))).on("mouseleave", cacher);
     g.append("rect").attr("x", x(d.i)).attr("width", x.bandwidth()).attr("y", m.t).attr("height", bh - m.b - m.t).attr("fill", "transparent");
     for (const k of ordre) { const v = d.parts[k]; if (!v) continue;
       g.append("rect").attr("x", x(d.i)).attr("width", x.bandwidth()).attr("y", y(y0 + v)).attr("height", Math.max(0, y(y0) - y(y0 + v) - (y0 ? 2 : 0))).attr("rx", 2).attr("fill", coul[k]);
@@ -334,7 +339,7 @@ function paires() {
 // ---------------------------------------------------------------- trajectoires
 const ARTICLE = new Proxy({}, {get: (o, k) => (DT.vars[k] || {}).article || "la variable choisie"});   // forme du nom dans une phrase, d'après le catalogue
 const nomT = p => court(DT.profs[p].libelle);
-const K_REPLI = {1: "#83451E", 2: "#BC6B3B", 3: "#ABAEB4", 4: "#3B7E78", 5: "#0D3D3B"};
+const K_REPLI = {1: "#6B1F02", 2: "#B4380A", 3: "#ACAEB2", 4: "#5D5DBF", 5: "#1F1A5A"};
 const couleurT = i => { const n = ETAT.tK === 3 ? [1, 3, 5][i] : i + 1; return `var(--k${n}, ${K_REPLI[n]})`; };
 // une couleur par profession dans le mode « une courbe par profession », toujours dans le même ordre, jamais recyclée
 const C_REPLI = ["#B473A4", "#2E672F", "#998E3B", "#3F8C93", "#564D8F", "#8C8270"];
@@ -429,7 +434,7 @@ function trajectoires() {
       const series = d3.range(ETAT.tK).map(i => ({nom: nomGroupe(i), couleur: couleurT(i), fort: i === 0 || i === ETAT.tK - 1,
         etiquette: i === 0 || i === ETAT.tK - 1 ? nomGroupe(i) : "", pts: enBase(A.map(a => ({a, d: densite(p, g, String(i), a)})), base)}));
       const dp = ETAT.tDep && DT.profs[p].deps[ETAT.tDep];
-      if (dp) series.push({nom: NOMS[ETAT.tDep], couleur: "var(--ink, #1C2028)", repere: true, pts: enBase(A.map(a => ({a, e: dp[a] ? dp[a][0] : null, d: dp[a] ? dp[a][0] / dp[a][1] * FAC_T(p) : null})), base)});
+      if (dp) series.push({nom: NOMS[ETAT.tDep], couleur: "var(--ink, #0F1424)", repere: true, pts: enBase(A.map(a => ({a, e: dp[a] ? dp[a][0] : null, d: dp[a] ? dp[a][0] / dp[a][1] * FAC_T(p) : null})), base)});
       const div = document.createElement("div"); grille.appendChild(div);
       div.innerHTML = `<h3>${nomT(p)}</h3><p class="unite">${base ? `base 100 en ${series[0].pts.find(q => q.d != null).a}` : uniteT(p)}</p>`;
       dessinerPanneau(div, A, series, base, `Évolution de la densité de ${nomT(p).toLowerCase()} par groupe de départements`, ETAT.tProfs.length === 1);

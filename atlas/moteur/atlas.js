@@ -130,7 +130,7 @@ function drawMap(){
     // cuivre pour une baisse, bleu pour une hausse, gris autour de zéro
     const dv=DIV(),dom=[-.2,-.1,-.03,.03,.1,.2],e=evolInfo(p);
     const sc=d3.scaleThreshold().domain(dom).range(dv);color=v=>v==null?css("--nodata"):sc(v);
-    legend='<span>Évolution de la densité de '+e.debut+' à '+e.fin+' (France '+signe(e.fr[2])+')</span><div><div class="sw">'+dv.map(c=>'<span style="background:'+c+'"></span>').join("")+'</div><div class="ticks"><span></span>'+dom.map(b=>'<span>'+(b>0?"+":"")+Math.round(b*100)+'</span>').join("")+'</div></div><span>En %, cuivre en baisse, canard en hausse.</span>';
+    legend='<span>Évolution de la densité de '+e.debut+' à '+e.fin+' (France '+signe(e.fr[2])+')</span><div><div class="sw">'+dv.map(c=>'<span style="background:'+c+'"></span>').join("")+'</div><div class="ticks"><span></span>'+dom.map(b=>'<span>'+(b>0?"+":"")+Math.round(b*100)+'</span>').join("")+'</div></div><span>En %, corail en baisse, indigo en hausse.</span>';
   }else if(S.metric==="lieux"){
     // distance médiane des habitants à la structure la plus proche du type choisi, couleur forte pour une structure proche
     const pos=vals.filter(v=>v!=null).sort(d3.ascending),r=RAMP().slice().reverse(),t=LX.types.find(x=>x.id===S.lieux);

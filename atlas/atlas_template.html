@@ -8,7 +8,7 @@
 <meta name="description" content="Carte et données de l’offre de soins en France, santé mentale et santé, par région, département et intercommunalité.">
 <meta property="og:title" content="Atlas de l’offre de soins">
 <meta property="og:locale" content="fr_FR">
-<meta name="theme-color" content="#F4F4F1">
+<meta name="theme-color" content="#FFFFFF">
 <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("fond")||"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}</script>
 <script>if(new URLSearchParams(location.search).get("vue")==="accueil"&&window.parent!==window)document.documentElement.classList.add("vue-accueil")</script>
 <style>/*POLICES*/</style>
@@ -392,12 +392,12 @@ svg.map circle.lieu.creux{filter:drop-shadow(0 0 .35px var(--panel)) drop-shadow
 .lx-plan .leaflet-tile-pane{filter:grayscale(1) contrast(.92) brightness(1.04)}
 :root[data-theme="dark"] .lx-plan .leaflet-tile-pane{filter:grayscale(1) brightness(.8) contrast(1.02)}
 .lx-plan .leaflet-control-attribution{font-size:.6875rem;color:#3F4550;background:rgb(255 255 255 / .82)}
-.lx-plan .leaflet-control-attribution a{color:#1C2028}
-.lx-plan .leaflet-bar a{color:#1C2028}
+.lx-plan .leaflet-control-attribution a{color:#0F1424}
+.lx-plan .leaflet-bar a{color:#0F1424}
 /* boutons de zoom du plan comme ceux des figures du site : signes soulignés d'un filet, sans boîte (12 novembre 2026),
    sur un fond clair à peine voilé pour rester lisibles sur le fond de carte */
 .lx-plan .leaflet-bar{border:0!important;box-shadow:none!important;border-radius:0;background:none;display:flex;flex-direction:column;gap:4px}
-.lx-plan .leaflet-bar a,.lx-plan .leaflet-bar a:first-child,.lx-plan .leaflet-bar a:last-child{width:28px;height:28px;line-height:26px;border:0;border-bottom:1px solid #5A606C;border-radius:0;background:rgba(255,255,255,.85)}
+.lx-plan .leaflet-bar a,.lx-plan .leaflet-bar a:first-child,.lx-plan .leaflet-bar a:last-child{width:28px;height:28px;line-height:26px;border:0;border-bottom:1px solid #5A6070;border-radius:0;background:rgba(255,255,255,.85)}
 /* la règle générale svg{width:100%} écrasait la couche de dessin de Leaflet, ses dimensions sont les siennes */
 .lx-plan .leaflet-pane svg{width:auto;height:auto;border-radius:0}
 .lx-plan:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
@@ -760,7 +760,7 @@ html.vue-accueil{overflow:hidden}html.vue-accueil body{background:transparent;ma
 .vue-accueil .grid.carte>.side>.dedans{position:static}.vue-accueil .grid.carte .defile{overflow:visible;max-height:none}
 @media (max-width:760px){.vue-accueil .grid.carte>.mapbox{order:-1}.vue-accueil .grid.carte.carte-ouverte>.voir-carte{display:none}}
 /* lien « Aller au contenu », visible seulement au clavier (audit du 8 novembre 2026) */
-.aller-contenu:focus{position:fixed;left:8px;top:8px;width:auto;height:auto;clip:auto;z-index:1000;padding:8px 12px;background:var(--panel,#fff);color:var(--ink,#1C2028);border:2px solid var(--focus,#1C2028);white-space:normal}
+.aller-contenu:focus{position:fixed;left:8px;top:8px;width:auto;height:auto;clip:auto;z-index:1000;padding:8px 12px;background:var(--panel,#fff);color:var(--ink,#0F1424);border:2px solid var(--focus,#0F1424);white-space:normal}
 </style>
 </head>
 <body>
@@ -840,7 +840,7 @@ html.vue-accueil{overflow:hidden}html.vue-accueil body{background:transparent;ma
     <select id="grp" aria-label="Groupe de professions"></select>
     <input type="search" id="q" placeholder="Filtrer les territoires (plusieurs noms séparés par une virgule)" aria-label="Filtrer les territoires, plusieurs noms séparés par une virgule">
   </div>
-  <p class="note" style="margin:0 0 10px">Densité pour 10 000 habitants, pour 100 000 pour les professions rares, signalées sous leur nom. La couleur compare chaque case à l’ensemble des territoires du même niveau, cuivre en dessous, canard au-dessus.</p><div class="outils-encadre" data-elements="tbl"><button class="how" data-how="densite,indice100,familles">Comment lire</button></div><div class="howtxt hidden"></div>
+  <p class="note" style="margin:0 0 10px">Densité pour 10 000 habitants, pour 100 000 pour les professions rares, signalées sous leur nom. La couleur compare chaque case à l’ensemble des territoires du même niveau, corail en dessous, indigo au-dessus.</p><div class="outils-encadre" data-elements="tbl"><button class="how" data-how="densite,indice100,familles">Comment lire</button></div><div class="howtxt hidden"></div>
   <div class="panel scroll"><table id="tbl"><thead></thead><tbody></tbody></table></div>
   <div class="panel pad" style="margin-top:24px" id="accesLieux"><h2>Accès aux structures de soins <button class="how" data-how="acces_lieux,lieux">Comment lire</button></h2><div class="howtxt hidden"></div>
     <p class="phrase" id="alPhrase"></p>

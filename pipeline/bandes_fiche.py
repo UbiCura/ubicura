@@ -306,7 +306,7 @@ def carte_france(F, lv: str, code: str, vals: dict, bornes: list, cadre: tuple, 
     bx = F.boite(lv, code)
     r = max(bx[2] - bx[0], bx[3] - bx[1]) / 2 + (cadre[2] - cadre[0]) / 40
     cercle = (f'<circle cx="{(bx[0] + bx[2]) / 2:.1f}" cy="{(bx[1] + bx[3]) / 2:.1f}" r="{r:.1f}" fill="none" '
-              'stroke="var(--choisi, #1C2028)" stroke-width="2" vector-effect="non-scaling-stroke" class="reperage-encart"/>')
+              'stroke="var(--choisi, #0F1424)" stroke-width="2" vector-effect="non-scaling-stroke" class="reperage-encart"/>')
     return CP.mini_carte(F, lv, code, vals, bornes, cadre, titre, valeur=valeur).replace("</svg>", cercle + "</svg>")
 
 
@@ -319,10 +319,10 @@ def carte_region(F, code: str, deps: list, vals: dict, bornes: list, genre: str,
     x0, y0, x1, y1 = cadre
     s = [f'<svg class="carte-svg plan region-deps" viewBox="{x0:.2f} {y0:.2f} {x1 - x0:.2f} {y1 - y0:.2f}" role="img" '
          f'aria-label="Départements de la région, psychologues pour 10 000 habitants, en cinq classes de même effectif">'
-         '<g class="aplats" stroke="var(--contour, #F4F4F1)" stroke-width=".8">']
+         '<g class="aplats" stroke="var(--contour, #FFFFFF)" stroke-width=".8">']
     for c in F.dans("dep", cadre):
         if c not in deps:
-            s.append(F.forme("dep", c, fill="var(--nodata, #E6E6E9)", fill_opacity=".6"))
+            s.append(F.forme("dep", c, fill="var(--nodata, #EEF0F4)", fill_opacity=".6"))
     for c in deps:
         v = vals.get(c)
         cl = "nd" if v is None else f"q{CP.PALIERS[len(bornes) + 1][sum(1 for b in bornes if v >= b)]}"
@@ -330,7 +330,7 @@ def carte_region(F, code: str, deps: list, vals: dict, bornes: list, genre: str,
         s.append(f'<a href="../dep/{c}.html" aria-label="{t}"><title>{t}</title>{F.forme("dep", c, **{"class": cl})}</a>')
     s.append("</g>")
     s.append(CP.lisere(F, "reg", code))
-    s.append(F.forme("reg", code, fill="none", stroke="var(--choisi, #1C2028)", stroke_width="2.5", **{"class": "choisi"}))
+    s.append(F.forme("reg", code, fill="none", stroke="var(--choisi, #0F1424)", stroke_width="2.5", **{"class": "choisi"}))
     s.append("</svg>")
     n = len(bornes) + 1
     return {"svg": "".join(s), "cases": CP.legende_classes(bornes),

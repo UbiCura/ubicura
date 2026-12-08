@@ -53,13 +53,13 @@ def poser_unites(agg, ref) -> None:
     _UNITES.clear()
     _UNITES.update({p: AF.unite_prof(float(n), pop) for p, n in nat.items()})
 
-ENCRE, DISCRET, LIGNE = "var(--ink, #1C2028)", "var(--muted, #5D6371)", "var(--line, #DCDDE0)"
+ENCRE, DISCRET, LIGNE = "var(--ink, #0F1424)", "var(--muted, #5B6275)", "var(--line, #E6E8EE)"
 # rampe des données (bleu d'encre depuis le 23 octobre 2026, le nom VIOLET est gardé pour ne pas toucher aux appels),
 # REPERE (encre) pour les repères (ensemble des territoires, France), CUIVRE pour un territoire sous l'ensemble ;
 # l'ocre est réservé au signal « ! » (direction visuelle du 31 octobre 2026, étape 4 du 5 novembre)
-VIOLET = ["var(--r5, #0D3D3B)", "var(--r4, #0E5A5A)", "var(--r3, #1C5652)", "var(--r2, #2A6B66)"]
-REPERE, OCRE_PALE, VIOLET_PALE = ENCRE, "var(--d1, #BC6B3B)", "var(--r1, #3B7E78)"
-CUIVRE = "var(--d0, #83451E)"
+VIOLET = ["var(--r5, #1F1A5A)", "var(--r4, #3B32A8)", "var(--r3, #3A3392)", "var(--r2, #4B46AE)"]
+REPERE, OCRE_PALE, VIOLET_PALE = ENCRE, "var(--d1, #B4380A)", "var(--r1, #5D5DBF)"
+CUIVRE = "var(--d0, #6B1F02)"
 PRINCIPALE = {"sm": "psychologue", "sante": "medecin_generaliste"}
 # Échelle typographique commune des figures (harmonisation, 22 octobre 2026). Trois tailles, telles qu'on les voit à
 # l'écran dans la colonne des rapports (LARGEUR_ECRAN pixels), titre, texte (étiquettes, légendes, valeurs) et petit
@@ -389,7 +389,7 @@ def entonnoir(R, lab, cle, p=None):
         f.chemin(list(zip(g["population"], g[k])), DISCRET, 1, tirets="3 3")
     taux = t["effectif"].sum() / t["population"].sum() * 1e4 * kk
     f.ligne(f.g, f.Y(taux), f.w - f.d, f.Y(taux), REPERE, 1.5)
-    couleurs = {-2: "var(--d0, #83451E)", -1: OCRE_PALE, 0: DISCRET, 1: VIOLET[2], 2: VIOLET[0]}
+    couleurs = {-2: "var(--d0, #6B1F02)", -1: OCRE_PALE, 0: DISCRET, 1: VIOLET[2], 2: VIOLET[0]}
     from .cartes import MAYOTTE, SIGNAL_MAYOTTE, nom, symbole_fragile
     for (_, r), v in zip(t.iterrows(), dens):
         cx, c = f.X(r["population"]), couleurs[int(r["statut"])]
@@ -500,7 +500,7 @@ def quadrants(R, lab, ctxlab, p="psychiatre", ctxunite=None, ctxannee=None):
     poses = []
     for _, r in t.iterrows():
         cx, cy = f.X(r["valeur"]), f.Y(min(r["densite"], f.y1))
-        c = "var(--d0, #83451E)" if r["quadrant"] == "besoin+offre-" else VIOLET[2]
+        c = "var(--d0, #6B1F02)" if r["quadrant"] == "besoin+offre-" else VIOLET[2]
         info = info_q(r) + (f", {sig[r['code']]}" if r["code"] in sig else "")
         if r["densite"] > f.y1:
             # au-delà du cadre : triangle posé sur le bord haut, la valeur vraie dans l'infobulle
@@ -546,7 +546,7 @@ def porte(R, lab, cle, p=None):
     classes = [c[2] for c in CLASSES_DENSITE if c[2] in t.index]
     groupes = [g for _m, g in config.SECTEURS_GROUPES if g in t.columns] + \
               ([config.SECTEUR_AUTRE] if config.SECTEUR_AUTRE in t.columns else [])
-    couleurs = [VIOLET[0], VIOLET[2], VIOLET_PALE, "var(--c3, #998E3B)", "var(--d2, #E39A71)", "var(--nodata, #E6E6E9)"]
+    couleurs = [VIOLET[0], VIOLET[2], VIOLET_PALE, "var(--c3, #998E3B)", "var(--d2, #F99356)", "var(--nodata, #EEF0F4)"]
     bh, h = 30, 70 + len(classes) * 44
     f = Figure(h=h, marges=(250, 20, 56, 20))
     f.echelles(0, 1, 0, 1)
@@ -562,7 +562,7 @@ def porte(R, lab, cle, p=None):
                 if v >= .08:
                     # texte foncé sur les segments pâles ou neutres, clair sur les segments colorés
                     f.texte(f.X(x0) + 4, y + bh / 2 + 4, f"{nombre(v * 100)} %",
-                            c=ENCRE if j % len(couleurs) in (2, 4, 5) else "var(--bg, #F4F4F1)", taille="petit")
+                            c=ENCRE if j % len(couleurs) in (2, 4, 5) else "var(--bg, #FFFFFF)", taille="petit")
             x0 += v
     legende(f.el, 8, 14, [("carre", couleurs[j % len(couleurs)], g.split(" (")[0]) for j, g in enumerate(groupes)],
             f.w, f.fs("petit"))
@@ -813,7 +813,7 @@ def parcours(agg, lab, prof):
         der = col == "dans_densites"
         f.texte(0, y + 13, titre, c=ENCRE, gras=der)
         f.texte(f.w, y + 13, nombre(v), "end", ENCRE, gras=der)
-        f.ajout(f'<rect x="0" y="{y + 19}" width="{f.w}" height="7" rx="1.5" fill="var(--nodata, #E6E6E9)"/>')
+        f.ajout(f'<rect x="0" y="{y + 19}" width="{f.w}" height="7" rx="1.5" fill="var(--nodata, #EEF0F4)"/>')
         f.ajout(f'<rect x="0" y="{y + 19}" width="{max(f.X(v), 1):.1f}" height="7" rx="1.5" '
                 f'fill="{VIOLET[1] if der else VIOLET[2]}"><title>{escape(titre)}, {nombre(v)}</title></rect>')
         if prec is not None and prec > v:
@@ -873,11 +873,11 @@ def bivariee(ref, ctx, agg, lab, ctxlab, prof="psychiatre", var="suicides"):
                                suicide=var == "suicides")
 
 
-GWR_COULEURS = [("negatif_fort", "var(--d0, #83451E)", "lien négatif net, fort"),
-                ("negatif", "var(--d1, #BC6B3B)", "lien négatif net"),
-                ("non_net", "var(--d3, #ABAEB4)", "pas de lien net"),
-                ("positif", "var(--r3, #1C5652)", "lien positif net"),
-                ("positif_fort", "var(--r5, #0D3D3B)", "lien positif net, fort")]
+GWR_COULEURS = [("negatif_fort", "var(--d0, #6B1F02)", "lien négatif net, fort"),
+                ("negatif", "var(--d1, #B4380A)", "lien négatif net"),
+                ("non_net", "var(--d3, #ACAEB2)", "pas de lien net"),
+                ("positif", "var(--r3, #3A3392)", "lien positif net"),
+                ("positif_fort", "var(--r5, #1F1A5A)", "lien positif net, fort")]
 
 
 def classe_gwr(coef, net):
@@ -908,9 +908,9 @@ def gwr_carte(ref, R, lab, prof="psychologue"):
                                           "à densité de population égale", couleurs=couleurs, legende_fn=leg)
 
 
-COMBINAISON_COULEURS = {"trois": "var(--d3, #ABAEB4)", "sans_psychiatre": "var(--d1, #BC6B3B)",
-                        "generaliste_seul": "var(--d0, #83451E)", "sans_psychologue": "var(--r3, #1C5652)",
-                        "autre": "var(--nodata, #E6E6E9)"}
+COMBINAISON_COULEURS = {"trois": "var(--d3, #ACAEB2)", "sans_psychiatre": "var(--d1, #B4380A)",
+                        "generaliste_seul": "var(--d0, #6B1F02)", "sans_psychologue": "var(--r3, #3A3392)",
+                        "autre": "var(--nodata, #EEF0F4)"}
 
 
 def combinaisons_carte(agg, ref):

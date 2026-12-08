@@ -8,6 +8,9 @@ En papier, les rapports n'ont que deux tailles de texte courant (10,5 et 9 point
 
     .\\.venv\\Scripts\\python.exe outils\\controle_mise_en_page.py          # code de sortie 1 s'il reste un défaut
 
+Une vue en défaut est refaite seule ; un défaut que la remesure efface est écrit dans le journal des mesures instables
+(donnees/journaux/mesures_instables.csv), et une vue qui y revient dans trois des dix derniers passages devient un défaut.
+
 Le contrôle des chiffres et des textes est outils/controle_decisions.py ; les deux passent avant toute mise en ligne."""
 from __future__ import annotations
 
@@ -75,6 +78,49 @@ def pages_types(date: str) -> list[tuple[str, bool]]:
     return out
 
 
+JOURNAL_INSTABLES = config.DONNEES / "journaux" / "mesures_instables.csv"
+FENETRE_INSTABLES = 10      # derniers passages du contrôle regardés
+SEUIL_INSTABLES = 3         # passages où une vue a eu un défaut effacé par la remesure
+
+
+COLONNES_INSTABLES = ["passage", "vue", "empreinte", "defaut"]
+
+
+def instables(journal: Path, passage: str, effaces: dict[str, list[str]], empreintes: dict[str, str] | None = None,
+              fenetre: int = FENETRE_INSTABLES, seuil: int = SEUIL_INSTABLES) -> list[str]:
+    """Écrit dans le journal des mesures instables le passage et chaque défaut effacé par la remesure (vue, empreinte de
+    la vue, défaut), et rend un défaut pour chaque vue qui y revient, sous son empreinte actuelle, dans seuil des fenetre
+    derniers passages : une mesure instable qui se répète est à corriger (point 2, étape 5, proposition 11 de l'audit du
+    6 décembre 2026). L'empreinte (la page et le code du contrôle) fait repartir le compte quand l'une ou l'autre change,
+    sans retoucher le journal (relecture finale du point 2, 7 décembre 2026)."""
+    import csv
+    empreintes = empreintes or {}
+    journal.parent.mkdir(parents=True, exist_ok=True)
+    lignes: list[dict] = []
+    if journal.exists():
+        with journal.open(encoding="utf-8", newline="") as f:
+            lignes = list(csv.DictReader(f, delimiter=";"))
+    nouvelles = [{"passage": passage, "vue": "", "empreinte": "", "defaut": ""}]
+    nouvelles += [{"passage": passage, "vue": vue, "empreinte": empreintes.get(vue, ""), "defaut": d}
+                  for vue, ds in effaces.items() for d in ds]
+    # un journal d'avant les empreintes est récrit avec la colonne vide : ses lignes ne comptent plus
+    entete = journal.exists() and journal.open(encoding="utf-8").readline().strip().split(";")
+    with journal.open("a" if entete == COLONNES_INSTABLES else "w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, COLONNES_INSTABLES, delimiter=";", restval="", extrasaction="ignore")
+        if entete != COLONNES_INSTABLES:
+            w.writeheader()
+            w.writerows(lignes)
+        w.writerows(nouvelles)
+    lignes += nouvelles
+    passages = list(dict.fromkeys(x["passage"] for x in lignes if not x["vue"]))[-fenetre:]
+    vus: dict[str, set[str]] = {}
+    for x in lignes:
+        if x["vue"] and x["passage"] in passages and (x.get("empreinte") or "") == empreintes.get(x["vue"], ""):
+            vus.setdefault(x["vue"], set()).add(x["passage"])
+    return [f"{vue} : défaut effacé par la remesure dans {len(p)} des {len(passages)} derniers passages (trois ou plus : "
+            f"mesure instable à corriger, journal {journal.name})" for vue, p in vus.items() if len(p) >= seuil]
+
+
 def controler() -> int:
     from pipeline.util import marquer_seance
     marquer_seance()
@@ -86,18 +132,38 @@ def controler() -> int:
     taches += [(p, "papier", *CF.PAPIER, "papier") for p, papier in pages if papier]
     defauts: list[str] = [f"style.css : {d}" for d in CF.palettes()]
 
-    def une(t):
+    from pipeline.chrono import Chrono
+    chrono = Chrono("mise_en_page")   # durée de chaque vue (point 2, 6 décembre 2026)
+
+    def une(t, remesure=False):
         page, nom, l, h, theme = t
-        return t, CF.controler(SITE, page, exe, serveur, l, h, theme, suffixe=f"_{nom}")
+        with chrono.bloc(f"{'remesure ' if remesure else ''}{page} {nom}"):
+            return t, CF.controler(SITE, page, exe, serveur, l, h, theme, suffixe=f"_{nom}")
     try:
         with ThreadPoolExecutor(FILS) as ex:
             resultats = list(ex.map(une, taches))
         # une vue en défaut est refaite seule : sous la charge de trois navigateurs, la page la plus lourde (Explorer) ne
         # finissait pas toujours sa composition à temps, et ses paragraphes paraissaient justifiés sur téléphone
         # (7 novembre 2026). Un défaut de mise en page vrai se retrouve à la seconde mesure, faite sans charge.
-        resultats = [(t, une(t)[1]) if (r.get("defauts") or "erreur" in r) else (t, r) for t, r in resultats]
+        premiers = dict(resultats)
+        resultats = [(t, une(t, remesure=True)[1]) if (r.get("defauts") or "erreur" in r) else (t, r) for t, r in resultats]
     finally:
         serveur.shutdown()
+    # défauts de la première mesure effacés par la remesure : écrits au journal des mesures instables
+    effaces: dict[str, list[str]] = {}
+    for t, r in resultats:
+        p = premiers[t]
+        avant = p.get("defauts", []) + ([p["erreur"]] if "erreur" in p else [])
+        apres = set(r.get("defauts", []) + ([r["erreur"]] if "erreur" in r else []))
+        if [d for d in avant if d not in apres]:
+            effaces[f"{t[0]}, {t[1]}"] = [d for d in avant if d not in apres]
+    import datetime
+    import hashlib
+    code = b"".join((RACINE / "outils" / n).read_bytes() for n in ("controle_finition.js", "controle_finition.py",
+                                                                       "controle_mise_en_page.py"))
+    empreintes = {f"{t[0]}, {t[1]}": hashlib.blake2b((SITE / t[0].partition("#")[0]).read_bytes() + code,
+                                                       digest_size=16).hexdigest() for t, _ in resultats}
+    defauts += instables(JOURNAL_INSTABLES, datetime.datetime.now().isoformat(timespec="seconds"), effaces, empreintes)
     for (page, nom, l, h, theme), r in resultats:
         if "erreur" in r:
             defauts.append(f"{page}, {nom} : {r['erreur']}")

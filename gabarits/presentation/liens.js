@@ -105,18 +105,18 @@
     var ordre = L.domaines.map(function (d) { return d.id; });
     ls.sort(function (a, b) { return ordre.indexOf(a.l.dom) - ordre.indexOf(b.l.dom) || Math.abs(b.x.r) - Math.abs(a.x.r); });
     var W = 880, H = 520, cx = W / 2, cy = H / 2, R = 190, s = '<svg id="etoile" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Les ' + ls.length + " liens les plus forts autour des " + esc(col.lab.toLowerCase()) + '">';
-    s += '<text x="' + cx + '" y="24" text-anchor="middle" font-size="15" fill="var(--muted, #5D6371)" font-family="Newsreader, Georgia, serif">Ces territoires se ressemblent sur ces deux points, cela ne dit pas pourquoi.</text>';
+    s += '<text x="' + cx + '" y="24" text-anchor="middle" font-size="15" fill="var(--muted, #5B6275)" font-family="Newsreader, Georgia, serif">Ces territoires se ressemblent sur ces deux points, cela ne dit pas pourquoi.</text>';
     ls.forEach(function (o, k) {
       var a = -Math.PI / 2 + (k + 0.5) * 2 * Math.PI / Math.max(ls.length, 1), x = cx + R * Math.cos(a), y = cy + 14 + R * Math.sin(a) * 0.82;
-      var w = (1.5 + 9 * (Math.abs(o.x.r) - L.seuil) / (1 - L.seuil)).toFixed(1), c = o.x.r > 0 ? "var(--d5, #2A6B66)" : "var(--d1, #BC6B3B)";
+      var w = (1.5 + 9 * (Math.abs(o.x.r) - L.seuil) / (1 - L.seuil)).toFixed(1), c = o.x.r > 0 ? "var(--d5, #5A55CF)" : "var(--d1, #B4380A)";
       s += '<a href="' + nuage(S.prof, o.l.id) + '"><line x1="' + cx + '" y1="' + (cy + 14) + '" x2="' + x.toFixed(1) + '" y2="' + y.toFixed(1) + '" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round"><title>' + esc(bulle(S.prof, o.l.id, o.x)) + "</title></line>";
       s += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="6" fill="' + c + '"/>';
       var droite = Math.cos(a) >= 0, tx = x + (droite ? 12 : -12), mots = o.l.lab.split(" "), l1 = "", l2 = "";
       mots.forEach(function (m) { if ((l1 + " " + m).length <= 30 && !l2) l1 = (l1 + " " + m).trim(); else l2 = (l2 + " " + m).trim(); });
       if (l2.length > 32) l2 = l2.slice(0, 31) + "…";
-      s += '<text x="' + tx.toFixed(1) + '" y="' + (y - (l2 ? 4 : -4)).toFixed(1) + '" text-anchor="' + (droite ? "start" : "end") + '" font-size="13" fill="var(--ink, #1C2028)" font-family="Work Sans, sans-serif">' + esc(l1) + (l2 ? '<tspan x="' + tx.toFixed(1) + '" dy="15">' + esc(l2) + "</tspan>" : "") + '<tspan x="' + tx.toFixed(1) + '" dy="15" fill="var(--muted, #5D6371)" font-size="12">' + esc(DOMNOM[o.l.dom]) + ", " + r2(o.x.r) + "</tspan></text></a>";
+      s += '<text x="' + tx.toFixed(1) + '" y="' + (y - (l2 ? 4 : -4)).toFixed(1) + '" text-anchor="' + (droite ? "start" : "end") + '" font-size="13" fill="var(--ink, #0F1424)" font-family="Work Sans, sans-serif">' + esc(l1) + (l2 ? '<tspan x="' + tx.toFixed(1) + '" dy="15">' + esc(l2) + "</tspan>" : "") + '<tspan x="' + tx.toFixed(1) + '" dy="15" fill="var(--muted, #5B6275)" font-size="12">' + esc(DOMNOM[o.l.dom]) + ", " + r2(o.x.r) + "</tspan></text></a>";
     });
-    s += '<circle cx="' + cx + '" cy="' + (cy + 14) + '" r="44" fill="var(--panel, #FFFFFF)" stroke="var(--r4, #0E5A5A)" stroke-width="2"/><text x="' + cx + '" y="' + (cy + 19) + '" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink, #1C2028)" font-family="Work Sans, sans-serif">' + esc(col.lab) + "</text></svg>";
+    s += '<circle cx="' + cx + '" cy="' + (cy + 14) + '" r="44" fill="var(--panel, #FFFFFF)" stroke="var(--r4, #3B32A8)" stroke-width="2"/><text x="' + cx + '" y="' + (cy + 19) + '" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink, #0F1424)" font-family="Work Sans, sans-serif">' + esc(col.lab) + "</text></svg>";
     return choix + (ls.length ? s : '<p class="discret">Aucun indicateur n’est lié aux ' + esc(col.lab.toLowerCase()) + " au-delà du seuil à ce niveau.</p>") + '<p class="discret">Les huit liens les plus forts au plus, rangés par domaine. Un clic sur un trait ouvre le nuage de points.</p>';
   }
 

@@ -98,8 +98,8 @@ function consommationsA() {
     svg.append("line").attr("x1", X(med)).attr("x2", X(med)).attr("y1", haut0).attr("y2", bas0).attr("stroke", "var(--muted)").attr("stroke-dasharray", "3 3");
     codes.forEach((c, k) => { const r = ind.v[c]; if (!r) return; const y = haut0 + pas * k + pas / 2;
       const bulleTxt = `${nomRegA(c)}, ${ind.lib.toLowerCase()} ${f1(r[0])}${r[1] != null ? ` (de ${f1(r[1])} à ${f1(r[2])})` : ""}, ${ind.unite}, ${ind.annee}`;
-      if (r[1] != null && r[2] != null) svg.append("line").attr("x1", X(r[1])).attr("x2", X(r[2])).attr("y1", y).attr("y2", y).attr("stroke", "var(--r3, #1C5652)").attr("stroke-width", 2);
-      svg.append("circle").attr("cx", X(r[0])).attr("cy", y).attr("r", c === rep ? 5.5 : 4).attr("fill", "var(--r5, #0D3D3B)")
+      if (r[1] != null && r[2] != null) svg.append("line").attr("x1", X(r[1])).attr("x2", X(r[2])).attr("y1", y).attr("y2", y).attr("stroke", "var(--r3, #3A3392)").attr("stroke-width", 2);
+      svg.append("circle").attr("cx", X(r[0])).attr("cy", y).attr("r", c === rep ? 5.5 : 4).attr("fill", "var(--r5, #1F1A5A)")
         .attr("stroke", c === rep ? "var(--ink)" : "none").attr("stroke-width", 1.5).append("title").text(bulleTxt); });
   });
   // un clic sur une ligne repère la région, un second clic l'enlève

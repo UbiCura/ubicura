@@ -602,8 +602,8 @@ def offre_besoin_carte(C, insee, ctxlab, prof="psychiatre", var="suicides"):
                            ["Département", cap_(ctxlab.get(var, var)), f"{cap_(nom_p)} {C.unite(prof)}"],
                            {"ind": lambda v: nombre(v, 1), "dens": lambda v: C.dens_txt(prof, v)}), ""]
     L += _comment_lire(
-        "Chaque département reçoit une couleur selon deux tiers à la fois. En allant vers le canard, l'offre est plus "
-        "dense. En allant vers le cuivre, l'indicateur est plus élevé. Le cuivre pur signale un indicateur dans le tiers le plus "
+        "Chaque département reçoit une couleur selon deux tiers à la fois. En allant vers l'indigo, l'offre est plus "
+        "dense. En allant vers le corail, l'indicateur est plus élevé. Le corail pur signale un indicateur dans le tiers le plus "
         "haut et une offre dans le tiers le plus bas. Les tiers comparent les départements entre eux et ne disent "
         "pas ce qui serait un bon niveau. Un indicateur de santé mentale mesure un état de santé ou un recours aux "
         "soins, jamais les deux à la fois. Un rond ocre marqué « ! » signale une donnée fragile, les départements d'Île-de-France pour le "
@@ -641,8 +641,8 @@ def gwr_section(C, prof="psychologue"):
             "ne varie pas d'une région à l'autre plus que le hasard ne le ferait. ")
          + detail, "", *graphique("gwr_sm")]
     L += _comment_lire(
-        "Chaque intercommunalité de l'Hexagone reçoit le lien mesuré avec ses voisines les plus proches. Canard, les "
-        "territoires plus aisés y ont plutôt plus de professionnels. Cuivre, ils en ont plutôt moins. Gris, aucun lien "
+        "Chaque intercommunalité de l'Hexagone reçoit le lien mesuré avec ses voisines les plus proches. Indigo, les "
+        "territoires plus aisés y ont plutôt plus de professionnels. Corail, ils en ont plutôt moins. Gris, aucun lien "
         "net. Le lien est mesuré à densité de population égale, pour ne pas confondre niveau de vie et effet ville. "
         "Il décrit des territoires et ne dit rien d'une cause.")
     L += _plus_loin([

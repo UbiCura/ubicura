@@ -1,118 +1,190 @@
 {% extends "base.html" %}
-{# Accueil de la présentation du 30 octobre 2026 (maquette a-accueil validée après les trois audits externes), plus court
-   depuis la structure du site validée le 26 novembre 2026 (prototypes/structure_2026-11-25/, planches 2 et 5) : en tête,
-   la recherche à gauche et les chiffres de la France à droite avec la phrase des deux totaux ; la carte des psychiatres
-   par département à la place de l'atlas intégré, qui reste entier à un clic ; la santé mentale et ses questions, chacune
-   vers sa section ; une seule liste d'outils ; les domaines autour de l'offre (ceux qui ont une base) et les derniers ajouts. Valeurs
-   préparées par pipeline/portail.py. #}
+{# Accueil A+B (maquette validée le 7 décembre 2026, prototypes/clarte_2026-12-06/accueil_AB.html, point 2 ter
+   de la feuille de route), à la place de l'accueil du 26 novembre 2026. La recherche répond par une figure ; quatre
+   usages (la carte d'un indicateur, situer un département, croiser deux indicateurs, comparer des départements) ; les
+   repères de l'édition ; « Ce que montrent les données », six questions en onglets animés (le repère glisse, la figure
+   se dessine, une vignette tirée de la figure) ; le sommaire des indicateurs ; tous les outils ; la confiance et les
+   derniers ajouts. Les figures sont dessinées par presentation/accueil.js avec les données de presentation/accueil/
+   (pipeline/accueil.py) ; les comptes, les pages des domaines et des thèmes viennent du catalogue (portail.sommaire). #}
 {% block contenu %}
-<header class="tete avec-chiffres">
-  <h1>L’offre de soins en France, territoire par territoire</h1>
-  <p class="chapeau">Où exercent les professionnels de santé et de santé mentale, où sont les structures de soins, et qui vit autour. Les données viennent des bases publiques, chaque chiffre est sourcé et citable. Un projet de recherche indépendant, ouvert à tous.</p>
-  <div class="cherche">
-    <label for="q">Votre commune, votre territoire, ou un indicateur comme « logement suroccupé »</label>
-    {#- texte d'aide entier au téléphone (planche_2_accueil) #}
-    <input id="q" type="search" autocomplete="off" placeholder="Commune, territoire ou indicateur" role="combobox" aria-controls="sugg" aria-autocomplete="list" aria-expanded="false">
-    <ul class="suggestions" id="sugg" role="listbox" hidden></ul>
-    <p class="cherche-msg" id="msg" aria-live="polite"></p>
-  </div>
-  <p class="date-calc"><a href="donnees-sources.html">Sources et dates de chaque base</a></p>
-  {% if nationaux %}
-  {#- chiffres de la France à droite du titre, en tuiles de même hauteur, puis la phrase des deux totaux, avec les deux
-      raisons de l'écart, comme sur la fiche (planches 2 et 5) #}
-  <section class="nationaux tete-chiffres" aria-labelledby="t-nat">
-    <h2 id="t-nat">En France, version du {{ date_longue }}</h2>
-    {% for c in nationaux %}<div><span class="n">{{ c.n }}</span><p>{{ c.texte }} <span class="src">{{ c.source }}</span></p></div>{% endfor %}
-    {#- un renvoi d'une ligne à la place du paragraphe des doubles comptes, qui arrivait avant toute réponse (audit du
-        30 novembre 2026 ; présentation validée le 2 décembre 2026) ; l'explication est sur chaque fiche, dans la
-        figure « Le repère et le chiffre de la France » #}
-    {% if deux_totaux %}<p class="deux-totaux">Sur les fiches, chaque territoire se compare à l’ensemble des territoires de son niveau, et non à la France&#8239;: <a href="{{ deux_totaux.lien }}">pourquoi plusieurs repères</a>.</p>{% endif %}
-  </section>
-  {% endif %}
-</header>
+<section class="hero"><h1>L’offre de soins en France, territoire par territoire</h1>
+  <p class="chapo chapeau">La santé mentale d’abord, et toute l’offre de soins&#8239;: où exercent les professionnels, où sont les structures, qui vit autour. {{ sommaire.total }} indicateurs tirés des bases publiques, chacun avec sa source et ses limites.</p>
+  <div class="champ-grand"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="M11 11l4 4"/></svg><input id="q" type="search" autocomplete="off" placeholder="Un indicateur, un lieu…" aria-label="Chercher un indicateur, un département, ou les deux"></div>
+  <div class="puces"><span>Essayer&#8239;:</span><button type="button" data-q="psychologues Rhône">psychologues Rhône</button><button type="button" data-q="Lozère">Lozère</button><button type="button" data-q="distance CMP adultes">distance au CMP pour adultes</button><button type="button" data-q="médecins généralistes Creuse">médecins généralistes Creuse</button><button type="button" data-q="niveau de vie">niveau de vie</button></div>
+  <section class="reponse" id="reponse" aria-live="polite" hidden></section>
+</section>
 
-{% if carte %}
-{#- la carte des psychiatres par département de la page Santé mentale, à la place de l'atlas intégré (planche_2_accueil_carte) :
-    sa légende de page, lisible au téléphone, à droite sur ordinateur et sous le dessin au téléphone ; son « Comment lire » ;
-    « Citer et exporter » (figures.js, citation de la page Santé mentale) ; puis ce que montre l'atlas et « Ouvrir l’atlas » #}
-{% set legende %}<p class="leg-titre">Écart à l’ensemble des départements, {{ carte.ensemble }} psychiatres pour 10&#8239;000 habitants</p>
-<ul class="leg-carte">{% for c in carte.classes %}<li><i style="background:{{ c.couleur }}"></i>{{ c.texte }}</li>{% endfor %}<li><i class="sig" aria-hidden="true">!</i>{{ carte.mayotte }}</li></ul>{% endset %}
-<section class="carte-accueil simple" aria-labelledby="t-carte-acc">
-  <h2 id="t-carte-acc">La carte, territoire par territoire</h2>
-  <div class="carte-grille">
-    <div class="carte-fig" data-citation="{{ carte.citation }}">
-      {{ carte.figure|safe }}
-      <div class="leg-tel">{{ legende }}</div>
-      <p class="comment-lire lire-carte"><strong>Comment lire.</strong> Chaque département est coloré selon sa densité de psychiatres pour 10&#8239;000 habitants, comparée à l’ensemble des départements, {{ carte.ensemble }}&#8239;: le nombre de psychiatres de tous les départements rapporté à la population, compté comme pour chaque département. Cuivre sous 0,8 fois l’ensemble, canard au-dessus de 1,25 fois. {{ carte.cartes }} À Mayotte, la population de référence date de 2017&#8239;: sa densité est surestimée d’environ un quart.</p>
+<section id="usages">
+  <div class="usages-tete"><h2>Ce que permet le site</h2><span class="note">Quatre manières de lire les mêmes données. La carte et la place d’un département acceptent chacun des indicateurs publiés par département&#8239;; Croiser et Comparer, les principales professions.</span></div>
+  <div class="usages">
+    <div class="usage">
+      <h3>Voir la carte d’un indicateur</h3>
+      <p class="quoi">Chaque indicateur a sa carte, par département ou par intercommunalité. Un clic sur un territoire situe son département parmi les autres.</p>
+      <div class="reglages"><div class="chI" style="flex:3 1 240px"><span class="chI-lib" id="lbI">Indicateur</span><button type="button" id="btI" class="chI-bouton" aria-haspopup="listbox" aria-expanded="false" aria-controls="panI" aria-labelledby="lbI btI"><span id="valI"></span><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="chI-panneau" id="panI" hidden><input id="chI" type="search" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="lstI" aria-label="Chercher un indicateur" autocomplete="off" spellcheck="false" placeholder="Chercher&#8239;: psychiatres, CMP, revenu…"><p class="chI-n" id="nI" aria-live="polite"></p><ul id="lstI" role="listbox" aria-label="Indicateurs"></ul></div><select id="selI" hidden aria-hidden="true" tabindex="-1"></select></div><label style="flex:1 1 150px">Niveau<select id="selN"><option value="dep">Départements</option><option value="epci">Intercommunalités</option></select></label></div>
+      <div id="carteA" class="carte" data-acc-figure></div><div id="carteE" class="carte" hidden></div><p class="cle" id="noteN" hidden></p>
+      <div class="leg" id="legA"></div>
+      <p class="lire-court" id="lectA"></p>
+      <p class="lire-court choix-e" id="choixE"></p>
+      <p class="src" id="srcA"></p><div id="aideA"></div>
+      <a class="aller fleche" id="pageA" href="indicateurs.html">Le catalogue des {{ sommaire.total }} indicateurs</a>
     </div>
-    <div class="carte-texte">
-      <div class="leg-ord">{{ legende }}</div>
-      {% if carte.gini %}<p class="pourquoi-carte">La carte montre les psychiatres, plus inégalement répartis que les psychologues de la tuile ci-dessus (indice de Gini entre intercommunalités, {{ carte.gini.psychiatre }} contre {{ carte.gini.psychologue }}, page <a href="domaine/sante-mentale.html#q1">Santé mentale</a>).</p>{% endif %}
-      <p>Dans l’atlas, chaque profession à chaque niveau&#8239;; pour un territoire choisi sur la carte, ses chiffres, profession par profession, le profil de ses habitants et ses structures de soins, avec le lien vers sa fiche complète.</p>
-      <p class="ouvrir"><a href="{{ page_atlas }}">Ouvrir l’atlas</a></p>
-      <p class="discret">L’atlas porte aussi le tableau par profession, les croisements, les notions et les sources.</p>
+    <div class="usage">
+      <h3>Situer un territoire</h3>
+      <p class="quoi">Sa valeur, son écart à l’ensemble des territoires du même niveau, et sa place parmi eux.</p>
+      <div class="reglages"><label>Département<select id="selT"></select></label></div>
+      <p class="t" id="situerNom"></p>
+      <div id="situerChiffre"></div>
+      <p class="t espace">Les {{ n_dep }} départements</p>
+      <div id="essA" data-acc-figure></div>
+      <p class="t espace">Ses autres repères</p>
+      <div id="autresA"></div>
+      <a class="aller fleche" id="ficheA" href="territoires/index.html">Ouvrir la fiche du département</a>
+    </div>
+    <div class="usage">
+      <h3>Croiser deux indicateurs</h3>
+      <p class="quoi">Le lien entre deux mesures, entre les intercommunalités, avec la mesure publiée sur la page Croiser.</p>
+      <div class="reglages"><label>En hauteur<select id="selY"></select></label><label>En largeur<select id="selX"></select></label></div>
+      <div id="nuageX" data-acc-figure></div>
+      <p class="formes" id="repX"></p>
+      <p class="mesure" id="mesureX"></p>
+      <p class="src">{{ seuil_lien }}</p>
+      <div class="aller"><a class="fleche" href="croiser.html">La page Croiser</a><br><a class="fleche" href="explorer.html#trajectoires">Croiser des trajectoires depuis 2016, dans Explorer</a></div>
+    </div>
+    <div class="usage">
+      <h3>Comparer des territoires</h3>
+      <p class="quoi">Jusqu’à quatre départements côte à côte, chacun rapporté à l’ensemble des départements. La bande grise marque l’écart faible, de 0,8 à 1,25 fois.</p>
+      <div class="reglages"><label>Premier<select class="selC"></select></label><label>Deuxième<select class="selC"></select></label><label>Troisième<select class="selC"></select></label><label>Quatrième<select class="selC"></select></label></div>
+      <div class="formes" id="formesC"></div>
+      <div id="compC" data-acc-figure></div>
+      <a class="aller fleche" href="comparer.html">Comparer sur tous les indicateurs</a>
     </div>
   </div>
 </section>
-{% endif %}
 
-<section class="sm" aria-labelledby="t-sm">
-  <div>
-    <h2 id="t-sm"><a href="domaine/sante-mentale.html">Santé mentale</a></h2>
-    {% if part_sans_psychiatre %}<div class="fait"><span class="n">{{ part_sans_psychiatre }}</span>
-      <p>des habitants vivent dans une intercommunalité où exerce au moins un psychologue mais aucun psychiatre déclaré.</p></div>{% endif %}
-  </div>
-  <div>
-    {#- chaque question mène à sa section publiée, son lieu principal ; titres de la table unique (pipeline/questions.py,
-        un seul lieu par question, 26 novembre 2026) #}
-    <ul class="questions">
-      {% for q in questions_sm %}<li><a href="{{ q.adresse }}">{{ q.titre }}<span>{{ q.etiquette }}</span></a></li>
-      {% endfor %}<li><a href="rapports/{{ dernier }}/sante-mentale.html">Le rapport national de santé mentale<span>rapport complet</span></a></li>
-    </ul>
-    {#- les compteurs mènent à la page Indicateurs, filtrée ou non (portes d'entrée, étape 5) #}
-    <p class="bases"><a class="compte-lien" href="indicateurs.html#th={{ 'Santé mentale'|urlencode }}">{{ n_sm }} indicateurs de santé mentale</a> sur les <a class="compte-lien" href="indicateurs.html">{{ n_total }} du site</a>, dans l’offre, le recours aux soins et les distances.</p>
-  </div>
+<section id="reperesE">
+  <div class="tete-sect"><h2>Les repères de l’édition</h2><a class="fleche" href="indicateurs.html">Tous les indicateurs</a></div>
+  <p class="note">Édition du {{ date_longue }}. Chaque point est un département, coloré comme sur les cartes du site&#8239;; le trait marque le repère, nommé sous chaque figure. Un clic ouvre l’indicateur sur la carte ci-dessus.{% if deux_totaux %} <a href="{{ deux_totaux.lien }}">Pourquoi plusieurs repères</a>{% endif %}</p>
+  <div class="leg"><span><i style="background:var(--d1)"></i><i style="background:var(--d2)"></i>nettement sous le repère</span><span><i style="background:var(--d3)"></i>proche, ou écart qui peut tenir au hasard</span><span><i style="background:var(--d4)"></i><i style="background:var(--d6)"></i>nettement au-dessus</span><span><i style="background:var(--encre3)"></i>sans couleur de jugement&#8239;: distances, lits, recours aux soins</span></div>
+  <div class="tuilesE" id="tuilesE" data-acc-figure></div>
 </section>
 
-{#- une seule liste d'outils (26 novembre 2026, planche_2_accueil) : les six de l'en-tête d'avant, plus Rapports et Pour la
-    recherche, qui étaient seuls en bas de page #}
-<nav class="outils liste-unique" aria-labelledby="t-outils">
-  <h2 class="outils-titre" id="t-outils">Outils</h2>
-  <a class="phare" href="zone.html"><strong>Autour d’un lieu</strong><span>Les habitants et les structures de soins dans un rayon de 5 à 30 km autour d’une commune, ou sur un périmètre comme celui d’une CPTS.</span></a>
-  <a href="territoires/index.html"><strong>Mon territoire</strong><span>La fiche d’une intercommunalité, d’un département ou d’une région, imprimable, et ses rapports.</span></a>
-  <a href="comparer.html"><strong>Comparer</strong><span>Deux à quatre territoires côte à côte, avec des territoires semblables proposés.</span></a>
-  <a href="explorer.html"><strong>Explorer</strong><span>Les questions des rapports, en figures que l’on règle soi-même, avec leur méthode et leurs limites.</span></a>
-  <a href="croiser.html"><strong>Croiser</strong><span>Tout indicateur contre tout autre, avec la mesure du lien.</span></a>
-  <a href="methode-fichiers.html"><strong>Télécharger les données</strong><span>Les fichiers, leur dictionnaire, leur licence et leur archive.</span></a>
-  <a href="rapports.html"><strong>Rapports</strong><span>Les rapports nationaux de santé mentale et de santé, complets et archivés avec leur DOI, et les rapports de chaque région et de chaque département.</span></a>
-  <a href="methode.html"><strong>Pour la recherche</strong><span>Données en téléchargement, dictionnaire des colonnes, archives sur Zenodo, méthode et contrôles.</span></a>
-</nav>
+<section id="questions">
+  <div class="tete-sect"><h2>Ce que montrent les données</h2><a class="fleche" href="domaine/offre-de-soins.html">Toutes les questions</a></div>
+  <div class="note-defil"><p class="note">Édition du {{ date_longue }}. Des questions tirées des pages de domaine et d’Explorer, avec leurs figures et leurs chiffres. Chacune s’ouvre en entier sur le site.</p><button type="button" class="defil" id="defil" hidden>Arrêter le défilement</button></div>
+  <div class="onglets" role="tablist" aria-label="Questions">
+    {%- for n, lib in [(1, "Niveau de vie"), (2, "Une profession sans l’autre"), (3, "Évolution depuis 2016"), (4, "Répartition inégale"), (5, "Distances"), (6, "Profils de territoires")] %}
+    <button type="button" role="tab" id="qo{{ n }}" aria-controls="qp{{ n }}" aria-selected="{{ 'true' if n == 1 else 'false' }}"{% if n != 1 %} tabindex="-1"{% endif %}><span class="piste" aria-hidden="true"><i></i></span><span class="vign" aria-hidden="true"></span><span class="num" aria-hidden="true">{{ '%02d' % n }}</span><span class="lib">{{ lib }}</span></button>
+    {%- endfor %}
+    <span class="curseur" aria-hidden="true"></span>
+  </div>
 
-<section class="autour-acc" id="domaines" aria-labelledby="t-doms">
-  <div class="autour-tete">
-    <h2 id="t-doms">Autour de l’offre, {{ n_autour_mot }} domaines</h2>
-    {#- le texte dans sa propre case : la case décide du justifié (container query), un p de la grille ne le pouvait pas (25 novembre 2026) #}
-    <div class="autour-texte"><p>L’offre de soins est au centre. {{ n_autour_mot|capitalize }} domaines la mettent en regard de qui vit sur le territoire, de ce qu’il demande et de la façon d’y accéder. Chacun a ses questions, ses indicateurs et les bases qui viendront.</p></div>
+  <div class="qpan" id="qp1" role="tabpanel" aria-labelledby="qo1">
+    <h3>L’offre suit-elle le niveau de vie des habitants&#8239;?</h3>
+    <p class="resultat" id="resQ1"></p>
+    <div class="qfigs un">
+      <figure><figcaption>Densité par dixième de la population, intercommunalités classées selon le niveau de vie médian<span class="u" id="uQ1"></span></figcaption>
+        <div class="reglages"><label>Profession<select id="selQ1"></select></label></div>
+        <div id="figQ1" data-acc-figure></div></figure>
+      <div class="qtexte">
+        <p class="lire-court"><b>Comment lire.</b> Les intercommunalités sont classées du plus modeste au plus aisé selon le niveau de vie médian de leurs habitants, puis réunies en dix tranches d’un dixième de la population. Corail sous 0,8&nbsp;fois l’ensemble des intercommunalités, indigo au-dessus de 1,25&nbsp;fois, gris entre les deux&#8239;; le pointillé marque cet ensemble.</p>
+        <p class="lire-court" id="lireQ1"></p>
+        <p class="lim"><span class="signal">!</span><span id="grandeQ1"></span> Le niveau de vie décrit le territoire, pas les personnes qui consultent. Les territoires aisés sont aussi souvent plus urbains.</p>
+        <p class="src">Sources, {{ src_rpps }}{% if date_rpps %}, au {{ date_rpps }}{% endif %}&#8239;; INSEE, niveau de vie médian (Filosofi) et population.</p>
+      </div>
+    </div>
+    <nav class="renvois" aria-label="Aller plus loin"><a href="{{ ancres.niveau }}"><span class="r-quoi">Lire la question complète</span><span class="r-ou">Page Santé mentale, «&#8239;L’offre suit-elle le niveau de vie des habitants&#8239;?&#8239;»</span></a><a href="explorer.html#iFenEscalier"><span class="r-quoi">Faire varier cette figure</span><span class="r-ou">Page Explorer, «&#8239;L’offre suit-elle le niveau de vie des habitants&#8239;?&#8239;»</span></a></nav>
   </div>
-  <div class="tuiles-dom">
-    {#- le titre mène à la page du domaine, sur toute la tuile ; le compteur à la liste filtrée de ses indicateurs #}
-    {% for d in tuiles %}<div class="tuile{{ ' centre' if d.centre }}"><strong><a class="tuile-lien" href="{{ 'domaine/offre-de-soins.html' if d.centre else 'domaine/' ~ d.id ~ '.html' }}">{{ d.nom }}</a></strong>
-      <span class="compte">{% if d.n %}<a class="compte-lien" href="indicateurs.html#dom={{ d.nom|urlencode }}"><b>{{ d.n }}</b> indicateur{{ 's' if d.n > 1 }}<span class="visuel-cache">, domaine {{ d.nom }}</span></a>{% if d.venir %}, {{ d.venir }} base{{ 's' if d.venir > 1 }} à venir{% endif %}{% else %}{% if d.venir %}{{ d.venir }} base{{ 's' if d.venir > 1 }} à venir, aucune encore intégrée{% else %}Aucune base encore intégrée{% endif %}{% endif %}</span>
-      {% if d.exemples %}<span class="exemples">{{ d.exemples|join(' ; ') }}</span>{% endif %}</div>
-    {% endfor %}
+
+  <div class="qpan" id="qp2" role="tabpanel" aria-labelledby="qo2" hidden>
+    <h3>Où trouve-t-on une profession sans l’autre&#8239;?</h3>
+    <p class="resultat" id="resQ2"></p>
+    <div class="reglages court"><label>Présente<select id="selQ2a"></select></label><label>Absente<select id="selQ2b"></select></label></div>
+    <div class="qfigs">
+      <figure><figcaption id="titQ2a"></figcaption><div id="figQ2" class="carte" data-acc-figure></div><div class="leg" id="legQ2"></div><details class="tableau"><summary>Le tableau des intercommunalités et des habitants</summary><div id="tabQ2"></div></details></figure>
+      <figure><figcaption id="titQ2b"></figcaption><div id="figQ2b"></div><div class="leg" id="legQ2b"></div></figure>
+    </div>
+    <p class="lire-court" id="lireQ2"></p>
+    <p class="lim" id="limQ2"></p>
+    <nav class="renvois" aria-label="Aller plus loin"><a href="{{ ancres.sans }}"><span class="r-quoi">Lire la question complète</span><span class="r-ou">Page Santé mentale, «&#8239;Où trouve-t-on une profession sans l’autre&#8239;?&#8239;»</span></a><a href="explorer.html#paires"><span class="r-quoi">Faire varier cette figure</span><span class="r-ou">Page Explorer, «&#8239;Une profession sans l’autre&#8239;»</span></a></nav>
   </div>
-  <p class="vers-modele"><a href="domaines.html">Le modèle, les domaines et leurs indicateurs</a></p>
+
+  <div class="qpan" id="qp3" role="tabpanel" aria-labelledby="qo3" hidden>
+    <h3>Comment la densité a-t-elle évolué depuis 2016 selon le niveau de vie des départements&#8239;?</h3>
+    <p class="resultat" id="resQ3"></p>
+    <div class="reglages court"><label>Lecture<select id="selQ3"><option value="base">base 100 la première année</option><option value="densite">densité</option></select></label></div>
+    <div class="leg" id="legQ3"></div>
+    <div class="qfigs"><figure><figcaption id="titQ3a"></figcaption><div id="figQ3a" data-acc-figure></div></figure><figure><figcaption id="titQ3b"></figcaption><div id="figQ3b"></div></figure></div>
+    <div id="lireQ3"></div>
+    <p class="lim" id="limQ3"></p>
+    <nav class="renvois" aria-label="Aller plus loin"><a href="explorer.html#trajectoires"><span class="r-quoi">Faire varier cette figure</span><span class="r-ou">Page Explorer, «&#8239;Croiser des trajectoires&#8239;»</span></a></nav>
+  </div>
+
+  <div class="qpan" id="qp4" role="tabpanel" aria-labelledby="qo4" hidden>
+    <h3>Quelles professions sont les plus inégalement réparties&#8239;?</h3>
+    <p class="resultat" id="resQ4"></p>
+    <div class="qfigs">
+      <figure><figcaption>Indice de Gini de la répartition entre intercommunalités</figcaption><div id="figQ4a" data-acc-figure></div></figure>
+      <figure><figcaption>Part des habitants dont l’intercommunalité ne compte aucun inscrit</figcaption><div id="figQ4b"></div></figure>
+    </div>
+    <p class="lire-court" id="lireQ4"></p>
+    <p class="lim"><span class="signal">!</span>Le répertoire situe chaque professionnel à l’adresse de la structure où il déclare exercer. Un territoire sans psychiatre déclaré peut accueillir des consultations de psychiatrie, dans les CMP (centres médico-psychologiques).</p>
+    <p class="src">Sources, {{ src_rpps }}{% if date_rpps %}, au {{ date_rpps }}{% endif %}&#8239;; INSEE, population.</p>
+    <nav class="renvois" aria-label="Aller plus loin"><a href="{{ ancres.combien }}"><span class="r-quoi">Lire la question complète</span><span class="r-ou">Page Santé mentale, «&#8239;Combien de professionnels, et où exercent-ils&#8239;?&#8239;»</span></a><a href="explorer.html#iFenConcentration"><span class="r-quoi">Faire varier cette figure</span><span class="r-ou">Page Explorer, «&#8239;Concentration de l’offre&#8239;»</span></a></nav>
+  </div>
+
+  <div class="qpan" id="qp5" role="tabpanel" aria-labelledby="qo5" hidden>
+    <h3>À quelle distance vit-on des structures de santé mentale et des urgences&#8239;?</h3>
+    <p class="resultat" id="resQ5"></p>
+    <div class="qfigs">
+      <figure><figcaption>Distance sous laquelle vit la moitié des habitants, en km</figcaption><div id="figQ5a" data-acc-figure></div></figure>
+      <figure><figcaption>Part des habitants à plus de 20&#8239;km de la structure la plus proche</figcaption><div id="figQ5b"></div></figure>
+    </div>
+    <p class="lire-court" id="lireQ5"></p>
+    <p class="lim"><span class="signal">!</span>Les structures réunissent FINESS et le Répertoire opérationnel des ressources (ROR), sans double compte. Ni l’une ni l’autre base n’est complète, et une structure n’est pas une capacité&#8239;: une antenne peut n’ouvrir que quelques demi-journées. Distances mesurées depuis le centre de la population de chaque commune. <a href="methode-controles.html">La méthode en détail</a></p>
+    <p class="src">Sources, Agence du numérique en santé, offres de santé (ROR), et FINESS&#8239;; INSEE, carreaux de population (Filosofi).</p>
+    <nav class="renvois" aria-label="Aller plus loin"><a href="{{ ancres.distance }}"><span class="r-quoi">Lire la question complète</span><span class="r-ou">Page Santé mentale, «&#8239;À quelle distance sont les structures de soins psychiques&#8239;?&#8239;»</span></a><a href="explorer.html#qDistances"><span class="r-quoi">Faire varier cette figure</span><span class="r-ou">Page Explorer, «&#8239;À quelle distance sont les structures de soins&#8239;?&#8239;»</span></a></nav>
+  </div>
+
+  <div class="qpan" id="qp6" role="tabpanel" aria-labelledby="qo6" hidden>
+    <h3>Quels profils d’offre de santé mentale distingue-t-on&#8239;?</h3>
+    <p class="resultat" id="resQ6"></p>
+    <div class="qfigs">
+      <figure><figcaption>Groupes d’intercommunalités selon le profil de leur offre de santé mentale</figcaption><div id="figQ6" class="carte" data-acc-figure></div><ul class="legT" id="legQ6"></ul></figure>
+      <figure><figcaption>Densité de chaque profession dans chaque groupe, indice 100 pour toutes les intercommunalités réunies</figcaption><div id="tabQ6"></div></figure>
+    </div>
+    <p class="lire-court" id="lireQ6"></p>
+    <p class="src">Sources, {{ src_rpps }}{% if date_rpps %}, au {{ date_rpps }}{% endif %}&#8239;; INSEE, population.</p>
+    <nav class="renvois" aria-label="Aller plus loin"><a href="explorer.html#qTypologie"><span class="r-quoi">Faire varier cette figure</span><span class="r-ou">Page Explorer, «&#8239;Quels profils d’offre distinguent les intercommunalités&#8239;?&#8239;»</span></a></nav>
+  </div>
+  <p class="aussi"><span class="t">Et aussi</span><a href="{{ ancres.addicto }}">De l’offre aux consommations en addictologie</a><a href="explorer.html#qCroisements">L’offre suit-elle le profil des habitants&#8239;?</a><a href="domaine/sante-mentale.html">Les {{ n_questions_sm }} questions de santé mentale</a><a href="domaine/sante.html">Les {{ n_questions_sante }} questions de santé</a><a href="rapports/{{ dernier }}/sante-mentale.html">Le rapport national de santé mentale</a></p>
 </section>
 
-{% if ajouts %}
-<section class="ajouts" aria-labelledby="t-ajouts">
-  <h2 id="t-ajouts">Derniers ajouts</h2>
-  <ol>{% for a in ajouts %}<li><time datetime="{{ a[0] }}">{{ a[1] }}</time><span>{{ a[2] }}</span></li>{% endfor %}</ol>
-  <div class="plus"><p><a href="journal.html">Journal des mises à jour</a>, et la page <a href="a-venir.html">À venir</a> pour ce qui est prévu.</p></div>
+<section id="sommaire">
+  <div class="usages-tete"><h2>Les {{ sommaire.total }} indicateurs</h2><a class="fleche" href="indicateurs.html">Chercher dans le catalogue</a></div>
+  {%- set max_dom = sommaire.domaines[0][1] if sommaire.domaines else 1 %}
+  <div class="sommaire-ab">
+    <div><p class="t">Par domaine</p>{% for nom, n in sommaire.domaines %}<a class="dom" href="indicateurs.html#dom={{ nom|urlencode }}"><span>{{ nom }}</span><em>{{ n }}</em><i style="width:{{ '%.1f' % (n / max_dom * 100) }}%"></i></a>{% endfor %}</div>
+    <div><p class="t">Par thème, à travers les domaines</p>{% for nom, n in sommaire.themes %}<a class="dom{{ ' sm' if loop.first }}" href="indicateurs.html#th={{ nom|urlencode }}"><span>{{ nom }}</span><em>{{ n }}</em><i style="width:{{ '%.1f' % (n / max_dom * 100) }}%"></i></a>{% endfor %}</div>
+  </div>
+  <div class="pages-l"><p><span class="t">Les pages des domaines</span>{% for p in sommaire.pages_domaines %}<a href="{{ p[1] }}">{{ p[0] }}</a>{% endfor %}</p><p><span class="t">Les pages de thème</span>{% for p in sommaire.pages_themes %}<a href="{{ p[1] }}">{{ p[0] }}</a>{% endfor %}<a href="domaines.html">Le modèle, les domaines et leurs indicateurs</a></p></div>
 </section>
-{% endif %}
-<script src="presentation/recherche.js"></script>
-<script>Recherche.brancher(document.getElementById("q"), document.getElementById("sugg"), document.getElementById("msg"), "");</script>
-{# le texte d'aide du champ tient dans sa largeur par la règle commune de presentation/chercher.js (26 novembre 2026) #}
+
+<section id="outilsA">
+  <h2>Tous les outils</h2>
+  <nav class="renvois trois" aria-label="Tous les outils"><a href="zone.html"><span class="r-quoi">Autour d’un lieu</span><span class="r-ou">Les habitants et les structures de soins dans un rayon de 5 à 30&#8239;km autour d’une commune, ou sur un périmètre comme celui d’une CPTS.</span></a><a href="territoires/index.html"><span class="r-quoi">Fiches des territoires</span><span class="r-ou">La fiche d’une intercommunalité, d’un département ou d’une région, imprimable, et ses rapports.</span></a><a href="comparer.html"><span class="r-quoi">Comparer</span><span class="r-ou">Deux à quatre territoires côte à côte, avec des territoires semblables proposés.</span></a><a href="explorer.html"><span class="r-quoi">Explorer</span><span class="r-ou">Les questions des rapports, en figures que l’on règle soi-même, avec leur méthode et leurs limites.</span></a><a href="croiser.html"><span class="r-quoi">Croiser</span><span class="r-ou">Tout indicateur contre tout autre, avec la mesure du lien.</span></a><a href="atlas.html"><span class="r-quoi">L’atlas</span><span class="r-ou">La carte de chaque profession par région, département ou intercommunalité&#8239;; pour un territoire choisi sur la carte, ses chiffres, le profil de ses habitants et ses structures de soins, avec le lien vers sa fiche.</span></a><a href="methode-fichiers.html"><span class="r-quoi">Télécharger les données</span><span class="r-ou">Les fichiers, leur dictionnaire, leur licence et leur archive.</span></a><a href="rapports.html"><span class="r-quoi">Rapports</span><span class="r-ou">Les rapports nationaux de santé mentale et de santé, complets et archivés avec leur DOI, et les rapports de chaque région et de chaque département.</span></a><a href="methode.html"><span class="r-quoi">Pour la recherche</span><span class="r-ou">Données en téléchargement, dictionnaire des colonnes, archives sur Zenodo, méthode et contrôles.</span></a></nav>
+</section>
+
+<section id="confiance">
+  <h2>Des chiffres à citer</h2>
+  <div class="confiance">
+    <div><b>Édition du {{ date_longue }}</b>{% if date_rpps %}Répertoire des professionnels au {{ date_rpps }}. {% endif %}<a href="journal.html">Ce qui a changé</a></div>
+    <div><b>Une édition par mois</b><a href="a-venir.html">Ce qui vient</a></div>
+    <div><b>{% if doi %}Archivée avec un DOI{% else %}Archivée sur Zenodo{% endif %}</b>{% if doi %}<a href="https://doi.org/{{ doi }}">{{ doi }}</a>, citable telle quelle. {% endif %}<a href="methode-citer.html">Citer et réutiliser</a></div>
+    <div><b>Chaque chiffre vérifiable</b>Sa source, son calcul et ses limites, et la concordance avec la DREES. <a href="methode-controles.html">Méthode et contrôles</a></div>
+  </div>
+  {% if ajouts %}<div class="ajoutsA"><p class="t">Derniers ajouts</p><ol>{% for a in ajouts %}<li><time datetime="{{ a[0] }}">{{ a[1] }}</time><span>{{ a[2] }}</span></li>{% endfor %}</ol><p><a href="journal.html">Journal des mises à jour</a>, et la page <a href="a-venir.html">À venir</a> pour ce qui est prévu.</p></div>{% endif %}
+</section>
+<script>window.UC_ACCUEIL={base:"presentation/accueil/",v:"{{ dernier }}",edition:"édition du {{ date_longue }}"};</script>
+<script src="presentation/accueil.js?v={{ version_accueil }}"></script>
 <script src="presentation/glossaire.js" defer></script>
 {% endblock %}

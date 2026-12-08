@@ -46,6 +46,8 @@
   function etat() { return "t=" + S.t.map(function (x) { return x.t + ":" + x.c; }).join(","); }
   function lire() {
     var h = location.hash.slice(1), m = /(?:^|&)t=([^&]*)/.exec(h);
+    // sans territoire demandé, l'exemple (les quatre départements de l'accueil), remplacé au premier territoire ajouté
+    if (!m && REG.exemple.length) { m = [null, REG.exemple.join(",")]; S.exemple = true; }
     if (m) S.t = m[1].split(",").map(function (s) { var p = s.split(":"), k = unite(p[0], p[1]); return k >= 0 ? { t: p[0], c: p[1], nm: A.units[p[0]][k].nm } : null; }).filter(Boolean).slice(0, 4);
   }
   // réglette du site (gabarits/reglette.html, même histogramme, même repère et même médiane, publiés par
@@ -77,6 +79,68 @@
     return '<div class="fiche"><div class="rg petite cmp" style="height:' + (lab + 12 + (bas || 0)) + 'px" role="img" tabindex="0" aria-label="Répartition des ' + NIVPL[lv] + " ; " + esc(mots.join(" ; ")) + " ; " + esc(R.ax) + '">' + s + "</span></div></div>";
   }
   function marque(j) { return '<i class="m t' + j + '" aria-hidden="true"></i>'; }
+  // Figure de synthèse au-dessus du tableau (maquette validée le 7 décembre 2026) : chaque profession de
+  // « En bref » des fiches (UC_COMPARER.profs, portail.phares_professions), chaque territoire placé selon le rapport de
+  // sa valeur au repère de son niveau, celui de la cellule du tableau (Chiffres.cellule), sur une échelle logarithmique.
+  // Une valeur sous statut (petit effectif, non diffusée) ou lue sur le département n'a pas de marque : elle n'a pas
+  // d'écart. Les formes sont celles de la légende du tableau.
+  var REG = window.UC_COMPARER || { profs: [], exemple: [] }, SVGNS = 'xmlns="http://www.w3.org/2000/svg"';
+  var NOMBRES = ["", "Une", "Deux", "Trois", "Quatre", "Cinq", "Six", "Sept", "Huit", "Neuf", "Dix"];
+  function couleur(v) { return getComputedStyle(document.querySelector("main") || document.body).getPropertyValue(v).trim(); }
+  function nomLigne(id) { var n = null; LIGNES.forEach(function (g) { g[1].forEach(function (l) { if (l[0] === id) n = l[1]; }); }); return n || (IND[id] && IND[id].lab) || id; }
+  function formeSvg(j, x, y) {
+    var ink = couleur("--ink"), bg = couleur("--bg");
+    if (j === 1) return '<circle cx="' + x + '" cy="' + y + '" r="5.5" fill="' + ink + '" stroke="' + bg + '" stroke-width="1.5"/>';
+    if (j === 2) return '<rect x="' + (x - 4.5) + '" y="' + (y - 4.5) + '" width="9" height="9" fill="' + bg + '" stroke="' + ink + '" stroke-width="2" transform="rotate(45 ' + x + " " + y + ')"/>';
+    if (j === 3) return '<rect x="' + (x - 4.8) + '" y="' + (y - 4.8) + '" width="9.6" height="9.6" fill="' + ink + '" stroke="' + bg + '" stroke-width="1.5"/>';
+    return '<circle cx="' + x + '" cy="' + y + '" r="5" fill="' + bg + '" stroke="' + ink + '" stroke-width="2"/>';
+  }
+  function synthese(T) {
+    var sec = $("synthese"), el = $("figS");
+    sec.hidden = !T.length; if (!T.length) return;
+    var W = el.clientWidth; if (!W) return;
+    var profs = REG.profs.filter(function (id) { return IND[id]; }), etroit = W < 520;
+    var lv = T[0].t, meme = T.every(function (x) { return x.t === lv; });
+    $("titreS").textContent = (NOMBRES[profs.length] || profs.length) + " professions rapportées " +
+      (meme ? "à l’" + A.aff.ensemble[lv].charAt(0).toLowerCase() + A.aff.ensemble[lv].slice(1) : "au repère du niveau de chaque territoire");
+    $("formesS").innerHTML = T.map(function (x) { return "<span>" + marque(x.j) + esc(x.nm) + "</span>"; }).join("");
+    var lab = etroit ? 0 : 230, lh = etroit ? 72 : 48, top = 8, ml = lab + 30, mr = 30, n = profs.length;
+    var X = function (r) { return ml + (Math.log2(r) + 2) / 4 * (W - ml - mr); }, H = top + n * lh + 30, sv = "", absents = 0;
+    var ink = couleur("--ink"), ligne = couleur("--line"), muted = couleur("--muted");
+    sv += '<rect x="' + X(0.8) + '" y="' + top + '" width="' + (X(1.25) - X(0.8)) + '" height="' + n * lh + '" fill="' + ink + '" fill-opacity=".07"/>';
+    [[0.25, "4 fois moins"], [0.5, "moitié"], [1, meme ? "ensemble" : "repère"], [2, "double"], [4, "4 fois plus"]].forEach(function (g) {
+      var r = g[0];
+      sv += '<line x1="' + X(r) + '" x2="' + X(r) + '" y1="' + top + '" y2="' + (top + n * lh) + '" stroke="' + (r === 1 ? ink : ligne) + '" stroke-width="' + (r === 1 ? 1.5 : 1) + '"/>';
+      if (etroit && (r === 0.25 || r === 4)) return;
+      sv += '<text x="' + X(r) + '" y="' + (H - 8) + '" text-anchor="' + (r === 4 ? "end" : r === 0.25 ? "start" : "middle") + '" font-size="12" fill="' + (r === 1 ? ink : muted) + '">' + g[1] + "</text>";
+    });
+    profs.forEach(function (id, j) {
+      var cy = top + j * lh + (etroit ? 44 : lh / 2), nom = esc(nomLigne(id)), halo = ' stroke="' + couleur("--bg") + '" stroke-width="4" paint-order="stroke"';
+      sv += '<line x1="' + (ml - 22) + '" x2="' + (W - mr + 22) + '" y1="' + cy + '" y2="' + cy + '" stroke="' + ligne + '" stroke-width="1"/>';
+      sv += etroit ? '<text x="' + (ml - 22) + '" y="' + (top + j * lh + 15) + '" font-size="13" fill="' + ink + '"' + halo + '>' + nom + "</text>"
+        : '<text x="' + lab + '" y="' + (cy + 4) + '" text-anchor="end" font-size="14" fill="' + ink + '"' + halo + '>' + nom + "</text>";
+      T.forEach(function (x, t) {
+        var c = cel(id, x.t, x.k);
+        if (!c || c.lv !== x.t || /[prn]/.test(c.code) || (c.code !== "a" && (c.v == null || !c.ref))) { absents++; return; }
+        var r = c.code === "a" ? 0 : c.v / c.ref, yy = cy + (t - (T.length - 1) / 2) * (etroit ? 9 : 10), xx, plus = "";   // deux valeurs égales restent visibles
+        if (r === 0) { xx = ml - 14; plus = '<text x="' + (xx + 9) + '" y="' + (yy + 4) + '" font-size="11" fill="' + muted + '">aucun</text>'; }
+        else if (r < 0.25) { xx = ml - 14; plus = '<text x="' + xx + '" y="' + (yy - 9) + '" text-anchor="middle" font-size="12" fill="' + muted + '">←</text>'; }
+        else if (r > 4) { xx = W - mr + 14; plus = '<text x="' + xx + '" y="' + (yy - 9) + '" text-anchor="middle" font-size="12" fill="' + muted + '">→</text>'; }
+        else xx = X(r);
+        var dit = x.nm + ", " + nomLigne(id) + " : " + (c.code === "a" ? "aucun inscrit" : c.txt + ", repère " + c.ref_txt);
+        sv += "<g><title>" + esc(dit) + "</title>" + formeSvg(x.j, +xx.toFixed(1), +yy.toFixed(1)) + plus + "</g>";
+      });
+    });
+    el.innerHTML = "<svg " + SVGNS + ' width="' + W + '" height="' + H + '" role="img" aria-label="' + esc($("titreS").textContent) + '">' + sv + "</svg>";
+    $("lireS").textContent = "Chaque ligne est une profession ; chaque forme, un territoire, placé selon le rapport de sa densité au repère de son niveau, " +
+      (meme ? "l’" + A.aff.ensemble[lv].charAt(0).toLowerCase() + A.aff.ensemble[lv].slice(1) : "l’ensemble des territoires de ce niveau") +
+      ". La bande grise marque l’écart faible, de 0,8 à 1,25 fois ; le trait noir, le repère. « aucun » : aucun professionnel inscrit." +
+      (absents ? " Une valeur sous statut (petit effectif, non diffusée) n’a pas de marque : aucun écart n’est calculé." : "");
+    var srcs = [], lics = [];
+    profs.forEach(function (id) { var i = IND[id]; if (i.src && srcs.indexOf(i.src) < 0) srcs.push(i.src); if (i.lic && lics.indexOf(i.lic) < 0) lics.push(i.lic); });
+    $("srcS").textContent = "Source : " + srcs.join(" ; ") + ", version du " + A.version + ". " + lics.join(", ") + ".";
+  }
+  var attente; addEventListener("resize", function () { clearTimeout(attente); attente = setTimeout(function () { if (S.T) synthese(S.T); }, 120); });
   // contenu d'une cellule : valeur (« aucun inscrit » plutôt que 0), effectif, statut, position ; court, sans le niveau
   function contenu(id, x, c, i, notes, court) {
     var k = unite(x.t, x.c), u = A.units[x.t][k], lim = limTerr(i, x.t, u, id);
@@ -96,16 +160,18 @@
       (st ? '<span class="np">' + esc(st) + (txt ? "" : sig) + "</span>" : "") + (pos ? '<span class="rep">' + esc(pos) + "</span>" : "");
   }
   function rendre() {
-    history.replaceState(null, "", "#" + etat());
+    history.replaceState(null, "", S.exemple ? location.pathname + location.search : "#" + etat());
+    $("exempleC").hidden = !S.exemple;
     $("puces").innerHTML = S.t.map(function (x, j) { return '<span class="puce">' + marque(j + 1) + esc(x.nm) + ' <button type="button" data-retirer="' + j + '" aria-label="Retirer ' + esc(x.nm) + '">×</button></span>'; }).join("");
     var p = S.t[0], sb = p ? semblables(p.t, unite(p.t, p.c)) : [];
     $("semblables").innerHTML = sb.length && S.t.length < 4 ? "Territoires semblables à " + esc(p.nm) + NB + ": " + sb.map(function (x) { return '<button type="button" data-ajout="' + x.t + ":" + x.c + '">' + esc(x.nm) + "</button>"; }).join("") +
       '<span class="critere">' + esc((A.sembCrit || {})[p.t] || "") + "</span>" : "";
     // outils cachés tant que le tableau est vide (F11)
     document.querySelector(".outils-c").hidden = !S.t.length;
-    if (!S.t.length) { $("defile").innerHTML = '<p class="vide-comp">Ajoutez un premier territoire avec le champ ci-dessus, par exemple votre commune.</p>'; $("leg-comp").textContent = ""; $("notes").innerHTML = ""; return; }
+    if (!S.t.length) { S.T = null; synthese([]); $("defile").innerHTML = '<p class="vide-comp">Ajoutez un premier territoire avec le champ ci-dessus, par exemple votre commune.</p>'; $("leg-comp").textContent = ""; $("notes").innerHTML = ""; return; }
     var notes = {}, T = S.t.map(function (x, j) { var k = unite(x.t, x.c); return { t: x.t, c: x.c, nm: x.nm, k: k, j: j + 1, pop: A.units[x.t][k].pop }; });
     var lv = T[0].t, meme = T.every(function (x) { return x.t === lv; }), ENS = A.aff.ensemble[lv];
+    S.T = T; synthese(T);
     $("leg-comp").innerHTML = "Comparaison de " + T.length + " territoire" + (T.length > 1 ? "s" : "") + ", version du " + A.version +
       '<span class="leg-pts">' + T.map(function (x) { return "<span>" + marque(x.j) + esc(x.nm) + "</span>"; }).join("") + "</span>" +
       '<span class="leg-rg">' + (meme ? "Sur chaque réglette, la répartition des " + NIVPL[lv] + ", le trait de l’" + ENS.charAt(0).toLowerCase() + ENS.slice(1) + " et le triangle de la médiane" + NB + "; sous l’axe, chaque territoire sur sa rangée, dans l’ordre de la légende. La position se lit parmi les " + NIVPL[lv] + "."
@@ -146,8 +212,8 @@
   }
   document.addEventListener("click", function (e) {
     var t = e.target;
-    if (t.matches("[data-retirer]")) { S.t.splice(+t.getAttribute("data-retirer"), 1); rendre(); }
-    if (t.matches("[data-ajout]")) { var p = t.getAttribute("data-ajout").split(":"), k = unite(p[0], p[1]); if (S.t.length < 4) S.t.push({ t: p[0], c: p[1], nm: A.units[p[0]][k].nm }); rendre(); }
+    if (t.matches("[data-retirer]")) { S.exemple = false; S.t.splice(+t.getAttribute("data-retirer"), 1); rendre(); }
+    if (t.matches("[data-ajout]")) { if (S.exemple) { S.t = []; S.exemple = false; } var p = t.getAttribute("data-ajout").split(":"), k = unite(p[0], p[1]); if (S.t.length < 4) S.t.push({ t: p[0], c: p[1], nm: A.units[p[0]][k].nm }); rendre(); }
   });
   $("copier").addEventListener("click", function () { var u = location.href; try { navigator.clipboard.writeText(u); } catch (e) {} $("lien").textContent = "Lien copié, " + u; });
   $("csv").addEventListener("click", function () {
@@ -159,6 +225,7 @@
   Recherche.brancher($("q"), $("sugg"), $("msg"), "", function (cible) {
     if (!cible) { $("msg").textContent = "Cette commune n'a pas d'intercommunalité dans le référentiel."; return; }
     $("q").value = "";
+    if (unite(cible.t, cible.c) >= 0 && S.exemple) { S.t = []; S.exemple = false; }   // le premier ajout remplace l'exemple
     if (S.t.some(function (x) { return x.t === cible.t && x.c === cible.c; })) { $("msg").textContent = cible.nm + " est déjà dans la comparaison."; return; }
     if (unite(cible.t, cible.c) < 0) { $("msg").textContent = "Les comparaisons entre territoires écartent " + cible.nm + ", faute de données comparables. Sa fiche reste ouverte."; return; }
     if (S.t.length >= 4) { $("msg").textContent = "Quatre territoires au plus. Retirez-en un pour en ajouter un autre."; return; }

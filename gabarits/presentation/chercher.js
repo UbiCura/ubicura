@@ -472,7 +472,6 @@
 (function () {
   var COURTES = {
     "Une commune, un territoire, un indicateur, une question": ["Commune, territoire, indicateur", "Commune ou indicateur"],
-    "Commune, territoire ou indicateur": ["Commune ou indicateur"],
     "Commune, code postal ou territoire": ["Commune ou territoire"],
     "un département, par son nom ou son numéro": ["un département, nom ou numéro", "nom ou numéro"]
   };

@@ -169,11 +169,18 @@ def sans_raisons_sociales(page: str) -> str:
     return RAISON_SOCIALE.sub(" ", page)
 
 
+# tous les motifs en une seule recherche : un texte où elle ne trouve rien n'a aucun terme à proscrire, et le détail,
+# motif par motif, n'est cherché que dans les autres (contrôle « Vocabulaire » des décisions, 6 décembre 2026)
+PROSCRITS_ENSEMBLE = re.compile("|".join(f"(?:{m})" for m, _ in TERMES_PROSCRITS + VOCABULAIRE_A_EVITER))
+
+
 def termes_proscrits(texte: str) -> list[str]:
     """Liste des termes à proscrire présents dans un texte (vide si le texte est conforme)."""
     t = norm(re.sub(r"https?://\S+", " ", texte))   # les adresses web ne sont pas du texte lu
     for e in EXCEPTIONS:
         t = re.sub(e, " ", t)
+    if not PROSCRITS_ENSEMBLE.search(t):
+        return []
     trouves = []
     for motif, explication in TERMES_PROSCRITS + VOCABULAIRE_A_EVITER:
         for m in re.finditer(motif, t):

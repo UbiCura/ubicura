@@ -13,12 +13,12 @@ import re
 
 from .atelier import COS, MET, W, H
 
-CLASSES = ["var(--r0, #579891)", "var(--r1, #3B7E78)", "var(--r2, #2A6B66)", "var(--r3, #1C5652)", "var(--r5, #0D3D3B)"]
+CLASSES = ["var(--r0, #797DCD)", "var(--r1, #5D5DBF)", "var(--r2, #4B46AE)", "var(--r3, #3A3392)", "var(--r5, #1F1A5A)"]
 VIDE = "url(#hachure)"
-AUCUN = "var(--nodata, #E6E6E9)"   # aucun inscrit, aucune structure : gris uni (maquette P3, 14 novembre 2026)
+AUCUN = "var(--nodata, #EEF0F4)"   # aucun inscrit, aucune structure : gris uni (maquette P3, 14 novembre 2026)
 DEFS = ('<defs><pattern id="hachure" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
-        '<rect width="5" height="5" fill="var(--nodata, #E6E6E9)"/><line x1="0" y1="0" x2="0" y2="5" '
-        'stroke="var(--muted, #5D6371)" stroke-width="1"/></pattern></defs>')
+        '<rect width="5" height="5" fill="var(--nodata, #EEF0F4)"/><line x1="0" y1="0" x2="0" y2="5" '
+        'stroke="var(--muted, #5B6275)" stroke-width="1"/></pattern></defs>')
 
 
 def projection():
@@ -110,17 +110,17 @@ def choroplethe(A: dict, lv: str, ind: str, titre: str, unite: str, largeur=660,
     for k in range(5):
         x = 46 + k * 94   # les cinq classes finissent avant « non publié » et « aucune structure »
         s.append(f'<rect x="{x}" y="{y}" width="90" height="12" fill="{CLASSES[k]}"/>')
-        s.append(f'<text x="{x}" y="{y + 28}" font-size="12" fill="var(--muted, #5D6371)" font-family="Work Sans, sans-serif">'
+        s.append(f'<text x="{x}" y="{y + 28}" font-size="12" fill="var(--muted, #5B6275)" font-family="Work Sans, sans-serif">'
                  f'{AF.nombre(lim[k], g) or "0"} à {AF.nombre(lim[k + 1], g)}</text>')
     # « non publié » et « aucune structure » à droite des classes ; le second mot, plus long, tenait hors du cadre
     # (contrôle de mise en page du 15 novembre 2026) : ils commencent assez à gauche pour finir dans la largeur
     xl = A["W"] - 130
     s.append(f'<rect x="{xl}" y="{y}" width="16" height="12" fill="{VIDE}"/><text x="{xl + 20}" y="{y + 11}" '
-             f'font-size="12" fill="var(--muted, #5D6371)" font-family="Work Sans, sans-serif">non publié</text>')
+             f'font-size="12" fill="var(--muted, #5B6275)" font-family="Work Sans, sans-serif">non publié</text>')
     mot_aucun = "aucun inscrit" if prof else AF.AUCUNE_STRUCTURE
     if aucun:
         s.append(f'<rect x="{xl}" y="{y + 18}" width="16" height="12" fill="{AUCUN}"/><text x="{xl + 20}" '
-                 f'y="{y + 29}" font-size="12" fill="var(--muted, #5D6371)" font-family="Work Sans, sans-serif">{mot_aucun}</text>')
+                 f'y="{y + 29}" font-size="12" fill="var(--muted, #5B6275)" font-family="Work Sans, sans-serif">{mot_aucun}</text>')
     s.append("</g></svg>")
     # au téléphone, la figure réduite rendait la légende illisible (6 px, relecture du 11 novembre 2026, 2.7) : la
     # même légende en texte, à la taille des notes, sous la carte ; la légende dessinée reste pour l'export
@@ -136,7 +136,7 @@ def choroplethe(A: dict, lv: str, ind: str, titre: str, unite: str, largeur=660,
 # (<use>), si bien qu'une fiche porte une carte de situation et une petite carte par constat sans s'alourdir. À
 # l'export, figures.js remplace chaque <use> par le contour qu'il reprend. Couleurs en variables avec leur valeur du
 # fond clair, pour l'export. Chaque territoire porte data-t="<niveau>:<code>", que « Ton territoire partout » cerne.
-DENSITE = [("--r0", "#579891"), ("--r1", "#3B7E78"), ("--r2", "#2A6B66"), ("--r3", "#1C5652"), ("--r5", "#0D3D3B")]
+DENSITE = [("--r0", "#797DCD"), ("--r1", "#5D5DBF"), ("--r2", "#4B46AE"), ("--r3", "#3A3392"), ("--r5", "#1F1A5A")]
 LETTRE = {"reg": "R", "dep": "D", "epci": "E"}
 
 
@@ -299,12 +299,12 @@ def _reperage(F: Formes, cadre: tuple, point: tuple | None = None) -> str:
     k = w / 520
     tx, ty = x1 - w - (x1 - x0) * .02 - 60 * k, y0 + (y1 - y0) * .03 - 5 * k
     g = [f'<g transform="translate({tx:.2f} {ty:.2f}) scale({k:.4f})" aria-hidden="true" class="reperage">',
-         f'<rect x="40" y="-15" width="580" height="590" fill="{_v("--bg", "#F4F4F1")}" fill-opacity=".9"/>',
-         F.france().replace("/>", f' fill="{_v("--line-fort", "#9A9FA9")}" fill-opacity=".6" stroke="none"/>'),
+         f'<rect x="40" y="-15" width="580" height="590" fill="{_v("--bg", "#FFFFFF")}" fill-opacity=".9"/>',
+         F.france().replace("/>", f' fill="{_v("--line-fort", "#A4A9B6")}" fill-opacity=".6" stroke="none"/>'),
          f'<rect x="{x0:.1f}" y="{y0:.1f}" width="{x1 - x0:.1f}" height="{y1 - y0:.1f}" fill="none" '
-         f'stroke="{_v("--ink", "#1C2028")}" stroke-width="1.2" vector-effect="non-scaling-stroke"/>']
+         f'stroke="{_v("--ink", "#0F1424")}" stroke-width="1.2" vector-effect="non-scaling-stroke"/>']
     if point:
-        g.append(f'<circle cx="{point[0]:.1f}" cy="{point[1]:.1f}" r="9" fill="{_v("--ink", "#1C2028")}"/>')
+        g.append(f'<circle cx="{point[0]:.1f}" cy="{point[1]:.1f}" r="9" fill="{_v("--ink", "#0F1424")}"/>')
     g.append("</g>")
     return "".join(g)
 
@@ -332,7 +332,7 @@ def lisere(F: Formes, lv: str, code: str) -> str:
     """Liseré de 3 px de la couleur du fond sous le contour du territoire choisi : sans lui, le contour se perdait dans
     les classes foncées des cartes (1,4 à 1,9:1 en canard sur fond clair, contre-vérification esthétique du
     31 octobre 2026). outils/controle_finition.py vérifie que chaque contour choisi a le sien."""
-    return F.forme(lv, code, fill="none", stroke=_v("--bg", "#F4F4F1"), stroke_width="8.5", stroke_linejoin="round",
+    return F.forme(lv, code, fill="none", stroke=_v("--bg", "#FFFFFF"), stroke_width="8.5", stroke_linejoin="round",
                    **{"class": "choisi-lisere"})
 
 
@@ -342,7 +342,7 @@ def mini_carte(F: Formes, lv: str, code: str, codes_vals: dict, bornes: list, ca
     effectif de l'indicateur (bleu d'encre, sans jugement), le territoire cerné, la France en repère."""
     x0, y0, x1, y1 = cadre
     s = [f'<svg class="carte-svg mini" viewBox="{x0:.1f} {y0:.1f} {x1 - x0:.1f} {y1 - y0:.1f}" role="img" '
-         f'aria-label="{titre}"><g class="aplats" stroke="{_v("--contour", "#F4F4F1")}" stroke-width=".5">']
+         f'aria-label="{titre}"><g class="aplats" stroke="{_v("--contour", "#FFFFFF")}" stroke-width=".5">']
     # classes q0 à q4 (bleu d'encre, style.css), nd sans valeur ; figures.js écrit les couleurs dans l'export
     # chaque territoire donne son nom et sa valeur au survol (règle du 6 novembre 2026 : tout chiffre d'une
     # figure se lit aussi en infobulle) ; valeur(v) écrit le nombre avec son unité, selon la règle d'affichage
@@ -356,9 +356,9 @@ def mini_carte(F: Formes, lv: str, code: str, codes_vals: dict, bornes: list, ca
         s.append(u[:-2] + f"><title>{html.escape(info)}</title></use>")
     s.append("</g>")
     if contour:
-        s.append(F.forme(*contour, fill="none", stroke=_v("--ink", "#1C2028"), stroke_width="1", stroke_opacity=".55"))
+        s.append(F.forme(*contour, fill="none", stroke=_v("--ink", "#0F1424"), stroke_width="1", stroke_opacity=".55"))
     s.append(lisere(F, lv, code))
-    s.append(F.forme(lv, code, fill="none", stroke=_v("--choisi", "#1C2028"), stroke_width="2.5", **{"class": "choisi"}))
+    s.append(F.forme(lv, code, fill="none", stroke=_v("--choisi", "#0F1424"), stroke_width="2.5", **{"class": "choisi"}))
     s.append("</svg>")
     return "".join(s)
 
@@ -372,10 +372,10 @@ def situer(F: Formes, cadre: tuple, point: tuple | None) -> str:
     m = max(0.0, 22 - (x1 - x0)) / 2, max(0.0, 22 - (y1 - y0)) / 2
     return "".join([
         '<svg class="situer" viewBox="40 -15 600 590" aria-hidden="true" focusable="false">',
-        F.france().replace("/>", f' fill="{_v("--line-fort", "#9A9FA9")}" fill-opacity=".55" stroke="none"/>'),
+        F.france().replace("/>", f' fill="{_v("--line-fort", "#A4A9B6")}" fill-opacity=".55" stroke="none"/>'),
         f'<rect x="{x0 - m[0]:.1f}" y="{y0 - m[1]:.1f}" width="{x1 - x0 + 2 * m[0]:.1f}" height="{y1 - y0 + 2 * m[1]:.1f}" '
-        f'fill="none" stroke="{_v("--ink", "#1C2028")}" stroke-width="1.5" vector-effect="non-scaling-stroke"/>',
-        (f'<circle cx="{point[0]:.1f}" cy="{point[1]:.1f}" r="12" fill="{_v("--ink", "#1C2028")}"/>' if point else ""),
+        f'fill="none" stroke="{_v("--ink", "#0F1424")}" stroke-width="1.5" vector-effect="non-scaling-stroke"/>',
+        (f'<circle cx="{point[0]:.1f}" cy="{point[1]:.1f}" r="12" fill="{_v("--ink", "#0F1424")}"/>' if point else ""),
         "</svg>"])
 
 
@@ -391,23 +391,23 @@ def plan(F: Formes, lv: str, code: str, sous: list[tuple], points: list, deps_fo
     s = [f'<svg class="carte-svg plan" viewBox="{x0:.2f} {y0:.2f} {w:.2f} {y1 - y0:.2f}" role="img" '
          f'aria-label="Situation du territoire{", et ses structures de soins psychiques" if points else ""}"'
          + (f' data-communes="{" ".join(deps_fond)}"' if deps_fond else "") + ">"]
-    fond, trait = _v("--nodata", "#E6E6E9"), _v("--bg", "#F4F4F1")
+    fond, trait = _v("--nodata", "#EEF0F4"), _v("--bg", "#FFFFFF")
     s.append('<g class="communes"></g>')
     # territoires voisins du niveau, puis subdivisions du territoire
     for c in F.dans(lv, cadre):
         if c != code:
             s.append(F.forme(lv, c, fill=fond, fill_opacity=".55" if deps_fond else "1", stroke=trait, stroke_width="1.2",
                              data_t=f"{lv}:{c}"))
-    s.append(F.forme(lv, code, fill=f"color-mix(in srgb, {_v('--r1', '#3B7E78')} 38%, {fond})",
+    s.append(F.forme(lv, code, fill=f"color-mix(in srgb, {_v('--r1', '#5D5DBF')} 38%, {fond})",
                      fill_opacity=".75" if deps_fond else "1", stroke="none", data_t=f"{lv}:{code}", **{"class": "terr-fond"}))
     for lv_s, c in sous:
-        s.append(F.forme(lv_s, c, fill="none", stroke=_v("--line-fort", "#9A9FA9"), stroke_width=".8", data_t=f"{lv_s}:{c}"))
+        s.append(F.forme(lv_s, c, fill="none", stroke=_v("--line-fort", "#A4A9B6"), stroke_width=".8", data_t=f"{lv_s}:{c}"))
     if parent:
-        s.append(F.forme(*parent, fill="none", stroke=_v("--ink", "#1C2028"), stroke_width="1", stroke_opacity=".6"))
+        s.append(F.forme(*parent, fill="none", stroke=_v("--ink", "#0F1424"), stroke_width="1", stroke_opacity=".6"))
     # secteurs de psychiatrie (contours) et leurs codes, dessinés par la page depuis presentation/couches
     s.append('<g class="couche c-secteurs"></g>')
     s.append(lisere(F, lv, code))
-    s.append(F.forme(lv, code, fill="none", stroke=_v("--choisi", "#1C2028"), stroke_width="2.5", **{"class": "choisi"}))
+    s.append(F.forme(lv, code, fill="none", stroke=_v("--choisi", "#0F1424"), stroke_width="2.5", **{"class": "choisi"}))
     s.append('<g class="couche c-secteurs etiquettes"></g><g class="couche c-structures">')
     # plusieurs structures à une même adresse font un seul point, qui porte tous leurs noms
     lieux: dict = {}
@@ -422,12 +422,12 @@ def plan(F: Formes, lv: str, code: str, sous: list[tuple], points: list, deps_fo
         t = f"<title>{' ; '.join(titres)}</title>"
         if not dedans:
             # hors du territoire : un simple contour, plus petit, pour que les structures du territoire se lisent d'abord
-            s.append(f'<circle cx="{x}" cy="{y}" r="{r * .6:.3f}" fill="none" stroke="{_v("--muted", "#5D6371")}" '
+            s.append(f'<circle cx="{x}" cy="{y}" r="{r * .6:.3f}" fill="none" stroke="{_v("--muted", "#5B6275")}" '
                      f'stroke-width="{r * .15:.3f}" class="hors">{t}</circle>')
             continue
         # confirmation (validations du 31 octobre et du 18 novembre 2026) : plein confirmée, creux à confirmer, tireté
         # non confirmée (cherchée sans source), à demi rempli recoupée comme dans l'atlas ; sans source, petit point gris
-        act = _v("--action", "#0E5A5A")
+        act = _v("--action", "#3B32A8")
         if cl == "confirmee":
             s.append(f'<circle cx="{x}" cy="{y}" r="{r:.3f}" fill="{act}" stroke="{trait}" stroke-width="{r * .3:.3f}" '
                      f'class="pt plein">{t}</circle>')
@@ -441,7 +441,7 @@ def plan(F: Formes, lv: str, code: str, sous: list[tuple], points: list, deps_fo
             s.append(f'<circle cx="{x}" cy="{y}" r="{r * .85:.3f}" fill="{act}" fill-opacity=".4" stroke="{act}" '
                      f'stroke-width="{r * .3:.3f}" class="pt demi">{t}</circle>')
         else:
-            s.append(f'<circle cx="{x}" cy="{y}" r="{r * .6:.3f}" fill="{_v("--muted", "#5D6371")}" class="pt objet">{t}</circle>')
+            s.append(f'<circle cx="{x}" cy="{y}" r="{r * .6:.3f}" fill="{_v("--muted", "#5B6275")}" class="pt objet">{t}</circle>')
     s.append("</g></svg>")
     return "".join(s)
 
@@ -471,23 +471,23 @@ def situation(A: dict, lv: str, code: str, parent: str | None, points: list, con
          f'{" et plan de ses structures de soins psychiques" if points else ""}">']
     for c, chemin in fond.items():
         if c != code:
-            s.append(f'<path d="{chemin}" fill="var(--nodata, #E6E6E9)" stroke="var(--panel, #FFFFFF)" stroke-width="{0.8 / k:.2f}"/>')
-    s.append(f'<path d="{geo[lv][code]}" fill="color-mix(in srgb, var(--r1, #3B7E78) 45%, var(--nodata, #E6E6E9))" '
-             f'stroke="var(--r4, #0E5A5A)" stroke-width="{1.6 / k:.2f}"/>')
+            s.append(f'<path d="{chemin}" fill="var(--nodata, #EEF0F4)" stroke="var(--panel, #FFFFFF)" stroke-width="{0.8 / k:.2f}"/>')
+    s.append(f'<path d="{geo[lv][code]}" fill="color-mix(in srgb, var(--r1, #5D5DBF) 45%, var(--nodata, #EEF0F4))" '
+             f'stroke="var(--r4, #3B32A8)" stroke-width="{1.6 / k:.2f}"/>')
     r = 4.2 / k
     for (x, y, cl, titre) in points:
         if not (x0 <= x <= x1 and y0 <= y <= y1):
             continue
         t = f"<title>{titre}</title>"
         if cl == "confirmee":
-            s.append(f'<circle cx="{x:.2f}" cy="{y:.2f}" r="{r:.2f}" fill="var(--r4, #0E5A5A)" stroke="var(--panel, #FFFFFF)" stroke-width="{r / 4:.2f}">{t}</circle>')
+            s.append(f'<circle cx="{x:.2f}" cy="{y:.2f}" r="{r:.2f}" fill="var(--r4, #3B32A8)" stroke="var(--panel, #FFFFFF)" stroke-width="{r / 4:.2f}">{t}</circle>')
         elif cl == "a_verifier":
-            s.append(f'<circle cx="{x:.2f}" cy="{y:.2f}" r="{r * .9:.2f}" fill="var(--panel, #FFFFFF)" stroke="var(--r4, #0E5A5A)" stroke-width="{r / 2.5:.2f}">{t}</circle>')
+            s.append(f'<circle cx="{x:.2f}" cy="{y:.2f}" r="{r * .9:.2f}" fill="var(--panel, #FFFFFF)" stroke="var(--r4, #3B32A8)" stroke-width="{r / 2.5:.2f}">{t}</circle>')
         elif cl == "non_confirmee":
-            s.append(f'<circle cx="{x:.2f}" cy="{y:.2f}" r="{r * .9:.2f}" fill="var(--panel, #FFFFFF)" stroke="var(--r4, #0E5A5A)" stroke-width="{r / 2.5:.2f}" '
+            s.append(f'<circle cx="{x:.2f}" cy="{y:.2f}" r="{r * .9:.2f}" fill="var(--panel, #FFFFFF)" stroke="var(--r4, #3B32A8)" stroke-width="{r / 2.5:.2f}" '
                      f'stroke-dasharray="{r * .6:.2f} {r * .45:.2f}">{t}</circle>')
         else:
             s.append(f'<rect x="{x - r * .75:.2f}" y="{y - r * .75:.2f}" width="{r * 1.5:.2f}" height="{r * 1.5:.2f}" '
-                     f'transform="rotate(45 {x:.2f} {y:.2f})" fill="var(--muted, #5D6371)">{t}</rect>')
+                     f'transform="rotate(45 {x:.2f} {y:.2f})" fill="var(--muted, #5B6275)">{t}</rect>')
     s.append("</svg>")
     return "".join(s)

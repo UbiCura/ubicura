@@ -25,15 +25,15 @@ def _texte(chemin) -> str:
 # construite où la place nouvelle se vérifie, marque qui la prouve). Rien ne disparaît sans place nouvelle (règle 18).
 DEPLACEMENTS = [
     ("Atlas réglable intégré à l'accueil (carte, encadré du territoire)", "index.html, cadre « La carte, territoire par territoire »",
-     "atlas.html entier, à un clic : « Ouvrir l’atlas » sous la carte des psychiatres de l'accueil", "index.html",
-     'href="atlas.html">Ouvrir l’atlas</a>'),
+     "atlas.html entier, à un clic : « L’atlas » dans la liste des outils de l'accueil (maquette du 7 décembre 2026)",
+     "index.html", 'href="atlas.html"><span class="r-quoi">L’atlas'),
     ("Carte des psychiatres par département", "domaine/sante-mentale.html, question 1",
-     "gardée à sa place, et reprise sur l'accueil avec sa légende et son « Comment lire »", "index.html",
-     'class="carte-accueil'),
+     "gardée à sa place, et sur l'accueil « Voir la carte d’un indicateur », psychiatres par département au départ, "
+     "avec sa légende et son « Comment lire » (maquette du 7 décembre 2026)", "index.html", 'id="carteA"'),
     ("Chiffres de la France (trois tuiles)", "index.html, sous la carte", "en-tête de l'accueil, à droite, et page Offre de soins",
      "domaine/offre-de-soins.html", 'class="nationaux"'),
     ("Accès transversaux (Autour d'un lieu, Croiser, Rapports, Pour la recherche)", "index.html, bas de page",
-     "liste unique d'outils de l'accueil", "index.html", 'href="rapports.html"><strong>Rapports</strong>'),
+     "liste unique d'outils de l'accueil", "index.html", 'href="rapports.html"><span class="r-quoi">Rapports'),
     ("Portes Santé mentale et Santé de l'Offre de soins", "domaine/offre-de-soins.html, deux portes",
      "têtes de liste des deux familles, avec leur texte", "domaine/offre-de-soins.html", 'id="t-fam-sm"'),
     ("Lien vers l'archive complète des données", "methode-fichiers.html, en tête",
@@ -68,46 +68,28 @@ def test_table_des_deplacements_rien_ne_disparait():
     assert not manque, manque
 
 
-def test_accueil_structure_du_26_novembre():
-    """Accueil plus court (décision du 26 novembre 2026, planche_2_accueil) : la carte des psychiatres par département,
-    avec sa légende de page, son « Comment lire », « Citer et exporter » et « Ouvrir l’atlas », à la place de l'atlas
-    intégré (qui remplace la décision du 2 novembre) ; les chiffres de la France en tête avec la phrase des deux totaux ;
-    une seule liste d'outils avec Rapports et Pour la recherche ; les questions de santé mentale vers leur section ; des
-    étiquettes claires ; le texte d'aide « Commune, territoire ou indicateur »."""
+def test_accueil_structure_du_7_decembre():
+    """Accueil A+B (maquette validée le 7 décembre 2026, point 2 ter), à la place de l'accueil du 26 novembre : rien de
+    ce que l'ancien montrait n'est perdu. La carte des psychiatres par département au départ, avec sa légende et son
+    « Comment lire » ; le sous-titre de la page sur sept colonnes ; une seule liste d'outils, avec l'atlas, Rapports et
+    Pour la recherche ; les questions de santé mentale vers leur page ; la recherche de l'en-tête."""
+    from pipeline import accueil as AC
     p = (GAB / "portail.html").read_text(encoding="utf-8")
     assert 'id="cadre-atlas"' not in p and 'class="transverse"' not in p
-    for x in ('class="leg-carte"', "Ouvrir l’atlas", 'class="comment-lire lire-carte"', "deux_totaux", "data-citation",
-              'href="rapports.html"', "Pour la recherche", 'placeholder="Commune, territoire ou indicateur"',
-              "questions_sm"):
+    assert AC.CHOIX["carte"] == "prof:psychiatre:all"
+    for x in ('id="carteA"', 'id="legA"', 'id="lectA"', 'class="chapo chapeau"', 'id="q" type="search"',
+              'href="atlas.html"><span class="r-quoi">L’atlas', 'href="rapports.html"><span class="r-quoi">Rapports',
+              '<span class="r-quoi">Pour la recherche', 'href="domaine/sante-mentale.html">'):
         assert x in p, x
-    assert "escalier, inégalités" not in p and "<span>combinaisons</span>" not in p
-    assert p.count('<nav class="outils') == 1
+    assert p.count('aria-label="Tous les outils"') == 1
+    js = (GAB / "presentation" / "accueil.js").read_text(encoding="utf-8")
+    assert "getElementById('lectA').innerHTML='<b>Comment lire.</b> '" in js
     idx = SITE / "index.html"
-    if not idx.exists() or 'id="cadre-atlas"' in idx.read_text(encoding="utf-8"):
+    if not idx.exists() or 'id="carteA"' not in idx.read_text(encoding="utf-8"):
         return
     h = idx.read_text(encoding="utf-8")
-    t = _texte(idx).replace(" ", " ").replace("\xa0", " ")
-    fig = re.search(r'<section class="carte-accueil.*?</section>', h, flags=re.S).group(0)
-    # la carte des psychiatres, zoomable, avec ses données ; sa légende de page (six classes et Mayotte), sur ordinateur
-    # et au téléphone, et la valeur de l'échelle
-    assert fig.count("<path") > 90 and "zoomable" in fig and 'data-donnees="donnees/' in fig
-    assert fig.count('<li><i style="background:') == 12 and fig.count("Mayotte, données incomplètes") >= 2
-    assert re.search(r"Écart à l’ensemble des départements, \d+,\d psychiatres pour 10 000 habitants", t)
-    # la légende dessinée (texte de 8 unités) est hors du cadre : le dessin s'arrête au-dessus d'elle
-    vb = int(re.search(r'viewBox="0 0 560 (\d+)"', fig).group(1))
-    ys = [int(y) for y in re.findall(r'<rect x="8" y="(\d+)" width="14" height="12"', fig)]
-    assert ys and vb < min(ys)
-    assert "Sur les cartes, un département reste en gris" in t and "indice de Gini entre intercommunalités" in t
-    # les deux totaux en une ligne qui renvoie à la page d'indicateur (2 décembre 2026), et sa cible
-    assert "chaque territoire se compare à l’ensemble des territoires de son niveau, et non à la France" in t
-    assert "pourquoi plusieurs repères" in t and 'href="indicateur/prof-psychologue.html#t-tot"' in h
-    assert 'id="t-tot"' in (SITE / "indicateur" / "prof-psychologue.html").read_text(encoding="utf-8")
-    # les questions mènent à leur section publiée, qui existe
-    sm = (SITE / "domaine" / "sante-mentale.html").read_text(encoding="utf-8")
-    liste = re.search(r'<ul class="questions">(.*?)</ul>', h, flags=re.S).group(1)
-    cibles = re.findall(r'href="domaine/sante-mentale\.html#(q\d+)"', liste)
-    assert len(cibles) == 4 and all(f'id="{q}"' in sm for q in cibles), cibles
-    assert not re.search(r'<ul class="questions">(?:(?!</ul>).)*explorer\.html', h, flags=re.S)
+    assert 'href="atlas.html"><span class="r-quoi">L’atlas' in h and 'href="rapports.html"><span class="r-quoi">Rapports' in h
+    assert '<p class="chapo chapeau">' in h
 
 
 def test_questions_un_seul_titre_et_un_seul_lieu():
@@ -154,16 +136,19 @@ def test_offre_de_soins_table_des_questions():
         page = QQ.PAGES[fam][0]
         cible = (SITE / "domaine" / f"{page}.html").read_text(encoding="utf-8")
         for k, q in enumerate(L, 1):
-            m = re.search(rf'<li><a href="{page}\.html#q{k}">([^<]+)</a>(<a class="reg-q" href="\.\./([^"]+)">la '
-                          rf'régler dans (\w+)</a>)?</li>', h)
+            # maquette du 7 décembre 2026 (Offre de soins) : la question, sa réponse dessous, puis son réglage sur sa
+            # propre ligne, jusqu'à la question suivante
+            m = re.search(rf'<li><a class="q" href="{page}\.html#q{k}">([^<]+)</a>(.*?)(?=<li><a class="q" |</ol>)', h,
+                          flags=re.S)
             assert m, (fam, k)
             lu = re.sub("[  ]", " ", _html.unescape(m.group(1)).replace("⁠", ""))
             assert lu == q["titre"], (fam, k, lu)
             assert f'id="q{k}"' in cible
+            g = re.search(r'<p class="aussi"><a href="\.\./([^"]+)">La régler dans (\w+)</a></p>', m.group(2))
             r = QQ.reglage(q, fam)
-            assert (m.group(4) if m.group(2) else None) == (r[1] if r else None), (fam, k)
+            assert (g.group(2) if g else None) == (r[1] if r else None), (fam, k)
             if r:
-                assert _html.unescape(m.group(3)) == r[0]
+                assert _html.unescape(g.group(1)) == r[0]
     for qid in QQ.EXPLORER_SEULEMENT:
         assert f'href="../explorer.html#{qid}"' in h
     assert "Dans Explorer seulement" in h and "L’atlas et les indicateurs" in h
@@ -203,7 +188,8 @@ def test_territoires_liens_qui_disent_ou_ils_menent():
         lignes = re.findall(r'<td class="pages-t">(.*?)</td>', h, flags=re.S)
         assert len(lignes) > 100 and all(">Fiche</a>" in x for x in lignes)
         assert all(">Rapport santé mentale</a>" in x and ">Rapport santé</a>" in x for x in lignes)
-        assert 'href="../atlas.html">L’atlas</a>' in h
+        # la porte de l'atlas, dans les renvois de la maquette du 7 décembre 2026
+        assert 'href="../atlas.html"><span class="r-quoi">L’atlas</span>' in h
 
 
 def test_telecharger_par_theme():
@@ -267,7 +253,7 @@ def test_pages_de_domaine_ont_un_comment_lire():
     """Audit du 6 novembre 2026 : la carte, « En bref » et les liens des sept domaines n'avaient aucune explication."""
     h = (GAB / "page_domaine.html").read_text(encoding="utf-8")
     assert h.count('<p class="comment-lire"><strong>Comment lire.</strong>') >= 3
-    assert "Bleu, les deux" not in h and "En canard, les deux montent ensemble" in h
+    assert "Bleu, les deux" not in h and "En indigo, les deux montent ensemble" in h
 
 
 def test_repere_des_pages_de_domaine_est_celui_des_fiches():

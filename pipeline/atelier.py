@@ -73,6 +73,11 @@ def libelle_profession(sd: dict, pid: str, m: str = "all") -> tuple[str, str]:
     return plur[:1].upper() + plur[1:] + nm, u
 
 
+# définition d'une densité de professionnels, écrite une fois pour Croiser et l'accueil (pipeline/accueil.py)
+DEF_PROFESSION = ("Professionnels qui soignent la population, chacun compté une fois dans chaque territoire où il "
+                  "exerce.")
+
+
 def donnees(sd: dict, dernier: Path, fond: Path, registre: Path, version: str, doi: str | None) -> dict:
     units, ind, val = {}, [], {lv: {} for lv in NIVEAUX}
     for lv in NIVEAUX:
@@ -115,8 +120,7 @@ def donnees(sd: dict, dernier: Path, fond: Path, registre: Path, version: str, d
             lab, u = libelle_profession(sd, pid, m)
             e = {"id": f"prof:{pid}:{m}", "prof": pid, "mode": m, "lab": lab, "u": u,
                  "src": "RPPS (Agence du numérique en santé), population INSEE", "lic": "Licence Ouverte 2.0",
-                 "grp": "Professionnels de santé", "exp": "Professionnels qui soignent la population, chacun compté une "
-                 "fois dans chaque territoire où il exerce.", "niv": [], "type": "prof", "moy": {}, "an": ("répertoire RPPS du " + date_rpps) if date_rpps else ""}
+                 "grp": "Professionnels de santé", "exp": DEF_PROFESSION, "niv": [], "type": "prof", "moy": {}, "an": ("répertoire RPPS du " + date_rpps) if date_rpps else ""}
             ranger(e, {"id": "prof:" + pid, "famille": p.get("famille")})
             li = _limite(sd, "prof:" + pid)
             if li:

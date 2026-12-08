@@ -192,5 +192,9 @@
     if(t.indexOf(SH)<0||!e.clipboardData)return;e.clipboardData.setData("text/plain",t.split(SH).join(""));e.preventDefault()});
   window.addEventListener("beforeprint",function(){retirer();papier()});
   window.addEventListener("afterprint",function(){defaire();lancer()});
-  if("requestIdleCallback" in window)requestIdleCallback(lancer,{timeout:1200});else setTimeout(lancer,150);
+  // la composition attend les polices : lancée avant, elle mesurait les lignes dans la police de secours (polices en
+  // « swap ») et les retouches qui dépendent des lignes (trois coupures de suite au plus, lignes lâches) ne valaient
+  // plus une fois les polices arrivées (polices retardées, 7 décembre 2026)
+  function demarrer(){if(document.fonts&&document.fonts.status!=="loaded")document.fonts.ready.then(lancer,lancer);else lancer()}
+  if("requestIdleCallback" in window)requestIdleCallback(demarrer,{timeout:1200});else setTimeout(demarrer,150);
 })();

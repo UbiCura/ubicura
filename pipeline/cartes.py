@@ -26,8 +26,8 @@ MAYOTTE: set = {"976"}   # jamais « 06 », qui est aussi le code des Alpes-Mari
 
 def symbole_fragile(x, y, info, r=5.5) -> str:
     return (f'<g><title>{escape(info)}</title><circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="{FRAGILE}" '
-            f'stroke="var(--bg, #F4F4F1)" stroke-width="1"/><text x="{x:.1f}" y="{y + r * .55:.1f}" text-anchor="middle" '
-            f'font-size="{r * 1.5:.0f}" font-weight="700" fill="var(--bg, #F4F4F1)">!</text></g>')
+            f'stroke="var(--bg, #FFFFFF)" stroke-width="1"/><text x="{x:.1f}" y="{y + r * .55:.1f}" text-anchor="middle" '
+            f'font-size="{r * 1.5:.0f}" font-weight="700" fill="var(--bg, #FFFFFF)">!</text></g>')
 
 
 def signaux(codes, suicide=False) -> dict:
@@ -88,12 +88,12 @@ FOND_ATLAS = config.INTER / "fond_atlas.topojson.json"
 # de la plus faible à la plus forte. Palette divergente,
 # cuivre en dessous de l'ensemble, canard au-dessus, et un gris neutre pour les territoires proches de l'ensemble,
 # pour que la couleur soit réservée aux vrais écarts (révision du 4 octobre 2026).
-CLASSES = [(None, "var(--d0, #83451E)", "aucun professionnel"),
-           (.5, "var(--d1, #BC6B3B)", "moins de la moitié de l'ensemble"),
-           (.8, "var(--d2, #E39A71)", "de la moitié à 0,8 fois l'ensemble"),
-           (1.25, "var(--d3, #ABAEB4)", "proche de l'ensemble (0,8 à 1,25 fois)"),
-           (2, "var(--d4, #579891)", "de 1,25 à 2 fois l'ensemble"),
-           (math.inf, "var(--d6, #0E5A5A)", "plus de 2 fois l'ensemble")]
+CLASSES = [(None, "var(--d0, #6B1F02)", "aucun professionnel"),
+           (.5, "var(--d1, #B4380A)", "moins de la moitié de l'ensemble"),
+           (.8, "var(--d2, #F99356)", "de la moitié à 0,8 fois l'ensemble"),
+           (1.25, "var(--d3, #ACAEB2)", "proche de l'ensemble (0,8 à 1,25 fois)"),
+           (2, "var(--d4, #888DEC)", "de 1,25 à 2 fois l'ensemble"),
+           (math.inf, "var(--d6, #3B32A8)", "plus de 2 fois l'ensemble")]
 
 
 def _simplifier(d: dict, tol: float) -> dict:
@@ -386,13 +386,13 @@ def carte(geoms: dict, rapports: dict, etiquettes: dict, titre: str, largeur=560
         c = CLASSES[classe(rapports.get(code), code in gris)][1]
         d = _trace_relatif(_anneaux(g), P)
         info = info_territoire(code, rapports.get(code), reference, fac)
-        el.append(f'<path d="{d}" fill="{c}" fill-rule="evenodd" stroke="var(--contour, #F4F4F1)" stroke-width=".6">'
+        el.append(f'<path d="{d}" fill="{c}" fill-rule="evenodd" stroke="var(--contour, #FFFFFF)" stroke-width=".6">'
                   f'<title>{escape(info)}</title></path>')
     for code, t in etiquettes.items():
         if code in geoms:
             px, py = P(*geoms[code].representative_point().coords[0])
             el.append(f'<text x="{px:.1f}" y="{py + 4:.1f}" text-anchor="middle" font-size="{fs_p}" font-weight="600" '
-                      f'fill="{ENCRE}" stroke="var(--bg, #F4F4F1)" stroke-width="3" paint-order="stroke">{escape(str(t))}</text>')
+                      f'fill="{ENCRE}" stroke="var(--bg, #FFFFFF)" stroke-width="3" paint-order="stroke">{escape(str(t))}</text>')
     # signal d'une limite des données posé sur le territoire, sans changer sa couleur (demande du 9 octobre)
     fragiles = signaux(geoms)
     for lab in sorted(set(fragiles.values())):
@@ -401,7 +401,7 @@ def carte(geoms: dict, rapports: dict, etiquettes: dict, titre: str, largeur=560
         leg += sum(22 + 14 * (len(lignes_signal(lab, largeur, marge)) - 1) for lab in set(fragiles.values()))
     for code in marques:
         px, py = P(*geoms[code].representative_point().coords[0])
-        el.append(f'<circle cx="{px + 13:.1f}" cy="{py - 9:.1f}" r="4.5" fill="var(--bg, #F4F4F1)" stroke="{ENCRE}" '
+        el.append(f'<circle cx="{px + 13:.1f}" cy="{py - 9:.1f}" r="4.5" fill="var(--bg, #FFFFFF)" stroke="{ENCRE}" '
                   f'stroke-width="1.6"><title>{escape(nom(code))}, {escape(legende_marque)}</title></circle>')
     if legende:
         for j, txt in enumerate(entete):
@@ -417,7 +417,7 @@ def carte(geoms: dict, rapports: dict, etiquettes: dict, titre: str, largeur=560
         legende_signaux(el, marge, h0 + 8 + 22 * (nb_cl + (1 if marques else 0)), fragiles.values(), largeur)
     if legende and marques:
         y = h0 + 8 + 22 * nb_cl
-        el.append(f'<circle cx="{marge + 8}" cy="{y + 7:.1f}" r="4.5" fill="var(--bg, #F4F4F1)" stroke="{ENCRE}" '
+        el.append(f'<circle cx="{marge + 8}" cy="{y + 7:.1f}" r="4.5" fill="var(--bg, #FFFFFF)" stroke="{ENCRE}" '
                   f'stroke-width="1.6"/>')
         el.append(f'<text x="{marge + 24}" y="{y + 11:.1f}" font-size="{fs_t}" fill="{DISCRET}">{escape(legende_marque)}</text>')
     H = h + leg
@@ -486,8 +486,8 @@ def teintes_secteurs(geoms: dict, secteurs: dict) -> tuple[dict, dict, dict]:
 # pipeline.confirmation.CLASSES), pleines, grises ou creuses comme sur le plan de l'atlas
 CLASSES_CONFIRMATION = {"confirmee": "confirmé", "recoupee": "recoupé par la statistique des hôpitaux",
                         "a_verifier": "à confirmer", "non_confirmee": "non confirmé"}
-ROND_CONFIRMATION = {"confirmee": ("#1C2028", "#ffffff"), "recoupee": ("#8A8F99", "#ffffff"),
-                     "a_verifier": ("#ffffff", "#1C2028"), "non_confirmee": ("#ffffff", "#1C2028")}
+ROND_CONFIRMATION = {"confirmee": ("#0F1424", "#ffffff"), "recoupee": ("#8D93A3", "#ffffff"),
+                     "a_verifier": ("#ffffff", "#0F1424"), "non_confirmee": ("#ffffff", "#0F1424")}
 # trait tireté du rond « non confirmé » (cherché sans source, décision du 18 novembre 2026), creux comme « à confirmer »
 TIRETE_CONFIRMATION = {"non_confirmee": ' stroke-dasharray="2.2 1.6"'}
 
@@ -527,7 +527,7 @@ def carte_secteurs(geoms: dict, secteurs: dict, porteurs: dict, titre: str, larg
                                 if len(sc) == 1 else ", partagée entre les secteurs " + ", ".join(sc))
             el.append(f'<path d="{d}" fill="{fill}"><title>{escape(info)}</title></path>')
     el.append("</g>")
-    el.append('<g fill="none" stroke="#1C2028" stroke-width="1.1" stroke-linejoin="round">')
+    el.append('<g fill="none" stroke="#0F1424" stroke-width="1.1" stroke-linejoin="round">')
     for s in codes:
         d = _trace_relatif(_anneaux(poly[s]), P)
         if d:
@@ -556,7 +556,7 @@ def carte_secteurs(geoms: dict, secteurs: dict, porteurs: dict, titre: str, larg
             continue
         poses.append(boite)
         el.append(f'<text x="{x:.0f}" y="{y + 4:.0f}" text-anchor="middle" font-size="{taille}" font-weight="600" '
-                  f'fill="#1C2028" paint-order="stroke" stroke="#ffffff" stroke-width="2.5">{escape(s)}</text>')
+                  f'fill="#0F1424" paint-order="stroke" stroke="#ffffff" stroke-width="2.5">{escape(s)}</text>')
     # légende, un secteur par ligne avec son établissement porteur, sur deux colonnes
     lignes = [(s, porteurs.get(s, "")) for s in codes]
     if any(len(v) > 1 for v in secteurs.values()):
@@ -606,13 +606,13 @@ def carte_france(geoms: dict, rapports: dict, titre: str, largeur=560, legende=T
         k = math.cos(math.radians((by0 + by1) / 2))
         s = min(w / ((bx1 - bx0) * k or 1e-6), h / ((by1 - by0) or 1e-6))
         for code, g in gs.items():
-            c = ((couleurs.get(code) or "var(--nodata, #E6E6E9)") if couleurs is not None
+            c = ((couleurs.get(code) or "var(--nodata, #EEF0F4)") if couleurs is not None
                  else CLASSES[classe(rapports.get(code), code in (gris or ()))][1])
             d = _trace_relatif(_anneaux(g), lambda x, y: (x0 + (x - bx0) * k * s, y0 + (by1 - y) * s))
             r_ = rapports.get(code) if rapports else None
             info = nom(code) + (f", indice {nombre(r_ * 100)} (ensemble = 100)" if r_ is not None and
                                 isinstance(r_, (int, float)) and math.isfinite(r_) else "")
-            el.append(f'<path data-code="{escape(code)}" d="{d}" fill="{c}" fill-rule="evenodd" stroke="var(--contour, #F4F4F1)" '
+            el.append(f'<path data-code="{escape(code)}" d="{d}" fill="{c}" fill-rule="evenodd" stroke="var(--contour, #FFFFFF)" '
                       f'stroke-width=".6"><title>{escape(info)}</title></path>')
             if code in sig:
                 proj = (x0, y0, bx0, by1, k, s)
@@ -686,10 +686,10 @@ def petits_multiples(geoms: dict, series: list, titre: str, colonnes=2, largeur=
 
 
 # temps de trajet par commune (audit 4.6), du plus court au plus long, gris neutre puis cuivre de plus en plus foncé
-CLASSES_TEMPS = [(10, "var(--d3, #ABAEB4)", "moins de 10 minutes"),
-                 (20, "var(--d2, #E39A71)", "de 10 à 20 minutes"),
-                 (30, "var(--d1, #BC6B3B)", "de 20 à 30 minutes"),
-                 (math.inf, "var(--d0, #83451E)", "30 minutes et plus")]
+CLASSES_TEMPS = [(10, "var(--d3, #ACAEB2)", "moins de 10 minutes"),
+                 (20, "var(--d2, #F99356)", "de 10 à 20 minutes"),
+                 (30, "var(--d1, #B4380A)", "de 20 à 30 minutes"),
+                 (math.inf, "var(--d0, #6B1F02)", "30 minutes et plus")]
 
 
 def _trace_relatif(anneaux, P) -> str:
@@ -710,10 +710,10 @@ def _trace_relatif(anneaux, P) -> str:
     return "".join(morceaux)
 
 
-CLASSES_DISTANCE = [(5, "var(--d3, #ABAEB4)", "moins de 5 km"),
-                    (10, "var(--d2, #E39A71)", "de 5 à 10 km"),
-                    (20, "var(--d1, #BC6B3B)", "de 10 à 20 km"),
-                    (math.inf, "var(--d0, #83451E)", "20 km et plus")]
+CLASSES_DISTANCE = [(5, "var(--d3, #ACAEB2)", "moins de 5 km"),
+                    (10, "var(--d2, #F99356)", "de 5 à 10 km"),
+                    (20, "var(--d1, #B4380A)", "de 10 à 20 km"),
+                    (math.inf, "var(--d0, #6B1F02)", "20 km et plus")]
 
 
 def carte_temps(geoms: dict, minutes: dict, titre: str, largeur=560, hauteur_max=520, classes=None,
@@ -733,10 +733,10 @@ def carte_temps(geoms: dict, minutes: dict, titre: str, largeur=560, hauteur_max
     s = min((largeur - 2 * marge) / lw, (hauteur_max - 2 * marge) / lh)
     h = lh * s + 2 * marge
     P = lambda x, y: (marge + (x - x0) * k * s, marge + (y1 - y) * s)  # noqa: E731
-    el = ['<g fill-rule="evenodd" stroke="var(--contour, #F4F4F1)" stroke-width=".3">']
+    el = ['<g fill-rule="evenodd" stroke="var(--contour, #FFFFFF)" stroke-width=".3">']
     for code, g in geoms.items():
         m = minutes.get(code)
-        c = ("var(--nodata, #E6E6E9)" if m is None or not math.isfinite(m) else
+        c = ("var(--nodata, #EEF0F4)" if m is None or not math.isfinite(m) else
              next(col for borne, col, _l in classes if m < borne))
         d = _trace_relatif(_anneaux(g), P)
         if d:
@@ -791,7 +791,7 @@ def carte_tuiles(pos: dict, rapports: dict, titre: str, largeur=560, legende=Tru
                   f'height="{cote - 2:.1f}" rx="3" fill="{c}"><title>{escape(nom(code))}</title></rect>')
         sombre = k_ in (0, len(CLASSES) - 1)
         el.append(f'<text x="{px + (cote - 2) / 2:.1f}" y="{py + (cote - 2) / 2 + 4:.1f}" text-anchor="middle" '
-                  f'font-size="{min(taille_role("petit", largeur), cote / 3.2):.1f}" font-weight="600" fill="{"var(--bg, #F4F4F1)" if sombre else ENCRE}">'
+                  f'font-size="{min(taille_role("petit", largeur), cote / 3.2):.1f}" font-weight="600" fill="{"var(--bg, #FFFFFF)" if sombre else ENCRE}">'
                   f'{escape(code)}</text>')
         if code in sig:
             el.append(symbole_fragile(px + cote - 7, py + 5, nom(code) + ", " + sig[code], 4.5))
@@ -850,7 +850,7 @@ def halteres(lignes: list[dict], titre: str, largeur=640) -> str:
                 for k, (c, v) in enumerate(tous)) + "</g>")
         c = CUIVRE if ind < 1 else VIOLET[0]
         el.append(f'<line x1="{X(1):.1f}" y1="{y}" x2="{X(ind):.1f}" y2="{y}" stroke="{c}" stroke-width="3"/>')
-        el.append(f'<circle cx="{X(1):.1f}" cy="{y}" r="4" fill="var(--bg, #F4F4F1)" stroke="{DISCRET}" stroke-width="1.5"/>')
+        el.append(f'<circle cx="{X(1):.1f}" cy="{y}" r="4" fill="var(--bg, #FFFFFF)" stroke="{DISCRET}" stroke-width="1.5"/>')
         el.append(f'<circle cx="{X(ind):.1f}" cy="{y}" r="6" fill="{c}"/>')
         el.append(f'<text x="{largeur - d + 6}" y="{y + 4}" font-size="{fs_p}" fill="{ENCRE}">{nombre(ind * 100)}</text>')
     y = H - 10

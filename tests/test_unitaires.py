@@ -3631,26 +3631,22 @@ def test_site_sans_trace_de_programme():
     variable d'environnement ou de constante (« FT_CLIENT_ID », « config.LIEUX_PROFIL »), message d'exécution (« déjà
     gardée », « fichier lu », « Traceback »), valeur vide de Python (« None », « nan ») ou page annoncée inachevée (« en
     préparation », « sera indiquée à la mise en ligne », « sera publié avec »). Les adresses (liens) ne sont pas lues,
-    un identifiant de jeu de données peut y figurer. Sur le dernier site construit, pages, rapports nationaux et un
-    échantillon de rapports par territoire."""
-    import re
-    from pipeline import config
-    site = config.RACINE / "site"
-    pages = sorted(site.glob("*.html"))
-    if len(pages) < 5:
-        raise Ignore("site non construit")
-    pages += sorted((site / "territoires").glob("dep-*.html"))[:12] + sorted((site / "rapports").glob("*/*.html"))[:4]
-    motif = re.compile(r"\b(?:config\.)?[A-Z][A-Z0-9]{1,}_[A-Z0-9_]{2,}\b|déjà gardée|fichier lu|Traceback|\bdéfinir [A-Z]"
-                       r"|\bNone\b|\bnan\b|en préparation|indiquée à la mise en ligne|sera publié avec")
-    trouves = {}
-    for f in pages:
-        t = re.sub(r"<(script|style)[\s\S]*?</\1>", " ", f.read_text(encoding="utf-8", errors="replace"))
-        # adresses, avec ou sans protocole (le texte d'un lien peut être l'adresse sans « https:// »)
-        # <wbr> (coupure permise dans une adresse longue, typographie.py) ne sépare pas l'adresse en morceaux
-        t = re.sub(r"https?://\S+|\b[\w-]+(?:\.[\w-]+)+/\S*", " ", re.sub(r"<[^>]+>", " ", t.replace("<wbr>", "")))
-        for m in motif.finditer(t):
-            trouves.setdefault(m.group(0), set()).add(f.name)
-    assert not trouves, {k: sorted(v)[:3] for k, v in trouves.items()}
+    un identifiant de jeu de données peut y figurer, ni le nom d'une nomenclature officielle de l'ANS (« TRE_R244 »).
+    La recherche est un contrôle des décisions, sur toutes les pages publiées (6 décembre 2026 : elle ne lisait ici
+    qu'un échantillon) ; ce test vérifie qu'elle trouve chaque trace et laisse passer les adresses et les nomenclatures."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "outils"))
+    import controle_decisions as C
+    nom = "Aucune trace de programme (constante, message d'exécution, valeur vide, page inachevée)"
+    assert nom in C.CONTROLES_PAR_PAGE
+    p = C.SITE / "methode-essai.html"
+    ctx = {"rares": set(), "v_site": "", "route_publie": False}
+    for x in ("FT_CLIENT_ID", "config.LIEUX_PROFIL", "déjà gardée", "fichier lu", "Traceback", "définir X", "None", "nan",
+              "en préparation", "sera indiquée à la mise en ligne", "sera publié avec la version"):
+        v = C.verdicts_page(p, f"<html><body><p>Texte {x} ici.</p></body></html>", ctx)
+        assert v.get(nom), x
+    for x in ('<a href="https://www.data.gouv.fr/datasets/FT_CLIENT_ID">lien</a>', "www.exemple.fr/<wbr>CLE_SECRETE_X",
+              "nomenclature TRE_R244 de l'ANS", "catégorie (JDV_J34)", "<script>var CLE_API = 1;</script>"):
+        assert not C.verdicts_page(p, f"<html><body><p>{x}</p></body></html>", ctx).get(nom), x
 
 
 def test_manques_sae():
@@ -4076,7 +4072,7 @@ def test_corrections_fiche_avant_mise_en_ligne():
     from pipeline import affichage as AF, config, constats as K, fiche_territoire as FT, limites, referencement as rf
     from pipeline import site as S
     racine = Path(__file__).resolve().parent.parent
-    g = (racine / "gabarits" / "fiche_territoire.html").read_text(encoding="utf-8")
+    g = (racine / "gabarits" / "fiche_territoire.html").read_text(encoding="utf-8") + (racine / "gabarits" / "presentation" / "fiche_territoire.js").read_text(encoding="utf-8")
     assert "function ecarter()" in g and "getBBox" in g                                   # M7
     assert 'class="n{{ f.cles|length }}"' in g                                             # m3
     css = (racine / "gabarits" / "style.css").read_text(encoding="utf-8")
@@ -4160,7 +4156,7 @@ def test_relecture_fiches_construites():
     from pipeline import bandes_fiche as BF, site as S
     from outils import recouvrements_points as RP
     racine = Path(__file__).resolve().parent.parent
-    g = (racine / "gabarits" / "fiche_territoire.html").read_text(encoding="utf-8")
+    g = (racine / "gabarits" / "fiche_territoire.html").read_text(encoding="utf-8") + (racine / "gabarits" / "presentation" / "fiche_territoire.js").read_text(encoding="utf-8")
     css = (racine / "gabarits" / "style.css").read_text(encoding="utf-8")
     js = (racine / "outils" / "controle_finition.js").read_text(encoding="utf-8")
     # 2. la règle du « mais »
@@ -4256,7 +4252,7 @@ def test_relecture_v2_fiches_construites():
     from pipeline import site as S
     from outils import recouvrements_points as RP
     racine = Path(__file__).resolve().parent.parent
-    g = (racine / "gabarits" / "fiche_territoire.html").read_text(encoding="utf-8")
+    g = (racine / "gabarits" / "fiche_territoire.html").read_text(encoding="utf-8") + (racine / "gabarits" / "presentation" / "fiche_territoire.js").read_text(encoding="utf-8")
     assert AF.avant_position("45 % sous l'ensemble", True, True, "2,4", "prof") == "45 % sous l'ensemble"
     assert AF.avant_position("", False, True, "2,6", "dist") == "ensemble 2,6 km"
     assert AF.avant_position("", False, False, "2,6", "dist") == ""
@@ -4313,7 +4309,7 @@ def test_impression_fiche_resserree():
     import re
     racine = Path(__file__).resolve().parent.parent
     css = (racine / "gabarits" / "style.css").read_text(encoding="utf-8")
-    g = (racine / "gabarits" / "fiche_territoire.html").read_text(encoding="utf-8")
+    g = (racine / "gabarits" / "fiche_territoire.html").read_text(encoding="utf-8") + (racine / "gabarits" / "presentation" / "fiche_territoire.js").read_text(encoding="utf-8")
     papier = "".join(re.findall(r"@media print\{(.*?)\n\}", css, flags=re.S))
     for r in (".fiche .cles-fiche ul.n3{grid-template-columns:repeat(3", ".fiche .cles-fiche .cle-ensemble,.fiche .cles-fiche .tuile-r",
               ".fiche .carte-terr,.fiche .carte-bloc,.fiche .carte-pied,.fiche .legende-situe", ".fiche details.tech,.fiche details.suite{display:none",
@@ -4737,7 +4733,7 @@ def test_series_distinctes_et_sans_bleu():
     # l'atlas prend les jetons du site, fond clair par défaut
     sys.path.insert(0, str(R / "atlas"))
     import construire_atlas
-    assert "/*JETONS*/" in construire_atlas.source() and "--action:#0E5A5A" in construire_atlas.jetons_du_site()
+    assert "/*JETONS*/" in construire_atlas.source() and "--action:#3B32A8" in construire_atlas.jetons_du_site()
     assert 'getItem("fond")||"light"' in construire_atlas.source()   # choix du fond gardé sous un nouveau nom (7 novembre 2026)
     # l'ocre (--accent, --signal) ne marque que les limites dans l'atlas, jamais un lien, un choix ou un repère
     atlas = construire_atlas.source()
@@ -4776,10 +4772,11 @@ def test_carte_a_deux_indicateurs_une_seule_palette():
         r = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
         r = [((c + .055) / 1.055) ** 2.4 if c > .04045 else c / 12.92 for c in r]
         return .2126 * r[0] + .7152 * r[1] + .0722 * r[2]
-    for sel, fond in ((':root[data-theme="light"]', "#F4F4F1"), (':root[data-theme="dark"]', "#121419")):
+    for sel in (':root[data-theme="light"]', ':root[data-theme="dark"]'):
         b = css[css.index(sel):]
         b = b[:b.index("}")]
-        bv = [re.search(rf"--bv{k}:(#[0-9A-Fa-f]{{6}})", b).group(1) for k in range(9)]
+        fond = re.search(r"--bg:(#[0-9A-Fa-f]{6})", b).group(1)   # le fond du bloc, plus une valeur figée (8 décembre 2026)
+        bv =[re.search(rf"--bv{k}:(#[0-9A-Fa-f]{{6}})", b).group(1) for k in range(9)]
         assert all((max(lum(c), lum(fond)) + .05) / (min(lum(c), lum(fond)) + .05) >= 2 for c in bv), (sel, bv)
         if "light" in sel:
             assert [c.upper() for c in config.BIVARIEE] == [c.upper() for c in bv]
@@ -4787,6 +4784,32 @@ def test_carte_a_deux_indicateurs_une_seule_palette():
     assert 'jeton("--bv" + (i * 3 + j))' in js and "#15171c" not in js.lower()
     cr = (R / "atlas" / "moteur" / "croisements.js").read_text(encoding="utf-8")
     assert "OB.palette" not in cr and 'css("--bv"+k)' in cr and "(en rouge)" not in cr and "(en bleu)" not in cr
+
+
+def test_palette_indigo_corail_sans_couleur_canard_ni_cuivre():
+    """Palette « indigo et corail » (8 décembre 2026, sur captures, prototypes/palettes_2026-12-08/) : mêmes
+    couleurs à l'écran, dans les PDF et dans les exports. Aucune valeur de « canard et cuivre » ne reste dans les
+    gabarits, le code des pages et l'atlas, ni en jeton ni en valeur de repli ; les jetons du fond clair sont ceux
+    validés, fond blanc, densités et écarts au repère."""
+    import re
+    from pipeline import config
+    R = config.RACINE
+    anciennes = re.compile(r"(?i)#(F4F4F1|1C2028|5D6371|8A909C|DCDDE0|9A9FA9|E6E6E9|0E5A5A|83451E|858B96|579891|3B7E78|"
+                           r"2A6B66|1C5652|0D3D3B|BC6B3B|E39A71|ABAEB4|93796B|7E492A|70898B|605F53|523A20|3A6866|32483D|"
+                           r"2B2C18|121419|1B1E25|A2A7B3|2B2F38|5A606C|23262D|7CC4BC|FFBC8F|3F7F79|5BA39C|7DBDB6|A6D6D0|"
+                           r"CDEBE7|E9BB9C|B97D5C|8E6149|50545D|8FD0C8|4A505D|977D77|E4AB90|69858C|A9A59E|E9C4B0|87BABB|"
+                           r"BACCC6|EDDED1)\b")
+    fichiers = [*(R / "gabarits").rglob("*.html"), *(R / "gabarits").rglob("*.js"), *(R / "gabarits").rglob("*.css"),
+                *(R / "pipeline").glob("*.py"), R / "atlas" / "atlas_template.html", *(R / "atlas" / "moteur").glob("*.js")]
+    restes = [f"{f.relative_to(R).as_posix()}:{i}" for f in fichiers
+              for i, l in enumerate(f.read_text(encoding="utf-8").split("\n"), 1) if anciennes.search(l)]
+    assert not restes, restes
+    css = (R / "gabarits" / "style.css").read_text(encoding="utf-8")
+    b = css[css.index(':root[data-theme="light"]'):]
+    J = dict(re.findall(r"--([a-z0-9-]+):(#[0-9A-Fa-f]{6})", b[:b.index("}")]))
+    assert J["bg"] == "#FFFFFF" and J["action"] == "#3B32A8" and J["chiffre-bas"] == "#B4380A"
+    assert [J[f"r{i}"] for i in range(6)] == ["#797DCD", "#5D5DBF", "#4B46AE", "#3A3392", "#3B32A8", "#1F1A5A"]
+    assert [J[f"d{i}"] for i in range(7)] == ["#6B1F02", "#B4380A", "#F99356", "#ACAEB2", "#888DEC", "#5A55CF", "#3B32A8"]
 
 
 def test_pages_outils_sans_double_ni_main_ferme():
@@ -7478,7 +7501,9 @@ def test_regle_unique_du_lien():
     assert float(re.search(r"ALPHA:\s*([\d.]+)", js).group(1)) == RL.ALPHA
     assert RL.est_lien(0.31, 0.01) and RL.est_lien(-0.4, 0.0) and not RL.est_lien(0.29, 0.0) and not RL.est_lien(0.5, 0.06)
     assert not RL.est_lien(None, 0.0) and not RL.est_lien(float("nan"), 0.0)
-    assert "est_lien" in inspect.getsource(rapport._phrase_revenu)
+    # la phrase de l'escalier est écrite une fois (rapport.phrase_revenu), pour les rapports et l'accueil
+    assert "est_lien" in inspect.getsource(rapport.phrase_revenu)
+    assert "phrase_revenu(" in inspect.getsource(rapport._phrase_revenu)
     assert "SEUIL_RHO" in inspect.getsource(rapport) and "abs() >= .3" not in inspect.getsource(rapport)
     r = _dernier_resultats()
     cc = _csv(r, "correlations_contexte.csv")
@@ -7754,11 +7779,49 @@ def test_controle_affichage_site_construit():
     site = Path(__file__).resolve().parent.parent / "site"
     if not (site / "presentation" / "atelier_donnees.js").exists() or not (site / "territoire").exists():
         raise Ignore("site de la présentation non construit dans cette copie")
-    assert len(CA.echantillon(sd)) == CA.N_TERRITOIRES == 20 and len(CA.INDICATEURS) == 20
+    # tous les territoires, et non plus un échantillon de 20 (règles du projet, partie 4 ; audit du 6 décembre 2026)
+    tous = [(lv, u["c"]) for lv in ("reg", "dep", "epci") for u in sd["niveaux"][lv]["units"]]
+    assert CA.territoires(sd) == tous and len(tous) > 1300 and not hasattr(CA, "echantillon")
+    # tous les indicateurs : chaque profession dans chacun de ses modes d'exercice, et chaque indicateur du profil,
+    # structures et distances comprises (relecture finale du point 2, 7 décembre 2026 : 20 seulement jusque-là)
+    # un mode d'exercice sans aucun inscrit nulle part (libéraux des établissements médico-sociaux) n'est publié nulle
+    # part, ni sur les pages ni dans les fichiers : il n'est pas un indicateur
+    attendus = {f"prof:{p['id']}:{m}" for p in sd["professions"] for lv in ("reg", "dep", "epci")
+                for m, x in (sd["niveaux"][lv]["n"].get(p["id"]) or {}).items() if any(x)} | {c["id"] for c in sd["contexte"]}
+    assert set(CA.indicateurs(sd)) == attendus and len(attendus) > 380 and not hasattr(CA, "INDICATEURS")
+    assert "prof:esm_psychiatre:lib" not in attendus and "prof:psychiatre:lib" in attendus
     res = CA.controler(site, r, sd)
     bloquants = [t for n, t in res if n == "bloquant"]
     assert not bloquants, bloquants[:5]
     assert all(CA.ATTENDU_AVANT_EXECUTION in t or "atlas" in t or "rapport" in t for n, t in res if n == "à regarder")
+
+
+def test_coherence_reperes_calcules_une_fois():
+    """La cohérence sur tous les territoires et tous les indicateurs calcule une seule fois par série le repère de
+    l'atlas et range une seule fois les lignes des distances (point 2, 7 décembre 2026, 3 min 36 → 1 min 28) : les
+    écarts restent trouvés pour chaque territoire, et la première ligne d'un couple (code, type) reste celle lue."""
+    import tempfile
+    from pipeline import affichage as AF
+    from pipeline import controle_affichage as CA
+    CA._CACHE.clear()
+    D = {"unites": {"psychiatre": 10000}, "niveaux": {"dep": {"units": [{"c": "01", "pop": 1000}, {"c": "02", "pop": 3000}],
+                                                                "n": {"psychiatre": {"all": [1, 3]}}}}}
+    bon = {"fac": 10000, "v_txt": AF.nombre(10.0), "ref_txt": AF.nombre(10.0)}
+    assert CA._atlas_ecart(D, "dep", "01", "prof:psychiatre:all", bon) == []
+    assert CA._atlas_ecart(D, "dep", "02", "prof:psychiatre:all", bon) == []
+    faux = dict(bon, v_txt=AF.nombre(12.0), ref_txt=AF.nombre(11.0))
+    e = CA._atlas_ecart(D, "dep", "02", "prof:psychiatre:all", faux)
+    assert len(e) == 2 and "02" in e[0] and "repère" in e[1], e
+    with tempfile.TemporaryDirectory() as d:
+        R = Path(d)
+        (R / "distances_lieux_dep.csv").write_text(
+            "code;type;distance_mediane_km;recensement_complet\n01;cmp;4,2;True\n01;cmp;9,9;True\n02;cmp;5,0;True\n",
+            encoding="utf-8")
+        c = {"v": 4.2, "v_txt": AF.nombre(4.2, "distance"), "statut": "", "statut_txt": ""}
+        assert CA._csv(R, "dep", "01", "dist_cmp", c, None) == []
+        assert CA._csv(R, "dep", "02", "dist_cmp", c, None)
+        assert CA._csv(R, "dep", "03", "dist_cmp", c, None) == ["CSV dep 03 dist_cmp : ligne absente de distances_lieux_dep.csv"]
+    CA._CACHE.clear()
 
 
 def test_carte_indicateur_infobulles_a_l_arrondi_exact():
@@ -8152,6 +8215,225 @@ def test_contour_choisi_avec_son_lisere():
     assert CF.liseres(bon.replace('class="choisi-lisere"', 'class="voisin"'))
     import inspect
     assert inspect.getsource(CP.mini_carte).count("lisere(") == 1 and inspect.getsource(CP.plan).count("lisere(") == 1
+
+
+def test_etiquettes_placees_attendues():
+    """Le contrôle de finition mesure les étiquettes des réglettes une fois que la page les a placées, et non après un
+    délai fixe (point 2, étape 5, 7 décembre 2026) : une réglette ajoutée après coup et placée tard n'est pas un défaut ;
+    une réglette ajoutée sans que la page place jamais ses étiquettes en est un."""
+    import tempfile
+    from outils import controle_finition as CF
+    try:
+        exe = CF._navigateur()
+    except RuntimeError:
+        raise Ignore("aucun navigateur pour le contrôle de finition")
+    page = ('<!doctype html><html lang="fr"><head><meta charset="utf-8"><style>body{margin:0;font:16px sans-serif}'
+            '.rg{position:relative;width:300px;height:30px;margin:20px}.rg-lab{position:absolute;top:0;white-space:nowrap}'
+            '</style></head><body><main><figure id="fig"></figure></main><script>'
+            'window.etiquettesReglettes=function(){var b=document.querySelector(".rg .b");if(b)b.style.left="200px"};'
+            'setTimeout(function(){document.getElementById("fig").innerHTML=\'<div class="rg"><span class="rg-lab a" '
+            'style="left:0">ensemble 2,4</span><span class="rg-lab b" style="left:30px">médiane 3,1</span></div>\';'
+            'PLACER},100);</script></body></html>')
+    with tempfile.TemporaryDirectory() as d:
+        site = Path(d)
+        (site / "tard.html").write_text(page.replace("PLACER", "setTimeout(window.etiquettesReglettes,1500)"), encoding="utf-8")
+        (site / "jamais.html").write_text(page.replace("PLACER", ""), encoding="utf-8")
+        srv = CF._serveur(site)
+        try:
+            tard = CF.controler(site, "tard.html", exe, srv, *CF.LARGEURS["ordinateur"])
+            jamais = CF.controler(site, "jamais.html", exe, srv, *CF.LARGEURS["ordinateur"])
+        finally:
+            srv.shutdown()
+    assert "erreur" not in tard and "erreur" not in jamais, (tard, jamais)
+    assert not [x for x in tard["reglettes"] if "se touchent" in x], tard["reglettes"]
+    assert [x for x in jamais["reglettes"] if "étiquettes jamais placées" in x], jamais["reglettes"]
+
+
+def test_serveur_du_controle_sans_connexion_refusee():
+    """Le serveur local du contrôle de mise en page garde une longue file d'attente des connexions : celle de Python
+    (5) était dépassée par trois navigateurs qui chargent chacun une dizaine de fichiers, et une feuille de style ou une
+    police refusée laissait la page sans mise en forme. C'était la cause des mesures instables effacées par la remesure
+    (liens.html sur tablette, six navigateurs à la fois : 4 à 6 passages en défaut sur 6, aucun après, 7 décembre 2026)."""
+    import tempfile
+    import urllib.request
+    from concurrent.futures import ThreadPoolExecutor
+    from outils import controle_finition as CF
+    with tempfile.TemporaryDirectory() as d:
+        (Path(d) / "a.css").write_text("p{}", encoding="utf-8")
+        s = CF._serveur(Path(d))
+        try:
+            assert s.request_queue_size >= 128
+            url = f"http://127.0.0.1:{s.server_address[1]}/a.css"
+            with ThreadPoolExecutor(60) as ex:
+                lus = list(ex.map(lambda _: urllib.request.urlopen(url, timeout=20).read(), range(240)))
+        finally:
+            s.shutdown()
+    assert all(x == b"p{}" for x in lus)
+
+
+def test_vues_papier_simultanees_gardent_leur_feuille():
+    """Deux pages contrôlées en même temps sur papier ont chacune leur feuille de style d'impression : partagée, celle
+    que la première efface en finissant manquait à la seconde, mesurée sans mise en forme (en-tête du site sur
+    plusieurs lignes du rapport de la région 76, effacé par la remesure, 7 décembre 2026)."""
+    import tempfile
+    import threading
+    import types
+    from concurrent.futures import ThreadPoolExecutor
+    from outils import controle_finition as CF
+    fini_a = threading.Event()
+    ensemble = threading.Barrier(2, timeout=20)
+    manquantes = []
+
+    def faux_lancer(exe, url, largeur, hauteur, *options):
+        cadre = site / url.split("/", 3)[3]
+        page = cadre.with_name(re.search(r'src="([^"#]+)', cadre.read_text(encoding="utf-8")).group(1))
+        feuille = (page.parent / re.search(r'href="([^"]*_papier[^"]*\.css)"', page.read_text(encoding="utf-8")).group(1)).resolve()
+        ensemble.wait()
+        if page.parent.name == "b":
+            fini_a.wait(20)
+            if not feuille.exists():
+                manquantes.append(feuille.name)
+        return subprocess.CompletedProcess([], 0, stdout='<pre id="controle-finition" hidden="">{"defauts": []}</pre>', stderr="")
+
+    with tempfile.TemporaryDirectory() as d:
+        site = Path(d)
+        (site / "style.css").write_text("@media print{header{display:block}}", encoding="utf-8")
+        for n in "ab":
+            (site / n).mkdir()
+            (site / n / "r.html").write_text('<html><head><link rel="stylesheet" href="../style.css"></head><body><header>x</header></body></html>', encoding="utf-8")
+        serveur = types.SimpleNamespace(server_address=("127.0.0.1", 1))
+        ancien = CF._lancer
+        CF._lancer = faux_lancer
+        try:
+            with ThreadPoolExecutor(2) as ex:
+                fa = ex.submit(CF.controler, site, "a/r.html", "edge", serveur, *CF.PAPIER, theme="papier", suffixe="_papier")
+                fb = ex.submit(CF.controler, site, "b/r.html", "edge", serveur, *CF.PAPIER, theme="papier", suffixe="_papier")
+                fa.result()
+                fini_a.set()
+                fb.result()
+        finally:
+            CF._lancer = ancien
+        assert not manquantes, manquantes
+        assert not list(site.glob("_papier*.css"))
+
+
+def test_meme_page_deux_ancres_simultanees_gardent_leurs_fichiers():
+    """Une page contrôlée en même temps avec deux ancres sur la même vue (atlas.html et atlas.html#?…niv=epci, sur
+    ordinateur) a des fichiers temporaires à elle : partagés, ceux que la première efface en finissant manquaient à la
+    seconde, arrêtée en 1,4 s sur « résultat introuvable », puis effacée par la remesure (7 décembre 2026)."""
+    import tempfile
+    import threading
+    import types
+    from concurrent.futures import ThreadPoolExecutor
+    from outils import controle_finition as CF
+    fini_a = threading.Event()
+    ensemble = threading.Barrier(2, timeout=20)
+    vus = {}
+    fil = threading.local()
+
+    def faux_lancer(exe, url, largeur, hauteur, *options):
+        cadre = site / url.split("/", 3)[3]
+        src = re.search(r'src="([^"]+)', cadre.read_text(encoding="utf-8")).group(1)
+        vus[fil.ancre + " lue"] = src.endswith(fil.ancre)
+        ensemble.wait()
+        if fil.ancre == "#b":
+            fini_a.wait(20)
+            vus["#b"] = (cadre.exists() and src in cadre.read_text(encoding="utf-8"), (cadre.parent / src.split("#")[0]).exists())
+        return subprocess.CompletedProcess([], 0, stdout='<pre id="controle-finition" hidden="">{"defauts": []}</pre>', stderr="")
+
+    with tempfile.TemporaryDirectory() as d:
+        site = Path(d)
+        (site / "atlas.html").write_text("<html><body>x</body></html>", encoding="utf-8")
+        serveur = types.SimpleNamespace(server_address=("127.0.0.1", 1))
+
+        def appel(ancre):
+            fil.ancre = ancre
+            return CF.controler(site, "atlas.html" + ancre, "edge", serveur, 1280, 900, suffixe="_ordinateur")
+        ancien = CF._lancer
+        CF._lancer = faux_lancer
+        try:
+            with ThreadPoolExecutor(2) as ex:
+                fa = ex.submit(appel, "#a")
+                fb = ex.submit(appel, "#b")
+                fa.result()
+                fini_a.set()
+                fb.result()
+        finally:
+            CF._lancer = ancien
+        assert vus == {"#a lue": True, "#b lue": True, "#b": (True, True)}, vus
+        assert [f.name for f in site.iterdir()] == ["atlas.html"]
+
+
+def test_cesure_attend_les_polices():
+    """La césure compose le texte justifié une fois les polices arrivées : lancée avant, elle mesurait les lignes dans
+    la police de secours (police en « swap »), et une ligne lâche paraissait sur la page Méthode à 1 024 px dès que les
+    polices tardaient (contrôle de mise en page sous charge, 7 décembre 2026 ; reproduit à coup sûr avec les polices
+    retardées de 3 s)."""
+    import functools
+    import http.server
+    import threading
+    import time
+    from outils import controle_finition as CF
+    site = Path(__file__).resolve().parent.parent / "site"
+    g = Path(__file__).resolve().parent.parent / "gabarits"
+    if not (site / "methode.html").exists():
+        raise Ignore("site non construit")
+    assert (site / "cesure" / "cesure.js").read_bytes() == (g / "cesure" / "cesure.js").read_bytes()
+    try:
+        exe = CF._navigateur()
+    except RuntimeError:
+        raise Ignore("aucun navigateur pour le contrôle de finition")
+
+    class Lent(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def do_GET(self):
+            if self.path.split("?")[0].endswith(".woff2"):
+                time.sleep(3)
+            return super().do_GET()
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Lent, directory=str(site)))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        r = CF.controler(site, "methode.html", exe, srv, *CF.LARGEURS["ordinateur_etroit"], suffixe="_polices_lentes")
+    finally:
+        srv.shutdown()
+    assert "erreur" not in r, r
+    assert not [d for d in r["defauts"] if "ligne lâche" in d], r["defauts"]
+
+
+def test_mesures_instables_journalisees():
+    """Un défaut de mise en page effacé par la remesure est écrit dans le journal des mesures instables ; une vue qui y
+    revient dans trois des dix derniers passages devient un défaut (point 2, étape 5, proposition 11 de l'audit du
+    6 décembre 2026)."""
+    import tempfile
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "outils"))
+    import controle_mise_en_page as CMP
+    with tempfile.TemporaryDirectory() as d:
+        j = Path(d) / "mesures_instables.csv"
+        vue = "comparer.html, telephone"
+        assert CMP.instables(j, "p1", {vue: ["étiquette hors de sa cellule"]}) == []
+        assert CMP.instables(j, "p2", {}) == []
+        assert CMP.instables(j, "p3", {vue: ["étiquette hors de sa cellule"]}) == []
+        assert "p1" in j.read_text(encoding="utf-8") and "étiquette hors de sa cellule" in j.read_text(encoding="utf-8")
+        trois = CMP.instables(j, "p4", {vue: ["autre défaut"], "index.html, ordinateur": ["x"]})
+        assert len(trois) == 1 and vue in trois[0] and "trois" in trois[0], trois
+        for k in range(5, 12):
+            CMP.instables(j, f"p{k}", {})
+        # p1 sorti des dix derniers passages : deux apparitions seulement
+        assert CMP.instables(j, "p12", {}) == []
+        # la page ou le contrôle changé (empreinte de la vue) : le compte repart de zéro, sans retoucher le journal
+        k = Path(d) / "k.csv"
+        for i in (1, 2):
+            CMP.instables(k, f"q{i}", {vue: ["x"]}, {vue: "e1"})
+        assert CMP.instables(k, "q3", {vue: ["x"]}, {vue: "e2"}) == []
+        assert CMP.instables(k, "q4", {vue: ["x"]}, {vue: "e2"}) == []
+        assert len(CMP.instables(k, "q5", {vue: ["x"]}, {vue: "e2"})) == 1
+        # un ancien journal sans colonne d'empreinte est relu, ses lignes ne comptent pour aucune empreinte
+        v = Path(d) / "v.csv"
+        v.write_text("passage;vue;defaut\nr1;;\nr1;" + vue + ";x\nr2;;\nr2;" + vue + ";x\n", encoding="utf-8")
+        assert CMP.instables(v, "r3", {vue: ["x"]}, {vue: "e1"}) == []
+        assert "empreinte" in v.read_text(encoding="utf-8").splitlines()[0]
 
 
 def test_memes_couleurs_ecran_pdf_export():
@@ -10875,7 +11157,9 @@ def test_liste_indicateurs_dans_l_archive():
     assert not S.version_figee("2099-01-01")
     # la version du site : figée, son dossier reste sans la liste et son archive est faite des seuls fichiers du dossier ;
     # sinon, la liste est dans le dossier et dans l'archive
-    with zipfile.ZipFile(ddir / f"donnees_{d.name}.zip") as zz:
+    # l'archive servie : celle déposée sur Zenodo quand la version y a son DOI (plan du poids du site), sinon celle du site
+    az = S.archive_zenodo(d.name)
+    with zipfile.ZipFile(az[0] if az else ddir / f"donnees_{d.name}.zip") as zz:
         dans_zip = {n for n in zz.namelist() if n.endswith(".csv")}
     if S.version_figee(d.name):
         # archivée avant la liste, elle ne l'a ni au dossier ni au zip ; archivée après (brouillons du 27 novembre 2026,
@@ -11259,7 +11543,11 @@ def test_citer_nombres_et_versions():
     from pipeline import citer, config, site as S
     site, _h, corps, texte, sc = _citer_publiee()
     mf = (site / "methode-fichiers.html").read_text(encoding="utf-8")
-    zp = site / re.search(r'href="(donnees/[^"]+/donnees_[^"]+\.zip)"', mf).group(1)
+    # l'archive de toutes les données, sur Zenodo quand la version y a son DOI (plan du poids du site), sinon sur le site
+    lien = re.search(r'href="((?:https://zenodo\.org/records/\d+/files|donnees/[^"]+)/donnees_[^"]+\.zip)"', mf).group(1)
+    az = S.archive_zenodo(re.search(r"donnees_(\d{4}-\d{2}-\d{2})\.zip", lien).group(1))
+    zp = az[0] if lien.startswith("https://") else site / lien
+    assert not lien.startswith("https://") or (az and az[1] == lien), lien
     with zipfile.ZipFile(zp) as z:
         dans = [n.rsplit("/", 1)[-1] for n in z.namelist() if n.endswith(".csv")]
     n, n_odbl = len(dans), sum("_odbl" in x for x in dans)
@@ -11382,7 +11670,8 @@ def test_aucun_lien_vers_une_ancre_absente():
             if re.search(r"[=?&/:]", frag) or frag == "imprimer":
                 # « #imprimer » commande l'impression du dossier complet à l'arrivée, ce n'est pas une ancre
                 continue
-            cible = Path(posixpath.normpath((p.parent / page).as_posix())) if page else p
+            # un fichier partagé cité avec son empreinte (« histogrammes.svg?v=2026-12-04#h… », plan du poids du site)
+            cible = Path(posixpath.normpath((p.parent / page.split("?", 1)[0]).as_posix())) if page else p
             I = ancres(cible)
             n += 1
             if I is None or frag not in I:
@@ -11557,8 +11846,11 @@ def test_fiche_comment_lire_recours_menu_pdf():
             n += 1
             if "window.print()" in h or not re.search(rf'href="{re.escape(f.stem)}-complet\.html#imprimer"[^>]*>PDF<', h):
                 fautes.append(f"{nom} : le PDF n'est pas imprimé depuis le dossier complet")
-        if complet and 'location.hash !== "#imprimer"' not in h:
+        # l'impression à l'arrivée est dans le script commun des fiches, pour le seul dossier complet (UC_FICHE.complet)
+        if complet and "var UC_FICHE = {complet: true," not in h or not complet and "var UC_FICHE = {complet: false," not in h:
             fautes.append(f"{nom} : le dossier complet n'imprime pas à l'arrivée")
+    js = (config.RACINE / "gabarits" / "presentation" / "fiche_territoire.js").read_text(encoding="utf-8")
+    assert 'if (F.complet) (function () {\n  if (location.hash !== "#imprimer") return;' in js
     assert n > 100 and not fautes, (n, len(fautes), fautes[:6])
 
 
@@ -11901,6 +12193,10 @@ def test_atlas_comment_lire_carte_suit_la_mesure():
     assert "function majCommentLire(b)" in noyau and "b._txt=t" in noyau
     cf = (config.RACINE / "outils" / "controle_finition.js").read_text(encoding="utf-8")
     assert '« Comment lire » de la carte sans la définition de la mesure' in cf and "qui explique aussi" in cf
+    # la carte attendue jusqu'à son dessin, puis 300 ms encore, comme avant l'attente : une définition d'une autre mesure
+    # ajoutée juste après reste vue (relecture finale du point 2, 7 décembre 2026)
+    boucle = cf[cf.index("for (let i = 0; i < 100 && !lu(); i++)"):]
+    assert "setTimeout(r, 300)" in boucle[:boucle.index("const how")], boucle[:200]
 
 
 def test_valeurs_voisines_ecartees():
@@ -11921,7 +12217,7 @@ def test_bord_colonne_gauche_espacee():
     """Couche « Secteurs » de Rennes Métropole : la carte doublée, la colonne de gauche finissait encore 123 px avant celle
     de droite (25 novembre 2026). Le reste se répartit entre ses blocs, 48 px au plus par intervalle, et la fiche est
     dans le contrôle de mise en page."""
-    g = (config.RACINE / "gabarits" / "fiche_territoire.html").read_text(encoding="utf-8")
+    g = (config.RACINE / "gabarits" / "fiche_territoire.html").read_text(encoding="utf-8") + (config.RACINE / "gabarits" / "presentation" / "fiche_territoire.js").read_text(encoding="utf-8")
     assert "function espacer(px)" in g and "Math.min(px / n, 48)" in g and "espacer(d.getBoundingClientRect().height" in g
     css = (config.RACINE / "gabarits" / "style.css").read_text(encoding="utf-8")
     assert ".fiche .bord-carte{display:flex;flex-direction:column;gap:calc(20px + var(--g-plus,0px))" in css
@@ -11939,7 +12235,8 @@ def test_textes_d_aide_qui_tiennent():
     table = js[js.index("var COURTES = {"):js.index("};", js.index("var COURTES = {"))]
     longs = re.findall(r'^\s*"([^"]+)": \[', table, re.M)
     gabarits = "".join(f.read_text(encoding="utf-8") for f in list(g.glob("*.html")) + list(g.glob("*.js")))
-    assert len(longs) >= 4 and all(f'placeholder="{t}"' in gabarits for t in longs), longs
+    # trois champs depuis l'accueil A+B (7 décembre 2026), dont la recherche tient au téléphone sans forme courte
+    assert len(longs) >= 3 and all(f'placeholder="{t}"' in gabarits for t in longs), longs
     for t in longs:
         courtes = re.search(re.escape(f'"{t}": [') + r"([^\]]*)\]", table).group(1)
         formes = re.findall(r'"([^"]+)"', courtes)
@@ -12337,6 +12634,23 @@ def _textes_dictionnaire():
                 if isinstance(e, ast.Tuple) and len(e.elts) >= 2 and texte(e.elts[1]):
                     out[e.elts[0].value] = texte(e.elts[1])
     return out
+
+
+def test_dictionnaire_decrit_chaque_fichier_de_la_version():
+    """Contrôle avant l'édition du 8 décembre 2026 : population_concernee.csv, écrit par run.py après le dictionnaire des
+    colonnes, partait sans sa description (celle du 4 décembre l'avait reçue par un passage suivant). Chaque fichier CSV
+    de la dernière version a sa section au dictionnaire, que la construction du site complète avant l'archive."""
+    import re
+    from pipeline import config
+    versions = sorted(d for d in config.RESULTATS.iterdir() if d.is_dir() and re.fullmatch(r"\d{4}-\d{2}-\d{2}", d.name))
+    v = versions[-1]
+    md = (v / "dictionnaire_des_colonnes.md").read_text(encoding="utf-8")
+    sans = [p.name for p in sorted(v.glob("*.csv")) if f"## {p.name}\n" not in md]
+    assert not sans, f"{v.name}, fichiers sans section au dictionnaire : {sans}"
+    site = (config.RACINE / "pipeline" / "site.py").read_text(encoding="utf-8")
+    assert "dictionnaire.completer(dossier)" in site[site.index("def preparer_liste"):site.index("def fichiers_par_theme")]
+    zen = site[site.index("def fichiers_zenodo"):]
+    assert zen.index("dictionnaire.completer(d)") < zen.index("archive_donnees(")
 
 
 def test_dictionnaire_cases_vides_des_distances_par_commune():
@@ -12994,15 +13308,1287 @@ def test_pages_sans_contenu_masquees():
     mot = D.en_mots(n)
     acc = (site / "index.html").read_text(encoding="utf-8")
     dom = (site / "domaines.html").read_text(encoding="utf-8")
-    if f"Autour de l’offre, {mot} domaines" not in acc or f"au centre, {mot} domaines autour" not in dom:
-        fautes.append(f"nombre de domaines ({mot}) absent de l'accueil ou de la page Domaines")
+    # accueil A+B (7 décembre 2026) : chaque domaine qui a une base a son lien, dans le sommaire tiré du catalogue
+    if any(f'href="domaine/{d["id"]}.html"' not in acc for d in D.avec_contenu(cat)) or f"au centre, {mot} domaines autour" not in dom:
+        fautes.append(f"domaines ({mot}) absents de l'accueil ou de la page Domaines")
     assert not fautes, fautes[:8]
+
+
+def test_poids_du_site_publie_sous_le_plafond():
+    """Plan du 29 novembre 2026 : GitHub Pages refuse un site de plus de 1 Go. Le poids se mesure sur les seules pages
+    que publier.ps1 envoie (sans prototypes, maquettes ni brouillons « _ »), et une construction plus lourde que
+    config.POIDS_SITE_PLAFOND_MO est refusée par le contrôle des décisions ; le plafond ne remonte jamais au-dessus
+    du poids publié le 5 décembre 2026."""
+    import importlib.util
+    import tempfile
+    from pipeline import config
+    R = config.RACINE
+    spec = importlib.util.spec_from_file_location("cd", R / "outils" / "controle_decisions.py")
+    cd = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cd)
+    with tempfile.TemporaryDirectory() as t:
+        s = Path(t)
+        for rel, n in (("index.html", 300), ("territoire/epci/1.html", 700), ("prototype2/x.html", 5000),
+                       ("maquettes/m.html", 5000), ("_brouillon/b.html", 5000), ("_planche.html", 5000)):
+            (s / rel).parent.mkdir(parents=True, exist_ok=True)
+            (s / rel).write_bytes(b"x" * n)
+        total, par = cd.poids_publie(s)
+        assert total == 1000 and par == {"(racine)": 300, "territoire": 700}, (total, par)
+        assert cd.poids_trop_lourd(s, plafond_mo=0.001) == []
+        assert cd.poids_trop_lourd(s, plafond_mo=0.0009)
+    assert config.POIDS_SITE_BUT_MO <= 950 and config.POIDS_SITE_PLAFOND_MO <= 2100
+    src = (R / "outils" / "controle_decisions.py").read_text(encoding="utf-8")
+    assert "poids_trop_lourd())" in src
+    # les mêmes dossiers écartés que publier.ps1
+    ps = (R / "outils" / "publier.ps1").read_text(encoding="utf-8")
+    assert "/XD prototype prototype2 prototype3 prototype4 maquettes _* /XF _*.html" in ps
+
+
+def test_histogrammes_et_scripts_partages():
+    """Plan du poids du site (29 novembre 2026) : les histogrammes des réglettes sont servis depuis un fichier par
+    niveau, chacun sous une empreinte de son tracé (un territoire dont la valeur élargit l'axe garde le sien), et une
+    construction partielle garde les tracés déjà écrits ; les scripts communs sont servis depuis un seul fichier, sauf
+    dans les rapports, dont la version déposée sur Zenodo se lit seule."""
+    import tempfile
+    from pipeline import fiche_territoire as F, site as S, config
+    svg = ('<svg class="rg-hist" viewBox="0 0 30 18" preserveAspectRatio="none" aria-hidden="true">'
+           '<path d="{}"/></svg>')
+    page = svg.format("M0 18v-3h.76V18z") + svg.format("M1 18v-5h.76V18z") + svg.format("M0 18v-3h.76V18z")
+    reg = {}
+    out = F.histogrammes_partages(page, reg, "2026-12-04")
+    assert "<path" not in out and out.count('<use href="histogrammes.svg?v=2026-12-04#h') == 3, out
+    assert len(reg) == 2 and set(reg.values()) == {"M0 18v-3h.76V18z", "M1 18v-5h.76V18z"}
+    assert out.count('viewBox="0 0 30 18"') == 3
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        F.ecrire_histogrammes(d, {"haaa": "M0 18z"}, garder_anciens=False)
+        F.ecrire_histogrammes(d, reg, garder_anciens=True)
+        x = (d / F.FICHIER_HIST).read_text(encoding="utf-8")
+        assert x.startswith('<svg xmlns="http://www.w3.org/2000/svg">') and 'id="haaa"' in x
+        assert all(f'id="{k}" d="{v}"' in x for k, v in reg.items())
+        F.ecrire_histogrammes(d, reg, garder_anciens=False)
+        assert 'id="haaa"' not in (d / F.FICHIER_HIST).read_text(encoding="utf-8")
+    # le tracé hors de la page est coloré par la page, sur les deux fonds
+    css = (config.RACINE / "gabarits" / "style.css").read_text(encoding="utf-8")
+    assert ".fiche .rg-hist{position:absolute;left:0;top:20px;width:100%;height:26px;fill:var(--hist)}" in css
+    # la réglette écrit son histogramme comme RX_HIST l'attend
+    rg = (config.RACINE / "gabarits" / "reglette.html").read_text(encoding="utf-8")
+    assert '<svg class="rg-hist" viewBox="0 0 {{ h.nb or 30 }} 18" preserveAspectRatio="none" aria-hidden="true"><path d="{{ h.chemin }}"/></svg>' in rg
+    # scripts communs : un fichier à empreinte, recopié dans la page des seuls rapports
+    nom = S.SCRIPTS_COMMUNS_NOM()
+    assert re.fullmatch(r"communs\.[0-9a-f]{10}\.js", nom)
+    assert "etiquettesReglettes" in S.SCRIPTS_COMMUNS()
+    base = (config.RACINE / "gabarits" / "base.html").read_text(encoding="utf-8")
+    assert '{% if scripts_communs and page != "rapports" %}<script src="{{ racine }}{{ scripts_communs }}"></script>' in base
+    # script des fiches : un fichier commun, sans valeur propre à une fiche, chaque fiche ne gardant que UC_FICHE
+    gf = (config.RACINE / "gabarits" / "fiche_territoire.html").read_text(encoding="utf-8")
+    js = (config.RACINE / "gabarits" / "presentation" / F.SCRIPT_FICHE).read_text(encoding="utf-8")
+    assert "{{" not in js and "{%" not in js and "function ecarter()" in js and "function ecarter()" not in gf
+    assert 'presentation/fiche_territoire.js?v={{ version_script_fiche }}"></script>' in gf and "var UC_FICHE = {" in gf
+    with tempfile.TemporaryDirectory() as d:
+        v = F.copier_script_fiche(Path(d))
+        assert re.fullmatch(r"[0-9a-f]{10}", v) and (Path(d) / "presentation" / F.SCRIPT_FICHE).read_text(encoding="utf-8") == js
+    # sur le site construit, toute fiche appelle la version présente du script et lui donne ses valeurs
+    fiches = sorted((config.RACINE / "site" / "territoire" / "dep").glob("*.html"))[:3]
+    for f in fiches:
+        h = f.read_text(encoding="utf-8")
+        if "UC_FICHE" not in h:
+            raise Ignore("fiches construites avant le script commun")
+        assert f'fiche_territoire.js?v={v}"' in h and "function ecarter()" not in h, f.name
+
+
+def test_rapports_passes_renvoient_a_zenodo():
+    """Décision du porteur du projet du 5 décembre 2026 (poids du site) : le site ne garde que les rapports de la
+    version actuelle ; l'adresse datée d'une version archivée sur Zenodo reste bonne, par une page qui renvoie vers le
+    DOI de sa version (HTML), ou par la page d'erreur (PDF). Celle d'une version parue sur le site seul, sans archive,
+    dit qu'elle n'est plus en ligne et mène aux rapports actuels (seconde décision du même jour)."""
+    from pipeline import site as S, config
+    A = S.rapports_archives()
+    if not A:
+        raise Ignore("relevé des versions de Zenodo absent")
+    assert all(set(x) >= {"sante-mentale", "sante"} for x in A.values())
+    iso = sorted(A)[0]
+    h = S.page_renvoi_rapport(iso, "sante", A[iso]["sante"])
+    cible = f"https://doi.org/{A[iso]['sante']}"
+    assert f'<meta http-equiv="refresh" content="0; url={cible}">' in h and '<meta name="robots" content="noindex">' in h
+    assert f'<link rel="canonical" href="{cible}">' in h
+    src = (config.RACINE / "pipeline" / "site.py").read_text(encoding="utf-8")
+    assert "renvois = {d.name: archives[d.name] for d in dates[:-1] if d.name in archives}" in src
+    g = (config.RACINE / "gabarits" / "erreur_404.html").read_text(encoding="utf-8")
+    assert r"(sante-mentale|sante)\.(pdf|html)$" in g and "rapports_doi" in g and "rapports_retires" in g
+    assert "retirees = [d.name for d in dates[:-1] if d.name not in archives] if archives else []" in src
+    # la page d'une version retirée porte l'en-tête, le menu et le pied de page du site (6 décembre 2026)
+    v = (config.RACINE / "gabarits" / "version_retiree.html").read_text(encoding="utf-8")
+    assert '{% extends "base.html" %}' in v and "n’est plus en ligne" in v and "{{ racine }}rapports.html" in v
+    assert "page_version_retiree(env, commun, iso, cle)" in src
+    rap = (config.RACINE / "gabarits" / "rapports.html").read_text(encoding="utf-8")
+    assert "{% for v in precedentes %}" in rap and "https://doi.org/{{ v.doi.sante }}" in rap
+    # sur le site construit : la version actuelle entière, les versions archivées réduites à leurs pages de renvoi
+    site = config.RACINE / "site" / "rapports"
+    dates = sorted(q.name for q in site.iterdir() if q.is_dir() and re.match(r"\d{4}-\d{2}-\d{2}$", q.name))
+    if not dates or not any(f.read_text(encoding="utf-8").startswith("<!doctype html>\n<html lang=\"fr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\"")
+                            and "http-equiv=\"refresh\"" in f.read_text(encoding="utf-8") for f in site.glob("*/sante.html")):
+        raise Ignore("site construit avant la décision du 5 décembre 2026")
+    for d in dates[:-1]:
+        fs = sorted(x.name for x in (site / d).iterdir())
+        if d in A:
+            assert fs == ["sante-mentale.html", "sante.html"], (d, fs)
+            assert f"https://doi.org/{A[d]['sante']}" in (site / d / "sante.html").read_text(encoding="utf-8")
+        else:
+            assert fs == ["sante-mentale.html", "sante.html"], (d, fs)
+            h = (site / d / "sante.html").read_text(encoding="utf-8")
+            assert "n’est plus en ligne" in h and 'href="../../rapports.html"' in h and "refresh" not in h, d
+            assert f"https://doi.org/{config.DOI_RAPPORTS['sante']}" in h and '<meta name="robots" content="noindex">' in h, d
+            assert 'class="corps erreur-404"' in h and "style.css" in h and "<footer>" in h, d
+    assert (site / dates[-1] / "sante-mentale.pdf").exists()
+
+
+def test_fiches_lisent_chaque_csv_une_fois():
+    """Les fiches lisent chaque fichier de résultats une seule fois par construction : les repères des secteurs
+    relisaient secteurs_psychiatrie.csv et accessibilite_communes.csv pour chaque fiche, soit environ 25 des 36 minutes
+    de la construction des pages (mesure du 6 décembre 2026, audit du contrôle). Les lignes lues sont les mêmes."""
+    import csv
+    from unittest import mock
+    from pipeline import fiche_territoire as F
+    d = _dernier_resultats()
+    if not (d / "secteurs_psychiatrie.csv").exists():
+        raise Ignore("secteurs_psychiatrie.csv absent des résultats")
+    dn = F.Donnees.__new__(F.Donnees)
+    dn.dossier = d
+    vrai, lus = csv.DictReader, []
+    def compte(fh, *a, **k):
+        lus.append(Path(fh.name).name)
+        return vrai(fh, *a, **k)
+    with mock.patch.object(F.csv, "DictReader", side_effect=compte):
+        a = dn._csv("secteurs_psychiatrie.csv")
+        b = dn._csv("secteurs_psychiatrie.csv")
+    assert lus == ["secteurs_psychiatrie.csv"], lus
+    with (d / "secteurs_psychiatrie.csv").open(encoding="utf-8-sig") as fh:
+        assert a == b == list(vrai(fh, delimiter=";"))
+    assert dn._csv("fichier_absent.csv") == []
+
+
+def test_chrono_une_ligne_par_bloc_meme_en_erreur():
+    """Chronométrage (point 2, 6 décembre 2026) : une ligne par bloc mesuré, écrite même quand le bloc lève une
+    exception, qui remonte inchangée ; un tour mesure le temps écoulé depuis le précédent."""
+    import csv
+    import tempfile
+    from pipeline.chrono import Chrono
+    with tempfile.TemporaryDirectory() as d:
+        c = Chrono("essai", Path(d))
+        with c.bloc("a"):
+            pass
+        try:
+            with c.bloc("b"):
+                raise ValueError("x")
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("l'exception du bloc n'est pas remontée")
+        assert c.tour("c") >= 0
+        with c.fichier.open(encoding="utf-8") as fh:
+            lignes = list(csv.DictReader(fh, delimiter=";"))
+        assert [l["nom"] for l in lignes] == ["a", "b", "c"], lignes
+        assert all(l["partie"] == "essai" and float(l["duree_s"]) >= 0 and float(l["memoire_libre_go"]) > 0
+                   for l in lignes), lignes
+        assert c.fichier.parent == Path(d) and c.fichier.name.startswith("chrono_essai_")
+
+
+def test_chrono_plusieurs_fils():
+    """Trois navigateurs mesurés en même temps (mise en page) : les lignes ne se mêlent pas."""
+    import csv
+    import tempfile
+    from concurrent.futures import ThreadPoolExecutor
+    from pipeline.chrono import Chrono
+    with tempfile.TemporaryDirectory() as d:
+        c = Chrono("fils", Path(d))
+
+        def un(i):
+            with c.bloc(f"v{i}"):
+                pass
+        with ThreadPoolExecutor(3) as ex:
+            list(ex.map(un, range(60)))
+        with c.fichier.open(encoding="utf-8") as fh:
+            lignes = list(csv.DictReader(fh, delimiter=";"))
+        assert sorted(l["nom"] for l in lignes) == sorted(f"v{i}" for i in range(60))
+
+
+def test_controles_et_tests_chronometres():
+    """Chaque contrôle numéroté des décisions, chaque vue de la mise en page et chaque test sont chronométrés (point 2,
+    6 décembre 2026) : le temps écoulé jusqu'à une note est celui du contrôle qu'elle clôt."""
+    import csv
+    import tempfile
+    from pipeline import config
+    from pipeline.chrono import Chrono
+    sys.path.insert(0, str(config.RACINE / "outils"))
+    import controle_decisions as CD
+    with tempfile.TemporaryDirectory() as d:
+        avant = CD.CHRONO
+        CD.CHRONO = Chrono("essai", Path(d))
+        try:
+            CD.note("Contrôle d'essai", [])
+        finally:
+            CD.CHRONO = avant
+            CD.defauts.pop("Contrôle d'essai", None)
+        with next(Path(d).glob("chrono_essai_*.csv")).open(encoding="utf-8") as fh:
+            assert [l["nom"] for l in csv.DictReader(fh, delimiter=";")] == ["Contrôle d'essai"]
+    src = (config.RACINE / "outils" / "controle_decisions.py").read_text(encoding="utf-8")
+    assert 'CHRONO = Chrono("decisions")' in src and 'CHRONO.tour("lecture des pages' in src
+    mp = (config.RACINE / "outils" / "controle_mise_en_page.py").read_text(encoding="utf-8")
+    assert 'Chrono("mise_en_page")' in mp and "chrono.bloc(" in mp
+    # le lanceur, après la dernière ligne « if __name__ ... » du fichier (texte composé ici pour ne pas en être une)
+    lanceur = Path(__file__).read_text(encoding="utf-8").split("if __name__ == " + '"__main__":')[-1]
+    assert 'Chrono("tests")' in lanceur and "chrono.bloc(nom)" in lanceur
+
+
+def test_calcul_et_site_chronometres():
+    """Chaque étape du calcul, chaque groupe de pages et chaque passe de la fin de construction sont chronométrés
+    (point 2, 6 décembre 2026), par un tour posé après le code existant, sans rien déplacer."""
+    from pipeline import config, site as S
+    r = (config.RACINE / "run.py").read_text(encoding="utf-8")
+    assert 'chrono = Chrono("calcul")' in r
+    for etape in ("structures de soins", "analyses", "écriture des résultats", "site", "Assurance Maladie",
+                  "Santé publique France", "Assurance Maladie, accès aux soins", "DREES, indicateurs de santé", "SAE",
+                  "affections de longue durée", "CAF", "séries de la DREES", "concordance", "évolution"):
+        assert f'chrono.tour("{etape}")' in r, etape
+    # un tour clôt l'étape qui le précède : celui des analyses vient avant la concordance (relecture du 6 décembre)
+    assert r.index('chrono.tour("analyses")') < r.index("R.update(concordance.calculer")
+    s = (config.RACINE / "pipeline" / "site.py").read_text(encoding="utf-8")
+    assert 'CHRONO = Chrono("site")' in s
+    for etape in tuple(S.GROUPES) + ("règle d'affichage", "référencement", "contrôle des PDF"):
+        assert f'_tour("{etape}")' in s, etape
+
+
+def _controle_complet():
+    from pipeline import config
+    sys.path.insert(0, str(config.RACINE / "outils"))
+    import controle_complet as CC
+    return CC
+
+
+def test_controle_complet_refuse_sous_le_seuil():
+    """Le contrôle complet refuse de commencer sous 6 Go de mémoire libre, ou si la mémoire ne se lit pas (règles du
+    projet, partie 2 ; point 2, 6 décembre 2026) : aucune partie n'est lancée, code 2."""
+    from unittest import mock
+    from pipeline import config
+    CC = _controle_complet()
+    assert config.MEMOIRE_LIBRE_MIN_GO == 6
+    lancees = []
+    for memoire in (mock.Mock(return_value=5.9), mock.Mock(side_effect=OSError("illisible"))):
+        with mock.patch.object(CC, "memoire_libre_go", memoire), \
+                mock.patch.object(CC, "executer_partie", side_effect=lambda nom, journal, **k: lancees.append(nom) or 0):
+            assert CC.lancer() == 2
+    assert lancees == []
+
+
+def test_controle_complet_continue_apres_un_echec():
+    """Une partie en échec n'arrête pas les suivantes ; le code final dit l'échec."""
+    from unittest import mock
+    CC = _controle_complet()
+    import tempfile
+    from pipeline import config
+    lancees, codes = [], iter([1, 0, 0])
+    with tempfile.TemporaryDirectory() as d, mock.patch.object(config, "DONNEES", Path(d)), \
+            mock.patch.object(CC, "memoire_libre_go", return_value=8.0), \
+            mock.patch.object(CC, "executer_partie",
+                              side_effect=lambda nom, journal, **k: lancees.append(nom) or next(codes)):
+        assert CC.lancer() == 1
+        assert len(list(Path(d, "journaux").glob("controle_complet_*.txt"))) == 1
+    assert lancees == list(CC.PARTIES) == ["decisions", "mise_en_page", "tests"]
+
+
+def test_controle_complet_verdict_de_chaque_partie():
+    """Le bilan du contrôle complet donne le verdict de chaque partie, pas celui de la dernière (premier passage du
+    6 décembre 2026 : le bilan des tests s'affichait sur les trois lignes)."""
+    import tempfile
+    CC = _controle_complet()
+    with tempfile.TemporaryDirectory() as d:
+        j = Path(d) / "journal.txt"
+        j.write_text("Contrôle complet\n\n== decisions 12:45:47\n  ok  Liens\nAucun défaut.\ncode 0\n"
+                     "\n== mise_en_page 12:59:34\n  DÉFAUT x\n1 défaut(s).\ncode 1\n"
+                     "\n== tests 13:04:53\nok test_a\n528 tests réussis\n2 échec(s) : test_b, test_c\ncode 1\n",
+                     encoding="utf-8")
+        assert CC._derniere_ligne_utile(j, "decisions") == "Aucun défaut."
+        assert CC._derniere_ligne_utile(j, "mise_en_page") == "1 défaut(s)."
+        assert CC._derniere_ligne_utile(j, "tests") == "2 échec(s) : test_b, test_c"
+
+
+def test_chrono_ne_bloque_jamais():
+    """La mesure n'arrête jamais ce qu'elle mesure (relecture indépendante du 6 décembre 2026) : un fichier de mesure
+    qu'on ne peut pas écrire (ouvert dans un tableur, dossier impossible) est ignoré, et l'exception d'un bloc remonte
+    telle quelle."""
+    import tempfile
+    from pipeline.chrono import Chrono
+    with tempfile.TemporaryDirectory() as d:
+        c = Chrono("essai", Path(d))
+        c.fichier = Path(d)              # un dossier : toute écriture y échoue
+        c.tour("x")
+        try:
+            with c.bloc("y"):
+                raise ValueError("origine")
+        except ValueError as e:
+            assert str(e) == "origine"
+        f = Path(d) / "un_fichier"
+        f.write_text("", encoding="utf-8")
+        Chrono("essai", f / "sous_dossier").tour("z")   # dossier impossible à créer
+
+
+def test_un_seul_seuil_de_memoire():
+    """Une seule mesure de la mémoire libre (en Gio, comme le Gestionnaire des tâches) et un seul seuil pour le contrôle
+    complet et le relevé du RPPS (relecture indépendante du 6 décembre 2026 : 1e9 d'un côté, 1024³ de l'autre)."""
+    import psutil
+    from pipeline import config, chrono
+    sys.path.insert(0, str(config.RACINE / "outils"))
+    import releve_rpps
+    assert abs(chrono.memoire_libre_go() - psutil.virtual_memory().available / 1024 ** 3) < 0.5
+    assert releve_rpps.memoire_libre_go is chrono.memoire_libre_go
+    assert releve_rpps.MEMOIRE_MIN_GO == config.MEMOIRE_LIBRE_MIN_GO
+    assert "MEMOIRE_MIN_GO = 6" not in (config.RACINE / "outils" / "releve_rpps.py").read_text(encoding="utf-8")
+
+
+def test_controle_complet_refuse_pendant_un_calcul():
+    """Une seule exécution lourde à la fois (règles du projet, partie 2) : le contrôle complet refuse de lire un site
+    qu'un calcul est en train d'écrire, d'après le verrou de run.py."""
+    import os
+    import tempfile
+    from unittest import mock
+    from pipeline import config, util
+    CC = _controle_complet()
+    with tempfile.TemporaryDirectory() as d, mock.patch.object(config, "DONNEES", Path(d)):
+        assert util.execution_en_cours() is None
+        (Path(d) / "execution.verrou").write_text(f"{os.getpid()} 2026-12-06T14:00:00", encoding="utf-8")
+        assert util.execution_en_cours() == os.getpid()
+        assert util.execution_en_cours(exclure_pid=os.getpid()) is None
+        lancees = []
+        with mock.patch.object(CC, "memoire_libre_go", return_value=9.0), \
+                mock.patch.object(CC, "executer_partie", side_effect=lambda nom, journal, **k: lancees.append(nom) or 0):
+            assert CC.lancer() == 2
+        assert lancees == []
+    assert "util.execution_en_cours(exclure_pid=os.getpid())" in (config.RACINE / "run.py").read_text(encoding="utf-8")
+
+
+def test_termes_proscrits_cherches_une_seule_fois():
+    """Les termes proscrits des pages sont cherchés une seule fois, par le contrôle des décisions, qui lit toutes les
+    pages publiées (et non les seules pages refaites), le texte des figures et les entités décodées, et qui arrête la
+    publication là où la construction ne faisait qu'écrire un avertissement (point 2, 6 décembre 2026 : 5 min pour les
+    seules fiches, environ 11 pour tout le site)."""
+    from pipeline import config
+    fin = (config.RACINE / "pipeline" / "site.py").read_text(encoding="utf-8")
+    fin = fin[fin.index("\ndef finir("):fin.index("\ndef _territoires(")]
+    assert "termes_proscrits" not in fin
+    d = (config.RACINE / "outils" / "controle_decisions.py").read_text(encoding="utf-8")
+    # depuis la mémoire des verdicts (6 décembre 2026), la recherche est faite page par page dans verdicts_page, appelée
+    # pour chaque page publiée ; une raison sociale reste acceptée (test_verdicts_page_trouvent_chaque_defaut)
+    debut = d.index("\ndef verdicts_page(")
+    corps = d[debut:d.index("\ndef ", debut + 1)]
+    assert "termes_proscrits(tv)" in corps and "sans_raisons_sociales(s)" in corps and "termes_proscrits(infos)" in corps
+    assert "for p in pages:" in d and "verdicts_page(p, " in d
+    assert "outils\\controle_decisions.py" in (config.RACINE / "outils" / "publier.ps1").read_text(encoding="utf-8")
+
+
+def test_referencement_lit_chaque_page_une_fois():
+    """Le référencement lit chaque page une seule fois : il en lisait 1,1 Go trois fois, 215 s après la construction
+    des fiches qui avait vidé le cache du disque (point 2, 6 décembre 2026). Même résultat qu'avant : page de renvoi,
+    page « noindex » et page 404 hors du plan, bloc remplacé et jamais doublé, page inchangée jamais réécrite."""
+    import tempfile
+    from pathlib import Path as P
+    from pipeline import referencement as rf
+    with tempfile.TemporaryDirectory() as d:
+        site = P(d)
+        tete = '<html><head><meta name="description" content="Une page">'
+        (site / "index.html").write_text(tete + "</head><body>a</body></html>", encoding="utf-8")
+        (site / "b.html").write_text(tete + f"{rf.MARQUE}<vieux>\n</head><body>b</body></html>", encoding="utf-8")
+        (site / "atlas.html").write_text('<html><head><meta http-equiv="refresh" content="0"></head></html>', encoding="utf-8")
+        (site / "vide.html").write_text('<html><head><meta name="robots" content="noindex"></head></html>', encoding="utf-8")
+        (site / "404.html").write_text("<html><head></head></html>", encoding="utf-8")
+        (site / "_planche.html").write_text("<html><head></head></html>", encoding="utf-8")
+        lus, ecrits = [], []
+        lire, ecrire = P.read_text, P.write_text
+        P.read_text = lambda self, *a, **k: (lus.append(self.name), lire(self, *a, **k))[1]
+        P.write_text = lambda self, *a, **k: (ecrits.append(self.name), ecrire(self, *a, **k))[1]
+        try:
+            bilan = rf.appliquer(site, "2026-12-04", {}, None, None, "")
+            premiers = list(ecrits)
+            lus.clear(); ecrits.clear()
+            rf.appliquer(site, "2026-12-04", {}, None, None, "")
+        finally:
+            P.read_text, P.write_text = lire, ecrire
+        assert sorted(lus) == sorted(set(lus)) and "_planche.html" not in lus, lus
+        assert bilan["pages"] == 2 and {"index.html", "b.html"} <= set(premiers)
+        assert not {"atlas.html", "vide.html", "404.html"} & set(premiers)
+        assert ecrits == ["sitemap.xml", "robots.txt"], ecrits      # seconde fois : aucune page réécrite
+        b = (site / "b.html").read_text(encoding="utf-8")
+        assert b.count(rf.MARQUE) == 1 and "<vieux>" not in b and b.count('rel="canonical"') == 1
+        plan = (site / "sitemap.xml").read_text(encoding="utf-8")
+        assert plan.count("<url>") == 2 and "atlas.html" not in plan and "404" not in plan and "vide" not in plan
+
+
+def test_controle_liens_absents():
+    """Liens internes vers un fichier absent, contrôle 1 des décisions, en une fonction dont chaque chemin n'est cherché
+    qu'une fois (113 s pour 160 000 liens par fiche, 6 décembre 2026) : mêmes liens trouvés qu'avant."""
+    import tempfile
+    from pathlib import Path as P
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "outils"))
+    import controle_decisions as C
+    with tempfile.TemporaryDirectory() as d:
+        site = P(d)
+        (site / "territoire" / "dep").mkdir(parents=True)
+        (site / "index.html").write_text("x", encoding="utf-8")
+        (site / "territoire" / "dep" / "01.html").write_text("x", encoding="utf-8")
+        (site / "territoire" / "dep" / "a b.html").write_text("x", encoding="utf-8")
+        page = site / "territoire" / "dep" / "02.html"
+        page.write_text("x", encoding="utf-8")
+        s = ('<a href="01.html">a</a><a href="01.html#n">b</a><a href="../../index.html?x=1">c</a>'
+             '<a href="/index.html">d</a><a href="a%20b.html">e</a><img src="absent.png"><a href="../manque.html">f</a>'
+             '<a href="https://x.fr/y">g</a><a href="#ici">h</a><a href="${u}">i</a><a href="mailto:a@b.fr">j</a>'
+             '<a href="/territoire/dep/manque2.html">k</a><a href="02.html">l</a>')
+        autre = site / "index.html"
+        r = C.liens_absents({page: s, autre: '<a href="territoire/dep/01.html">m</a><a href="territoire/manque3.html">n</a>'}, site)
+        assert sorted(r) == sorted([("territoire/dep/02.html", "absent.png"), ("territoire/dep/02.html", "../manque.html"),
+                                    ("territoire/dep/02.html", "/territoire/dep/manque2.html"),
+                                    ("index.html", "territoire/manque3.html")]), r
+
+
+def test_controle_guillemets_sans_insecable():
+    """Guillemets français sans espace insécable dans le texte lu, contrôle 3 ter des décisions, en une fonction qui
+    écarte d'abord les pages où ils ne peuvent pas être (96 s, 6 décembre 2026). Un guillemet collé à une balise se lit
+    suivi d'une espace : il est trouvé."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "outils"))
+    import controle_decisions as C
+    assert C.guillemets_sans_insecable("<p>un « mot » ici</p>")
+    assert C.guillemets_sans_insecable("<p>un «<b>mot</b> » ici</p>")
+    assert C.guillemets_sans_insecable("<p>un « <b>mot</b>» ici</p>")
+    assert not C.guillemets_sans_insecable("<p>un « mot » ici</p>")
+    assert not C.guillemets_sans_insecable('<p title="« a »">rien</p><script>x = "« a »"</script>')
+    assert not C.guillemets_sans_insecable("<p>aucun guillemet</p>")
+
+
+def test_termes_proscrits_prefiltre():
+    """Les termes proscrits cherchés d'abord par une seule recherche de tous les motifs, la recherche détaillée faite
+    seulement si elle trouve (129 s pour le contrôle « Vocabulaire », 6 décembre 2026) : même résultat, dans le même
+    ordre, que motif par motif, sur des phrases faites pour l'occasion et sur le texte des pages construites."""
+    import re
+    from pipeline import libelles as L
+    from pipeline.util import norm
+
+    def lent(texte):
+        t = norm(re.sub(r"https?://\S+", " ", texte))
+        for e in L.EXCEPTIONS:
+            t = re.sub(e, " ", t)
+        return [f"{x} … {t[max(m.start() - 40, 0):m.end() + 40].strip()} …"
+                for motif, x in L.TERMES_PROSCRITS + L.VOCABULAIRE_A_EVITER for m in re.finditer(motif, t)]
+    assert L.PROSCRITS_ENSEMBLE.pattern
+    essais = ["Rien à signaler.", "Des personnes handicapées et des malades mentaux.", "Une déficience mentale.",
+              "Maison départementale des personnes handicapées", "https://exemple.fr/handicape une adresse", ""]
+    for x in essais:
+        assert L.termes_proscrits(x) == lent(x), x
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "outils"))
+    import controle_decisions as C
+    pages = sorted((C.SITE / "territoire" / "epci").glob("*.html"))[:20] + sorted(C.SITE.glob("*.html"))[:30]
+    if not pages:
+        raise Ignore("site non construit")
+    for p in pages:
+        t = C.texte(p.read_text(encoding="utf-8"))
+        assert L.termes_proscrits(t) == lent(t), p
+
+
+def test_memoire_verdicts():
+    """Mémoire des verdicts par page (décision du 6 décembre 2026) : un verdict n'est repris que pour la même
+    page à l'octet près, sous le même contexte, quand aucun fichier lu par le contrôle n'a changé ; sinon, ou sans
+    mémoire, la page est recontrôlée. Les fichiers lus se cumulent d'une exécution à l'autre."""
+    import tempfile
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "outils"))
+    import memoire_verdicts as MV
+    with tempfile.TemporaryDirectory() as d:
+        f, dep, dep2 = Path(d) / "m" / "decisions.json", Path(d) / "dep.txt", Path(d) / "dep2.txt"
+        dep.write_text("a", encoding="utf-8")
+        dep2.write_text("b", encoding="utf-8")
+        h1, h2 = MV.empreinte(b"<p>page</p>"), MV.empreinte(b"<p>page.</p>")
+        assert h1 != h2 and h1 == MV.empreinte(b"<p>page</p>")
+        m = MV.Memoire(f, {"date": "x"})
+        assert not m.valable and m.verdicts("p", h1) is None
+        m.garder("p", h1, {"c": [("p", "défaut")]})
+        m.ecrire({str(dep): MV.empreinte(b"a")})
+        m = MV.Memoire(f, {"date": "x"})
+        assert m.valable and m.verdicts("p", h1) == {"c": [("p", "défaut")]}
+        assert m.verdicts("p", h2) is None and m.verdicts("q", h1) is None       # page changée d'un octet, page nouvelle
+        assert MV.Memoire(f, {"date": "y"}).verdicts("p", h1) is None             # contexte changé
+        assert MV.Memoire(f, {"date": "x"}, active=False).verdicts("p", h1) is None   # sans mémoire
+        # page reprise, nouveau fichier lu : les deux fichiers comptent pour la suite
+        m.garder("p", h1, m.verdicts("p", h1))
+        m.ecrire({str(dep2): MV.empreinte(b"b")})
+        assert MV.Memoire(f, {"date": "x"}).verdicts("p", h1) == {"c": [("p", "défaut")]}
+        dep.write_text("a2", encoding="utf-8")                                    # fichier lu au premier passage
+        assert MV.Memoire(f, {"date": "x"}).verdicts("p", h1) is None
+        dep.write_text("a", encoding="utf-8")
+        dep2.unlink()                                                             # fichier lu disparu
+        assert MV.Memoire(f, {"date": "x"}).verdicts("p", h1) is None
+        # une page qui n'est plus gardée sort de la mémoire
+        dep2.write_text("b", encoding="utf-8")
+        m = MV.Memoire(f, {"date": "x"})
+        m.garder("q", h2, {})
+        m.ecrire({})
+        m = MV.Memoire(f, {"date": "x"})
+        assert m.verdicts("p", h1) is None and m.verdicts("q", h2) == {}
+
+
+def test_releve_fichiers_lus():
+    """Le relevé note les fichiers ouverts pendant qu'il est actif, et eux seuls."""
+    import tempfile
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "outils"))
+    import memoire_verdicts as MV
+    with tempfile.TemporaryDirectory() as d:
+        a, b = Path(d) / "a.txt", Path(d) / "b.txt"
+        a.write_text("a", encoding="utf-8")
+        b.write_text("b", encoding="utf-8")
+        MV.RELEVE.commencer()
+        a.read_text(encoding="utf-8")
+        lus = MV.RELEVE.arreter()
+        b.read_text(encoding="utf-8")
+        assert str(a.resolve()) in lus and str(b.resolve()) not in lus and str(b.resolve()) not in MV.RELEVE.arreter()
+
+
+def test_verdicts_page_trouvent_chaque_defaut():
+    """Chaque contrôle qui ne lit qu'une page trouve encore son défaut une fois sorti du contrôle des décisions pour la
+    mémoire des verdicts (6 décembre 2026) : une fiche piégée, un défaut par contrôle, et une fiche réelle sans défaut."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "outils"))
+    import controle_decisions as C
+    ctx = {"rares": {"généticiens"}, "v_site": "2026-12-04", "route_publie": True}
+    piege = ('<html><head><title>Fiche piégée, offre de soins</title></head><body>'
+             '<p>Valeur undefined ici.</p><p><b>Comment lire.</b></p><p>un « mot » ici</p>'
+             '<table><tr data-ind="distp_x"><td>a</td></tr></table>'
+             '<p>La position compte les départements voisins.</p><p>Évolution de -2,5 % en un an.</p>'
+             '<p>« à confirmer » quand la source se tait. « à confirmer » quand elle doute.</p>'
+             "<p>recensement exhaustif mené fin 2025</p><p>Écart à la moyenne de la l'ensemble.</p>"
+             "<p>La petite France situe la carte.</p>"
+             '<table class="simple limites"><tr><td>file_active</td><td>x</td></tr></table>'
+             "<p>Soit 1 234 personnes.</p><p>Archive 10.5281/zenodo.123456 citée.</p><p>Voir la Figure 3. ci-dessous.</p>"
+             '<table><tr><th>Généticiens pour 10 000 hab.</th><td title="x">2</td></tr></table>'
+             "<p>Densité de 1,68 pour 10 000 habitants.</p>"
+             '<span title="Densité : 0 pour 10 000 habitants">x</span>'
+             "<p>Les temps de route sont à venir.</p>"
+             '<table class="fichiers"><tr><td>a<wbr>b</td></tr></table>'
+             "<p>Au 1e décile des territoires.</p><p>© IGN – BD TOPO.</p>"
+             '<div data-titre="Fiche de Aveyron"></div>'
+             "<p>Données sources.</p><h1>Psychiatres pour 10 000 hab. pour 10 000 hab.</h1>"
+             "<p>soit 3 pour 100 000 habitants, pour 100 000 habitants</p>"
+             "<p>Les territoires modestes sont-ils moins bien dotés ?</p>"
+             '<section id="d-sante"><p>Le comptage en tête du domaine.</p></section>'
+             "</body></html>")
+    p = C.SITE / "territoire" / "epci" / "999999999.html"
+    v = C.verdicts_page(p, piege, ctx)
+    attendus = {"Menu à sept entrées et entrée allumée",
+                "Mots du programme ou code HTML visibles (undefined, NaN, None, balises)",
+                "Aucun intitulé sans texte (« Comment lire. » vide)", "Guillemets français tenus par une espace insécable",
+                "Limites des sous-lignes de population concernée dites dans leur tableau",
+                "Chaque fiche de territoire garde sa carte",
+                "Ce que compte la position suit ses mots (plus haut, plus bas, plus loin, plus près)",
+                "Signe moins, et non trait d'union, devant un pourcentage négatif",
+                "Phrase de tête des domaines juste (indicateurs comparés à leur repère)",
+                "Classes de confirmation des structures définies une seule fois par page",
+                "Limite Mayotte d'un seul tenant, sources une seule fois",
+                "Aucun article devant l'article élidé (« de la l'ensemble »)",
+                "Petite France annoncée seulement si elle est dessinée",
+                "Chaque limite de la page Méthode a un nom lisible",
+                "Séparateur des milliers : l'espace fine insécable seulement",
+                "DOI cliquables et nommés selon la version",
+                "Vocabulaire (termes proscrits, Figure N., « moyenne » des territoires)",
+                "Professions rares pour 100 000 habitants", "Arrondis des densités (une décimale à partir de 1)",
+                "Aucun 0 laissé seul", "Temps de route publiés jamais dits « à venir »",
+                "Titre d'onglet des intercommunalités avec leur département",
+                "Noms des fichiers à télécharger jamais coupés", "« 1er », jamais « 1e »",
+                "Mention de l'IGN des temps de route avec le service et le millésime du réseau",
+                "Titres des fiches avec l'article du territoire",
+                "Navigation : liens entre niveaux, « Autour d'un lieu », pied de page",
+                "Aucune unité répétée dans un titre", "Aucune unité écrite deux fois de suite",
+                "Un seul lieu par question (titres, table de l'Offre de soins, accueil)"}
+    manque = attendus - {k for k, x in v.items() if x}
+    assert not manque, manque
+    # les mêmes défauts écrits comme le site les écrit, avec l'espace fine insécable des milliers et l'insécable
+    # (relecture finale du point 2, 7 décembre 2026 : ces espaces perdues dans le code, trois contrôles ne les voyaient plus)
+    fine = ('<html><body><svg><title>Généticiens : 1,2 pour 10 000 habitants</title>'
+            '<title>Densité : 2,35 pour 10 000 habitants</title></svg>'
+            '<span data-tip="Psychiatres : 0 pour 10 000 habitants">x</span></body></html>')
+    vf = C.verdicts_page(p, fine, ctx)
+    manque = {"Professions rares pour 100 000 habitants", "Arrondis des densités (une décimale à partir de 1)",
+              "Aucun 0 laissé seul"} - {k for k, x in vf.items() if x}
+    assert not manque, manque
+    # un terme proscrit dans une infobulle portée par un attribut (data-tip, title, aria-label) : trouvé ; dans la raison
+    # sociale d'un établissement, gardée telle quelle (6 novembre 2026) : accepté
+    voc = "Vocabulaire (termes proscrits, Figure N., « moyenne » des territoires)"
+    for attr in ("data-tip", "title", "aria-label", "data-info"):
+        va = C.verdicts_page(p, f'<html><body><span {attr}="Accueil des toxicomanes">x</span></body></html>', ctx)
+        assert va.get(voc), attr
+    va = C.verdicts_page(p, '<html><body><span class="raison-sociale">Foyer pour handicapés</span></body></html>', ctx)
+    assert not va.get(voc), va.get(voc)
+    assert all(e[0] == "territoire/epci/999999999.html" for x in v.values() for e in x)
+    assert not set(v) - set(C.CONTROLES_PAR_PAGE), set(v) - set(C.CONTROLES_PAR_PAGE)
+    reelle = sorted((C.SITE / "territoire" / "epci").glob("2*.html"))
+    if not reelle:
+        raise Ignore("site non construit")
+    assert not any(C.verdicts_page(reelle[0], reelle[0].read_text(encoding="utf-8"), ctx).values())
+
+
+def test_controle_sans_memoire_par_defaut():
+    """Le contrôle des décisions et le contrôle complet tournent sans mémoire sauf demande expresse (--memoire) :
+    publier.ps1 ne la demande jamais (règles du projet, partie 4, 6 décembre 2026)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "outils"))
+    import controle_decisions as C
+    import controle_complet as CC
+    assert C.avec_memoire([]) is False and C.avec_memoire(["--memoire"]) is True
+    assert "--memoire" not in (Path(__file__).resolve().parents[1] / "outils" / "publier.ps1").read_text(encoding="utf-8-sig")
+    assert CC.arguments("decisions", memoire=False) == [] and CC.arguments("decisions", memoire=True) == ["--memoire"]
+    assert CC.arguments("tests", memoire=True) == []
 
 
 def test_serie_lancee_en_dernier():
     """Le bloc qui lance la série est le dernier du fichier : aucun test n'est écrit après lui (19 novembre 2026)."""
     t = Path(__file__).read_text(encoding="utf-8")
-    assert "\ndef test_" not in t[t.index('if __name__ == "__main__":'):]
+    # le bloc en début de ligne : t.index trouvait d'abord la phrase de ce test, et refusait tout test écrit après lui
+    assert "\ndef test_" not in t[t.index('\nif __name__ == "__main__":'):]
+
+
+# ---------- accueil A+B et ouvertures des pages (validés le 7 décembre 2026, point 2 ter) ----------
+def _accueil_contexte():
+    from pipeline import affichage as AF
+    d = _dernier_resultats()
+    sd = json.loads((d / "site_data.json").read_text(encoding="utf-8"))
+    return d, sd, AF.Affichage(sd, d)
+
+
+def test_accueil_valeurs_identiques_aux_fiches():
+    """Chaque mot de la carte de l'accueil (valeur, écart, position, statut) est celui d'affichage.Affichage, pour tous
+    les indicateurs et tous les départements et intercommunalités, jamais un échantillon (règles du projet, partie 4) ; la
+    classe de couleur ne contredit jamais la couleur des fiches (haut, bas, sinon gris)."""
+    from pipeline import accueil as AC, cartes as CA
+    d, sd, T = _accueil_contexte()
+    for i in AC.indicateurs_carte(sd, d):
+        for lv in i["niveaux"]:
+            o = AC.valeurs(T, i["id"], lv)
+            for k, u in enumerate(sd["niveaux"][lv]["units"]):
+                c = T.cellule(i["id"], lv, u["c"])
+                attendu = ("", "", "", "") if c is None else tuple(
+                    AC.courbe(c[x]) for x in ("v_txt", "pos_txt", "e_mots", "statut_txt"))
+                assert (o["vt"][k], o["pos"][k], o["e"][k], o["st"][k]) == attendu, (i["id"], lv, u["c"])
+                if o.get("cl") is not None and o["cl"][k] is not None:
+                    coul = c["couleur"]
+                    assert (o["cl"][k] > CA.GRIS) == (coul == "haut"), (i["id"], lv, u["c"], o["cl"][k], coul)
+                    assert (o["cl"][k] < CA.GRIS) == (coul == "bas"), (i["id"], lv, u["c"], o["cl"][k], coul)
+
+
+def test_accueil_catalogue_complet():
+    """Tout indicateur du catalogue unique qui a au moins AC.MIN_DEP valeurs départementales est dans la liste de la
+    carte, dans l'ordre et sous le domaine du catalogue : une base ajoutée y prend place d'elle-même."""
+    from pipeline import accueil as AC, affichage as AF
+    d, sd, T = _accueil_contexte()
+    cat = AF.catalogue(sd, d)
+    L = AC.indicateurs_carte(sd, d)
+    att = [e for e in cat if T.serie(e["id"], "dep") is not None
+           and sum(v is not None for v in T.serie(e["id"], "dep").v) >= AC.MIN_DEP]
+    assert [i["id"] for i in L] == [e["id"] for e in att]
+    assert [i["domaine"] for i in L] == [e["domaine"] for e in att]
+    assert [i["sensible"] for i in L] == [bool(e["sensible"]) for e in att]
+    assert len(L) > 100
+
+
+def test_accueil_niveaux_selon_couverture():
+    """Le niveau des intercommunalités n'est proposé que si l'indicateur y a au moins AC.MIN_EPCI valeurs : sinon la
+    carte resterait presque vide."""
+    from pipeline import accueil as AC
+    d, sd, T = _accueil_contexte()
+    for i in AC.indicateurs_carte(sd, d):
+        S = T.serie(i["id"], "epci")
+        assert ("epci" in i["niveaux"]) == (S is not None and sum(v is not None for v in S.v) >= AC.MIN_EPCI), i["id"]
+        assert i["niveaux"][0] == "dep"
+
+
+def test_accueil_zero_jamais_seul():
+    """Un zéro porte toujours sa phrase (statut ou note), et un petit effectif ou une donnée non publiée n'a jamais
+    d'écart coloré (règles du projet, partie 4)."""
+    from pipeline import accueil as AC, cartes as CA
+    d, sd, T = _accueil_contexte()
+    for i in AC.indicateurs_carte(sd, d):
+        for lv in i["niveaux"]:
+            o = AC.valeurs(T, i["id"], lv)
+            for k, u in enumerate(sd["niveaux"][lv]["units"]):
+                c = T.cellule(i["id"], lv, u["c"])
+                if c is None:
+                    continue
+                if c["va"] == 0 and c["kind"] in ("prof", "lieux", "dist"):
+                    assert o["st"][k] or o["note"][k], (i["id"], lv, u["c"])
+                if c["statut"] in ("petit", "non_publie", "non_recense", "non_diffuse") and o.get("cl") is not None:
+                    assert o["cl"][k] in (CA.GRIS, None), (i["id"], lv, u["c"], o["cl"][k])
+
+
+def test_accueil_phrase_revenu_du_rapport():
+    """La phrase de l'escalier de l'accueil est celle que les rapports publient (rapport.phrase_revenu, écrite une
+    seule fois) : comparée aux deux phrases publiées, psychologues et médecins généralistes."""
+    from pipeline import accueil as AC
+    d, sd, T = _accueil_contexte()
+    Q = AC.questions(sd, d)
+    for f, p in (("rapport_sante_mentale.md", "psychologue"), ("rapport_sante.md", "medecin_generaliste")):
+        L = (d / f).read_text(encoding="utf-8").splitlines()
+        k = L.index("#### Offre selon le niveau de vie des territoires")
+        assert Q["phrase_revenu"]["prof:" + p] == AC.courbe(L[k + 2].strip()), (p, Q["phrase_revenu"]["prof:" + p])
+
+
+def test_accueil_questions_comme_explorer():
+    """Les données des six questions sont celles d'Explorer (pipeline/explorer.py) et de site_data.json, regroupées
+    comme le fait gabarits/explorer.js : rien n'est calculé autrement."""
+    import math
+    from pipeline import accueil as AC, explorer as EX
+    d, sd, T = _accueil_contexte()
+    Q = AC.questions(sd, d)
+    codes = [u["c"] for u in sd["niveaux"]["epci"]["units"]]
+    # une profession sans l'autre : effectifs des intercommunalités dans l'ordre de la carte
+    D = EX.donnees_paires(d)
+    I = {p: i + 2 for i, p in enumerate(D["ordre"])}
+    for k, c in enumerate(codes):
+        assert Q["paires"]["epci"][k][0] == D["epci"][c][1]
+        for j, p in enumerate(Q["paires"]["ordre"]):
+            assert Q["paires"]["epci"][k][j + 1] == D["epci"][c][I[p]]
+    # trajectoires : cinq groupes de départements selon le niveau de vie médian
+    Tr = EX.donnees_trajectoires(d)
+    vv = Tr["vars"]["revenu_median"]["valeurs"]
+    # ordre de Object.keys d'explorer.js puis tri stable par valeur, qui départage les ex aequo comme la page
+    cs = sorted([c for c in AC.ordre_js(vv) if vv[c] is not None], key=lambda c: vv[c])
+    grp = {c: math.floor(i * 5 / len(cs)) for i, c in enumerate(cs)}
+    pr = Tr["profs"]["psychiatre"]
+    a0 = str(Q["traj"]["annees"][0])
+    e = sum(x[a0][0] for c, x in pr["deps"].items() if grp.get(c) == 0 and x.get(a0))
+    pop = sum(x[a0][1] for c, x in pr["deps"].items() if grp.get(c) == 0 and x.get(a0))
+    assert abs(Q["traj"]["profs"]["psychiatre"]["series"][0][0] - e / pop * pr["fac"]) < 1e-9
+    # profils de territoires : la classe de chaque intercommunalité
+    assert Q["typo"]["classe"] == EX.donnees_inegalites(sd)["typo"]["classe"]["sm"]
+    # escalier, indices de Gini, distances : site_data.json
+    S = T.serie("prof:psychiatre", "epci")
+    assert Q["escalier"]["prof:psychiatre"]["v"] == [round(x * S.fac / 1e4, 3) for x in sd["revenu"]["escalier"]["epci"]["psychiatre"]]
+    gi = {g["prof"]: g["gini"] for g in sd["inegalites"] if g["niv"] == "epci" and g["mode"] == "all"}
+    assert all(g["gini"] == gi[g["id"][5:]] for g in Q["gini"])
+    assert all(x["med"] == sd["lieux"]["fr"][x["id"]][0] for x in Q["dist"])
+
+
+def test_accueil_vignettes_tirees_des_figures():
+    """Chaque vignette des onglets est tirée des valeurs de la figure par défaut de sa question, jamais schématique
+    (note d'audit du 7 décembre 2026, « Animation des onglets »)."""
+    from pipeline import accueil as AC
+    d, sd, T = _accueil_contexte()
+    Q = AC.questions(sd, d)
+    V = {v["q"]: v for v in Q["vignettes"]}
+    assert sorted(V) == [1, 2, 3, 4, 5, 6]
+    assert V[1]["v"] == Q["escalier"]["prof:psychiatre"]["v"]
+    assert V[2]["v"] == [round(1 - x["parts"]["deux"], 6) for x in Q["paires"]["dec"]]
+    assert V[3]["v"] == Q["traj"]["profs"]["psychiatre"]["series"]
+    assert V[4]["v"] == sorted((g["gini"] for g in Q["gini"]), reverse=True)
+    assert V[5]["v"] == sorted(x["med"] for x in Q["dist"])
+    assert V[6]["v"] == sorted((x["population"] for x in Q["typo"]["classes"]), reverse=True)
+
+
+def test_accueil_champs_de_la_carte():
+    """Ce que la carte de l'accueil écrit en plus de la valeur suit la règle des fiches : la phrase du « mais » quand
+    l'écart et la position vont en sens contraire (jamais pour un repère qui est une médiane des territoires, jamais sous
+    un statut), le type de couleur (écart pour l'offre), la nature du repère, le chiffre de la France d'une profession
+    (fiche_courte.france_professions) et la ligne des numéros d'aide pour la famille du suicide (aide.FAMILLE)."""
+    from pipeline import accueil as AC, affichage as AF, aide, fiche_courte as FC
+    d, sd, T = _accueil_contexte()
+    fr = FC.france_professions(d, sd)
+    L = AC.indicateurs_carte(sd, d)
+    assert any(i["aide"] for i in L)
+    for i in L:
+        assert i["aide"] == (i["id"] in aide.FAMILLE), i["id"]
+        p = i["id"].removeprefix("prof:").removesuffix(":all") if i["id"].startswith("prof:") else None
+        assert i["fr_txt"] == (AF.nombre(fr[p]["dens"]) if p in fr else None), i["id"]
+        for lv in i["niveaux"]:
+            o, S = AC.valeurs(T, i["id"], lv), T.serie(i["id"], lv)
+            assert o["type"] == ("ecart" if o["cl"] is not None else "contexte"), i["id"]
+            assert o["ref_type"] == S.ref_type
+            for k, u in enumerate(sd["niveaux"][lv]["units"]):
+                c = T.cellule(i["id"], lv, u["c"])
+                sens = (AF.contraire(c["e"], bool(c["e_mots"]), c["v_txt"], c["ref_txt"], c["pos_txt"])
+                        if c and not c["statut_txt"] and S.ref_type != "mediane_territoires" else None)
+                assert o["ct"][k] == (sens or ""), (i["id"], lv, u["c"])
+                assert not sens or AF.cle_contraire(sens, lv)
+
+
+def test_accueil_choix_du_catalogue():
+    """Chaque indicateur choisi pour l'accueil (accueil.CHOIX) est dans la liste de la carte, chaque département existe,
+    la paire de « Croiser » est dans le nuage ; la phrase de la grande intercommunalité est celle des rapports."""
+    from pipeline import accueil as AC
+    d, sd, T = _accueil_contexte()
+    ids = {i["id"] for i in AC.indicateurs_carte(sd, d)}
+    for cle in ("tuiles", "six"):
+        assert set(AC.CHOIX[cle]) <= ids, (cle, set(AC.CHOIX[cle]) - ids)
+    assert set(AC.professions_comparer()) <= ids, set(AC.professions_comparer()) - ids
+    assert AC.CHOIX["carte"] in ids and set(AC.CHOIX["noms"]) <= ids
+    deps = {u["c"] for u in sd["niveaux"]["dep"]["units"]}
+    assert AC.CHOIX["dep"] in deps and set(AC.CHOIX["comparer_dep"]) <= deps
+    C = AC.croiser(sd, d)
+    assert AC.CHOIX["croiser"][0] in C["y"] and AC.CHOIX["croiser"][1] in C["x"]
+    Q = AC.questions(sd, d)
+    assert Q["grande"] and Q["grande"].replace("’", "'") in (d / "rapport_sante_mentale.md").read_text(encoding="utf-8")
+
+
+# liens de l'accueil construit le 4 décembre 2026 (site/index.html avant l'accueil A+B, relevés le 7 décembre 2026) :
+# aucun ne disparaît (règles du projet, partie 6, « ne rien perdre ») ; les deux qui dépendent de la version sont écrits par
+# le gabarit
+ACCUEIL_LIENS_4_DECEMBRE = (
+    "a-propos.html", "a-venir.html", "atlas.html", "comparer.html", "contribuer.html", "croiser.html",
+    "domaine/enfance.html", "domaine/mobilite.html", "domaine/offre-de-soins.html", "domaine/population.html",
+    "domaine/recours.html", "domaine/revenus.html", "domaine/sante-mentale.html", "domaines.html",
+    "donnees-sources.html", "explorer.html", "index.html", "indicateurs.html", "journal.html", "methode-citer.html",
+    "methode-fichiers.html", "methode.html", "rapports.html", "territoires/index.html", "zone.html")
+ACCUEIL_LIENS_VERSION = ("rapports/{{ dernier }}/sante-mentale.html", "{{ deux_totaux.lien }}")
+
+
+def _textes_accueil():
+    from pipeline import config
+    g = config.RACINE / "gabarits"
+    return ((g / "portail.html").read_text(encoding="utf-8"),
+            (g / "presentation" / "accueil.js").read_text(encoding="utf-8") if (g / "presentation" / "accueil.js").exists() else "",
+            (g / "base.html").read_text(encoding="utf-8") + (g / "nav.html").read_text(encoding="utf-8"))
+
+
+def test_accueil_ne_rien_perdre():
+    """Chaque lien de l'accueil du 4 décembre 2026 reste sur l'accueil A+B (gabarit, pied de page ou en-tête), avec les
+    neuf renvois de « Tous les outils » ; les pages des domaines et des thèmes viennent du catalogue (portail.sommaire),
+    jamais d'une liste écrite à la main."""
+    import re
+    from pipeline import affichage as AF, portail
+    h, js, cadre = _textes_accueil()
+    tout = h + js + cadre
+    d, sd, T = _accueil_contexte()
+    S = portail.sommaire(AF.catalogue(sd, d))
+    par_sommaire = {url for _, url in S["pages_domaines"] + S["pages_themes"]}
+    for lien in ACCUEIL_LIENS_4_DECEMBRE:
+        assert (f'href="{lien}' in tout or f'href="{{{{ racine }}}}{lien}' in tout or f"'{lien}" in js
+                or lien in par_sommaire), lien
+    for lien in ACCUEIL_LIENS_VERSION:
+        assert f'href="{lien}' in h, lien
+    outils = h[h.index('id="outilsA"'):]
+    outils = outils[:outils.index("</section>")]
+    assert re.findall(r'href="([^"#]+)"', outils) == ["zone.html", "territoires/index.html", "comparer.html",
+                                                     "explorer.html", "croiser.html", "atlas.html",
+                                                     "methode-fichiers.html", "rapports.html", "methode.html"]
+    assert "{% for p in sommaire.pages_domaines %}" in h and "{% for p in sommaire.pages_themes %}" in h
+    noms = [x[0] for x in S["pages_domaines"]]
+    assert noms[:3] == ["Offre de soins", "Santé mentale", "Santé"], noms
+    for nom, url in S["pages_domaines"] + S["pages_themes"]:
+        assert re.fullmatch(r"(domaine|theme)/[a-z-]+\.html", url), url
+    assert sum(n for _, n in S["domaines"]) == len(AF.catalogue(sd, d))
+    assert S["themes"][0][0] == "Santé mentale"
+
+
+def test_accueil_sans_trace_de_maquette():
+    """Ni interrupteur des onglets, ni mémoire du navigateur, ni mot « maquette », ni adresse du site en ligne, ni nombre
+    écrit à la main dans le gabarit et le script de l'accueil : les comptes viennent du catalogue."""
+    import re
+    h, js, _ = _textes_accueil()
+    assert js, "gabarits/presentation/accueil.js absent"
+    # les commentaires disent d'où vient le code (la maquette validée) : seul ce que la page exécute ou montre compte
+    h = re.sub(r"\{#.*?#\}", "", h, flags=re.S)
+    js = re.sub(r"/\*.*?\*/", "", js, flags=re.S)
+    js = re.sub(r"(?m)^\s*//.*$|(?<=[;{}])\s*//.*$", "", js)
+    for t in (h, js):
+        for mot in ("og-choix", "ogChoix", "localStorage", "maquette", "Maquette", "https://ubicura.fr",
+                    "six questions", "Six questions", "4 décembre 2026", "zenodo.2326", "data-pal"):
+            assert mot not in t, mot
+        # un compte écrit à la main (« 239 indicateurs », « 101 départements »), hors des entités comme &#8239;
+        assert not re.search(r"(?<![#\w])\d+(&#8239;| | )?(indicateurs|départements|intercommunalités|questions)\b", t)
+
+
+def test_accueil_message_si_donnees_absentes():
+    """Quand un fichier de données de l'accueil ne se charge pas, une phrase le dit à la place de la figure, au lieu d'une
+    carte vide."""
+    _, js, _ = _textes_accueil()
+    assert "catch(" in js and "Les données de cette figure n’ont pas pu être chargées" in js
+
+
+def test_territoires_liste_planche_7_intacte():
+    """Territoires avec sa carte pour choisir (maquette validée le 7 décembre 2026) : la liste de toutes les fiches, région
+    par région, reste celle de la planche 7 (structure du 26 novembre 2026) : chaque région, chaque département, ses liens
+    « Fiche », « Rapport santé mentale » et « Rapport santé », lus dans l'index des rapports ; le champ de recherche du
+    site reste au-dessus ; la carte lit les données de l'accueil, rien n'y est écrit à la main."""
+    import json, re
+    d = _dernier_resultats()
+    index = json.loads((d / "territoires" / "index.json").read_text(encoding="utf-8"))
+    t = (config.RACINE / "site" / "territoires" / "index.html").read_text(encoding="utf-8")
+    regions = {x["reg"] for x in index}
+    assert t.count('<table class="simple pages-terr">') == len(regions) == 18
+    assert t.count('<nav class="regions"') == 1
+    for x in index:
+        if x["niveau"] == "dep":
+            assert f'<a href="../territoire/dep/{x["code"]}.html">Fiche</a>' in t, x["code"]
+            for cle, lib in (("sante-mentale", "Rapport santé mentale"), ("sante", "Rapport santé")):
+                if cle in x["fichiers"]:
+                    assert f'<a href="{d.name}/dep-{x["code"]}-{cle}.html">{lib}</a>' in t, (x["code"], cle)
+        if x["niveau"] == "reg" and x["fichiers"]:
+            assert f'href="#{_ancre_region(x["nom"])}"' in t and f'<h2 id="{_ancre_region(x["nom"])}">' in t, x["nom"]
+    # la recherche du site (communes, codes postaux), puis la carte et le territoire choisi
+    assert 'id="q"' in t and "Recherche.brancher(" in t
+    for i in ("carteT", "carteTE", "selI", "selN", "nomT", "chiffreT", "essT", "autresT", "ficheT", "compT"):
+        assert f'id="{i}"' in t, i
+    assert "presentation/accueil.js" in t and "presentation/territoires.js" in t and "racine:'../'" in t
+    js = (config.RACINE / "gabarits" / "presentation" / "territoires.js").read_text(encoding="utf-8")
+    assert "CHOIX.carte" in js and "CHOIX.dep" in js and "chiffre(" in js
+    assert not re.search(r"'prof:|\"prof:|'12'|https://ubicura", js)
+    # trois renvois : autour d'un lieu, comparer, l'atlas
+    assert all(h in t for h in ('href="../zone.html"', 'href="../comparer.html"', 'href="../atlas.html"'))
+
+
+def test_comparer_professions_du_catalogue():
+    """Comparer, figure de synthèse au-dessus du tableau (maquette validée le 7 décembre 2026) : ses professions sont
+    celles de « En bref » des fiches (portail.phares_professions), passées par la page, jamais écrites dans le script ;
+    la figure lit les données de l'atelier déjà chargées (A), sans nouveau fichier ; le tableau reste."""
+    import re
+    from pipeline import portail
+    t = (config.RACINE / "site" / "comparer.html").read_text(encoding="utf-8")
+    m = re.search(r"window\.UC_COMPARER=(\{.*?\});", t)
+    assert m, "réglages de la figure absents"
+    import json
+    reg = json.loads(m.group(1))
+    assert reg["profs"] == [p + ":all" for p in portail.phares_professions()]
+    js = (config.RACINE / "gabarits" / "presentation" / "comparer.js").read_text(encoding="utf-8")
+    corps = js[js.index("function synthese("):]
+    corps = corps[:corps.index("\n  }\n") + 4]
+    assert "UC_COMPARER" in js and "prof:" not in corps and "cel(" in corps
+    for i in ("synthese", "figS", "titreS", "exempleC", "defile", "notes"):
+        assert f'id="{i}"' in t, i
+    assert "presentation/atelier_donnees.js" in t and "presentation/accueil" not in t
+
+
+def test_comparer_exemple_sans_palmares():
+    """L'exemple de Comparer (les quatre départements de l'accueil, accueil.CHOIX) n'est fait ni des premiers ni des
+    derniers d'un classement : aucun n'a la valeur la plus haute ou la plus basse des départements pour une des
+    professions de la figure (règle 13, pas de palmarès)."""
+    import json
+    from pipeline import accueil as AC, portail
+    t = (config.RACINE / "site" / "comparer.html").read_text(encoding="utf-8")
+    import re
+    reg = json.loads(re.search(r"window\.UC_COMPARER=(\{.*?\});", t).group(1))
+    assert reg["exemple"] == ["dep:" + c for c in AC.CHOIX["comparer_dep"]]
+    cat = json.loads((config.RACINE / "site" / "presentation" / "accueil" / "catalogue.json").read_text(encoding="utf-8"))
+    par_id = {e["id"]: e for e in cat["indicateurs"]}
+    codes = cat["niveaux"]["dep"]["codes"]
+    for p in portail.phares_professions():
+        e = par_id[p + ":all"]
+        d = json.loads((config.RACINE / "site" / "presentation" / "accueil" / "dep" / f"{e['fichier']}.json")
+                       .read_text(encoding="utf-8"))
+        vals = [v for v in d["v"] if v is not None]
+        for c in AC.CHOIX["comparer_dep"]:
+            v = d["v"][codes.index(c)]
+            assert v is None or min(vals) < v < max(vals), (p, c, v)
+
+
+def test_offre_reponse_identique_a_la_page_de_domaine():
+    """Offre de soins, la réponse sous chaque question (maquette validée le 7 décembre 2026) : chaque réponse de la
+    table est la phrase de tête de la même question sur sa page de domaine, écrite une seule fois ; la question qui
+    répond par un tableau porte sa phrase de description ; la ligne des numéros d'aide suit la réponse qui cite le
+    suicide, et elle seule."""
+    import re
+    from pipeline import questions as QQ
+    dom = config.RACINE / "site" / "domaine"
+    t = (dom / "offre-de-soins.html").read_text(encoding="utf-8")
+    items = re.findall(r'<li><a class="q" href="([\w-]+\.html)#(q\d+)">.*?</a>(.*?)</li>', t, re.S)
+    assert len(items) >= 15, len(items)
+    pages = {}
+    decrits = 0
+    for page, qid, reste in items:
+        if page not in pages:
+            pages[page] = (dom / page).read_text(encoding="utf-8")
+        art = re.search(rf'<article class="question" id="{qid}".*?</article>', pages[page], re.S).group(0)
+        m = re.search(r'<div class="r">(.*?)</div>(?=<p class="aussi">|$)', reste, re.S)
+        if m:
+            rep = m.group(1)
+            assert rep and rep in art, (page, qid)
+            assert ("aide-numeros" in rep) == bool(re.search(r"suicid", re.sub(r'<p class="aide-numeros".*?</p>', "", rep), re.I)), (page, qid)
+        else:
+            assert f'<p class="r decrit">{QQ.REPONSE_TABLEAU}</p>' in reste, (page, qid)
+            assert "<table" in art, (page, qid)
+            decrits += 1
+    assert decrits == 2
+
+
+def test_methode_quatre_entrees():
+    """Méthode et données, quatre entrées selon ce que l'on vient faire (maquette validée le 7 décembre 2026) :
+    télécharger, citer, sources, vérifier, chacune vers une sous-page qui existe ; le sommaire et le texte d'aujourd'hui
+    restent tous, après elles ; les entrées ne paraissent que sur la vue d'ensemble."""
+    import re
+    site = config.RACINE / "site"
+    t = (site / "methode.html").read_text(encoding="utf-8")
+    nav = re.search(r'<nav class="portes-m".*?</nav>', t, re.S)
+    assert nav, "entrées absentes"
+    liens = re.findall(r'<a href="([^"#]+)">', nav.group(0))
+    assert liens == ["methode-fichiers.html", "methode-citer.html", "donnees-sources.html", "methode-controles.html"], liens
+    assert all((site / l).exists() for l in liens)
+    assert t.index('class="portes-m"') < t.index('<aside class="sommaire"')
+    for ancre in ("methode", "sources", "origine", "suivi", "libelles", "licences"):
+        assert f'id="{ancre}"' in t, ancre
+    for p in ("methode-etendue.html", "methode-structures.html", "methode-indicateurs.html", "methode-controles.html",
+              "methode-fichiers.html", "methode-citer.html"):
+        assert f'href="{p}"' in t, p
+        assert 'class="portes-m"' not in (site / p).read_text(encoding="utf-8"), p
+
+
+def _ancre_region(nom):
+    from pipeline.util import norm
+    import re
+    return re.sub(r"[^a-z0-9]+", "-", norm(nom).lower()).strip("-")
+
+
+def _js_figures():
+    from pipeline import config
+    g = config.RACINE / "gabarits"
+    return {p.relative_to(g).as_posix(): p.read_text(encoding="utf-8") for p in [*g.glob("*.js"), *g.glob("presentation/*.js")]}
+
+
+def test_escalier_accueil_bande_08_125():
+    """Défaut du site en ligne relevé le 7 décembre 2026 : l'escalier coloré en deux classes, cuivre sous l'ensemble et
+    canard au-dessus. Il suit la règle des couleurs (0,8 à 1,25 fois le repère, partie 5 des règles du projet), comme celui
+    d'Explorer ; chaque tranche réunit un dixième de la population, le hasard n'y joue presque pas."""
+    js = _js_figures()
+    acc, exp = js["presentation/accueil.js"], js["explorer_inegalites.js"]
+    assert "v<e.ref?'--d2':'--d4'" not in acc
+    assert ".8*e.ref" in acc and "1.25*e.ref" in acc, "escalier de l'accueil sans la bande 0,8 à 1,25"
+    assert "d < .8 * nd" in exp and "d > 1.25 * nd" in exp
+    # le « Comment lire » de l'accueil dit la même règle
+    from pipeline import config
+    port = (config.RACINE / "gabarits" / "portail.html").read_text(encoding="utf-8")
+    assert "Cuivre sous l’ensemble des intercommunalités, canard au-dessus" not in port
+    assert "Corail sous 0,8&nbsp;fois l’ensemble des intercommunalités, indigo au-dessus de 1,25&nbsp;fois" in port
+
+
+def test_dixieme_ordinal_premier():
+    """« 1e dixième » dans une infobulle d'Explorer (7 décembre 2026) : le premier s'écrit « 1er ». Toutes les formes
+    (relecture du 8 décembre 2026, le test ne cherchait que « + 1}e dixi ») : dans les scripts, un ordinal en « e » posé
+    devant « dixième » a son cas « 1er » à côté, et la fonction des ordinaux de l'accueil écrit « 1er » ; dans les pages
+    construites, ni « 1e », « 1re » ni « 1ère dixième »."""
+    import re
+    from pipeline import config
+    for nom, t in _js_figures().items():
+        for m in re.finditer(r"dixi", t):
+            avant = t[max(0, m.start() - 90):m.start()]
+            if (re.search(r"(<sup>e</sup>|[}\)]e)[`\"']?[^`\"']{0,40}$", avant)
+                    or re.search(r"[\"'`](<sup>)?e(</sup>)?[   ]$", avant)):
+                assert re.search(r"1(<sup>)?er", avant), (nom, avant)
+    ordre = re.search(r"const ORD=[^;]+;", _js_figures()["presentation/accueil.js"])
+    assert ordre and "er" in ordre.group(0), "fonction ORD de l'accueil"
+    site = config.RACINE / "site"
+    if site.exists():
+        mal = re.compile(r"\b1(?:<sup>)?(?:e|re|ère)(?:</sup>)?[   ]dixi")
+        for p in [*site.glob("*.html"), *site.glob("domaine/*.html"), *site.glob("rapports/*/*.html")]:
+            assert not mal.search(p.read_text(encoding="utf-8", errors="ignore")), p.name
+
+
+def test_pas_de_milliers_en_k():
+    """« 23 824 k » dans le tableau de la typologie d'Explorer (7 décembre 2026) : aucun nombre suivi de « k ». Toutes
+    les formes (relecture du 8 décembre 2026, le test ne cherchait que « ) k< ») : ni une valeur de gabarit suivie de
+    « k », ni une chaîne « k » isolée dans les scripts, ni un nombre suivi de « k » dans les pages construites."""
+    import re
+    from pipeline import config
+    apres = re.compile(r"[}\)][ \u00a0\u202f]?(?:&nbsp;|&#8239;)?k(?![ \t]*=)(?=[<\"'`\s,.;)])")
+    seule = re.compile(r"[\"'`][ \u00a0\u202f]?k[\"'`]")
+    for nom, t in _js_figures().items():
+        assert not apres.search(t) and not seule.search(t), nom
+    site = config.RACINE / "site"
+    if site.exists():
+        mal = re.compile(r"\d[ \u00a0\u202f]?k[ \u00a0\u202f]*(?:hab|<)")
+        for p in [*site.glob("*.html"), *site.glob("domaine/*.html"), *site.glob("rapports/*/*.html")]:
+            assert not mal.search(p.read_text(encoding="utf-8", errors="ignore")), p.name
+
+
+def test_ecart_arrondi_coherent_avec_sa_variation():
+    """« de 3,2 à 3,1 (−0,8 %) » dans Explorer (7 décembre 2026) : les valeurs arrondies laissent lire une baisse de
+    3 %. Tant que la variation tirée des valeurs écrites s'écarte de plus d'un point de la variation vraie, deA (et sa
+    copie deAE de l'accueil) ajoute une décimale, comme pour deux valeurs écrites pareil."""
+    js = _js_figures()
+    assert "coherent(" in js["explorer.js"] and "const deA = " in js["explorer.js"]
+    assert "coherentE(" in js["presentation/accueil.js"]
+    # la règle elle-même, rejouée en Python sur l'exemple relevé et sur les cas limites
+    def ecrit(v, d):
+        return round(v + 0.0, d)
+
+    def de_a(a, b):
+        d = 2 if abs(a) < .995 or abs(b) < .995 else 1
+        x, y = ecrit(a, d), ecrit(b, d)
+        while d < 4 and a != b and (x == y or (x and abs((y / x - 1) - (b / a - 1)) * 100 > 1)):
+            d += 1
+            x, y = ecrit(a, d), ecrit(b, d)
+        return x, y
+    assert de_a(3.16, 3.136) == (3.16, 3.14)
+    assert de_a(1.70, 1.746)[0] != de_a(1.70, 1.746)[1]
+    assert de_a(120.4, 150.2) == (120.4, 150.2)
+    # les négatifs : d3 écrit « − » (U+2212), toLocaleString « - » ; les deux sont lus, et l'accueil écrit « − »
+    assert '.replace("−", "-")' in js["explorer.js"] and ".replace('−','-')" in js["presentation/accueil.js"]
+    assert "const FRN=(v,d)=>(v<0?'−':'')+" in js["presentation/accueil.js"]
+
+
+def test_accueil_comparer_sans_marque_sous_statut():
+    """Relecture du 8 décembre 2026 : la figure « Comparer » de l'accueil plaçait un petit effectif (le Tarn pour les
+    pédopsychiatres, 0,68 fois le repère) hors de la bande, alors qu'aucun écart n'est calculé sous statut. Comme la
+    page Comparer, une valeur sous statut n'a pas de marque, un zéro (« aucun inscrit ») garde la sienne, et une note
+    le dit."""
+    acc = _js_figures()["presentation/accueil.js"]
+    assert "if(ind.st[k]&&v!==0){sous++;return}" in acc
+    assert "aucun écart n’est calculé" in acc
+
+
+def test_accueil_sans_date_de_la_prochaine_edition():
+    """Relecture indépendante du 8 décembre 2026 : l'accueil annonçait « La prochaine en janvier 2027 », alors que
+    l'annonce d'une date fixe est suspendue jusqu'à la fin des chantiers de structure (décision du 8 décembre 2026,
+    règles du projet, partie 10 : au moins une édition par mois, sans date annoncée au public)."""
+    from pipeline import config
+    gab = (config.RACINE / "gabarits" / "portail.html").read_text(encoding="utf-8")
+    assert "La prochaine en" not in gab and "prochaine" not in gab
+    assert "prochaine=" not in (config.RACINE / "pipeline" / "portail.py").read_text(encoding="utf-8")
+    idx = config.RACINE / "site" / "index.html"
+    if idx.exists():
+        assert "La prochaine en" not in idx.read_text(encoding="utf-8")
+
+
+def test_accueil_outils_sans_libelle_familier():
+    """Relecture indépendante du 8 décembre 2026 : « Mon territoire », dans « Tous les outils » de l'accueil, était du
+    registre familier refusé pour « Et chez moi ? » (règles du projet, partie 9). Renommé « Fiches des territoires »
+    (décision du 8 décembre 2026)."""
+    from pipeline import config
+    gab = (config.RACINE / "gabarits" / "portail.html").read_text(encoding="utf-8")
+    assert "Mon territoire" not in gab
+    assert '<a href="territoires/index.html"><span class="r-quoi">Fiches des territoires</span>' in gab
+    idx = config.RACINE / "site" / "index.html"
+    if idx.exists():
+        assert "Mon territoire" not in idx.read_text(encoding="utf-8")
+
+
+def test_accueil_bande_comparer_visible_sur_les_deux_fonds():
+    """Relecture indépendante du 8 décembre 2026 : la bande de l'écart faible de la figure « Comparer » de l'accueil,
+    peinte d'un noir très transparent, disparaissait sur fond sombre. Comme sur la page Comparer, elle prend la couleur
+    du texte à 7 % (claire sur fond sombre, foncée sur fond clair), et le texte la dit « grise » sur les deux pages."""
+    from pipeline import config
+    acc = _js_figures()["presentation/accueil.js"]
+    assert "rgba(20,30,40" not in acc
+    assert "fill=\"${css('--ink')}\" fill-opacity=\".07\"" in acc
+    gab = (config.RACINE / "gabarits" / "portail.html").read_text(encoding="utf-8")
+    assert "bande claire" not in gab and "La bande grise marque l’écart faible" in gab
+
+
+def test_accueil_comparer_noms_sur_deux_lignes():
+    """8 décembre 2026 : dans la figure « Comparer » de l'accueil, « Psychiatres qualifiés pour l'enfant et l'adolescent
+    (toutes voies) » sortait du cadre sur tablette, puis, passé à la ligne dans une marge de 190 px, prenait trois lignes
+    et cassait le rythme des rangées. La marge des noms s'élargit avec la figure (jusqu'à 260 px), le nom passe à la
+    ligne dans cette marge, et « 4 fois moins » et « 4 fois plus » se posent hors des graduations pour ne pas toucher
+    « moitié » et « double »."""
+    acc = _js_figures()["presentation/accueil.js"]
+    assert "const lab=etroit?0:Math.min(260,Math.round(W*.37))" in acc
+    assert "const lm=etroit?lmax:lab-2" in acc
+    assert "mr=etroit?30:84" in acc
+    assert "r===.25?(etroit?'start':'end')" in acc
+
+
+def test_accueil_signal_mayotte():
+    """Relecture du 8 décembre 2026 : le signal « ! » de Mayotte (densités surestimées d'environ un quart, population
+    de 2017) avait disparu des cartes de l'accueil et de Territoires. Il reste sur la carte des départements et dans
+    sa légende, avec le texte unique de cartes.SIGNAL_MAYOTTE, transmis par le catalogue de l'accueil."""
+    import json
+    from pipeline import cartes as CA, config
+    acc = _js_figures()["presentation/accueil.js"]
+    assert "/^Mayotte/" in acc and "CAT.signal_mayotte" in acc
+    cat = json.loads((config.RACINE / "site" / "presentation" / "accueil" / "catalogue.json").read_text(encoding="utf-8"))
+    assert cat.get("signal_mayotte") and cat["signal_mayotte"].startswith("Mayotte, données incomplètes"), cat.get("signal_mayotte")
+    assert "Mayotte" in CA.SIGNAL_MAYOTTE
+
+
+def test_typologie_couleurs_de_la_bande():
+    """Relecture du 8 décembre 2026 : le tableau de la typologie colorait dès 90 et 110. Ses cases suivent les classes
+    de la carte (moitié, 0,8, 1,25 et 2 fois l'ensemble, indices 50, 80, 125 et 200), dans Explorer et à l'accueil."""
+    js = _js_figures()
+    assert "domain([50, 80, 125, 200])" in js["explorer_typologie.js"]
+    acc = js["presentation/accueil.js"]
+    assert "s=[50,80,125,200]" in acc and "sous 90 en cuivre" not in acc and "sous 80 en corail" in acc
+
+
+def test_accueil_inegalites_phrase_des_zeros_calculee():
+    """Relecture du 8 décembre 2026 : « Pour les médecins généralistes et les infirmiers, chaque intercommunalité
+    compte au moins un inscrit » était écrit à la main ; la phrase se forme sur les parts de zéro publiées."""
+    acc = _js_figures()["presentation/accueil.js"]
+    assert "Pour les médecins généralistes et les infirmiers, chaque intercommunalité" not in acc
+    assert "L.filter(g=>g.zero===0)" in acc
+
+
+def test_accueil_ancres_des_questions_lues_dans_la_table():
+    """Relecture du 8 décembre 2026 : les renvois de l'accueil vers les questions de la page Santé mentale (#q1, #q3,
+    #q4, #q10, #q11) étaient écrits à la main et se seraient trompés de section au premier ajout d'une question. Ils
+    sont lus dans la table unique (questions.section)."""
+    import re
+    from pipeline import config, questions as Q
+    g = (config.RACINE / "gabarits" / "portail.html").read_text(encoding="utf-8")
+    assert not re.search(r'href="domaine/[a-z-]+\.html#q\d', g)
+    idx = config.RACINE / "site" / "index.html"
+    if idx.exists():
+        h = idx.read_text(encoding="utf-8")
+        for t in (Q.NIVEAU_DE_VIE, Q.SANS_L_AUTRE, Q.FAMILLES["sm"][0]["titre"], Q.DISTANCE_SM, Q.ADDICTO):
+            assert f'href="{Q.section("sm", t)}"' in h, t
+
+
+def test_accueil_nombre_de_departements_publies():
+    """Relecture du 8 décembre 2026 : « Les 101 départements » coiffait l'essaim même quand l'indicateur n'est pas
+    publié partout. Le titre compte les départements qui ont une valeur, et dit « sur 101 » quand il en manque."""
+    acc = _js_figures()["presentation/accueil.js"]
+    assert "Les ${INSTR.codes.length} départements" not in acc
+    assert "function titreDeps(ind)" in acc and acc.count("titreDeps(ind)") >= 3
+
+
+def test_accueil_dessins_sans_elements_detaches():
+    """Relecture du 8 décembre 2026 : la liste des figures à redessiner (DESSINS) gardait celles des panneaux déjà
+    remplacés et grandissait à chaque frappe dans la recherche. Une figure s'y inscrit par auSuivant(el, f), qui retire
+    d'abord celles dont l'élément n'est plus dans la page."""
+    import re
+    acc = _js_figures()["presentation/accueil.js"]
+    assert len(re.findall(r"DESSINS\.push\(", acc)) == 1
+    f = re.search(r"function auSuivant\(el,f\)\{[^\n]+", acc)
+    assert f and "isConnected" in f.group(0) and "DESSINS.push({el,f})" in f.group(0)
+    assert "DESSINS.forEach(d=>d.f())" in acc
+
+
+def test_accueil_onglets_par_leur_numero():
+    """Relecture du 8 décembre 2026 : une question sans ses données perd son onglet, et le clic, les flèches et le
+    défilement ouvraient alors la question de la place de l'onglet, pas la sienne. Chaque onglet ouvre la question de
+    son numéro (qo1 à qo6)."""
+    acc = _js_figures()["presentation/accueil.js"]
+    assert "ouvrirQ(i+1)" not in acc and "+2;" not in acc.split("function defilerQ")[1].split("function vignette")[0]
+    assert "const numQ=b=>+b.id.slice(2)" in acc and acc.count("numQ(") >= 5
+
+
+def test_accueil_bornes_mot_du_zero_selon_l_indicateur():
+    """Relecture du 8 décembre 2026 : les bornes d'un repère écrivaient « aucun inscrit » pour un zéro de structures,
+    de lits ou de distance. Le mot suit l'indicateur, comme les fiches : « aucun inscrit » pour une profession, « aucune
+    structure » pour des lieux, « valeur nulle » sinon ; « département » au singulier quand il n'y en a qu'un."""
+    import re
+    acc = _js_figures()["presentation/accueil.js"]
+    b = re.search(r"function bornesT\(ind\)\{.*?\n\}", acc, re.S).group(0)
+    assert "'aucun inscrit'" not in b and "motZero(ind)" in b and "${z>1?'départements':'département'}" in b
+    m = re.search(r"const motZero=[^;]+;", acc).group(0)
+    assert "prof:" in m and "lieux_" in m and "aucune structure" in m and "valeur nulle" in m
+
+
+def test_professions_comparees_une_seule_liste():
+    """Relecture du 8 décembre 2026 : deux listes des professions principales, six à l'accueil (accueil.CHOIX), cinq
+    sur Comparer (« En bref » des fiches). Une seule, celle de « En bref » (portail.phares_professions), lue par la
+    figure « Comparer » de l'accueil comme par la page Comparer."""
+    import json
+    from pipeline import accueil as AC, config, portail
+    assert "comparer" not in AC.CHOIX
+    assert AC.professions_comparer() == [p + ":all" for p in portail.phares_professions()]
+    # le nom complet du catalogue, passé à la ligne en colonne étroite, jamais raccourci (« l'adolescent » perdu, 8 décembre 2026)
+    assert "prof:q_psychiatrie_enfant:all" not in AC.CHOIX["noms"]
+    # au-dessus de sa ligne, le nom passait sur la bande et le trait de l'ensemble ; un fond blanc l'en détachait mais
+    # « mangeait » la bande (8 décembre 2026). En colonne étroite, bande et traits s'interrompent à la hauteur de chaque
+    # nom, rangée par rangée : le nom se lit sur un fond net, sans cache, et toutes les rangées gardent le même rythme
+    _acc = _js_figures()["presentation/accueil.js"]
+    assert "measureText" in _acc and "<tspan" in _acc and '<text class="nomL"' in _acc
+    assert "const segs=etroit?noms.map(" in _acc and "segs.forEach(([a,b])=>" in _acc
+    assert "querySelectorAll('text.nomL')" not in _acc
+    cat = config.RACINE / "site" / "presentation" / "accueil" / "catalogue.json"
+    if cat.exists():
+        assert json.loads(cat.read_text(encoding="utf-8"))["choix"]["comparer"] == AC.professions_comparer()
 
 
 
@@ -13012,12 +14598,15 @@ if __name__ == "__main__":
     # la série va jusqu'au bout et liste tous les échecs : arrêtée au premier, elle avait caché onze défauts pendant
     # plusieurs jours (constat du 20 novembre 2026)
     import traceback as _tb
+    from pipeline.chrono import Chrono
+    chrono = Chrono("tests")   # durée de chaque test (point 2, 6 décembre 2026)
     n = 0
     ignores, echecs = [], []
     for nom, f in list(globals().items()):
         if nom.startswith("test_"):
             try:
-                f()
+                with chrono.bloc(nom):
+                    f()
             except Ignore as e:
                 ignores.append(nom)
                 print("ignoré", nom, "-", e)

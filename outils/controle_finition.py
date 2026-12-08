@@ -101,8 +101,15 @@ def _serveur(dossier: Path):
     class Muet(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a):
             pass
+    class Serveur(http.server.ThreadingHTTPServer):
+        # file d'attente des connexions : 5 par défaut, que trois navigateurs dépassaient en chargeant chacun une
+        # dizaine de fichiers à la fois ; une feuille de style ou une police refusée laissait la page sans mise en
+        # forme (police Times, en-tête sur deux lignes, insécables non posées, résultat introuvable), d'où les mesures
+        # instables effacées par la remesure (cause trouvée le 7 décembre 2026)
+        request_queue_size = 256
+        daemon_threads = True
     gestion = functools.partial(Muet, directory=str(dossier))
-    s = http.server.ThreadingHTTPServer(("127.0.0.1", 0), gestion)
+    s = Serveur(("127.0.0.1", 0), gestion)
     threading.Thread(target=s.serve_forever, daemon=True).start()
     return s
 
@@ -159,6 +166,10 @@ def controler(site: Path, page: str, exe: str, serveur, largeur: int, hauteur: i
     page, _, ancre = page.partition("#")
     ancre = "#" + ancre if ancre else ""
     src = site / page
+    # fichiers temporaires propres au fil : partagés entre deux contrôles simultanés d'une même page (atlas.html et
+    # atlas.html#?…niv=epci sur ordinateur) ou de deux pages sur papier, ceux que le premier effaçait en finissant
+    # manquaient au second, ou lui donnaient l'ancre de l'autre (mesures effacées par la remesure, 7 décembre 2026)
+    suffixe = f"{suffixe}_{threading.get_ident()}"
     tmp = src.with_name(f"_finition_{src.stem}{suffixe}.html")
     papier_css = f"_papier{suffixe}.css"
     html = src.read_text(encoding="utf-8")

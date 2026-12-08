@@ -19,17 +19,21 @@
   </div>
 </div>
 <p>Chaque rapport se termine par un court chapitre qui croise santé mentale et santé. Des rapports par région et par département sont aussi disponibles, voir <a href="territoires/index.html">Rapports par territoire</a>.</p>
-{% if versions|length > 1 %}
+{% if precedentes %}
 <details class="versions">
 <summary>Versions précédentes</summary>
+{# les versions archivées sur Zenodo s'y lisent, en HTML et en PDF, sous le DOI de chaque version (5 décembre 2026) #}
+<p class="small">Les versions archivées sur Zenodo s’y lisent en HTML et en PDF, sous le DOI de chaque version.</p>
 <table class="simple">
 <thead><tr><th>Version</th><th>Santé mentale</th><th>Santé</th></tr></thead>
 <tbody>
-{% for v in versions[1:] %}
+{% for v in precedentes %}
 <tr>
   <td>{{ v.date_longue }}</td>
-  <td><a href="{{ v.dossier }}/sante-mentale.html">Lire</a>{% if v.pdf_sm %}, <a href="{{ v.dossier }}/sante-mentale.pdf">PDF</a>{% endif %}</td>
-  <td><a href="{{ v.dossier }}/sante.html">Lire</a>{% if v.pdf_sante %}, <a href="{{ v.dossier }}/sante.pdf">PDF</a>{% endif %}</td>
+  {% if v.doi %}<td><a href="https://doi.org/{{ v.doi['sante-mentale'] }}">Zenodo</a></td>
+  <td><a href="https://doi.org/{{ v.doi.sante }}">Zenodo</a></td>
+  {% else %}<td><a href="{{ v.dossier }}/sante-mentale.html">Lire</a>{% if v.pdf_sm %}, <a href="{{ v.dossier }}/sante-mentale.pdf">PDF</a>{% endif %}</td>
+  <td><a href="{{ v.dossier }}/sante.html">Lire</a>{% if v.pdf_sante %}, <a href="{{ v.dossier }}/sante.pdf">PDF</a>{% endif %}</td>{% endif %}
 </tr>
 {% endfor %}
 </tbody>

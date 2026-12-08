@@ -179,8 +179,12 @@ def construire(env, commun: dict, A: dict, sd: dict, dernier: Path, site: Path, 
             # une seule ligne d'aide par question : la preuve repliée n'en reçoit que si le haut n'en a pas
             preuve = (_rendre(md_html, "\n\n".join(m["reste"]), graphiques, donnees, aide='class="aide-numeros"' not in html)
                       if m["reste"] else "")
+            # la réponse seule, rendue comme en tête de la page (ligne d'aide comprise), pour la table de l'Offre de
+            # soins ; une section qui s'ouvre sur un tableau n'en a pas (questions.REPONSE_TABLEAU la décrit)
+            res = m["resultat"]
+            reponse = _rendre(md_html, res, graphiques, donnees) if res and not res.lstrip().startswith("|") else None
             # liens du rapport ramenés à la place de la page (figures titrées sans numéro, 1er novembre 2026)
-            html, preuve = (h.replace('href="../../', 'href="../') for h in (html, preuve))
+            html, preuve, reponse = (h.replace('href="../../', 'href="../') if h else h for h in (html, preuve, reponse))
             # pronom inversé jamais séparé de son verbe en fin de ligne (« trouve-t-on », « exercent-ils »), par un gluon
             # invisible après chaque trait d'union (contre-audit du 6 novembre 2026)
             question = re.sub(r"-(?!⁠)(?=(?:t-)?(?:ils?|elles?|on)\b|t-)", "-⁠", question)
@@ -189,6 +193,7 @@ def construire(env, commun: dict, A: dict, sd: dict, dernier: Path, site: Path, 
             rg = QQ.reglage(QQ.FAMILLES[cle][k], cle)
             regler = rg if rg and rg[1] == "Explorer" and "explorer.html" not in html else None
             qs.append({"id": f"q{k + 1}", "question": question, "html": html, "preuve": preuve, "autre": autre,
+                       "reponse": reponse,
                        "regler": regler, "reglage": rg, "titre": QQ.FAMILLES[cle][k]["titre"],
                        "section": f"../rapports/{dernier.name}/{page_rapport}.html#{_ancre(intertitre, '-')}"})
         par_famille[cle] = qs
@@ -222,13 +227,15 @@ def construire(env, commun: dict, A: dict, sd: dict, dernier: Path, site: Path, 
                       "maternités, maisons et centres de santé. {n} questions, sur le même modèle."}
     familles = [{"cle": cle, "titre": PAGES_CENTRE[cle][1], "page": f"{PAGES_CENTRE[cle][0]}.html",
                  "intro": intro[cle].format(n=len(qs)),
-                 "questions": [{"id": q["id"], "titre": QQ.sans_coupure(q["titre"]), "reglage": q["reglage"]} for q in qs]}
+                 "questions": [{"id": q["id"], "titre": QQ.sans_coupure(q["titre"]), "reglage": q["reglage"],
+                                "reponse": q["reponse"]} for q in qs]}
                 for cle, qs in par_famille.items() if qs]
     seules = [{"id": qid, "titre": QQ.EXPLORER[qid]} for qid in QQ.EXPLORER_SEULEMENT]
     from .portail import chiffres_nationaux
     html = env.get_template("page_domaine.html").render(dict(
         commun, racine="../", page="offre", titre=centre["nom"], classe_main="domaine", centre=False, porte=True,
         porte_cat=porte_cat, d=centre, chapeau=centre["pourquoi"], citation=None, familles=familles, seules=seules,
+        reponse_tableau=QQ.REPONSE_TABLEAU,
         nationaux=chiffres_nationaux(sd, dernier),
         description="L'offre de soins, en santé mentale et en santé, au centre des domaines du site."))
     (dossier / "offre-de-soins.html").write_text(insecables(html), encoding="utf-8")

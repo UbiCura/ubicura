@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {# Fiche de territoire resserrée, validée le 31 octobre 2026 (prototype et relectures dans
-   prototypes/fiche_resserree/, NOTE.md). Composition B+ et palette canard et cuivre (docs/direction_visuelle.md). Dans
+   prototypes/fiche_resserree/, NOTE.md). Composition B+ et palette indigo et corail (docs/direction_visuelle.md). Dans
    l'ordre : la tête en deux lignes, les quatre tuiles et la phrase sur l'ensemble, une seule fois ; la barre des
    domaines ; le tableau de bord (carte et repères condensés à gauche, « En bref » en matrice à droite) ; puis une bande
    par domaine, toutes sur le même gabarit (titre, comptage, synthèse, « Comment lire », carte de bloc, lignes types
@@ -133,7 +133,7 @@ Position parmi les {{ {'epci': 'intercommunalités', 'dep': 'départements', 're
   </table></div>
   {% if g.pli_tel %}</details>{% endif %}
   {% endif %}
-  {% if g.cle %}<p class="cle-reglette"><span><i></i>de la couleur du texte : écart dans la marge de 0,8 à 1,25 fois l'ensemble, ou que le hasard explique</span><span><i class="bas"></i><i class="haut"></i>cuivre ou canard : nettement en dessous ou au-dessus</span><span><i class="petit"></i>vide : moins de 5 inscrits</span><span>« dont libéraux » : en cabinet ; une personne qui exerce aussi en salariée compte dans les deux</span></p>{% endif %}
+  {% if g.cle %}<p class="cle-reglette"><span><i></i>de la couleur du texte : écart dans la marge de 0,8 à 1,25 fois l'ensemble, ou que le hasard explique</span><span><i class="bas"></i><i class="haut"></i>corail ou indigo : nettement en dessous ou au-dessus</span><span><i class="petit"></i>vide : moins de 5 inscrits</span><span>« dont libéraux » : en cabinet ; une personne qui exerce aussi en salariée compte dans les deux</span></p>{% endif %}
   {% if g.contraire and g.contraire not in f.cle_tuiles %}<p class="cle-contraire">{{ g.contraire }}</p>{% endif %}
   {% if g.reserves %}<ul class="reserves">{% for r in g.reserves %}<li><b class="sig" aria-hidden="true">!</b><span>{{ r }}</span></li>{% endfor %}</ul>{% endif %}
 </div>
@@ -256,7 +256,7 @@ Position parmi les {{ {'epci': 'intercommunalités', 'dep': 'départements', 're
   </div>
   {% endfor %}
   <p class="retour-ligne" hidden><button type="button" class="lien-outil">Revenir à la ligne du tableau</button></p>
-  <p class="note">Le territoire est cerné. Les classes vont de la plus basse à la plus haute, selon la légende : sur ces cartes, le canard dit seulement un niveau, pas un écart.{% if b.cartes|length > 1 %} « Voir sur la carte », en bout de ligne, change l'indicateur.{% endif %}</p>
+  <p class="note">Le territoire est cerné. Les classes vont de la plus basse à la plus haute, selon la légende : sur ces cartes, l'indigo dit seulement un niveau, pas un écart.{% if b.cartes|length > 1 %} « Voir sur la carte », en bout de ligne, change l'indicateur.{% endif %}</p>
 </figure>
 {%- endmacro %}
 {#- la bande de domaine, le même gabarit pour tous -#}
@@ -286,7 +286,7 @@ Position parmi les {{ {'epci': 'intercommunalités', 'dep': 'départements', 're
       <p class="vers-bas seul-ecran"><a class="avec-fl" href="#{{ gr[0].id }}">{{ fleche_bas('Plus bas, les indicateurs ' ~ gr[0].titre[:1]|lower ~ gr[0].titre[1:], 'plus bas dans la fiche') }}</a></p>
       {%- endif %}
       {% for p, liste in b.synthese %}{% if p %}<p class="phrase{% if liste %} phrase-liste{% endif %}">{{ p }}</p>{% endif %}{% endfor %}
-      <p class="lire-bande"><b>Comment lire.</b> Chaque ligne situe le territoire parmi les {{ f.nb_territoires|nombre('entier') }} {{ niv }}, avec la médiane et l'ensemble des {{ niv }}, calculé de la même façon ; l'ensemble est tiré par les territoires les plus peuplés, d'où le « mais » quand un territoire est sous l'ensemble et pourtant plus haut que la plupart. Un point n'est en cuivre ou en canard que si l'écart sort de 0,8 à 1,25 fois l'ensemble et dépasse ce que le hasard explique ; le comptage des écarts suit cette règle, pour les professions et les structures. Chaque personne compte une fois dans le territoire, même si elle exerce dans plusieurs de ses communes ; additionner des territoires compterait deux fois les mêmes personnes.{% if b.att %} « Attendu » : l'effectif attendu compte tenu du profil de la population ; c'est une comparaison avec des territoires semblables, pas une mesure du besoin.{% endif %}</p>
+      <p class="lire-bande"><b>Comment lire.</b> Chaque ligne situe le territoire parmi les {{ f.nb_territoires|nombre('entier') }} {{ niv }}, avec la médiane et l'ensemble des {{ niv }}, calculé de la même façon ; l'ensemble est tiré par les territoires les plus peuplés, d'où le « mais » quand un territoire est sous l'ensemble et pourtant plus haut que la plupart. Un point n'est en corail ou en indigo que si l'écart sort de 0,8 à 1,25 fois l'ensemble et dépasse ce que le hasard explique ; le comptage des écarts suit cette règle, pour les professions et les structures. Chaque personne compte une fois dans le territoire, même si elle exerce dans plusieurs de ses communes ; additionner des territoires compterait deux fois les mêmes personnes.{% if b.att %} « Attendu » : l'effectif attendu compte tenu du profil de la population ; c'est une comparaison avec des territoires semblables, pas une mesure du besoin.{% endif %}</p>
       <p class="a-venir-ligne"><b>À venir.</b> {% if b.a_venir_ic %}L'intervalle de confiance des effectifs du répertoire et des ALD. {% endif %}L'évolution des indicateurs qui n'en ont pas encore.</p>
     </div>
     {% if b.cartes %}{{ carte_bloc(b) }}{% endif %}
@@ -360,7 +360,7 @@ Position parmi les {{ {'epci': 'intercommunalités', 'dep': 'départements', 're
       <div class="pied-tete"><div class="legende-barre" aria-hidden="true"><span class="titre">Psychologues pour 10 000 habitants, par département</span><span class="cases">{% for q in RG.cases %}<span class="{{ q|replace('--r', 'q') }}"></span>{% endfor %}</span><span class="bornes">{% for t, xx in RG.bornes %}<span style="left:{{ xx }}">{{ t }}</span>{% endfor %}</span></div></div>
 {%- endmacro %}
 {% macro textes_region(RG) -%}
-      <p class="comment-lire"><b>Comment lire.</b> La région est cernée, ses départements en classes de même effectif parmi tous les départements ; le canard dit seulement un niveau, pas un écart. Chaque département mène à sa fiche, où se lisent ses structures de soins psychiques.</p>
+      <p class="comment-lire"><b>Comment lire.</b> La région est cernée, ses départements en classes de même effectif parmi tous les départements ; l'indigo dit seulement un niveau, pas un écart. Chaque département mène à sa fiche, où se lisent ses structures de soins psychiques.</p>
       <p class="source">Sources : répertoire RPPS{{ (' du ' ~ date_rpps) if date_rpps else '' }}, recensement de l'INSEE. Licence Ouverte 2.0.</p>
       <p class="carte-nom" aria-live="polite">Au survol ou au clavier, chaque département donne son nom et sa valeur.</p>
       <p class="liens-deps">{% for c, n in RG.deps %}<a href="../dep/{{ c }}.html">{{ n }}</a>{{ ' · ' if not loop.last }}{% endfor %}</p>
@@ -626,230 +626,13 @@ Position parmi les {{ {'epci': 'intercommunalités', 'dep': 'départements', 're
 {% block papier_fin %}
 <section class="papier-fin seul-papier" aria-label="Lecture, limites et citation">
   <h2>Lire, sourcer et citer cette fiche</h2>
-  <p><strong>Lecture.</strong> Chaque valeur est rapportée aux habitants du territoire et comparée à l'ensemble des {{ niv }}, la somme des effectifs rapportée à la somme des habitants. {{ f.cle_ensemble }} Pour une distance, c'est la distance médiane de tous les habitants ; pour un indicateur qui ne s'additionne pas, le territoire médian. Une valeur n'est en canard ou en cuivre que pour l'offre de soins, hors de 0,8 à 1,25 fois le repère et au-delà du hasard.</p>
+  <p><strong>Lecture.</strong> Chaque valeur est rapportée aux habitants du territoire et comparée à l'ensemble des {{ niv }}, la somme des effectifs rapportée à la somme des habitants. {{ f.cle_ensemble }} Pour une distance, c'est la distance médiane de tous les habitants ; pour un indicateur qui ne s'additionne pas, le territoire médian. Une valeur n'est en indigo ou en corail que pour l'offre de soins, hors de 0,8 à 1,25 fois le repère et au-delà du hasard.</p>
   <p><strong>Citer.</strong> {{ citation_fiche }}</p>
 </section>
 {% endblock %}
 {% block scripts_fiche %}
-<script>
-{% if vue == 'complet' %}
-// le bouton PDF de la fiche courte mène ici (#imprimer) : le PDF de la fiche s'imprime depuis le dossier complet (notes de
-// la structure validée le 26 novembre 2026, 3 bis), une fois la page, ses polices et ses réglettes en place
-(function () {
-  if (location.hash !== "#imprimer") return;
-  try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
-  function imprimer() { setTimeout(function () { window.print(); }, 300); }
-  function pret() { if (document.fonts && document.fonts.ready) document.fonts.ready.then(imprimer); else imprimer(); }
-  if (document.readyState === "complete") pret(); else addEventListener("load", pret);
-})();
-{% endif %}
-(function () {
-  // une commune hors intercommunalité (code en C, Ouessant) est elle-même le territoire de la fiche : pas de « fait partie de »
-  var m = /[?&]commune=(\w{5})/.exec(location.search); if (!m || {{ (f.code[:1] == "C")|tojson }}) return;
-  var n = /[?&]nom=([^&]+)/.exec(location.search), nm = n ? decodeURIComponent(n[1]).replace(/[<>&"]/g, "") : "Votre commune";
-  // un arrondissement de Lyon ou de Marseille est dans sa commune ; une grande commune n'est pas « trop petite »
-  // (relecture indépendante du 9 novembre 2026)
-  var a = /[?&]arr=([^&]+)/.exec(location.search), arr = a ? decodeURIComponent(a[1]).replace(/[<>&"]/g, "") : "";
-  var grande = /[?&]grande=1/.test(location.search);
-  document.getElementById("ctx-commune").innerHTML = '<p class="contexte-commune">' + (arr ? "<strong>" + arr + "</strong> est dans la commune de " + nm + ", qui fait" : "<strong>" + nm + "</strong> fait") +
-    " partie de {{ f.nom_article|e }}. Les chiffres sont publiés pour l'intercommunalité" + (grande ? "." : ", la commune seule est trop petite pour la plupart des professions.") + "</p>";
-})();
-// Au téléphone, les bandes s'ouvrent au toucher, sauf la santé mentale ; titre, comptage et synthèse restent visibles.
-// Décidé à la largeur réelle, et refait quand elle franchit 760 px : une page ouverte étroite puis élargie retrouve
-// les volets ouverts de l'ordinateur (relecture des fiches construites du 1er novembre 2026, mineur 7).
-(function () {
-  var mq = matchMedia("(max-width:760px)"),
-      ds = [].slice.call(document.querySelectorAll(".fiche .bande.dom:not([data-ouvert-tel]) > details.dom-corps, .fiche details.pli-tel"));
-  ds.forEach(function (d) { d.dataset.ouvertOrdi = d.open ? "1" : ""; });
-  function regler() { ds.forEach(function (d) { d.open = mq.matches ? false : d.dataset.ouvertOrdi === "1"; }); }
-  if (mq.matches) regler();
-  if (mq.addEventListener) mq.addEventListener("change", regler);
-})();
-// Sur papier, la fiche telle qu'elle s'ouvre sur ordinateur (domaines de l'offre et du recours, tableaux), plus ce que le
-// lecteur a ouvert ; elle se referme ensuite comme il l'avait laissée. Le reste est en ligne, à l'adresse de chaque page.
-(function () { var o = []; var p = function () { return document.querySelectorAll(".fiche .bande.dom:not(.replie) > details.dom-corps, .fiche details.pli-tel"); };
-  addEventListener("beforeprint", function () { o = []; p().forEach(function (x) { o.push(x.open); x.open = true; }); });
-  addEventListener("afterprint", function () { p().forEach(function (x, k) { x.open = !!o[k]; }); }); })();
-// Barre des domaines : le domaine lu est marqué, et la barre défile pour le montrer.
-(function () {
-  var bar = document.querySelector(".fiche .barre-dom"); if (!bar) return;
-  var liens = [].slice.call(bar.querySelectorAll("a")), cibles = liens.map(function (a) { return document.getElementById(a.getAttribute("href").slice(1)); });
-  var dernier = -1;
-  function maj() { var k = 0; cibles.forEach(function (c, i) { if (c && c.getBoundingClientRect().top < 120) k = i; });
-    if (k === dernier) return; dernier = k;
-    liens.forEach(function (a, i) { if (i === k) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
-    var a = liens[k], inn = bar.firstElementChild; if (a && inn.scrollWidth > inn.clientWidth) inn.scrollLeft = a.offsetLeft - 16; }
-  addEventListener("scroll", maj, { passive: true }); maj();
-  // un saut vers une bande fermée l'ouvre
-  liens.forEach(function (a) { a.addEventListener("click", function () { var c = document.getElementById(a.getAttribute("href").slice(1));
-    var d = c && c.querySelector(":scope > details.dom-corps"); if (d) d.open = true; }); });
-})();
-// Carte des départements d'une région : le nom et la valeur du département survolé ou atteint au clavier.
-(function () {
-  var c = document.querySelector(".fiche .region-deps"), p = document.querySelector(".fiche .carte-nom"); if (!c || !p) return;
-  var t0 = p.textContent;
-  c.querySelectorAll("a").forEach(function (a) {
-    var dire = function () { p.textContent = a.getAttribute("aria-label") + "."; };
-    a.addEventListener("mouseenter", dire); a.addEventListener("focus", dire);
-    a.addEventListener("mouseleave", function () { p.textContent = t0; }); });
-})();
-// Légende des réglettes : dans la colonne la plus courte du tableau de bord, pour que les deux finissent ensemble ;
-// au téléphone, sous l'introduction de « En bref », avant la première réglette (relecture esthétique, M5 et M6).
-(function () {
-  var fig = document.querySelector(".fiche .bord .lire-reglette"), g = document.querySelector(".fiche .bord-carte"),
-      d = document.querySelector(".fiche .en-bref"); if (!fig || !g || !d) return;
-  var intro = d.querySelector(":scope > .note"), date = d.querySelector(".date-calc");
-  // la carte de gauche comble l'écart qui reste en grandissant (au plus sa propre hauteur), entière : son cadre montre
-  // plus de territoire autour, aucun code de secteur ne sort du cadre. Elle ne rétrécit jamais sous sa hauteur
-  // naturelle : quand les Repères sont longs, « En bref » finit plus haut (relecture des fiches construites, 1er
-  // novembre 2026, Desvres-Samer à 217 px)
-  var carte = g.querySelector(".carte-fig svg.carte-svg");
-  function etirer(px) {
-    if (!carte) return;
-    carte.style.height = ""; carte.removeAttribute("preserveAspectRatio");
-    if (px <= 0) return;
-    // couche « Secteurs », dont le pied est court : la carte peut grandir d'une fois et demie sa hauteur, pour que la
-    // colonne de gauche ne finisse pas 195 px avant « En bref », dont les réglettes ont grandi (Rennes Métropole,
-    // contrôle du 27 novembre 2026)
-    var sect = g.querySelector('.carte-fig[data-couche="secteurs"]');
-    var h = carte.getBoundingClientRect().height, plus = Math.min(px, sect ? 1.5 * h : h);
-    carte.style.height = (h + plus).toFixed(0) + "px";
-    carte.setAttribute("preserveAspectRatio", "xMidYMid meet");
-  }
-  // quand la colonne de gauche reste la plus haute (longues listes de secteurs), l'écart se répartit dans l'interligne
-  // des lignes de la matrice, 32 px au plus par ligne : la colonne de droite n'est jamais vide (direction visuelle,
-  // partie 2 ; relecture v2 des fiches construites, 22 fiches sectorisées)
-  var lignes = d.querySelectorAll("table.matrice tbody tr:not(.m-section)");
-  function aerer(px) { d.style.setProperty("--m-plus", (px > 0 && lignes.length ? Math.min(px / lignes.length, 32) : 0).toFixed(1) + "px"); }
-  // la légende des réglettes essayée dans chaque colonne, l'écart compensé à chaque fois (la carte grandit, ou la matrice
-  // s'aère) : la place gardée est celle qui laisse le moins d'écart entre les deux colonnes (relecture v2, Lens-Liévin)
-  // quand la carte a doublé et que la colonne de droite reste la plus haute (couche « Secteurs », dont le pied est court),
-  // le reste se répartit entre les blocs de la colonne de gauche, 48 px au plus par intervalle : elle finissait 123 px
-  // avant l'autre (Rennes Métropole, 25 novembre 2026)
-  function espacer(px) { var n = [].filter.call(g.children, function (c) { return c.offsetHeight; }).length - 1;
-    g.style.setProperty("--g-plus", (px > 0 && n > 0 ? Math.min(px / n, 48) : 0).toFixed(1) + "px"); }
-  function essayer(droite) {
-    etirer(0); aerer(0); espacer(0);
-    if (droite) d.insertBefore(fig, date); else g.appendChild(fig);
-    var e = d.getBoundingClientRect().height - g.getBoundingClientRect().height;
-    if (e > 0) { etirer(e); espacer(d.getBoundingClientRect().height - g.getBoundingClientRect().height); } else aerer(-e);
-    return Math.abs(d.getBoundingClientRect().height - g.getBoundingClientRect().height);
-  }
-  function placer() {
-    etirer(0); aerer(0); espacer(0);
-    if (matchMedia("(max-width:1100px)").matches) { if (intro) intro.after(fig); return; }
-    var gauche = essayer(false), droite = essayer(true);
-    if (gauche <= droite) essayer(false);
-    document.documentElement.dataset.bordPlace = "1";
-  }
-  // refait au chargement complet, aux polices, à la largeur et à chaque couche de la carte (le pied de la couche
-  // « Secteurs » est plus court que celui des structures)
-  placer(); addEventListener("resize", placer); addEventListener("load", placer); addEventListener("fiche:couche", placer);
-  if (document.fonts) document.fonts.ready.then(placer);
-})();
-// Barre des domaines : un fondu au bord quand elle défile, pour que l'onglet coupé se voie.
-(function () {
-  var b = document.querySelector(".fiche .barre-dom-in"); if (!b) return;
-  function maj() { b.classList.toggle("deborde-d", b.scrollLeft + b.clientWidth < b.scrollWidth - 2);
-    b.classList.toggle("deborde-g", b.scrollLeft > 2); }
-  b.addEventListener("scroll", maj, { passive: true }); addEventListener("resize", maj); maj();
-})();
-// Carte de bloc : un seul indicateur à la fois, choisi dans la liste ou par « Voir sur la carte » en bout de ligne.
-(function () {
-  function montrer(fig, id) { fig.querySelectorAll(".carte-une").forEach(function (c) { c.hidden = c.dataset.carte !== id; });
-    var s = fig.querySelector("select"); if (s) { s.value = id; fig.dataset.titre = "Carte, " + s.options[s.selectedIndex].text.toLowerCase(); } }
-  document.querySelectorAll(".fiche .carte-bloc").forEach(function (fig) {
-    var s = fig.querySelector("select"); if (s) s.addEventListener("change", function () { montrer(fig, s.value); }); });
-  document.querySelectorAll(".fiche .voir-carte").forEach(function (b) { b.addEventListener("click", function () {
-    var fig = b.closest(".bande").querySelector(".carte-bloc"); if (!fig) return;
-    montrer(fig, b.dataset.carte); b.closest("details").open = false;
-    var tr = b.closest("tr"), r = fig.querySelector(".retour-ligne");
-    if (r && tr && tr.id) { var rb = r.querySelector("button"); r.hidden = false;
-      rb.textContent = "Revenir à la ligne « " + tr.dataset.titre + " »";
-      rb.onclick = function () { tr.scrollIntoView({ block: "center" }); var m = tr.querySelector("summary"); if (m) m.focus(); }; }
-    fig.scrollIntoView({ block: "center" }); }); });
-  // le menu en bout de ligne se ferme quand on en ouvre un autre ou qu'on clique ailleurs
-  document.addEventListener("click", function (e) { document.querySelectorAll(".fiche details.menu-ligne[open]").forEach(function (d) {
-    if (!d.contains(e.target)) d.open = false; }); });
-  document.querySelectorAll(".fiche .copier-phrase").forEach(function (b) { b.addEventListener("click", function () {
-    navigator.clipboard.writeText(b.dataset.phrase).then(function () { b.textContent = "Phrase copiée"; }, function () { b.textContent = "Copie impossible ici"; }); }); });
-})();
-// Carte du territoire : communes en fond, temps de route et secteurs, comme la fiche en ligne (gabarits/fiche_territoire.html).
-(function () {
-  var s = document.querySelector("svg.plan[data-communes]"); if (!s) return;
-  var fig = s.closest(".carte-fig"), bloc = s.closest(".carte-terr");
-  var g = s.querySelector("g.communes"), gs = s.querySelector("g.c-secteurs:not(.etiquettes)"), ge = s.querySelector("g.etiquettes");
-  var vb = s.viewBox.baseVal, x0 = -5.3, y1 = 51.2, cos = 0.6883545756937539, terr = "{{ f.code }}", niveau = "{{ f.niveau }}";
-  var BORNES = [{{ temps_bornes|join(', ') }}];
-  var k = Math.min((600 - 10) / ((9.7 - x0) * cos), (560 - 10) / (y1 - 41.2));
-  function pr(lon, lat) { return [((lon - x0) * cos * k + 65).toFixed(2), ((y1 - lat) * k + 5).toFixed(2)]; }
-  function dans(x, y) { return x >= vb.x && x <= vb.x + vb.width && y >= vb.y && y <= vb.y + vb.height; }
-  s.getAttribute("data-communes").split(" ").forEach(function (d) {
-    Promise.all([fetch("{{ racine }}presentation/zone_fond/" + d + ".json").then(function (r) { return r.json(); }),
-                 fetch("{{ racine }}presentation/couches/" + d + ".json").then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })])
-    .then(function (v) {
-      var F = v[0], C = v[1] || {}, E = C.e || {}, T = C.t || {}, ox = F.o[0], oy = F.o[1], h = "";
-      Object.keys(F.c).forEach(function (c) {
-        var ch = "", vu = false;
-        F.c[c].forEach(function (a) {
-          var x = a[0], y = a[1], p = pr(ox + x / 1e4, oy + y / 1e4), pts = [p];
-          for (var j = 2; j < a.length; j += 2) { x += a[j]; y += a[j + 1]; pts.push(pr(ox + x / 1e4, oy + y / 1e4)); }
-          if (!vu) vu = pts.some(function (q) { return dans(+q[0], +q[1]); });
-          ch += "M" + pts.join("L") + "Z";
-        });
-        if (!vu) return;
-        var t = T[c], cl = t === undefined ? "nd" : "t" + BORNES.filter(function (b) { return t >= b; }).length;
-        var de = niveau === "epci" ? E[c] === terr : niveau === "dep" && d === terr;
-        h += '<path d="' + ch + '" class="com ' + cl + (de ? " dedans" : "") + '" fill="var(--nodata, #E6E6E9)" stroke="var(--bg, #F4F4F1)" stroke-width=".8" vector-effect="non-scaling-stroke"><title>'
-          + (t === undefined ? "temps non calculé" : String(t).replace(".", ",") + " min") + "</title></path>";
-      });
-      g.insertAdjacentHTML("beforeend", h);
-      var S = C.s || {}, fs = (vb.width / 42).toFixed(2), hs = "", he = "";
-      (S.I || []).forEach(function (q) { hs += '<path d="' + q[1] + '" class="sect-i"><title>Secteur infanto-juvénile ' + q[0] + "</title></path>"; });
-      (S.G || []).forEach(function (q) { hs += '<path d="' + q[1] + '" class="sect-g"><title>Secteur adulte ' + q[0] + "</title></path>";
-        if (dans(q[2], q[3])) he += '<text x="' + q[2] + '" y="' + q[3] + '" text-anchor="middle" style="font-size:' + fs + 'px;stroke-width:' + (fs * .28).toFixed(2) + 'px">' + q[0] + "</text>"; });
-      if (gs) gs.insertAdjacentHTML("beforeend", hs);
-      if (ge) { ge.insertAdjacentHTML("beforeend", he); ge.dataset.ecarte = ""; if (fig.dataset.couche === "secteurs") ecarter(); }
-    }).catch(function () {});
-  });
-  // refait une fois les polices chargées : un code mesuré avant gardait la largeur de la police de repli
-  if (document.fonts) document.fonts.ready.then(function () { if (ge) { ge.dataset.ecarte = ""; if (fig.dataset.couche === "secteurs") ecarter(); } });
-  // codes des secteurs : un code qui déborde du cadre y est ramené (59G03 et 62G09 sortaient du cadre à Desvres-Samer,
-  // relecture du 1er novembre 2026) ; un code qui en touche un autre se décale d'une ligne, au-dessus ou au-dessous, ou
-  // s'efface faute de place (la liste des Repères donne tous les codes) ; mesuré quand la couche est montrée (défaut M7)
-  function ecarter() {
-    if (!ge || ge.dataset.ecarte === "1") return; ge.dataset.ecarte = "1";
-    // marge de 2 px à l'écran, quelle que soit la largeur de la carte (au téléphone, deux codes se touchaient au Nord)
-    var pris = [], vb = s.viewBox.baseVal, pad = 2 * vb.width / Math.max(1, s.getBoundingClientRect().width);
-    [].slice.call(ge.querySelectorAll("text")).forEach(function (t) {
-      var b = t.getBBox(), m = b.height * .2,
-          dx = Math.max(0, vb.x + m - b.x) - Math.max(0, b.x + b.width - (vb.x + vb.width - m)),
-          dy = Math.max(0, vb.y + m - b.y) - Math.max(0, b.y + b.height - (vb.y + vb.height - m));
-      if (dx) t.setAttribute("x", (+t.getAttribute("x") + dx).toFixed(2));
-      if (dy) t.setAttribute("y", (+t.getAttribute("y") + dy).toFixed(2));
-      b = t.getBBox();
-      var y0 = +t.getAttribute("y"), essais = [0, 1, -1, 2, -2], place = false;
-      for (var i = 0; i < essais.length && !place; i++) {
-        var d = essais[i] * (b.height + 2 * pad), r = { x: b.x - pad - b.height * .2, y: b.y + d - pad, w: b.width + 2 * pad + b.height * .4, h: b.height + 2 * pad };
-        if (r.y >= vb.y && r.y + r.h <= vb.y + vb.height &&
-            !pris.some(function (p) { return r.x < p.x + p.w && p.x < r.x + r.w && r.y < p.y + p.h && p.y < r.y + r.h; })) {
-          if (d) t.setAttribute("y", (y0 + d).toFixed(2)); pris.push(r); place = true; }
-      }
-      if (!place) t.remove();
-    });
-  }
-  if (!bloc) return;
-  [].slice.call(bloc.querySelectorAll("button[data-couche]")).forEach(function (b) {
-    b.addEventListener("click", function () {
-      var c = b.dataset.couche; fig.dataset.couche = c;
-      if (c === "secteurs") setTimeout(ecarter, 0);
-      bloc.querySelectorAll("button[data-couche]").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
-      bloc.querySelectorAll("[data-pour]").forEach(function (x) { x.hidden = x.dataset.pour !== c; });
-      dispatchEvent(new Event("fiche:couche"));
-    });
-  });
-})();
-</script>
+<script>var UC_FICHE = {complet: {{ (vue == "complet")|tojson }}, horsEpci: {{ (f.code[:1] == "C")|tojson }}, nomArticle: {{ (f.nom_article|e)|string|tojson }}, code: {{ f.code|tojson }}, niveau: {{ f.niveau|tojson }}, bornes: [{{ temps_bornes|join(", ") }}], racine: {{ racine|tojson }}};</script>
+<script src="{{ racine }}presentation/fiche_territoire.js?v={{ version_script_fiche }}"></script>
 <script src="{{ racine }}presentation/fiche_tout.js" defer></script>
 {% endblock %}
 {% endblock %}

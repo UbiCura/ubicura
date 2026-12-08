@@ -11,6 +11,7 @@ chacun avec une phrase qui compte les indicateurs nettement écartés du repère
 le seuil des couleurs et des cartes), sans score ni classement, cinq indicateurs phares et les autres à un clic. Les domaines sans base intégrée n'y paraissent pas (2 décembre 2026).
 """
 import csv
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -246,11 +247,17 @@ class Donnees:
         return None if v is None else (v * self.unite(lv, code)["pop"] / 1e4, d["n"])
 
     def _csv(self, nom):
-        f = self.dossier / nom
-        if not f.exists():
-            return []
-        with f.open(encoding="utf-8-sig") as fh:
-            return list(csv.DictReader(fh, delimiter=";"))
+        """Lignes d'un fichier de résultats, lues une seule fois par construction et partagées par toutes les fiches,
+        qui ne les modifient pas : les repères des secteurs relisaient deux fichiers pour chaque fiche, environ 25 des
+        36 minutes de la construction des pages (mesure du 6 décembre 2026)."""
+        cache = self.__dict__.setdefault("_lus", {})
+        if nom not in cache:
+            f = self.dossier / nom
+            if not f.exists():
+                return []
+            with f.open(encoding="utf-8-sig") as fh:
+                cache[nom] = list(csv.DictReader(fh, delimiter=";"))
+        return cache[nom]
 
     def _concordance(self):
         f = self.dossier / "concordance_effectifs_dep.csv"
@@ -1577,6 +1584,47 @@ def _pourquoi(dn: Donnees, k: dict, cat: dict, date_rpps: str | None) -> dict:
     return {"calcul": calcul, "source": source, "limite": lim if limite_retenue(dn, lim, c) else None}
 
 
+# histogramme d'une réglette tel que gabarits/reglette.html l'écrit dans la page
+RX_HIST = re.compile(r'(<svg class="rg-hist" viewBox="0 0 (\d+) 18" preserveAspectRatio="none" aria-hidden="true">)'
+                     r'<path d="([^"]+)"/>(</svg>)')
+FICHIER_HIST = "histogrammes.svg"
+SCRIPT_FICHE = "fiche_territoire.js"
+
+
+def copier_script_fiche(site: Path) -> str:
+    """Copie le script commun des fiches dans presentation/ et rend l'empreinte de son contenu (10 caractères), mise
+    dans son adresse par chaque fiche."""
+    texte = (config.RACINE / "gabarits" / "presentation" / SCRIPT_FICHE).read_bytes()
+    (site / "presentation").mkdir(parents=True, exist_ok=True)
+    (site / "presentation" / SCRIPT_FICHE).write_bytes(texte)
+    return hashlib.sha1(texte).hexdigest()[:10]
+
+
+def histogrammes_partages(html: str, registre: dict, version: str) -> str:
+    """Les histogrammes des réglettes, identiques pour tous les territoires d'un niveau, sont servis depuis un fichier
+    par niveau (territoire/<niveau>/histogrammes.svg) que le navigateur garde en cache, au lieu d'être recopiés dans
+    chaque fiche : environ 0,13 Go de moins (plan du poids du site, 29 novembre 2026). Chaque tracé y porte une
+    empreinte de son contenu, si bien qu'un territoire dont la valeur élargit l'axe garde son propre histogramme ; la
+    page garde son cadre (viewBox), le fichier ne donne que le tracé, coloré par la page (style.css, .rg-hist)."""
+    def remplacer(m):
+        k = "h" + hashlib.sha1(f"{m.group(2)}|{m.group(3)}".encode("utf-8")).hexdigest()[:12]
+        registre[k] = m.group(3)
+        return f'{m.group(1)}<use href="{FICHIER_HIST}?v={version}#{k}"/>{m.group(4)}'
+    return RX_HIST.sub(remplacer, html)
+
+
+def ecrire_histogrammes(dossier: Path, registre: dict, garder_anciens: bool) -> None:
+    """Écrit le fichier des histogrammes d'un niveau ; une construction partielle garde les tracés déjà écrits, que
+    les fiches non refaites citent encore."""
+    f = dossier / FICHIER_HIST
+    tous = {}
+    if garder_anciens and f.exists():
+        tous.update(re.findall(r'<path id="(h[0-9a-f]+)" d="([^"]+)"/>', f.read_text(encoding="utf-8")))
+    tous.update(registre)
+    corps = "".join(f'<path id="{k}" d="{d}"/>' for k, d in sorted(tous.items()))
+    f.write_text(f'<svg xmlns="http://www.w3.org/2000/svg"><defs>{corps}</defs></svg>', encoding="utf-8")
+
+
 def construire(env, commun: dict, dernier: Path, site_data: dict, site: Path, registre: Path, adresse: str,
                citation_auteur: str, seulement: set | None = None) -> list[Path]:
     """Écrit la fiche de chaque région, département et intercommunalité dans site/territoire/<niveau>/<code>.html.
@@ -1645,6 +1693,9 @@ def construire(env, commun: dict, dernier: Path, site_data: dict, site: Path, re
     cat = {e["id"]: e for e in dn.catalogue()}
     cat_pages = pages_catalogue(dn)
     gabarit = env.get_template("fiche_territoire.html")
+    # le script commun des fiches, servi une fois pour toutes (et non recopié dans chacune), avec l'empreinte de son
+    # contenu dans son adresse pour que les navigateurs prennent la nouvelle version (poids du site, 5 décembre 2026)
+    version_script_fiche = copier_script_fiche(site)
     gabarit_courte = env.get_template("fiche_courte.html")
     from . import fiche_courte as FC
     from . import aide as AIDE
@@ -1721,6 +1772,7 @@ def construire(env, commun: dict, dernier: Path, site_data: dict, site: Path, re
     for lv in NIVEAUX:
         dossier = site / "territoire" / lv
         dossier.mkdir(parents=True, exist_ok=True)
+        hist = {}
         for u in site_data["niveaux"][lv]["units"]:
             if seulement is not None and (lv, u["c"]) not in seulement:
                 continue
@@ -1892,7 +1944,7 @@ def construire(env, commun: dict, dernier: Path, site_data: dict, site: Path, re
                 limite_sae=(lim_sae or {}).get("territoire"), venir=venir, limites_papier=limites_papier,
                 aide_html=AIDE.html(), aide_ids=list(AIDE.FAMILLE),
                 doi_donnees=doi, doi_toutes=doi == config.DOI_DONNEES, terr_id=comp, adresse_fiche=adr, menu_six=True,
-                temps_bornes=TEMPS_BORNES, src_route=config.SRC_INSEE_ROUTE[0], lim_route=config.LIMITES_COURT.get("route"),
+                temps_bornes=TEMPS_BORNES, version_script_fiche=version_script_fiche, src_route=config.SRC_INSEE_ROUTE[0], lim_route=config.LIMITES_COURT.get("route"),
                 lim_route_cmp=config.LIMITES_COURT.get("route_psychiatrie_ambulatoire"),
                 doi_general=config.DOI_DONNEES if config.DOI_DONNEES != doi else None,
                 citation_fiche=f"{citation_auteur} ({dernier.name[:4]}). Fiche {f['de_nom']}. Ubi Cura, "
@@ -1907,9 +1959,12 @@ def construire(env, commun: dict, dernier: Path, site_data: dict, site: Path, re
                 description=f"Fiche {f['de_nom']}, professionnels, structures de soins psychiques et profil des habitants, "
                             f"situés parmi les {f['niv_pluriel']}.")
             # espaces insécables du français, comme les pages rendues par site.rendre
+            html = histogrammes_partages(html, hist, dernier.name)
+            html_complet = histogrammes_partages(html_complet, hist, dernier.name)
             (dossier / f"{u['c']}.html").write_text(insecables(html), encoding="utf-8")
             (dossier / FC.adresse_complet(u["c"])).write_text(insecables(html_complet), encoding="utf-8")
             pages += [dossier / f"{u['c']}.html", dossier / FC.adresse_complet(u["c"])]
+        ecrire_histogrammes(dossier, hist, garder_anciens=seulement is not None)
     return pages
 
 

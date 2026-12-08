@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{# Page laissée à l'adresse datée d'un rapport paru sur le site seul, sans archive sur Zenodo, et retiré du site
+   (décision du porteur du projet du 5 décembre 2026, poids du site). Même en-tête, même menu et même pied de page que
+   les autres pages (6 décembre 2026 : une page brute, sans le style du site, était lue par qui suivait un ancien lien). #}
+{% block contenu %}
+<div class="corps erreur-404">
+<header class="tete">
+  <h1>{{ titre }}</h1>
+  <p class="chapeau">Cette version, parue sur le site sans archive sur Zenodo, n’est plus en ligne.</p>
+</header>
+<ul class="liens-404">
+  <li>Les rapports de la version actuelle sont sur la page <a href="{{ racine }}rapports.html">Rapports nationaux</a>.</li>
+  <li>Les versions archivées sont sous le DOI de toutes les versions, <a href="https://doi.org/{{ doi }}">{{ doi }}</a>.</li>
+</ul>
+</div>
+{% endblock %}
