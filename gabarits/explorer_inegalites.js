@@ -198,8 +198,8 @@ function concentrationI(apres) {
   choix("iMode", MODES, v => v === md, v => ETAT.iMode = v, apres);
   const ref = ETAT.fam === "sm" ? ["psychologue", "psychiatre", "pedopsychiatre"] : ETAT.fam === "sante" ? ["medecin_generaliste", "infirmier", "masseur_kinesitherapeute"] : ["medecin_generaliste", "psychologue", "psychiatre"];
   const comp = [p, ...ref].filter((q, i, a) => DI.profs[q] && DI.niv[lv].n[q] && a.indexOf(q) === i).slice(0, 4);
-  // la profession choisie en canard et plus épaisse, les professions de comparaison en catégories du site, chacune avec
-  // son tracé (trois tons de canard proches se confondaient, remarque du 31 octobre 2026 ; l'ocre est réservé
+  // la profession choisie en indigo et plus épaisse, les professions de comparaison en catégories du site, chacune avec
+  // son tracé (trois tons proches de la couleur des densités se confondaient, remarque du 31 octobre 2026 ; l'ocre est réservé
   // au signal « ! »)
   const cols = ["var(--action, #3B32A8)", "var(--c1, #B473A4)", "var(--c2, #2E672F)", "var(--c3, #998E3B)"], tirets = [null, "7 3", "2 3", "9 3 2 3"];
   document.getElementById("iLoTitre").textContent = `Part cumulée des professionnels selon la part cumulée de la population, ${NIV_I[lv][1]} classées de la moins à la mieux dotée, ${MODES.find(x => x[0] === md)[1]}`;
@@ -238,7 +238,7 @@ function distancesI(apres) {
   const es = LX.escalier.filter(r => r.type === ty.id).sort((a, b) => a.decile - b.decile), v = es.map(r => r.distance_mediane_km);
   document.getElementById("iDnTitre").textContent = `Distance médiane à la structure la plus proche (${lib}) selon le niveau de vie médian des intercommunalités, dix tranches de population égale, en km`;
   // distances en barres neutres, comme sur la fiche d'un territoire où seule l'offre prend la couleur de l'écart
-  // (relecture de l'étape 4, 5 novembre 2026 : « plus loin » en cuivre contredisait le sens des couleurs du site)
+  // (relecture de l'étape 4, 5 novembre 2026 : « plus loin » en couleur d'écart contredisait le sens des couleurs du site)
   legende("iDnLegende", [["var(--hist, #8D93A3)", "distance médiane des habitants de la tranche"]].concat(frm != null ? [[null, `distance médiane de tous les habitants, ${f1(frm)} km`, true]] : []));
   const w = largeur(document.getElementById("iDistNv")), h = haut(w, 380), m = {l: 52, r: 16, t: 22, b: 48}, svg = svgI(document.getElementById("iDistNv"), w, h, document.getElementById("iDnTitre").textContent);
   const x = d3.scaleBand().domain(d3.range(1, 11)).range([m.l, w - m.r]).padding(.22), y = d3.scaleLinear().domain([0, Math.max(d3.max(v), frm || 0) * 1.15 || 1]).nice().range([h - m.b, m.t]);

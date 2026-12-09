@@ -1,7 +1,7 @@
-"""Contrôle complet en une commande : décisions, mise en page, tests (méthode de travail, 6 novembre 2026 ; point 2 de la
-feuille de route, 6 décembre 2026).
+"""Contrôle complet en une commande : décisions, mise en page, PDF des rapports, tests (méthode de travail, 6 novembre
+2026 ; point 2 de la feuille de route, 6 décembre 2026 ; PDF ajoutés le 9 décembre 2026).
 
-    .\\.venv\\Scripts\\python.exe outils\\controle_complet.py                      # les trois parties
+    .\\.venv\\Scripts\\python.exe outils\\controle_complet.py                      # les quatre parties
     .\\.venv\\Scripts\\python.exe outils\\controle_complet.py --parties decisions,tests
     .\\.venv\\Scripts\\python.exe outils\\controle_complet.py --memoire   # entre deux publications seulement
 
@@ -27,9 +27,11 @@ from pipeline import config  # noqa: E402
 from pipeline.chrono import Chrono, memoire_libre_go  # noqa: E402
 from pipeline.util import execution_en_cours  # noqa: E402
 
-PARTIES = ("decisions", "mise_en_page", "tests")
+PARTIES = ("decisions", "mise_en_page", "pdf", "tests")
 SCRIPTS = {"decisions": RACINE / "outils" / "controle_decisions.py",
            "mise_en_page": RACINE / "outils" / "controle_mise_en_page.py",
+           # les PDF des rapports de la dernière version (relecture des PDF du 9 décembre 2026)
+           "pdf": RACINE / "outils" / "controle_pdf.py",
            "tests": RACINE / "tests" / "test_unitaires.py"}
 
 

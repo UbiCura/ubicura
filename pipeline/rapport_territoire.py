@@ -339,8 +339,8 @@ def _odisse(B, niveau):
 
 def _zero_pedopsychiatre(B, T, famille):
     """Un territoire sans pédopsychiatre au sens de la spécialité ordinale reçoit une phrase avec ses propres chiffres,
-    psychiatres qualifiés pour l'enfant et structures de soins pour enfants (constat du 12 octobre 2026, 15
-    départements à 0, tous avec des psychiatres qualifiés pour l'enfant)."""
+    psychiatres qualifiés pour l'enfant et l'adolescent, et structures de soins pour enfants (constat du 12 octobre 2026, 15
+    départements à 0, tous avec des psychiatres qualifiés pour l'enfant et l'adolescent)."""
     niv, code = T["niveau"], T["code"]
     n = B.t[niv][0]
     if famille != SM or "pedopsychiatre" not in n or int(n.at[code, "pedopsychiatre"]) > 0:
@@ -373,7 +373,7 @@ def _professions(B, T, famille, cle_fig):
     niv, code = T["niveau"], T["code"]
     n, d, pop = B.t[niv]
     profs = list(B.profs(famille))
-    # les psychiatres qualifiés pour l'enfant juste après les pédopsychiatres au sens strict, pour qu'un 0 ne soit
+    # les psychiatres qualifiés pour l'enfant et l'adolescent juste après les pédopsychiatres au sens strict, pour qu'un 0 ne soit
     # jamais lu seul (demande du 12 octobre 2026)
     if "pedopsychiatre" in profs and "q_psychiatrie_enfant" in profs:
         profs.remove("q_psychiatrie_enfant")

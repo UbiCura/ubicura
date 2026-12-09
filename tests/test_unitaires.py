@@ -5165,11 +5165,19 @@ def test_photographies():
     idx = photographies.DOSSIER / "index.json"
     if not idx.exists():
         raise Ignore("aucune photographie, lancer run.py --hors-ligne")
-    dern = json.loads(idx.read_text(encoding="utf-8"))[-1]
+    index = json.loads(idx.read_text(encoding="utf-8"))
+    dern = index[-1]
+    d = _dernier_resultats()
+    # la photographie de l'extraction des résultats, pas la plus récente : une photographie d'une extraction plus
+    # récente prise le même jour porte la même date d'exécution (9 décembre 2026 : RPPS du 9 décembre photographié
+    # après le calcul de l'édition, faite sur celui du 3)
+    conc = _csv(d, "concordance_effectifs.csv")
+    if conc is not None and "date_rpps" in conc and conc["date_rpps"].notna().any():
+        meme = [i for i in index if i.get("date_rpps") == str(conc["date_rpps"].dropna().iloc[0])]
+        dern = meme[-1] if meme else dern
     ph = pd.read_csv(photographies.DOSSIER / dern["fichier"], sep=";", dtype={"code": str})
     assert list(ph.columns) == ["niveau", "code", "prof", "mode", "n"] and (ph["n"] > 0).all()
     assert set(ph["niveau"]) == set(photographies.NIVEAUX)
-    d = _dernier_resultats()
     if dern.get("execution") and d.name != dern["execution"]:
         # la photographie vient d'une exécution plus récente que la version du site (12 novembre 2026 : version du
         # 11 republiée, exécution du 12 mise de côté) ; elle se compare aux résultats de sa propre exécution
@@ -13587,14 +13595,15 @@ def test_controle_complet_continue_apres_un_echec():
     CC = _controle_complet()
     import tempfile
     from pipeline import config
-    lancees, codes = [], iter([1, 0, 0])
+    lancees, codes = [], iter([1, 0, 0, 0])
     with tempfile.TemporaryDirectory() as d, mock.patch.object(config, "DONNEES", Path(d)), \
             mock.patch.object(CC, "memoire_libre_go", return_value=8.0), \
             mock.patch.object(CC, "executer_partie",
                               side_effect=lambda nom, journal, **k: lancees.append(nom) or next(codes)):
         assert CC.lancer() == 1
         assert len(list(Path(d, "journaux").glob("controle_complet_*.txt"))) == 1
-    assert lancees == list(CC.PARTIES) == ["decisions", "mise_en_page", "tests"]
+    # les PDF des rapports en font partie (relecture des PDF du 9 décembre 2026, « toutes les pages et tous les PDF »)
+    assert lancees == list(CC.PARTIES) == ["decisions", "mise_en_page", "pdf", "tests"]
 
 
 def test_controle_complet_verdict_de_chaque_partie():
@@ -13606,10 +13615,13 @@ def test_controle_complet_verdict_de_chaque_partie():
         j = Path(d) / "journal.txt"
         j.write_text("Contrôle complet\n\n== decisions 12:45:47\n  ok  Liens\nAucun défaut.\ncode 0\n"
                      "\n== mise_en_page 12:59:34\n  DÉFAUT x\n1 défaut(s).\ncode 1\n"
+                     "\n== pdf 13:01:02\nsante.pdf, page 4, texte imprimé sous 6 points\n"
+                     "1 défaut(s) de mise en page des PDF dans site/rapports/2026-12-08\ncode 10\n"
                      "\n== tests 13:04:53\nok test_a\n528 tests réussis\n2 échec(s) : test_b, test_c\ncode 1\n",
                      encoding="utf-8")
         assert CC._derniere_ligne_utile(j, "decisions") == "Aucun défaut."
         assert CC._derniere_ligne_utile(j, "mise_en_page") == "1 défaut(s)."
+        assert CC._derniere_ligne_utile(j, "pdf") == "1 défaut(s) de mise en page des PDF dans site/rapports/2026-12-08"
         assert CC._derniere_ligne_utile(j, "tests") == "2 échec(s) : test_b, test_c"
 
 
@@ -14456,6 +14468,314 @@ def test_accueil_outils_sans_libelle_familier():
     idx = config.RACINE / "site" / "index.html"
     if idx.exists():
         assert "Mon territoire" not in idx.read_text(encoding="utf-8")
+
+
+def test_psychiatres_de_l_enfant_un_seul_nom():
+    """Points mineurs du 8 décembre 2026 : l'accueil écrivait « Psychiatres qualifiés pour l'enfant et l'adolescent
+    (toutes voies) », la page Comparer, les fiches et les petites cartes des rapports « Psychiatres qualifiés pour
+    l'enfant ». Un seul nom, celui du catalogue, dans les tableaux et les figures ; dans les phrases, la même chose sans
+    la parenthèse. Jamais « pour l'enfant » seul, qui perd l'adolescent."""
+    from pipeline import config
+    nom = "Psychiatres qualifiés pour l'enfant et l'adolescent (toutes voies)"
+    r = config.RACINE
+    assert f'("q_psychiatrie_enfant", "{nom}")' in (r / "pipeline" / "fiche_territoire.py").read_text(encoding="utf-8")
+    assert f'"q_psychiatrie_enfant": "{nom}"' in (r / "pipeline" / "graphiques.py").read_text(encoding="utf-8")
+    assert f'"{nom}"' in (r / "gabarits" / "presentation" / "comparer.js").read_text(encoding="utf-8")
+    c = (r / "pipeline" / "constats.py").read_text(encoding="utf-8")
+    assert ('"psychiatres qualifiés pour l\'enfant et l\'adolescent", '
+            '"psychiatre qualifié pour l\'enfant et l\'adolescent"') in c
+    for f in ("pipeline/fiche_territoire.py", "pipeline/graphiques.py", "pipeline/constats.py",
+              "gabarits/presentation/comparer.js"):
+        t = (r / f).read_text(encoding="utf-8")
+        assert "qualifiés pour l'enfant\"" not in t and "qualifié pour l'enfant\"" not in t, f
+    # partout dans le code des pages, apostrophe droite ou typographique : jamais « pour l'enfant » sans l'adolescent,
+    # sauf la qualification « par une autre voie » des pédopsychiatres
+    import re
+    restes = []
+    for d in ("pipeline", "gabarits", "atlas/moteur"):   # l'atlas aussi (relecture du 9 décembre 2026)
+        for p in (r / d).rglob("*"):
+            if p.suffix in (".py", ".js", ".html") and "__pycache__" not in p.parts:
+                for m in re.finditer(r"qualifiés? pour l['’]enfant(?! et l['’]adolescent| par une autre voie)",
+                                     p.read_text(encoding="utf-8")):
+                    restes.append(f"{p.relative_to(r)}:{m.start()}")
+    assert not restes, restes
+
+
+def test_code_publie_sans_noms_de_l_ancienne_palette():
+    """Points mineurs du 8 décembre 2026 : la palette « indigo et corail » (décision du 8 décembre) remplace « canard et
+    cuivre », mais des commentaires et une constante du code publié nommaient encore l'ancienne. Le test de l'ancienne
+    palette ne lisait que les codes couleur. Seule la ligne de `style.css` qui dit ce que la palette remplace garde le
+    mot."""
+    import re
+    from pipeline import config
+    r = config.RACINE
+    fichiers = [p for d in ("gabarits", "atlas/moteur", "pipeline") for p in (r / d).rglob("*")
+                if p.suffix in (".js", ".html", ".css", ".py") and "__pycache__" not in p.parts]
+    fichiers.append(r / "run.py")
+    restes = []
+    for p in fichiers:
+        for i, ligne in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+            if re.search(r"canard|cuivre", ligne, re.I) and "remplace « canard et cuivre »" not in ligne:
+                restes.append(f"{p.relative_to(r)}:{i}")
+    assert not restes, restes
+
+
+def _rapport_html_derniere_version(imprimer=True):
+    from pipeline import config, site
+    versions = sorted(p for p in config.RESULTATS.glob("20*") if (p / "rapport_sante_mentale.md").exists())
+    if not versions:
+        return None
+    d = versions[-1]
+    return site.md_html((d / "rapport_sante_mentale.md").read_text(encoding="utf-8"), d / "graphiques",
+                        imprimer=imprimer)[1]
+
+
+def test_rapports_colonnes_de_texte_alignees_a_gauche():
+    """Relecture des PDF du 9 décembre 2026 : toutes les colonnes d'un tableau des rapports, sauf la première, étaient
+    alignées à droite, texte compris (« Indicateur », « Croisée avec », « Source », « Précision »), ce qui donnait des
+    lignes en drapeau à gauche, difficiles à lire. Une colonne de texte porte la classe « t », alignée à gauche ; une
+    colonne de nombres, d'intervalles ou de mots de statut (« aucun », « non calculée ») reste à droite."""
+    import re
+    from pipeline import site
+    assert site.colonne_de_texte(["Hospitalisation complète en psychiatrie (adultes)", "Distance au CMP"])
+    assert site.colonne_de_texte(["plus", "moins", "plus"])
+    assert not site.colonne_de_texte(["0,66", "−0,51", "12,4 %", "aucun"])
+    assert not site.colonne_de_texte(["de 0,63 à 0,69", "de −0,55 à −0,46"])
+    assert not site.colonne_de_texte(["81 783", "2 334 habitants", "moins de 0,1 %", "non calculée"])
+    corps = _rapport_html_derniere_version()
+    if corps is None:
+        return
+    t = next(x for x in re.findall(r"<table[^>]*>.*?</table>", corps, flags=re.S) if "<th>Profession</th>" in x
+             and ">Indicateur</th>" in x and ">rho</th>" in x)
+    assert '<th class="t">Indicateur</th>' in t
+    assert re.search(r'<td class="t">Hospitalisation complète', t)
+    assert '<td class="court">0,66</td>' in t and '<td class="court">de 0,63 à 0,69</td>' in t
+    css = (site.config.RACINE / "gabarits" / "style.css").read_text(encoding="utf-8")
+    assert ".corps th.t,.corps td.t{text-align:left}" in css and ".corps td.court{white-space:nowrap}" in css[css.index("@media print{"):]
+    assert ".corps td.court{white-space:nowrap}" not in css[:css.index("@media print{")]   # écran : pas de défilement
+    assert ".corps td.nw" not in css   # .nw garde le seul usage des adresses, à l'écran aussi
+
+
+def test_limite_calculee_gardee_quand_le_site_est_refait_seul():
+    """9 décembre 2026 : quand le site était refait seul, la limite des psychologues, écrite à l'exécution avec ses
+    écarts aux séries de la DREES (concordance.limite_psychologues), était remplacée par le texte de repli de config,
+    prévu seulement quand la série de la DREES n'a pas pu être lue ; la version du 8 décembre en ligne montrait ce
+    repli. Une limite calculée lue dans site_data.json est gardée ; les autres suivent config."""
+    import copy
+    from pipeline import config, site
+    avant, avant_c = copy.deepcopy(config.LIMITES), dict(config.LIMITES_COURT)
+    try:
+        sd = {"limites": {"prof:psychologue": {"texte": "Texte calculé, 6,1 %.", "court": "Court calculé, 6,1 %."},
+                          "prof:medecin_sante_publique": {"texte": "ancien texte", "court": "ancien court"}}}
+        site.reprendre_limites(sd)
+        assert config.LIMITES["prof:psychologue"]["texte"] == "Texte calculé, 6,1 %."
+        assert config.LIMITES_COURT["prof:psychologue"] == "Court calculé, 6,1 %."
+        assert sd["limites"]["prof:psychologue"]["texte"] == "Texte calculé, 6,1 %."
+        assert sd["limites"]["prof:medecin_sante_publique"]["texte"] == avant["prof:medecin_sante_publique"]["texte"]
+        # sans texte calculé (série de la DREES illisible), le repli de config
+        sd = {"limites": {}}
+        site.reprendre_limites(sd)
+        assert sd["limites"]["prof:psychologue"]["texte"] == config.LIMITES["prof:psychologue"]["texte"]
+    finally:
+        config.LIMITES.clear(); config.LIMITES.update(avant)
+        config.LIMITES_COURT.clear(); config.LIMITES_COURT.update(avant_c)
+
+
+def test_petits_multiples_titre_long_a_la_ligne():
+    """Relecture indépendante du 9 décembre 2026 : dans les petites cartes côte à côte, le nom long « Psychiatres
+    qualifiés pour l'enfant et l'adolescent (toutes voies) », d'environ 455 unités, dépassait sa case de 380 et sortait
+    de la figure. Le titre d'une case passe à la ligne avant son bord ; un nom court reste sur une ligne."""
+    from pipeline import cartes
+    from pipeline.graphiques import CHASSE
+    fs = 12.3
+    nom = "Psychiatres qualifiés pour l'enfant et l'adolescent (toutes voies)"
+    lignes = cartes.lignes_titre_case(nom, 368, fs)
+    assert len(lignes) == 2 and " ".join(lignes) == nom
+    assert all(len(l) * fs * CHASSE * cartes.GRAS <= 368 for l in lignes)
+    assert cartes.lignes_titre_case("Psychologues", 368, fs) == ["Psychologues"]
+
+
+def test_distances_figure_sans_couleur_de_jugement():
+    """Une distance n'a ni écart ni couleur de jugement (bandes_fiche) : la figure des distances par dixième de niveau
+    de vie colorait en corail les dixièmes plus loin que la France (rapports du 8 décembre 2026, relecture des PDF du
+    9 décembre). Toutes ses barres ont la même couleur, et le « Comment lire » ne parle plus de barres corail."""
+    import re
+    import pandas as pd
+    from pipeline import config, graphiques
+    d = sorted(x for x in config.RESULTATS.glob("20*") if (x / "escalier_distance_lieux.csv").exists())[-1]
+    es = pd.read_csv(d / "escalier_distance_lieux.csv", sep=";", decimal=",", encoding="utf-8-sig")
+    fr = pd.read_csv(d / "distances_lieux_france.csv", sep=";", decimal=",", encoding="utf-8-sig")
+    vus = 0
+    for tid in es["type"].unique():
+        svg = graphiques.eloignement({"escalier": es, "distances": {"fr": fr}}, tid)
+        if svg is None:
+            continue
+        vus += 1
+        couleurs = set(re.findall(r'<rect x="[^"]*" y="[^"]*" width="[^"]*" height="[^"]*" fill="([^"]+)" rx="2">', svg))
+        assert len(couleurs) == 1 and graphiques.OCRE_PALE not in couleurs and graphiques.CORAIL not in couleurs, (tid, couleurs)
+    assert vus >= 5
+    src = (config.RACINE / "pipeline" / "rapport.py").read_text(encoding="utf-8")
+    assert "barres corail dépassent" not in src
+
+
+def test_controle_pdf_texte_trop_petit_et_page_creuse():
+    """Contrôle permanent du rendu des PDF (relecture du 9 décembre 2026). Pages tirées du rapport santé mentale publié
+    le 8 décembre, gardées dans tests/donnees_pdf pour que le test ne dépende pas de la version en ligne : la carte
+    de la page 4, légende imprimée à 3,4 points, et la page 15, remplie à 45 % au milieu d'une partie (un « À savoir »
+    de trente lignes parti entier à la page suivante). Un PDF sans page HTML ou un dossier sans PDF ne réussit pas."""
+    import sys
+    import tempfile
+    from unittest import mock
+    from pipeline import config
+    sys.path.insert(0, str(config.RACINE / "outils"))
+    import controle_pdf
+    d = config.RACINE / "tests" / "donnees_pdf"
+    assert controle_pdf.controle_rendu(d / "carte_legende_illisible.pdf") == [
+        "carte_legende_illisible.pdf, page 1, texte imprimé sous 6 points (715 lettres, jusqu'à 3,4 points)"]
+    assert controle_pdf.controle_rendu(d / "page_a_moitie_vide.pdf") == [
+        "page_a_moitie_vide.pdf, page 2, page remplie à 45% au milieu d'une partie"]
+    with tempfile.TemporaryDirectory() as t, mock.patch.object(sys, "argv", ["controle_pdf.py", t]):
+        assert controle_pdf.main() == 10
+        (Path(t) / "sante.pdf").write_bytes((d / "carte_legende_illisible.pdf").read_bytes())
+        assert controle_pdf.main() == 10
+        # avec sa page HTML : un titre de partie court (« Santé ») ou l'annexe citée dans « Pour aller plus loin,
+        # annexe technique A3 » au début de la page suivante n'excusent pas la page à moitié vide (relecture du
+        # 9 décembre, second passage) ; seul un titre en tête de la page suivante l'excuse
+        h = Path(t) / "page.html"
+        h.write_text("<main><h2>Santé</h2><h2>Offre de soins</h2><h3>Psychologues</h3></main>", encoding="utf-8")
+        assert controle_pdf.controle_rendu(d / "page_a_moitie_vide.pdf", h) == [
+            "page_a_moitie_vide.pdf, page 2, page remplie à 45% au milieu d'une partie"]
+    # ce qui ouvre la page suivante (9 décembre 2026) : une figure en hauteur s'imprime sur presque une page, la page
+    # qui la précède peut rester à moitié remplie ; une figure en largeur n'est qu'une section. Les titres se comparent
+    # sans espaces : le PDF perd l'espace fine des nombres (« 10 000 » s'y lit « 10000 »).
+    html = ('<main><h2>Partie</h2><h3>Section</h3><figure><span class="leg">Médecins pour 10 000 habitants'
+            '</span><svg viewBox="0 0 560 786"></svg></figure><figure><span class="leg">Barres en largeur</span>'
+            '<svg viewBox="0 0 800 300"></svg></figure></main>')
+    parties, sections = controle_pdf.titres_de_parties(html)
+    assert "médecinspour10000habitants" in parties and "barresenlargeur" in sections
+    assert "section" in sections and "partie" in parties
+
+
+def test_rapports_imprimes_cartes_en_pleine_largeur():
+    """Relecture des PDF du 9 décembre 2026 : une figure en hauteur (cartes nationales, 560 sur 786) bridée à 115 mm de
+    haut s'imprimait à la moitié de la largeur, ses légendes à 3 ou 4 points. À l'impression, une figure au moins
+    aussi haute que large porte la classe « portrait » et s'imprime sur 160 mm de large, jusqu'à 215 mm de haut (le
+    titre et la ligne des numéros d'aide restent sur sa page) ; les autres gardent 115 mm, deux par page."""
+    import re
+    from pipeline import config
+    corps = _rapport_html_derniere_version()
+    if corps is not None:
+        figs = re.findall(r'<figure class="graphique([^"]*)"[^>]*>.*?viewBox="0 0 ([\d.]+) ([\d.]+)"', corps, flags=re.S)
+        assert figs
+        for cls, w, h in figs:
+            assert ("portrait" in cls.split()) == (float(h) >= float(w)), (cls, w, h)
+        assert any("portrait" in c for c, _, _ in figs)
+    css = (config.RACINE / "gabarits" / "style.css").read_text(encoding="utf-8")
+    assert "figure.graphique.portrait svg{width:160mm;max-height:215mm;margin:0 auto}" in css
+    assert "p:not(.aide-numeros):has(+ figure.graphique.portrait){break-after:auto;page-break-after:auto}" in css
+
+
+def test_rapports_colonnes_de_texte_cas_limites():
+    """Relecture indépendante du 9 décembre 2026 : la colonne « q » (« &lt; 0,001 ») passait pour du texte, l'entité
+    n'étant pas lue ; « Non comptées parmi les CMP » passait pour un statut et « moins de 15 ans » pour un nombre ; une
+    cellule portant un attribut (alignement d'un tableau Markdown) décalait la classe de toutes les suivantes."""
+    import re
+    from pipeline import site
+    corps = _rapport_html_derniere_version()
+    if corps is None:
+        return
+    assert not re.search(r'<td class="t">&lt; 0,001</td>', corps)
+    assert site.colonne_de_texte(["Non comptées parmi les CMP", "Comptées"])
+    assert site.colonne_de_texte(["moins de 15 ans", "65 ans et plus"])
+    # relecture indépendante du 9 décembre, second passage : un statut ne compte ni pour le texte ni pour les nombres
+    # (tableau « Précision » du rapport santé, dix « aucune » et neuf « exercice surtout salarié »)
+    assert site.colonne_de_texte(["aucune"] * 10 + ["exercice surtout salarié"] * 9)
+    assert not site.colonne_de_texte(["aucune"] * 5 + ["12,4"] * 4 + ["texte"] * 3)
+    assert not site.colonne_de_texte(["aucun", "non", "moins de 0,1 %"])
+    # le tableau des liens avec le profil, ses cellules réécrites avec un attribut : mêmes classes, même place
+    t = next(x for x in re.findall(r"<table[^>]*>.*?</table>", corps, flags=re.S) if ">rho</th>" in x)
+    brut = re.sub(r'<(t[hd]) class="(?:t|court)">', r"<\1>", t)
+    attr = brut.replace("<td>", '<td style="text-align: right;">').replace("<th>", '<th style="text-align: right;">')
+    def classes(x):
+        return [re.findall(r'class="([^"]*)"', l) for l in re.findall(r"<tr>(.*?)</tr>", site.colonnes_de_texte(x), flags=re.S)]
+    assert classes(attr) == classes(brut)
+    assert '<td style="text-align: right;" class="t">' in site.colonnes_de_texte(attr)
+
+
+def test_rapports_imprimes_coupes_sans_trou():
+    """Relecture des PDF du 9 décembre 2026 : un « À savoir » de trente lignes ne pouvait pas se couper, il partait
+    entier sur la page suivante et laissait la moitié d'une page vide (page 15 du rapport santé mentale) ; un tableau
+    coupé laissait sa dernière ligne seule en haut d'une page (« Sage-femme », page 76). Un encadré long (plus de
+    400 signes, cinq lignes environ) peut se couper, ses lignes gardent orphelines et veuves ; les deux dernières
+    lignes d'un tableau restent ensemble (garder aussi les deux premières poussait un tableau aux lignes hautes à la
+    page suivante, en laissant un tiers de page vide sous la ligne des numéros d'aide)."""
+    import re
+    from pipeline import config
+    corps = _rapport_html_derniere_version()
+    if corps is not None:
+        longs = re.findall(r'<p class="(?:comment-lire|a-savoir) long">(.*?)</p>', corps, flags=re.S)
+        assert longs and all(len(re.sub(r"<[^>]+>", "", x)) > 400 for x in longs)
+        courts = re.findall(r'<p class="(?:comment-lire|a-savoir)">(.*?)</p>', corps, flags=re.S)
+        assert all(len(re.sub(r"<[^>]+>", "", x)) <= 400 for x in courts)
+        # un petit titre et son tableau ne forment un bloc insécable que si le tableau est court (dix lignes au plus) :
+        # « Spécialités chirurgicales » et ses quinze lignes partaient entiers à la page suivante (rapport santé)
+        blocs = re.findall(r'<div class="ensemble">.*?</div>', corps, flags=re.S)
+        assert blocs and all(b.count("<tr") <= 11 for b in blocs)
+    css = (config.RACINE / "gabarits" / "style.css").read_text(encoding="utf-8")
+    assert ".comment-lire.long,.a-savoir.long{break-inside:auto}" in css
+    assert "tbody tr:last-child{break-before:avoid}" in css and "tr:nth-child(-n+2){break-after" not in css
+    assert "main:has(.rapport) .garde-renvoi:has(> p.long){break-inside:auto;page-break-inside:auto}" in css
+
+
+def test_dictionnaire_section_ajoutee_sans_ligne_vide_en_trop():
+    """Points mineurs du 8 décembre 2026 : une section ajoutée au milieu du dictionnaire (dictionnaire.ajouter_section)
+    laissait deux lignes vides avant le titre suivant, une seule ailleurs. Vérifié sur le dictionnaire de la dernière
+    version, dont on retire une section avant de la rajouter."""
+    import re
+    from pipeline import config, dictionnaire
+    versions = sorted(p for p in (config.RACINE / "resultats").glob("20*") if (p / "dictionnaire_des_colonnes.md").exists())
+    if not versions:
+        return
+    d = versions[-1]
+    md = re.sub(r"\n{3,}", "\n\n", (d / "dictionnaire_des_colonnes.md").read_text(encoding="utf-8"))
+    p = d / "loi_inverse.csv"
+    debut = md.index("## loi_inverse.csv\n")
+    fin = md.index("\n## ", debut) + 1
+    sans = md[:debut] + md[fin:]
+    avec = dictionnaire.ajouter_section(sans, p)
+    assert "## loi_inverse.csv\n" in avec
+    assert "\n\n\n" not in avec
+
+
+def test_historique_un_point_par_extraction_du_rpps():
+    """Points mineurs du 8 décembre 2026 : l'historique des effectifs (site_data.json, « historique ») datait chaque
+    point du jour du calcul, si bien que l'extraction du RPPS du 3 décembre y figurait trois fois (3, 4 et 8 décembre)
+    et celles d'octobre jusqu'à huit fois. Règle « une seule date par source » : un point par extraction, à la date de
+    l'extraction, celle que le journal de chaque calcul consigne (date_donnees de « RPPS activité »)."""
+    from pipeline import config, export
+    h = export._historique(config.RESULTATS / "historique")
+    if h is None:
+        return
+    dates = set(h["date"])
+    assert "2026-12-03" in dates and "2026-12-04" not in dates and "2026-12-08" not in dates
+    assert not h.duplicated(["date", "prof"]).any()
+    # chaque date est celle d'une extraction consignée dans un journal de calcul
+    extractions = set()
+    for j in config.RESULTATS.glob("20*/journal.json"):
+        d = export._date_rpps_du_calcul(j.parent.name)
+        if d:
+            extractions.add(d)
+    assert dates <= extractions, sorted(dates - extractions)
+
+
+def test_territoires_epingles_sans_libelle_familier():
+    """Points mineurs du 8 décembre 2026 : l'en-tête nommait les territoires épinglés « Mon territoire » ou « Mes
+    territoires », registre familier comme celui retiré de l'accueil (règles du projet, partie 9). Ils sont nommés
+    comme le bouton de la fiche, « Territoire épinglé » ou « Territoires épinglés »."""
+    from pipeline import config
+    js = (config.RACINE / "gabarits" / "epingle.js").read_text(encoding="utf-8")
+    assert "Mon territoire" not in js and "Mes territoires" not in js
+    assert '(ep.length>1?"Territoires épinglés":"Territoire épinglé")' in js
 
 
 def test_accueil_bande_comparer_visible_sur_les_deux_fonds():

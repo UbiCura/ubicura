@@ -938,7 +938,7 @@ def ajouter_section(md: str, p: Path) -> str:
     apres = next((pos for pos, nom in titres if nom > p.name), None)
     if apres is None:
         return md.rstrip("\n") + "\n\n" + bloc
-    return md[:apres] + bloc + "\n" + md[apres:]
+    return md[:apres] + bloc + md[apres:]  # bloc finit déjà par une ligne vide
 
 
 def _section_suite(p: Path, desc: str, local: dict) -> list[str]:

@@ -273,7 +273,12 @@ def ecrire(agg, ref, professions, insee, R, diplomes, jour=None):
     _csv(diplomes.dropna(axis=1, how="all") if diplomes is not None else None, out / "diplomes_psychologues.csv")
 
     # --- historique (effectifs départementaux datés)
-    e = agg.effectifs["dep"].assign(date=jour)
+    # la date de l'extraction du RPPS voyage avec le fichier : l'historique ne garde qu'un point par extraction, à
+    # cette date (une seule date par source), même quand plusieurs calculs portent sur la même extraction
+    from .sources import rpps
+    from .util import date_version, lire_meta
+    meta = rpps.META_LUE or lire_meta(config.BRUT / "rpps_activite.txt")
+    e = agg.effectifs["dep"].assign(date=jour, date_rpps=date_version(meta) if meta else None)
     _csv(e, hist / f"effectifs_dep_{jour}.csv")
     serie = _historique(hist)
     # photographie des comptes de cette extraction du RPPS, pour suivre les figures dans le temps (26 octobre 2026)
@@ -720,14 +725,36 @@ def _enregistrements(t, cols):
              for k, v in r.items()} for r in t.to_dict("records")]
 
 
-def _historique(hist: Path):
-    fichiers = sorted(hist.glob("effectifs_dep_*.csv"))
-    if not fichiers:
+def _date_rpps_du_calcul(jour: str) -> str | None:
+    """Date de l'extraction du RPPS sur laquelle a porté le calcul du jour, lue dans son journal (date_donnees de la
+    source « RPPS activité »), ou None si le journal manque."""
+    f = config.RESULTATS / jour / "journal.json"
+    try:
+        sources = json.loads(f.read_text(encoding="utf-8")).get("sources") or []
+    except (OSError, ValueError):
         return None
-    parts = [pd.read_csv(f, sep=";", decimal=",", dtype={"code": str}) for f in fichiers]
-    h = pd.concat(parts)
-    h = h[h["mode"] == "all"].groupby(["date", "prof"])["n"].sum().reset_index()
-    return h
+    for s in (sources.values() if isinstance(sources, dict) else sources):
+        if isinstance(s, dict) and s.get("source") == "RPPS activité" and s.get("date_donnees"):
+            return str(s["date_donnees"])[:10]
+    return None
+
+
+def _historique(hist: Path):
+    """Effectifs nationaux par profession, un point par extraction du RPPS, daté de l'extraction (points mineurs du
+    8 décembre 2026 : chaque calcul ajoutait un point daté du jour du calcul, la même extraction revenait jusqu'à huit
+    fois). Quand plusieurs calculs portent sur la même extraction, le plus récent est gardé. Un fichier dont la date
+    d'extraction est inconnue est laissé de côté plutôt que daté du jour du calcul."""
+    parts = {}
+    for f in sorted(hist.glob("effectifs_dep_*.csv")):
+        t = pd.read_csv(f, sep=";", decimal=",", dtype={"code": str})
+        jour = f.stem.removeprefix("effectifs_dep_")
+        d = t["date_rpps"].dropna().iloc[0] if "date_rpps" in t and t["date_rpps"].notna().any() else _date_rpps_du_calcul(jour)
+        if d:
+            parts[str(d)[:10]] = t.assign(date=str(d)[:10])  # fichiers triés : le calcul le plus récent remplace
+    if not parts:
+        return None
+    h = pd.concat(parts.values())
+    return h[h["mode"] == "all"].groupby(["date", "prof"])["n"].sum().reset_index()
 
 
 def _parcours(agg, ins, lab):

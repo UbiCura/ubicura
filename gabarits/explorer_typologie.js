@@ -15,7 +15,7 @@ const habitantsT = n => n >= 1e6 ? f1(n / 1e6) + " million" + (n >= 2e6 ? "s" 
 // jamais recalculé (audit d'un regard neuf du 30 novembre 2026, A10 : l'ancien repli avait ses propres noms) ; un
 // nom absent des données se dit par le seul numéro du groupe
 const nomGroupeT = (fam, c) => DI.typo.noms[fam + "|" + c] || `Groupe ${c}`;
-// case d'indice colorée sur l'échelle encre et cuivre de l'atlas, texte de contraste au moins 4,5
+// case d'indice colorée sur l'échelle corail, gris et indigo de l'atlas, texte de contraste au moins 4,5
 const DIV_T = () => ["--d0", "--d1", "--d2", "--d3", "--d4", "--d5", "--d6"].map(v => getComputedStyle(document.documentElement).getPropertyValue(v).trim() || "#888");
 function lumT(f) { const c = d3.rgb(f), l = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * l(c.r) + .7152 * l(c.g) + .0722 * l(c.b); }
 const contrT = (a, b) => { const x = lumT(a), y = lumT(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };

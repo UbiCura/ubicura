@@ -78,7 +78,7 @@ function offreBesoin(){
   if(sigBv.length)document.getElementById("bvLegende").innerHTML+='<div class="legende-signaux">'+legendeSignaux(sigBv)+'</div>';
   document.getElementById("bvLimite").innerHTML=limiteHtml([S.bvVar,"prof:"+p,...sigBv],[]);
   aideApres("bvAide","bvPhrase",S.bvVar);
-  document.getElementById("bvNote").textContent="Tiers calculés sur les départements, Mayotte écartée (population de référence incertaine). Zones, Moran local bivarié, indicateur du département rapproché de la densité moyenne de ses voisins (densité en logarithme), 999 permutations, correction de Benjamini-Hochberg au seuil de 5 %. Les zones ne sont calculées que pour les psychiatres, les psychologues, les psychiatres qualifiés pour l’enfant et les généralistes. Détail dans offre_besoin_lisa.csv.";
+  document.getElementById("bvNote").textContent="Tiers calculés sur les départements, Mayotte écartée (population de référence incertaine). Zones, Moran local bivarié, indicateur du département rapproché de la densité moyenne de ses voisins (densité en logarithme), 999 permutations, correction de Benjamini-Hochberg au seuil de 5 %. Les zones ne sont calculées que pour les psychiatres, les psychologues, les psychiatres qualifiés pour l’enfant et l’adolescent (toutes voies) et les généralistes. Détail dans offre_besoin_lisa.csv.";
 }
 // lien local entre niveau de vie et densité, régression géographiquement pondérée (audit 2.6)
 function gwrCarte(){

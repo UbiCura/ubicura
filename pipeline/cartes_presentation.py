@@ -330,7 +330,7 @@ def legende_classes(bornes: list) -> list[str]:
 
 def lisere(F: Formes, lv: str, code: str) -> str:
     """Liseré de 3 px de la couleur du fond sous le contour du territoire choisi : sans lui, le contour se perdait dans
-    les classes foncées des cartes (1,4 à 1,9:1 en canard sur fond clair, contre-vérification esthétique du
+    les classes foncées des cartes (1,4 à 1,9:1 en indigo sur fond clair, contre-vérification esthétique du
     31 octobre 2026). outils/controle_finition.py vérifie que chaque contour choisi a le sien."""
     return F.forme(lv, code, fill="none", stroke=_v("--bg", "#FFFFFF"), stroke_width="8.5", stroke_linejoin="round",
                    **{"class": "choisi-lisere"})

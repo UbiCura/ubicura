@@ -185,7 +185,7 @@ function comparer(el,o){
   const nom=id=>NOMT[id]||INSTR.inds[IDX[id]].court,cv=document.createElement('canvas').getContext('2d'),lmax=W-mr-(ml-22);
   // la marge des noms s'élargit avec la figure (jusqu'à 260 px) pour qu'aucun nom ne dépasse deux lignes, comme les autres rangées
   // en colonne large aussi, un nom plus long que sa marge passe à la ligne : posé d'un bloc, il sortait du cadre sur
-  // tablette (« Psychiatres qualifiés pour l’enfant… », contrôle du 8 décembre 2026)
+  // tablette (« Psychiatres qualifiés pour l’enfant et l’adolescent… », contrôle du 8 décembre 2026)
   cv.font=`${etroit?13:14}px ${getComputedStyle(el).fontFamily}`;const lm=etroit?lmax:lab-2;
   const noms=LIGNES.map(id=>{const out=[];let cur='';
     nom(id).split(' ').forEach(m=>{const t=cur?cur+' '+m:m;if(cur&&cv.measureText(t).width>lm){out.push(cur);cur=m}else cur=t});out.push(cur);return out});

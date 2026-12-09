@@ -248,7 +248,7 @@ const nbPlan=l=>l.pts.length?fmt.format(l.pts.length)+" structure"+(l.pts.length
 // dossier DRG CRM:0072209), Plan IGN sous Licence Ouverte 2.0, usage commercial compris (pipeline/licences.py, ign-lo-2.0)
 const IGN_PLAN="https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&TILEMATRIXSET=PM_0_19&FORMAT=image/png&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}";
 const IGN_MENTION='© IGN – <a href="https://cartes.gouv.fr/" target="_blank" rel="noopener">Plan IGN</a>';
-// points posés sur le fond clair du plan, mêmes couleurs dans les deux thèmes : canard, et la structure choisie à
+// points posés sur le fond clair du plan, mêmes couleurs dans les deux thèmes : indigo, et la structure choisie à
 // l'encre (l'ocre est réservé au signal « ! », direction visuelle du 31 octobre 2026)
 const PLAN_POINT="#3B32A8",PLAN_CHOISI="#0F1424";
 const planIgn=()=>!!(window.L&&window.L.map);

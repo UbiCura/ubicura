@@ -22,7 +22,7 @@
       document.querySelectorAll('svg use[href="#g'+LETTRE[p[0]]+p[1]+'"]:not(.choisi),[data-t="'+x.t+'"]').forEach(function(e){e.classList.add(cl)})})}
   function nav(){
     var n=document.getElementById("epingle-nav");if(!n)return;n.hidden=!ep.length;if(!ep.length){n.innerHTML="";return}
-    var h=(ep.length>1?"Mes territoires":"Mon territoire")+" "+ep.map(function(x,i){return '<a href="'+fiche(x.t)+'">'+esc(x.nm)+'</a><button type="button" data-retirer="'+i+'" aria-label="Ne plus épingler '+esc(x.nm)+'">×</button>'}).join(" ");
+    var h=(ep.length>1?"Territoires épinglés":"Territoire épinglé")+" "+ep.map(function(x,i){return '<a href="'+fiche(x.t)+'">'+esc(x.nm)+'</a><button type="button" data-retirer="'+i+'" aria-label="Ne plus épingler '+esc(x.nm)+'">×</button>'}).join(" ");
     if(ep.length>1)h+=' <a href="'+racine+"comparer.html#t="+ep.map(function(x){return x.t}).join(",")+'">Comparer</a>';
     n.innerHTML=h;
     n.querySelectorAll("[data-retirer]").forEach(function(b){b.onclick=function(){ep.splice(+b.dataset.retirer,1);ecrire(ep);maj()}})}

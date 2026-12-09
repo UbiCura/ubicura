@@ -473,7 +473,7 @@ def donnees(f: dict, bandes: list, ks: list, dn, cat: dict, cat_pages: dict, niv
     blocs = []
     for b, titre, tid, quoi in (
             (next(x for x in bandes if x["id"] == "sm"), "Repères en santé mentale", "t-rep-sm",
-             "d’abord le CMP pour adultes, les psychiatres qualifiés pour l’enfant et les affections psychiatriques de "
+             "d’abord le CMP pour adultes, les psychiatres qualifiés pour l’enfant et l’adolescent, et les affections psychiatriques de "
              "longue durée, qui résument l’offre et le recours"),
             (next(x for x in bandes if x["id"] == "sante"), "Repères en santé", "t-rep-sante",
              "d’abord les médecins généralistes (et, sous eux, ceux qui exercent en libéral), les infirmiers et la "

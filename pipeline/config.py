@@ -207,7 +207,7 @@ DEPARTEMENTS_EXCLUS_CROISEMENTS = ["976"]
 # à part, confirmé le 28 octobre 2026.
 ZONES_TERRESTRES = {"2A": "corse", "2B": "corse", "971": "971", "972": "972", "973": "973", "974": "974",
                     "976": "976"}
-# Carte bivariée offre et besoin (audit 4.2), 3 tiers de l'offre (canard) sur 3 tiers de l'indicateur (cuivre), les
+# Carte bivariée offre et besoin (audit 4.2), 3 tiers de l'offre (indigo) sur 3 tiers de l'indicateur (corail), les
 # couleurs du fond clair des jetons --bv0 à --bv8 de style.css (le bleu et rouge de Joshua Stevens jusqu'au 5 novembre
 # 2026). Indice offre x 3 + indicateur, du plus bas au plus haut.
 BIVARIEE = ["#ACAAAC", "#B78A7E", "#AA614B", "#8688AF", "#8E6E7F", "#844D4C", "#595BA0", "#5F4975", "#583346"]  # indigo et corail, jetons --bv0 à --bv8 de style.css (8 décembre 2026)
@@ -1584,8 +1584,8 @@ DOUBLE_ELOIGNEMENT_CHAMPS = {
     "adultes": (["psychiatre"],
                 "Sans psychiatre déclaré dans l'intercommunalité et à plus de 20 km d'un CMP pour adultes"),
     "enfants": (["q_psychiatrie_enfant"],
-                "Sans psychiatre qualifié pour l'enfant dans l'intercommunalité et à plus de 20 km d'un CMP pour "
-                "enfants, d'un CMPP ou d'un CAMSP"),
+                "Sans psychiatre qualifié pour l'enfant et l'adolescent dans l'intercommunalité et à plus de 20 km "
+                "d'un CMP pour enfants, d'un CMPP ou d'un CAMSP"),
 }
 GROUPE_DISTANCES = "Distance aux structures de soins"
 SOURCE_LIEUX = "ANS, offres de santé (ROR) et FINESS, réunis sans double compte"

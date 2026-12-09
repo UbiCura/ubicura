@@ -10,4 +10,5 @@ openpyxl>=3.1
 py7zr>=0.22
 xlrd>=2.0.1
 pypdf>=4.0
+pypdfium2>=4.0   # rendu des pages des PDF, outils/controle_pdf.py (9 décembre 2026)
 cryptography>=41

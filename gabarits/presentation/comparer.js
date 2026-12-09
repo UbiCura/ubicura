@@ -8,7 +8,7 @@
   var IND = {}; A.ind.forEach(function (i) { IND[i.id] = i; });
   var NIVPL = { reg: "régions", dep: "départements", epci: "intercommunalités" }, NIV1 = { reg: "Région", dep: "Département", epci: "Intercommunalité" };
   var LIGNES = [
-    ["Santé mentale", [["prof:psychologue:all", "Psychologues", "pour 10 000 habitants"], ["prof:psychiatre:all", "Psychiatres", "pour 10 000 habitants"], ["prof:q_psychiatrie_enfant:all", "Psychiatres qualifiés pour l'enfant", "pour 10 000 habitants"],
+    ["Santé mentale", [["prof:psychologue:all", "Psychologues", "pour 10 000 habitants"], ["prof:psychiatre:all", "Psychiatres", "pour 10 000 habitants"], ["prof:q_psychiatrie_enfant:all", "Psychiatres qualifiés pour l'enfant et l'adolescent (toutes voies)", "pour 10 000 habitants"],
       ["lieux_lieu_cmp_adultes", "CMP pour adultes", "pour 100 000 habitants"], ["lieux_lieu_cmp_enfants", "CMP pour enfants", "pour 100 000 moins de 15 ans"], ["lieux_lieu_cattp", "CATTP", "pour 100 000 habitants"], ["lieux_lieu_cmpp", "CMPP", "pour 100 000 moins de 15 ans"], ["lieux_lieu_csapa", "CSAPA", "pour 100 000 habitants"],
       ["dist_lieu_cmp_adultes", "Distance au CMP pour adultes", "km, médiane des habitants"]]],
     ["Offre de soins en santé", [["prof:medecin_generaliste:all", "Médecins généralistes", "pour 10 000 habitants"], ["prof:infirmier:all", "Infirmiers", "pour 10 000 habitants"], ["prof:masseur_kinesitherapeute:all", "Masseurs-kinésithérapeutes", "pour 10 000 habitants"], ["prof:sage_femme:all", "Sages-femmes", "pour 10 000 habitants"], ["dist_lieu_urgences", "Distance au service d'urgences", "km, médiane des habitants"]]],
@@ -105,20 +105,36 @@
       (meme ? "à l’" + A.aff.ensemble[lv].charAt(0).toLowerCase() + A.aff.ensemble[lv].slice(1) : "au repère du niveau de chaque territoire");
     $("formesS").innerHTML = T.map(function (x) { return "<span>" + marque(x.j) + esc(x.nm) + "</span>"; }).join("");
     var lab = etroit ? 0 : 230, lh = etroit ? 72 : 48, top = 8, ml = lab + 30, mr = 30, n = profs.length;
-    var X = function (r) { return ml + (Math.log2(r) + 2) / 4 * (W - ml - mr); }, H = top + n * lh + 30, sv = "", absents = 0;
+    // un nom long passe à la ligne, mesuré sur sa police, et sa rangée s'agrandit d'autant (comme la figure « Comparer » de
+    // l'accueil ; le nom long du catalogue d'une profession sortait du cadre, contrôle du 9 décembre 2026)
+    var cv = document.createElement("canvas").getContext("2d"), lm = (etroit ? W - 16 : lab - 8) * 0.88;   // marge : la police mesurée peut différer de peu de celle du dessin
+    cv.font = (etroit ? 13 : 14) + "px " + (getComputedStyle(el).fontFamily || "sans-serif");
+    var noms = profs.map(function (id) {
+      var out = [], cur = "";
+      nomLigne(id).split(" ").forEach(function (m) { var t = cur ? cur + " " + m : m; if (cur && cv.measureText(t).width > lm) { out.push(cur); cur = m; } else cur = t; });
+      out.push(cur); return out;
+    });
+    var y0 = [], bas = top;
+    noms.forEach(function (l) { y0.push(bas); bas += lh + (etroit ? l.length - 1 : Math.max(0, l.length - 2)) * 16; });
+    var X = function (r) { return ml + (Math.log2(r) + 2) / 4 * (W - ml - mr); }, H = bas + 30, sv = "", absents = 0;
     var ink = couleur("--ink"), ligne = couleur("--line"), muted = couleur("--muted");
-    sv += '<rect x="' + X(0.8) + '" y="' + top + '" width="' + (X(1.25) - X(0.8)) + '" height="' + n * lh + '" fill="' + ink + '" fill-opacity=".07"/>';
+    // en colonne étroite, le nom se pose au-dessus de sa rangée : bande et traits s'interrompent à sa hauteur, comme sur
+    // la figure de l'accueil (8 décembre 2026)
+    var segs = etroit ? noms.map(function (l, j) { return [y0[j] + 21 + (l.length - 1) * 16, j + 1 < n ? y0[j + 1] : bas]; }) : [[top, bas]];
+    segs.forEach(function (sg) { sv += '<rect x="' + X(0.8) + '" y="' + sg[0] + '" width="' + (X(1.25) - X(0.8)) + '" height="' + (sg[1] - sg[0]) + '" fill="' + ink + '" fill-opacity=".07"/>'; });
     [[0.25, "4 fois moins"], [0.5, "moitié"], [1, meme ? "ensemble" : "repère"], [2, "double"], [4, "4 fois plus"]].forEach(function (g) {
       var r = g[0];
-      sv += '<line x1="' + X(r) + '" x2="' + X(r) + '" y1="' + top + '" y2="' + (top + n * lh) + '" stroke="' + (r === 1 ? ink : ligne) + '" stroke-width="' + (r === 1 ? 1.5 : 1) + '"/>';
+      segs.forEach(function (sg) { sv += '<line x1="' + X(r) + '" x2="' + X(r) + '" y1="' + sg[0] + '" y2="' + sg[1] + '" stroke="' + (r === 1 ? ink : ligne) + '" stroke-width="' + (r === 1 ? 1.5 : 1) + '"/>'; });
       if (etroit && (r === 0.25 || r === 4)) return;
       sv += '<text x="' + X(r) + '" y="' + (H - 8) + '" text-anchor="' + (r === 4 ? "end" : r === 0.25 ? "start" : "middle") + '" font-size="12" fill="' + (r === 1 ? ink : muted) + '">' + g[1] + "</text>";
     });
     profs.forEach(function (id, j) {
-      var cy = top + j * lh + (etroit ? 44 : lh / 2), nom = esc(nomLigne(id)), halo = ' stroke="' + couleur("--bg") + '" stroke-width="4" paint-order="stroke"';
+      var l = noms[j], hj = (j + 1 < n ? y0[j + 1] : bas) - y0[j], cy = y0[j] + (etroit ? 44 + (l.length - 1) * 16 : hj / 2);
+      var halo = ' stroke="' + couleur("--bg") + '" stroke-width="4" paint-order="stroke"';
+      var tsp = function (x) { return l.map(function (t, i) { return '<tspan x="' + x + '" dy="' + (i ? 16 : 0) + '">' + esc(t) + "</tspan>"; }).join(""); };
       sv += '<line x1="' + (ml - 22) + '" x2="' + (W - mr + 22) + '" y1="' + cy + '" y2="' + cy + '" stroke="' + ligne + '" stroke-width="1"/>';
-      sv += etroit ? '<text x="' + (ml - 22) + '" y="' + (top + j * lh + 15) + '" font-size="13" fill="' + ink + '"' + halo + '>' + nom + "</text>"
-        : '<text x="' + lab + '" y="' + (cy + 4) + '" text-anchor="end" font-size="14" fill="' + ink + '"' + halo + '>' + nom + "</text>";
+      sv += etroit ? '<text x="' + (ml - 22) + '" y="' + (y0[j] + 15) + '" font-size="13" fill="' + ink + '"' + halo + '>' + tsp(ml - 22) + "</text>"
+        : '<text x="' + lab + '" y="' + (cy + 4 - (l.length - 1) * 8) + '" text-anchor="end" font-size="14" fill="' + ink + '"' + halo + '>' + tsp(lab) + "</text>";
       T.forEach(function (x, t) {
         var c = cel(id, x.t, x.k);
         if (!c || c.lv !== x.t || /[prn]/.test(c.code) || (c.code !== "a" && (c.v == null || !c.ref))) { absents++; return; }

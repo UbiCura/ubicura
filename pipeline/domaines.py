@@ -39,7 +39,7 @@ DOMAINES = [
      "croiser": ["Les psychologues selon le niveau de vie", "x=revenu_median&y=prof:psychologue:all&lv=epci"]},
     {"id": "enfance", "nom": "Enfance, éducation et familles", "court": "Enfance et familles",
      "pourquoi": "Les familles, la protection de l'enfance et le handicap de l'enfant éclairent l'offre pour l'enfant, "
-                 "CMP pour enfants, CMPP, CAMSP et psychiatres qualifiés pour l'enfant.",
+                 "CMP pour enfants, CMPP, CAMSP et psychiatres qualifiés pour l'enfant et l'adolescent.",
      "sous": ["Familles", "Protection de l'enfance", "Handicap de l'enfant", "Formation"],
      "phares": ["part_monoparentales", "ase_mesures", "handicap_places_enfants", "eleves_handicap", "caf_aeeh"],
      "croiser": ["Familles monoparentales et distance au CMP pour enfants",

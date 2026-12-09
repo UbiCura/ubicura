@@ -451,7 +451,7 @@ def professions_principales(profs: list[dict], phares: list[str]) -> list[dict]:
     """Les professions principales (config.PROFESSIONS_PRINCIPALES) dans l'ordre de la liste des professions du site,
     plus toute profession de « En bref » qui n'en est pas : aucune n'est cachée parmi les autres (C11 de la relecture du
     14 novembre 2026). Une telle profession suit la principale de même famille qui sert le même public
-    (config.PUBLICS_CIBLES : le psychiatre qualifié pour l'enfant après le pédopsychiatre), sinon la dernière de sa
+    (config.PUBLICS_CIBLES : le psychiatre qualifié pour l'enfant et l'adolescent après le pédopsychiatre), sinon la dernière de sa
     famille, sinon elle ferme la liste."""
     public = lambda i: (config.PUBLICS_CIBLES.get(i["id"].removeprefix("prof:")) or (None, None))[1]  # noqa: E731
     base = [i for i in profs if i["id"].removeprefix("prof:") in config.PROFESSIONS_PRINCIPALES]

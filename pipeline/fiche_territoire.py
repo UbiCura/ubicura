@@ -26,7 +26,7 @@ NIV_PLURIEL = {"reg": "régions", "dep": "départements", "epci": "intercommunal
 # toutes les professions de la fiche, la santé mentale d'abord, puis la santé, jamais additionnées (prototype de
 # l'étape 2, demande du porteur du 30 octobre 2026 : rares, absentes et petits effectifs compris)
 PROFS_SM = [("psychiatre", "Psychiatres"), ("pedopsychiatre", "Pédopsychiatres"),
-            ("q_psychiatrie_enfant", "Psychiatres qualifiés pour l'enfant"), ("psychologue", "Psychologues"),
+            ("q_psychiatrie_enfant", "Psychiatres qualifiés pour l'enfant et l'adolescent (toutes voies)"), ("psychologue", "Psychologues"),
             ("psychotherapeute", "Psychothérapeutes"), ("q_addictologie", "Médecins qualifiés en addictologie")]
 PROFS_SANTE = [("medecin_generaliste", "Médecins généralistes"), ("infirmier", "Infirmiers"),
                ("masseur_kinesitherapeute", "Masseurs-kinésithérapeutes"), ("chirurgien_dentiste", "Chirurgiens-dentistes"),

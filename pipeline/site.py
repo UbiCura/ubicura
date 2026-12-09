@@ -84,9 +84,12 @@ def md_html(texte: str, graphiques: Path | None, imprimer=False, donnees: dict |
         corps = re.sub(r"<table>(.*?)</table>", lambda m: ('<table class="longue">' if m.group(1).count("<tr") > 16
                                                             else "<table>") + m.group(1) + "</table>", corps, flags=re.S)
         # un petit titre suivi d'un tableau court forme un bloc insécable, sinon le titre peut rester seul en bas de
-        # page (rapport santé du 13 octobre 2026, « Handicap, adultes »)
+        # page (rapport santé du 13 octobre 2026, « Handicap, adultes »). Court veut dire dix lignes au plus : un tableau
+        # plus long partait entier à la page suivante en laissant une demi-page vide (relecture des PDF du 9 décembre
+        # 2026, « Spécialités chirurgicales ») ; son titre reste alors avec ses premières lignes (style.css, h4+*)
         corps = re.sub(r"(<h([4-6])[^>]*>(?:(?!</h\2>).)*</h\2>\s*)(<table>(?:(?!</table>).)*</table>)",
-                       r'<div class="ensemble">\1\3</div>', corps, flags=re.S)
+                       lambda m: (f'<div class="ensemble">{m.group(1)}{m.group(3)}</div>' if m.group(3).count("<tr") <= 11
+                                  else m.group(0)), corps, flags=re.S)
 
     def figure(m):
         nom = m.group(1)
@@ -110,6 +113,10 @@ def md_html(texte: str, graphiques: Path | None, imprimer=False, donnees: dict |
                                for i, n in enumerate(noms)) + "</div>")
             contenu = "".join(f'<div class="variante"{"" if i == 0 else " hidden"}>{x}</div>' for i, x in enumerate(svgs))
         zoom = any(z in nom for z in ZOOMABLES) and not imprimer
+        # à l'impression, une figure en hauteur (cartes nationales) prend la largeur de la colonne au lieu d'être bridée à
+        # 115 mm de haut, où ses légendes tombaient à 3 ou 4 points (relecture des PDF du 9 décembre 2026, style.css)
+        vb = re.search(r'viewBox="[-\d.]+ [-\d.]+ ([\d.]+) ([\d.]+)"', svg)
+        portrait = imprimer and vb is not None and float(vb.group(2)) >= float(vb.group(1))
         # données de la figure, proposées par « Citer et exporter » (gabarits/figures.js)
         attr = ""
         if donnees:
@@ -119,7 +126,7 @@ def md_html(texte: str, graphiques: Path | None, imprimer=False, donnees: dict |
                 fichier = csv + (".zip" if src.stat().st_size > 2_000_000 else "")
                 attr = f' data-donnees="{donnees["prefixe"]}{fichier}" data-donnees-nom="{fichier}"'
         # titre au-dessus de la figure, comme dans l'atlas, puis la figure elle-même
-        return (f'<figure class="graphique{" zoomable" if zoom else ""}"{attr}>'
+        return (f'<figure class="graphique{" zoomable" if zoom else ""}{" portrait" if portrait else ""}"{attr}>'
                 # titre sans numéro, comme les tableaux (22 octobre et 1er novembre 2026)
                 + (f'<figcaption class="small muted"><span class="leg">'
                    f'{legende.group(1)}</span>.</figcaption>' if legende else "")
@@ -135,10 +142,76 @@ def md_html(texte: str, graphiques: Path | None, imprimer=False, donnees: dict |
     # alignée à gauche comme toutes les listes (7 novembre 2026)
     corps = re.sub(r'(<h3 id="indicateurs-de-contexte">.*?</h3>)(.*?)(?=<h[1-6]|\Z)',
                    lambda m: m.group(1) + m.group(2).replace("<p><strong>", '<p class="glossaire"><strong>'), corps, flags=re.S)
-    corps = tableaux_larges(corps)
+    corps = colonnes_de_texte(tableaux_larges(corps))
     if imprimer:
         corps = tableaux_etroits(coupures_fichiers(annexe_technique(a_savoir_une_fois(corps))))
+        # un encadré long peut se couper entre deux pages, sinon il part entier et laisse une demi-page vide (relecture
+        # des PDF du 9 décembre 2026, style.css)
+        corps = re.sub(r'<p class="(comment-lire|a-savoir)">(.*?)</p>', lambda m: (f'<p class="{m.group(1)} long">' if len(
+            _sans_balises(m.group(2))) > 400 else m.group(0)[:m.group(0).index(">") + 1]) + m.group(2) + "</p>", corps, flags=re.S)
     return titre, corps, md.toc
+
+
+# Colonnes de texte des tableaux des rapports (relecture des PDF du 9 décembre 2026) : la feuille de style aligne à droite
+# toutes les colonnes sauf la première, pour les nombres ; une colonne de texte (« Indicateur », « Source ») y prenait un
+# bord gauche en drapeau. Elle porte la classe « t », alignée à gauche. Une cellule qui commence par un nombre, un
+# intervalle (« de 0,63 à 0,69 ») ou un mot de statut (« aucun », « non calculée ») compte comme un nombre.
+# Mots de statut en minuscules seulement (« Non comptées parmi les CMP » est un texte) ; « moins de » et « plus de »
+# suivis d'un pourcentage (« moins de 15 ans » est un texte). Relecture indépendante du 9 décembre 2026.
+_STATUTS = re.compile(r"(?:aucune?|non|oui|sans objet|n\.d\.|non diffusée?|non calculée?|non recensée?)(?:\s|$)|[–—-]$|"
+                      r"(?:moins|plus) de [−-]?\d+(?:[,.]\d+)?\s*%")
+_NOMBRE = re.compile(r"[−+×≈~<>≤≥-]?\s*\d|de [−-]?\d")
+
+
+def colonne_de_texte(cellules: list[str]) -> bool:
+    """Vrai si au moins la moitié des cellules non vides d'une colonne sont du texte, ni nombre ni statut."""
+    from html import unescape   # « &lt; 0,001 » est un nombre
+    vues = [c for c in (unescape(_sans_balises(x)).replace(" ", " ").replace(" ", " ").strip()
+                        for x in cellules) if c]
+    if not vues:
+        return False
+    # un statut (« aucune », « non diffusé ») ne compte ni pour le texte ni pour les nombres : dix « aucune » et neuf
+    # « exercice surtout salarié » font une colonne de texte (relecture indépendante du 9 décembre 2026)
+    nombres = sum(1 for c in vues if _NOMBRE.match(c) and not _STATUTS.match(c))
+    texte = sum(1 for c in vues if not (_NOMBRE.match(c) or _STATUTS.match(c)))
+    return texte > 0 and texte >= nombres
+
+
+def colonnes_de_texte(corps: str) -> str:
+    """Pose la classe « t » sur les cellules des colonnes de texte de chaque tableau, première colonne exceptée."""
+    from html import unescape
+
+    def tableau(m):
+        t = m.group(0)
+        lignes = re.findall(r"<tr>(.*?)</tr>", t, flags=re.S)
+        cols: dict = {}
+        for l in lignes:
+            if "<td" in l:
+                for j, c in enumerate(re.findall(r"<td[^>]*>(.*?)</td>", l, flags=re.S)):
+                    cols.setdefault(j, []).append(c)
+        texte = {j for j, cs in cols.items() if j > 0 and colonne_de_texte(cs)}
+
+        def ligne(ml):
+            j = -1
+
+            def cellule(mc):
+                nonlocal j
+                j += 1
+                balise, attr, contenu = mc.group(1), mc.group(2) or "", mc.group(3)
+                if "class=" in attr:
+                    return mc.group(0)
+                if j in texte:
+                    classe = "t"
+                # un nombre ou un intervalle court (« de 0,63 à 0,69 ») ne se coupe pas sur deux lignes
+                elif j > 0 and balise == "td" and len(unescape(_sans_balises(contenu))) <= 18:
+                    classe = "court"
+                else:
+                    return mc.group(0)
+                # une cellule qui porte déjà des attributs (alignement d'un tableau Markdown) les garde, la classe s'ajoute
+                return f'<{balise}{attr} class="{classe}">{contenu}</{balise}>'
+            return "<tr>" + re.sub(r"<(t[hd])(\s[^>]*)?>(.*?)</\1>", cellule, ml.group(1), flags=re.S) + "</tr>"
+        return re.sub(r"<tr>(.*?)</tr>", ligne, t, flags=re.S)
+    return re.sub(r"<table[^>]*>.*?</table>", tableau, corps, flags=re.S)
 
 
 # ---------------------------------------------------------------- PDF des rapports (harmonisation, lot 5, 22 octobre 2026)
@@ -1075,6 +1148,21 @@ def _tour(nom: str) -> None:
         CHRONO.tour(nom)
 
 
+def reprendre_limites(site_data: dict) -> None:
+    """Textes des limites relus dans le catalogue à chaque construction, pour qu'une limite corrigée paraisse sans refaire
+    les calculs ; les territoires concernés, calculés à l'exécution, sont gardés (13 novembre 2026). Une limite dont le
+    texte est écrit à l'exécution (limites.CALCULEES, écarts aux séries de la DREES) garde ce texte : le site refait
+    seul le remplaçait par le repli de config, la version du 8 décembre 2026 en ligne le montrait."""
+    from . import limites as _lim
+    for k, L in config.LIMITES.items():
+        e = site_data.setdefault("limites", {}).setdefault(k, {})
+        e.update(risque=L["risque"], sources=L["sources"], nom=_lim.NOMS.get(k, k))
+        if not (k in _lim.CALCULEES and e.get("texte")):
+            e.update(texte=L["texte"], court=config.LIMITES_COURT.get(k, ""))
+    # limites calculées à l'exécution (spécialités surtout salariées), reprises pour la page méthode
+    _lim.completer(site_data.get("limites"))
+
+
 def construire(pdf=True, groupes: set | None = None) -> Path:
     """Construit le site. groupes, les seuls groupes de pages à refaire (GROUPES), par le même chemin que la construction
     complète ; le référencement, la règle d'affichage et les contrôles de la construction sont toujours faits. None, tout."""
@@ -1127,15 +1215,7 @@ def construire(pdf=True, groupes: set | None = None) -> Path:
     shutil.copytree(GABARITS / "cesure", SITE / "cesure", dirs_exist_ok=True)
     env = _environnement()
     site_data = json.loads((dernier / "site_data.json").read_text(encoding="utf-8"))
-    # textes des limites relus dans le catalogue à chaque construction, pour qu'une limite corrigée paraisse sans refaire
-    # les calculs ; les territoires concernés, calculés à l'exécution, sont gardés (13 novembre 2026)
-    from . import limites as _lim
-    for k, L in config.LIMITES.items():
-        e = site_data.setdefault("limites", {}).setdefault(k, {})
-        e.update(risque=L["risque"], texte=L["texte"], sources=L["sources"], nom=_lim.NOMS.get(k, k),
-                 court=config.LIMITES_COURT.get(k, ""))
-    # limites calculées à l'exécution (spécialités surtout salariées), reprises pour la page méthode
-    limites.completer(site_data.get("limites"))
+    reprendre_limites(site_data)
     commun = _commun(dernier, site_data)
     for iso in retirees:
         (SITE / "rapports" / iso).mkdir(parents=True, exist_ok=True)
@@ -1695,10 +1775,11 @@ def finir(env, commun, dernier, site_data, pages, rapports_cites, tout, fiches_s
         sys.path.insert(0, str(config.RACINE / "outils"))
         import controle_pdf  # noqa: E402
         pb_pdf = [x for f in sorted((SITE / "rapports" / dernier.name).glob("*.pdf")) if f.with_suffix(".html").exists()
-                  for x in controle_pdf.controle(f, f.with_suffix(".html"))]
+                  for x in controle_pdf.controle(f, f.with_suffix(".html")) + controle_pdf.controle_rendu(
+                      f, f.with_suffix(".html"))]
         for x in pb_pdf:
             log.warning("mise en page PDF : %s", x)
-        JOURNAL.controle("Rapports PDF, titres seuls en bas de page ou pages presque vides",
+        JOURNAL.controle("Rapports PDF, titres seuls en bas de page, pages à moitié vides, texte imprimé trop petit",
                          "aucun" if not pb_pdf else f"{len(pb_pdf)} cas")
     _tour("contrôle des PDF")
     # planche de style (page de travail _planche.html, jamais publiée) refaite à chaque construction : une

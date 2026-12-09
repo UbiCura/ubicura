@@ -55,11 +55,11 @@ def poser_unites(agg, ref) -> None:
 
 ENCRE, DISCRET, LIGNE = "var(--ink, #0F1424)", "var(--muted, #5B6275)", "var(--line, #E6E8EE)"
 # rampe des données (bleu d'encre depuis le 23 octobre 2026, le nom VIOLET est gardé pour ne pas toucher aux appels),
-# REPERE (encre) pour les repères (ensemble des territoires, France), CUIVRE pour un territoire sous l'ensemble ;
+# REPERE (encre) pour les repères (ensemble des territoires, France), CORAIL pour un territoire sous l'ensemble ;
 # l'ocre est réservé au signal « ! » (direction visuelle du 31 octobre 2026, étape 4 du 5 novembre)
 VIOLET = ["var(--r5, #1F1A5A)", "var(--r4, #3B32A8)", "var(--r3, #3A3392)", "var(--r2, #4B46AE)"]
 REPERE, OCRE_PALE, VIOLET_PALE = ENCRE, "var(--d1, #B4380A)", "var(--r1, #5D5DBF)"
-CUIVRE = "var(--d0, #6B1F02)"
+CORAIL = "var(--d0, #6B1F02)"
 PRINCIPALE = {"sm": "psychologue", "sante": "medecin_generaliste"}
 # Échelle typographique commune des figures (harmonisation, 22 octobre 2026). Trois tailles, telles qu'on les voit à
 # l'écran dans la colonne des rapports (LARGEUR_ECRAN pixels), titre, texte (étiquettes, légendes, valeurs) et petit
@@ -336,8 +336,9 @@ def eloignement(L, tid):
     largeur = (f.X(2) - f.X(1)) * .7
     for _, r in t.iterrows():
         x = f.X(r["decile"]) - largeur / 2
-        # plus loin que la médiane de la France en ocre, comme les territoires moins dotés de l'escalier des densités
-        c = OCRE_PALE if r["distance_mediane_km"] > fr else VIOLET[2]
+        # une distance n'a ni écart ni couleur de jugement (bandes_fiche) : une seule couleur pour toutes les barres,
+        # la France en pointillés sert de repère (relecture des PDF du 9 décembre 2026)
+        c = VIOLET[2]
         f.ajout(f'<rect x="{x:.1f}" y="{f.Y(r["distance_mediane_km"]):.1f}" width="{largeur:.1f}" '
                 f'height="{f.Y(0) - f.Y(r["distance_mediane_km"]):.1f}" fill="{c}" rx="2">'
                 f'<title>{"1er" if int(r["decile"]) == 1 else str(int(r["decile"])) + "e"} dixième de la population, distance médiane '
@@ -349,7 +350,7 @@ def eloignement(L, tid):
         if y_val - fs - 2 <= y_rep <= y_val + 3:
             if f.Y(0) - f.Y(v_) > 2 * fs + 6:
                 f.texte(x + largeur / 2, f.Y(v_) + fs + 3, nombre(v_, 1), "middle",
-                        ENCRE if c == OCRE_PALE else "#FFFFFF", "petit")
+                        "#FFFFFF", "petit")
                 continue
             y_val = y_rep - 4
         f.texte(x + largeur / 2, y_val, nombre(v_, 1), "middle", ENCRE, "petit")
@@ -730,7 +731,7 @@ def cartes_nationales(agg, ref, lab, R):
             out[f"tuiles_dep_{cle}"] = cartes.carte_tuiles(pos, rap, "Même carte en tuiles, un carré par département",
                                                            gris=gris)
         for cle, profs in MULTIPLES.items():
-            courts = {"q_psychiatrie_enfant": "Psychiatres qualifiés pour l'enfant"}
+            courts = {"q_psychiatrie_enfant": "Psychiatres qualifiés pour l'enfant et l'adolescent (toutes voies)"}
             series = []
             for p in profs:
                 if p in d and n[p].sum() > 0:

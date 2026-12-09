@@ -9,7 +9,7 @@ import math
 from html import escape
 
 from . import affichage as AF, config
-from .graphiques import CHASSE, CUIVRE, DISCRET, ENCRE, LIGNE, VIOLET, VIOLET_PALE, taille_role
+from .graphiques import CHASSE, CORAIL, DISCRET, ENCRE, LIGNE, VIOLET, VIOLET_PALE, taille_role
 from .lecture import nombre
 from .util import JOURNAL, log
 
@@ -86,7 +86,7 @@ FOND_ATLAS = config.INTER / "fond_atlas.topojson.json"
 
 # classes de densité rapportée à l'ensemble des territoires du même niveau (décision du 5 octobre 2026),
 # de la plus faible à la plus forte. Palette divergente,
-# cuivre en dessous de l'ensemble, canard au-dessus, et un gris neutre pour les territoires proches de l'ensemble,
+# corail en dessous de l'ensemble, indigo au-dessus, et un gris neutre pour les territoires proches de l'ensemble,
 # pour que la couleur soit réservée aux vrais écarts (révision du 4 octobre 2026).
 CLASSES = [(None, "var(--d0, #6B1F02)", "aucun professionnel"),
            (.5, "var(--d1, #B4380A)", "moins de la moitié de l'ensemble"),
@@ -448,7 +448,7 @@ def _legende(el, x, y, largeur, hasard=False):
 
 # Secteurs de psychiatrie (29 octobre 2026). Chaque secteur porte son code en clair, la couleur ne sert qu'à séparer
 # deux secteurs voisins (coloriage glouton du graphe des secteurs qui se touchent), d'où des teintes claires, sans le
-# cuivre des densités ni l'ocre réservé aux limites. Codes écrits à l'encre sombre, lisibles sur chaque teinte.
+# corail des écarts ni l'ocre réservé aux limites. Codes écrits à l'encre sombre, lisibles sur chaque teinte.
 TEINTES_SECTEURS = ["#cde2fb", "#c4ecdc", "#ddd8f7", "#d9ebc8", "#f6d5e2", "#e3e2dc", "#bfe0ea", "#efe3c9"]
 
 
@@ -645,6 +645,23 @@ def carte_france(geoms: dict, rapports: dict, titre: str, largeur=560, legende=T
     return _svg(largeur, fin + 6, titre, el)
 
 
+GRAS = 1.06   # un texte en gras est un peu plus large que la chasse moyenne de Work Sans
+
+
+def lignes_titre_case(nom: str, largeur: float, fs: float) -> list[str]:
+    """Le titre d'une case des petites cartes, coupé entre les mots avant le bord de la case (relecture indépendante
+    du 9 décembre 2026 : un nom long sortait de la figure)."""
+    lignes, cur = [], ""
+    for m in nom.split():
+        t = f"{cur} {m}" if cur else m
+        if cur and len(t) * fs * CHASSE * GRAS > largeur:
+            lignes.append(cur)
+            cur = m
+        else:
+            cur = t
+    return lignes + [cur]
+
+
 def petits_multiples(geoms: dict, series: list, titre: str, colonnes=2, largeur=760) -> str:
     """Même carte des départements pour plusieurs professions (audit 4.7), mêmes classes de couleur, une seule
     légende. series, liste de (nom, {code: rapport à la moyenne}) ou (nom, rapports, gris) avec les départements
@@ -655,11 +672,17 @@ def petits_multiples(geoms: dict, series: list, titre: str, colonnes=2, largeur=
     w = largeur / colonnes
     el, y, hmax = [], 0.0, 0.0
     hasard = any(len(s_) > 2 for s_ in series)
+    fs = taille_role("texte", largeur)
+    titres = [lignes_titre_case(s_[0], w - 12, fs) for s_ in series]
+    dy = round(fs * 1.25, 1)
     for i, (nom, rap, *g_) in enumerate(series):
         col = i % colonnes
         if col == 0 and i:
-            y += hmax + 34
+            y += hmax + 34 + extra
             hmax = 0.0
+        if col == 0:
+            # les cartes d'une même rangée commencent à la même hauteur, sous le titre le plus long de la rangée
+            extra = (max(len(t) for t in titres[i:i + colonnes]) - 1) * dy
         # la carte est réduite à w - 12 dans une figure de largeur unités, son texte est agrandi d'autant
         svg = carte_france(geoms, rap, nom, largeur=560, legende=False, reduction=largeur / (w - 12),
                            gris=g_[0] if g_ else None)
@@ -671,21 +694,21 @@ def petits_multiples(geoms: dict, series: list, titre: str, colonnes=2, largeur=
         h = lh * ech
         hmax = max(hmax, h)
         x0 = col * w
-        el.append(f'<text x="{x0 + 6:.0f}" y="{y + 16:.0f}" font-size="{taille_role("texte", largeur)}" '
-                  f'font-weight="600" fill="{ENCRE}">'
-                  f'{escape(nom)}</text>')
+        el.append(f'<text x="{x0 + 6:.0f}" y="{y + 16:.0f}" font-size="{fs}" font-weight="600" fill="{ENCRE}">'
+                  + "".join(f'<tspan x="{x0 + 6:.0f}" dy="{dy if k else 0}">{escape(l)}</tspan>'
+                            for k, l in enumerate(titres[i])) + "</text>")
         interieur = _re.sub(r"^<svg[^>]*>", "", svg).rsplit("</svg>", 1)[0]
         interieur = _re.sub(r"<title>.*?</title>", "", interieur, count=1)
-        el.append(f'<svg x="{x0 + 6:.0f}" y="{y + 24:.0f}" width="{w - 12:.0f}" height="{h:.0f}" '
+        el.append(f'<svg x="{x0 + 6:.0f}" y="{y + 24 + extra:.0f}" width="{w - 12:.0f}" height="{h:.0f}" '
                   f'viewBox="0 0 {lw:.0f} {lh:.0f}">{interieur}</svg>')
-    fin = _legende(el, 8, y + hmax + 40, largeur - 16, hasard)
+    fin = _legende(el, 8, y + hmax + 40 + extra, largeur - 16, hasard)
     sig = signaux(geoms)
     if sig:
         fin = legende_signaux(el, 8, fin + 4, sig.values(), largeur)
     return _svg(largeur, fin + 6, titre, el)
 
 
-# temps de trajet par commune (audit 4.6), du plus court au plus long, gris neutre puis cuivre de plus en plus foncé
+# temps de trajet par commune (audit 4.6), du plus court au plus long, gris neutre puis corail de plus en plus foncé
 CLASSES_TEMPS = [(10, "var(--d3, #ACAEB2)", "moins de 10 minutes"),
                  (20, "var(--d2, #F99356)", "de 10 à 20 minutes"),
                  (30, "var(--d1, #B4380A)", "de 20 à 30 minutes"),
@@ -848,13 +871,13 @@ def halteres(lignes: list[dict], titre: str, largeur=640) -> str:
                 f'<circle cx="{X(v / l["reference"]):.0f}" cy="{y + ((k * 7) % 5 - 2) * 2.4:.0f}" r="2">'
                 f'<title>{escape(_info_point(c, v, l.get("fac")))}</title></circle>'
                 for k, (c, v) in enumerate(tous)) + "</g>")
-        c = CUIVRE if ind < 1 else VIOLET[0]
+        c = CORAIL if ind < 1 else VIOLET[0]
         el.append(f'<line x1="{X(1):.1f}" y1="{y}" x2="{X(ind):.1f}" y2="{y}" stroke="{c}" stroke-width="3"/>')
         el.append(f'<circle cx="{X(1):.1f}" cy="{y}" r="4" fill="var(--bg, #FFFFFF)" stroke="{DISCRET}" stroke-width="1.5"/>')
         el.append(f'<circle cx="{X(ind):.1f}" cy="{y}" r="6" fill="{c}"/>')
         el.append(f'<text x="{largeur - d + 6}" y="{y + 4}" font-size="{fs_p}" fill="{ENCRE}">{nombre(ind * 100)}</text>')
     y = H - 10
-    el.append(f'<circle cx="{g + 6}" cy="{y - 4}" r="5" fill="{CUIVRE}"/><circle cx="{g + 18}" cy="{y - 4}" r="5" fill="{VIOLET[0]}"/>'
+    el.append(f'<circle cx="{g + 6}" cy="{y - 4}" r="5" fill="{CORAIL}"/><circle cx="{g + 18}" cy="{y - 4}" r="5" fill="{VIOLET[0]}"/>'
               f'<text x="{g + 28}" y="{y}" font-size="{fs_p}" fill="{DISCRET}">ce territoire (indice, ensemble = 100)</text>'
               f'<circle cx="{g + 228}" cy="{y - 4}" r="2.4" fill="{DISCRET}" fill-opacity=".6"/>'
               f'<text x="{g + 236}" y="{y}" font-size="{fs_p}" fill="{DISCRET}">les autres</text>'
@@ -875,7 +898,7 @@ def unites(part: float, titre: str, phrase: str, largeur=520) -> str:
     el.append(f"<g><title>{escape(phrase)}</title>")
     for i in range(100):
         x, y = 12 + (i % 20) * pas, 40 + (i // 20) * (pas + 8)
-        c = VIOLET[1] if i < k else LIGNE  # canard, l'ocre est réservé au signal « ! »
+        c = VIOLET[1] if i < k else LIGNE  # indigo, l'ocre est réservé au signal « ! »
         el.append(f'<circle cx="{x}" cy="{y}" r="{r * .55:.1f}" fill="{c}"/>'
                   f'<path d="M{x - r},{y + r + 7} Q{x},{y + 2} {x + r},{y + r + 7} Z" fill="{c}"/>')
     el.append("</g>")

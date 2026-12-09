@@ -193,7 +193,7 @@
   // les classes du fond clair sur le fond sombre, relecture de l'étape 4 du 5 novembre 2026)
   function sombre() { var c = hex(jeton("--bg") || "#FFFFFF"); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2] < .5; }
   // case de la carte à deux indicateurs, jetons --bv0 à --bv8 de la feuille du site (les mêmes que l'atlas et les
-  // rapports) : i tiers de l'axe horizontal (canard), j tiers de l'axe vertical (cuivre)
+  // rapports) : i tiers de l'axe horizontal (indigo), j tiers de l'axe vertical (corail)
   function bivar(i, j) { return jeton("--bv" + (i * 3 + j)); }
   function seq(k) { return jeton(["--r0", "--r1", "--r2", "--r3", "--r4"][k]); }
   function quantiles(vals, q) {

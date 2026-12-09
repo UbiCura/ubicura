@@ -1677,7 +1677,7 @@ def _complements_cmp(C, L):
         if "enfants" in fr.index:
             e = fr.loc["enfants"]
             tete.append(f"Pour les enfants, {pct(e['part_double_eloignement'])} des habitants vivent dans une "
-                        f"intercommunalité sans psychiatre qualifié pour l'enfant et à plus de {config.DOUBLE_ELOIGNEMENT_KM} km "
+                        f"intercommunalité sans psychiatre qualifié pour l'enfant et l'adolescent, et à plus de {config.DOUBLE_ELOIGNEMENT_KM} km "
                         f"d'un CMP pour enfants, d'un CMPP ou d'un CAMSP.")
     if isinstance(ch, pd.DataFrame) and len(ch):
         fr = ch[ch["niveau"] == "fr"].set_index("public")
@@ -1959,8 +1959,8 @@ def _eloignement(C, L, famille):
         "Pour la figure, les intercommunalités sont classées de la plus modeste à la plus aisée selon le niveau de vie "
         "médian de leurs habitants, puis réparties en dix groupes qui réunissent chacun environ un dixième de la "
         "population. Chaque barre donne la distance à vol d'oiseau en deçà de laquelle vit la moitié des habitants du "
-        "groupe, depuis le centre de leur commune jusqu'à la structure la plus proche. Les barres corail dépassent la distance "
-        "médiane de l’ensemble des habitants, tracée en pointillés. Les dixièmes modestes réunissent à la fois des villes et des "
+        "groupe, depuis le centre de leur commune jusqu'à la structure la plus proche. La distance médiane de l’ensemble des "
+        "habitants est tracée en pointillés. Les dixièmes modestes réunissent à la fois des villes et des "
         "campagnes, la distance suit donc surtout le caractère urbain ou rural des territoires, que le tableau montre à "
         "part. Ni la figure ni le tableau ne disent pourquoi. " + _grande_epci(C),
         "Les autres types de structures sont proposés par les boutons au-dessus de la figure. Les intercommunalités sans niveau "
@@ -2351,7 +2351,7 @@ def _quadrants(C: Contexte, ctxlab):
         limites.phrase_md(["suicides"]))
     L += _plus_loin([f"Seuils, médianes des départements (Mayotte exclue des indicateurs de l'Assurance Maladie). Le "
                      f"même classement est calculé pour les {len(autres)} autres indicateurs d'état de santé et de recours aux soins "
-                     f"et pour les psychiatres qualifiés pour l'enfant et les médecins généralistes, dans quadrants.csv "
+                     f"et pour les psychiatres qualifiés pour l'enfant et l'adolescent, et pour les médecins généralistes, dans quadrants.csv "
                      f"et quadrants_odbl.csv. Un département proche d'une médiane peut changer de groupe d'une année "
                      f"à l'autre sans changement réel."])
     return L

@@ -29,7 +29,7 @@ CANDIDATS = [
     ("sm", "prof:psychologue:all", "psychologues", "psychologue", "m"),
     ("sm", "prof:psychiatre:all", "psychiatres", "psychiatre", "m"),
     ("sm", "lieux_lieu_cmp_adultes", "CMP pour adultes", "CMP pour adultes", "m"),
-    ("sm", "prof:q_psychiatrie_enfant:all", "psychiatres qualifiés pour l'enfant", "psychiatre qualifié pour l'enfant", "m"),
+    ("sm", "prof:q_psychiatrie_enfant:all", "psychiatres qualifiés pour l'enfant et l'adolescent", "psychiatre qualifié pour l'enfant et l'adolescent", "m"),
     ("sante", "prof:medecin_generaliste:all", "médecins généralistes", "médecin généraliste", "m"),
     ("sante", "prof:infirmier:all", "infirmiers", "infirmier", "m"),
     ("acces", "dist_lieu_cmp_adultes", "CMP pour adultes", "CMP pour adultes", "m"),

@@ -7,7 +7,8 @@ Pour chaque PDF, les titres (h1 à h4) de la page HTML correspondante sont cherc
 parmi les dernières lignes d'une page est signalé, comme une page qui ne porte que quelques lignes. Le texte extrait du
 PDF est aussi comparé aux mots de la page HTML : une césure invisible (U+00AD) ou un mot coupé en deux par une espace
 (« rap port ») est signalé, c'est ce que copierait un lecteur (audit externe du 30 octobre 2026). Code de sortie 0 si
-tout va bien, 10 sinon.
+tout va bien, 10 sinon. Le rendu des pages est aussi contrôlé (pypdfium2) : un texte imprimé sous 6 points et
+une page remplie à moins de moitié au milieu d'une partie sont signalés (9 décembre 2026).
 """
 from __future__ import annotations
 
@@ -77,22 +78,123 @@ def controle(pdf: Path, html: Path) -> list[str]:
             if any(t[:30] and l.startswith(t[:30]) and len(l) <= len(t) + 3 for l in fin):
                 pb.append(f"{pdf.name}, page {k}, titre en bas de page, « {t[:60]} »")
                 break
-        # une page occupée par une figure porte peu de texte, elle n'est pas « presque vide »
-        if len(lignes) <= 4 and k not in (1, len(pages)) and not any(l.startswith("figure ") for l in lignes):
-            pb.append(f"{pdf.name}, page {k}, page presque vide ({len(lignes)} lignes)")
+        # la page presque vide, comptée ici en lignes jusqu'au 9 décembre 2026, est mesurée par controle_rendu, qui sait
+        # ce qui ouvre la page suivante (une partie, une carte pleine page)
+    return pb
+
+
+# Rendu des pages (relecture des PDF du 9 décembre 2026) : le texte extrait par pypdf ne dit ni la taille des lettres
+# ni la place occupée. pypdfium2 rend chaque page et lit la taille de chaque lettre (en pixels CSS, 14 px = 10,5 pt).
+TAILLE_MIN_PT = 6          # en dessous, un texte imprimé ne se lit plus (légendes des cartes réduites, 3 à 4 points)
+REMPLISSAGE_MIN = .50      # une page remplie à moins de moitié au milieu d'une partie laisse un trou
+REMPLISSAGE_MIN_SECTION = .25   # avant une section (h3, h4) ou une figure dont le premier bloc ne tient pas : un quart
+
+
+def titres_de_parties(html: str) -> tuple[list[str], list[str]]:
+    """Ce qui peut ouvrir la page suivante, en quarante signes sans espaces (_compact) : ce qui ne partage pas sa page (titres h2, grandes parties
+    de site._parties_imprimees, annexe technique ajoutée à l'impression, figure en hauteur imprimée sur presque toute
+    une page), puis les titres de section (h3, h4) et les autres figures, dont le premier bloc peut ne pas tenir."""
+    sys.path.insert(0, str(RACINE))
+    from pipeline.site import _parties_imprimees
+    corps = _parties_imprimees(html)
+    court = lambda t: _compact(norm(t))[:40]  # noqa: E731
+    parties = [court(a or b) for a, b in re.findall(r'<h2[^>]*>(.*?)</h2>|<h3 class="partie"[^>]*>(.*?)</h3>', corps,
+                                                     flags=re.S) if (a or b).strip()]
+    # l'annexe, ajoutée à l'impression, par son titre et sa première phrase : « Pour aller plus loin, annexe technique
+    # A3 » ne l'ouvre pas
+    parties.append("annexetechniquelesdétailsdeméthode")
+    sections = [court(t) for t in re.findall(r"<h[34][^>]*>(.*?)</h[34]>", corps, flags=re.S) if t.strip()]
+    for fig in re.findall(r"<figure\b.*?</figure>", corps, flags=re.S):
+        # titre et dimensions lus dans la même figure ; même règle que site.md_html : une figure au moins aussi haute
+        # que large s'imprime sur presque une page
+        leg = re.search(r'<span class="leg">(.*?)</span>', fig, flags=re.S)
+        vb = re.search(r'viewBox="[-\d.]+ [-\d.]+ ([\d.]+) ([\d.]+)"', fig)
+        if leg and vb:
+            (parties if float(vb.group(2)) >= float(vb.group(1)) else sections).append(court(leg.group(1)))
+    return parties, sections
+
+
+def _compact(t: str) -> str:
+    """Texte comparable entre la page HTML et le PDF : sans espaces (le PDF perd l'espace fine des nombres, « 10 000 »
+    s'y lit « 10000 »), en minuscules, apostrophe droite."""
+    return re.sub(r"\s", "", t).lower().replace("’", "'")
+
+
+def _texte_sans_pied(texte: str) -> str:
+    """Texte d'une page sans son pied (titre du rapport, numéro de page), dans l'ordre de lecture."""
+    lignes = [norm(x) for x in texte.replace("\r", "").split("\n")]
+    return " ".join(x for x in lignes if x and not x.startswith("ubi cura,") and not re.fullmatch(r"page \d+ sur \d+", x))
+
+
+def controle_rendu(pdf: Path, html: Path | None = None) -> list[str]:
+    """Texte imprimé sous TAILLE_MIN_PT, et page remplie à moins de REMPLISSAGE_MIN au milieu d'une partie (moins de
+    REMPLISSAGE_MIN_SECTION avant le titre d'une section) : une page qui précède l'ouverture d'une partie (titres lus
+    dans la page HTML) ou une page qu'une grande figure occupe tout entière n'est pas signalée, son reste ne peut pas
+    se remplir."""
+    import numpy as np
+    import pypdfium2 as pdfium
+    import pypdfium2.raw as R
+    parties, sections = titres_de_parties(html.read_text(encoding="utf-8")) if html else ([], [])
+    pb, remplis, debuts = [], [], []
+    sys.path.insert(0, str(RACINE))
+    from pipeline import aide as _aide
+    aide = _compact(_aide.texte())
+    doc = pdfium.PdfDocument(str(pdf))
+    n = len(doc)
+    try:
+        for i in range(n):
+            page = doc[i]
+            tp = page.get_textpage()
+            petits = []
+            for k in range(tp.count_chars()):
+                u = R.FPDFText_GetUnicode(tp, k)
+                # le « ! » est écarté : c'est le pictogramme dessiné dans le rond ocre du signal (5 à 7 par figure de
+                # petits multiples, vers 4,6 points), pas un texte à lire ; un « ! » de texte courant n'est jamais seul
+                if u <= 32 or u == 33:
+                    continue
+                taille = R.FPDFText_GetFontSize(tp, k) * .75
+                if 0 < taille < TAILLE_MIN_PT:      # une taille illisible (0) n'est pas un petit texte
+                    petits.append(taille)
+            if len(petits) > 5:
+                pb.append(f"{pdf.name}, page {i + 1}, texte imprimé sous {TAILLE_MIN_PT} points "
+                          f"({len(petits)} lettres, jusqu'à {str(round(min(petits), 1)).replace('.', ',')} points)")
+            debut = _compact(_texte_sans_pied(tp.get_text_range()))
+            # la ligne des numéros d'aide reste avec la figure ou le tableau qui la suit : le titre vient après elle
+            debuts.append((debut[len(aide):] if debut.startswith(aide) else debut)[:200])
+            im = page.render(scale=.4, rev_byteorder=True)
+            a = np.frombuffer(im.buffer, np.uint8).reshape(im.height, im.stride)[:, :im.width * im.n_channels]
+            a = a.reshape(im.height, im.width, im.n_channels)[:, :, :3]
+            encre = (a.min(axis=2) < 235).any(axis=1)
+            y0, y1 = int(im.height * 16 / 297), int(im.height * 276 / 297)   # pied de page exclu
+            lignes = np.where(encre[y0:y1])[0]
+            remplis.append((lignes.max() + 1) / (y1 - y0) if len(lignes) else 0)
+    finally:
+        doc.close()
+    for i in range(1, n - 1):
+        # seul un titre en tête de la page suivante l'ouvre : un titre court (« Santé ») cité plus loin dans le texte
+        # excusait une page sur quatre (relecture indépendante du 9 décembre 2026)
+        ouvre = lambda ts: any(t and debuts[i + 1].startswith(t) for t in ts)  # noqa: E731
+        seuil = REMPLISSAGE_MIN_SECTION if ouvre(sections) else REMPLISSAGE_MIN
+        if remplis[i] < seuil and not ouvre(parties):
+            pb.append(f"{pdf.name}, page {i + 1}, page remplie à {remplis[i]:.0%} au milieu d'une partie")
     return pb
 
 
 def main() -> int:
     dossier = Path(sys.argv[1]) if len(sys.argv) > 1 else sorted((RACINE / "site" / "rapports").glob("20*"))[-1]
-    pb = []
+    pb, vus = [], 0
     for pdf in sorted(dossier.glob("*.pdf")):
         html = dossier / f"{pdf.stem}.html"
-        if html.exists():
-            pb += controle(pdf, html) + controle_texte(pdf, html)
+        if not html.exists():
+            pb.append(f"{pdf.name}, aucune page HTML {html.name} à côté, PDF non contrôlé")
+            continue
+        vus += 1
+        pb += controle(pdf, html) + controle_texte(pdf, html) + controle_rendu(pdf, html)
+    if not vus:   # un contrôle qui n'a rien vu ne réussit pas (relecture indépendante du 9 décembre 2026)
+        pb.append(f"aucun PDF de rapport contrôlé dans {dossier}")
     for x in pb:
         print(x)
-    print(f"{len(pb)} problème(s) de mise en page dans {dossier}")
+    print(f"{len(pb)} défaut(s) de mise en page des PDF dans {dossier} ({vus} PDF contrôlé(s))")
     return 10 if pb else 0
 
 

@@ -23,6 +23,7 @@ pycparser==3.0
 pycryptodomex==3.23.0
 pyflakes==4.0.2
 pypdf==6.19.0
+pypdfium2==5.15.2
 pyppmd==1.3.1
 python-dateutil==2.9.0.post0
 requests==2.34.2

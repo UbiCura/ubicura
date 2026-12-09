@@ -232,7 +232,7 @@ a.bouton:hover,button.bouton:hover{opacity:.9}
 
 /* Réglette d'un indicateur : la répartition des territoires du même niveau (aire grise), le quart du milieu, un trait
    pour le repère (« Ensemble des... »), un trait fin pour la médiane, le point du territoire. Positions en pour cent
-   de la largeur, posées par la page (--q1, --q3, --rep, --med, --val). Couleur du point : cuivre ou bleu seulement
+   de la largeur, posées par la page (--q1, --q3, --rep, --med, --val). Couleur du point : corail ou indigo seulement
    quand l'écart est coloré par la règle d'affichage, encre sinon, cercle vide pour un petit effectif. */
 .reglette{position:relative;display:block;width:100%;min-width:120px;height:28px}
 /* aire et quart du milieu à au moins 2:1 sur les deux fonds (filet appuyé, texte secondaire) ; médiane de la hauteur
@@ -457,6 +457,8 @@ main:has(> .rapport) > footer{max-width:50rem}
 .corps table.defile{display:block;overflow-x:auto}
 .corps th,.corps td{padding:var(--e-2) 14px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;vertical-align:top}
 .corps th:first-child,.corps td:first-child{padding-left:0;text-align:left}.corps th:last-child,.corps td:last-child{padding-right:0}
+/* colonne de texte d'un tableau de rapport (site.colonnes_de_texte, relecture des PDF du 9 décembre 2026) */
+.corps th.t,.corps td.t{text-align:left}
 .corps thead th{border-bottom:1px solid var(--line-fort)}
 .corps th{font-weight:600;color:var(--muted);font-size:var(--t-note);vertical-align:bottom;hyphens:manual}
 .corps table.deborde-d{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent)}
@@ -1378,11 +1380,24 @@ h2{margin-top:var(--e-5)}
   h1+*,h2+*,h3+*,h4+*,h5+*{break-before:avoid;page-break-before:avoid}
   p,li,dd{orphans:3;widows:3}
   .comment-lire,.a-savoir,blockquote,.citer-haut,figcaption{break-inside:avoid}
+  /* un encadré long se coupe (site.md_html, classe « long ») ; un tableau coupé garde ses deux dernières lignes
+     ensemble, jamais sa dernière ligne seule en haut d'une page (relecture des PDF du 9 décembre 2026) */
+  .comment-lire.long,.a-savoir.long{break-inside:auto}
+  /* cellule courte sans retour à la ligne, à l'impression seulement : à l'écran, un tableau large défilerait en
+     largeur (contrôle du 9 décembre 2026) */
+  .corps td.court{white-space:nowrap}
+  tbody tr:last-child{break-before:avoid}
   /* un paragraphe qui annonce une figure reste avec elle, et avec son titre (12 octobre 2026) */
   p:has(+ figure.graphique){break-after:avoid;page-break-after:avoid}
   figure.graphique{border-top:.5pt solid #A4A9B6;padding-top:6pt}
   figure.graphique > figcaption{font-size:12pt}
   figure.graphique svg{max-height:115mm}   /* figures compactes, deux par page quand c'est possible (22 octobre 2026) */
+  /* figure en hauteur (cartes) : 160 mm de large, ses légendes vers 6,5 points comme celles des autres figures, au plus
+     215 mm de haut (9 décembre 2026) */
+  figure.graphique.portrait svg{width:160mm;max-height:215mm;margin:0 auto}
+  /* une figure en hauteur occupe presque une page : le paragraphe qui l'annonce peut rester, avec son titre, en bas de
+     la page précédente, la figure garde son propre titre ; la ligne des numéros d'aide reste avec elle (9 décembre 2026) */
+  p:not(.aide-numeros):has(+ figure.graphique.portrait){break-after:auto;page-break-after:auto}
   /* les volets « Pour aller plus loin » peuvent être longs, ils se coupent, leur titre reste avec leur début */
   details{break-inside:auto}
   details p,details li{break-inside:avoid}
@@ -2015,7 +2030,7 @@ main table.fichiers td.f-niveau{white-space:nowrap}
 @container (min-width:821px){
   .fiche table.ligne-type td.v,.fiche table.ligne-type td.v .note,.fiche table.ligne-type td.v .ec,.fiche table.ligne-type td.v .statut{text-align:right}
 }
-/* menu en bout de ligne : posé sous la ligne, sur des cellules entières ; ouvert, un trait canard et non un fond gris */
+/* menu en bout de ligne : posé sous la ligne, sur des cellules entières ; ouvert, un trait de la couleur d'action et non un fond gris */
 .fiche table.ligne-type td.outil{position:relative}
 .fiche details.menu-ligne{position:static}
 .fiche .menu-corps{top:100%;right:0;margin-top:-1px}
@@ -2166,6 +2181,7 @@ main li{text-align:left!important}
   main:has(.rapport) p:has(+ table),main:has(.rapport) p:has(+ .defile){break-after:avoid;page-break-after:avoid}
   main:has(.rapport) .renvoi-annexe{break-before:avoid;page-break-before:avoid}
   main:has(.rapport) .garde-renvoi{break-inside:avoid;page-break-inside:avoid}
+  main:has(.rapport) .garde-renvoi:has(> p.long){break-inside:auto;page-break-inside:auto}   /* 9 décembre 2026 */
 }
 /* rapports imprimés : un « Comment lire » ne part jamais seul sur une page, la figure ou le tableau qu'il explique le
    suit (contrôle des PDF du 7 novembre 2026, pages presque vides) */

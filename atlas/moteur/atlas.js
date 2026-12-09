@@ -127,7 +127,7 @@ function drawMap(){
     const sc=d3.scaleThreshold().domain(dom).range(dv);color=v=>v==null?css("--nodata"):sc(v);
     legend='<span>Effectif observé rapporté à l’attendu</span><div><div class="sw">'+dv.map(c=>'<span style="background:'+c+'"></span>').join("")+'</div><div class="ticks"><span></span>'+dom.map(b=>'<span>'+f1.format(b)+'</span>').join("")+'</div></div>';
   }else if(S.metric==="evol"){
-    // cuivre pour une baisse, bleu pour une hausse, gris autour de zéro
+    // corail pour une baisse, indigo pour une hausse, gris autour de zéro
     const dv=DIV(),dom=[-.2,-.1,-.03,.03,.1,.2],e=evolInfo(p);
     const sc=d3.scaleThreshold().domain(dom).range(dv);color=v=>v==null?css("--nodata"):sc(v);
     legend='<span>Évolution de la densité de '+e.debut+' à '+e.fin+' (France '+signe(e.fr[2])+')</span><div><div class="sw">'+dv.map(c=>'<span style="background:'+c+'"></span>').join("")+'</div><div class="ticks"><span></span>'+dom.map(b=>'<span>'+(b>0?"+":"")+Math.round(b*100)+'</span>').join("")+'</div></div><span>En %, corail en baisse, indigo en hausse.</span>';
@@ -218,7 +218,7 @@ function bulle(lv,i,p){const u=D.niveaux[lv].units[i];
   h+='</table>';
   // un 0 n'est jamais laissé seul. Pour la profession choisie, et pour les psychiatres et les pédopsychiatres dès
   // qu'ils figurent dans l'infobulle, une précision dit ce que ce 0 peut cacher (CMP de FINESS où des psychiatres
-  // peuvent consulter, psychiatres qualifiés pour l'enfant, professionnel le plus proche dans un territoire voisin)
+  // peuvent consulter, psychiatres qualifiés pour l'enfant et l'adolescent, professionnel le plus proche dans un territoire voisin)
   const cmI=D.niveaux[lv].cmp?.[i]||0,limZero=[],zeros=[];
   for(const q of [...new Set([p,...ids.filter(x=>PSY_CMP.includes(x))])]){if(unitN(lv,q,i)!==0)continue;
     const morceaux=[];
@@ -336,7 +336,7 @@ function selCard(){
   const nomCourt=p=>natOf(p)==="perimetre_elargi"?p.libelle.replace(/, en établissement psychiatrique$/,""):p.libelle;
   const ligne=p=>{const ind=unitD(lv,p.id,i)/refD(lv,p.id)*100,l=Math.max(-2,Math.min(2,Math.log2(Math.max(ind,1)/100)));
       // couleur seulement hors de 0,8 à 1,25 fois l'ensemble et au-delà du hasard (entonnoir, quand il est calculé), gris
-      // sinon, la règle de la fiche et de Comparer (audit du 6 novembre 2026 : indice 34 en cuivre « qui peut tenir au hasard »)
+      // sinon, la règle de la fiche et de Comparer (audit du 6 novembre 2026 : indice 34 coloré « qui peut tenir au hasard »)
       const stE=D.niveaux[lv].entonnoir?.[p.id]?.[i],marque=(ind<80||ind>125)&&stE!==0;
       const w=Math.abs(l)/2*50,left=l<0?50-w:50,c=!marque?dv[3]:l<0?dv[1]:dv[5];
       const nP=unitN(lv,p.id,i),dP=unitD(lv,p.id,i),bulleP=p.libelle+", "+fmt.format(nP)+" professionnel"+(nP>1?"s":"")+", "+fD(dP)+" "+uniteP(p.id)+", indice "+fmt.format(Math.round(ind))+" (ensemble "+MOYLAB[lv]+" = 100)";
