@@ -28,7 +28,24 @@ def temoins(dossier: Path, version: str, graine=None) -> list[str]:
     autres = sorted(p.relative_to(dossier).as_posix() for p in dossier.rglob("*.html")
                     if p.relative_to(dossier).as_posix() not in choisis)
     choisis += random.Random(graine).sample(autres, min(NB_HASARD, len(autres)))
+    # un fichier des domaines du dossier complet (point 7, plan B), que le navigateur charge à part
+    gz = sorted(p.relative_to(dossier).as_posix() for p in dossier.glob("territoire/*/*-domaines.gz"))
+    if gz:
+        choisis.append(random.Random(graine).choice(gz))
     return choisis
+
+
+def identiques(servi: bytes, local: bytes) -> bool:
+    """Le fichier servi est celui envoyé ; un fichier compressé peut être servi déjà décompressé par l'hébergeur."""
+    if hashlib.sha256(servi).digest() == hashlib.sha256(local).digest():
+        return True
+    if local[:2] == b"\x1f\x8b":
+        import gzip
+        try:
+            return gzip.decompress(local) == servi
+        except OSError:
+            return False
+    return False
 
 
 def lire(url: str) -> bytes | None:
@@ -47,7 +64,7 @@ def differences(dossier: Path, adresse: str, chemins: list[str]) -> list[str]:
     for p in chemins:
         servi = lire(f"{adresse.rstrip('/')}/{p}?v={jeton}")
         local = (dossier / p).read_bytes()
-        if servi is None or hashlib.sha256(servi).digest() != hashlib.sha256(local).digest():
+        if servi is None or not identiques(servi, local):
             ecarts.append(p)
     return ecarts
 

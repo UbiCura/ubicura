@@ -339,7 +339,8 @@ function paires() {
 // ---------------------------------------------------------------- trajectoires
 const ARTICLE = new Proxy({}, {get: (o, k) => (DT.vars[k] || {}).article || "la variable choisie"});   // forme du nom dans une phrase, d'après le catalogue
 const nomT = p => court(DT.profs[p].libelle);
-const K_REPLI = {1: "#6B1F02", 2: "#B4380A", 3: "#ACAEB2", 4: "#5D5DBF", 5: "#1F1A5A"};
+// repli du gris d'encre sur fond clair (--encre2 à --ink, style.css), si la feuille de style manque
+const K_REPLI = {1: "#A4A6AC", 2: "#7B7E87", 3: "#525661", 4: "#2C303E", 5: "#0F1424"};
 const couleurT = i => { const n = ETAT.tK === 3 ? [1, 3, 5][i] : i + 1; return `var(--k${n}, ${K_REPLI[n]})`; };
 // une couleur par profession dans le mode « une courbe par profession », toujours dans le même ordre, jamais recyclée
 const C_REPLI = ["#B473A4", "#2E672F", "#998E3B", "#3F8C93", "#564D8F", "#8C8270"];

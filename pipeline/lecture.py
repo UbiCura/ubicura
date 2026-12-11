@@ -512,23 +512,43 @@ def noms_classes(profils: dict) -> dict:
     """Noms de toutes les classes d'une typologie, seul endroit où ils se forment : le rapport les prend ici, Explorer
     les lit dans site_data.json (meta.noms_classes) sans les recalculer. Un groupe moins ou mieux doté pour toutes ou
     presque toutes les professions, et tout groupe dont le nom se répète, reçoit l'écart de son indice médian à l'ensemble,
-    dit en mots juste après la tête du nom (« Territoires moins dotés pour presque toutes les professions (environ
-    2,6 fois moins que toutes les intercommunalités réunies), sauf pour les pharmaciens »), et l'indice médian en dernier recours si ces écarts
-    se confondent. profils associe le numéro de classe à ses indices."""
+    en tête du nom (« Territoires environ 2,6 fois moins dotés que toutes les intercommunalités réunies, pour presque
+    toutes les professions, sauf pour les pharmaciens », décision du 10 décembre 2026 sur captures,
+    prototypes/retouches_2026-12-10/), et l'indice médian en dernier recours si ces écarts se confondent. Le repère est
+    la densité de toutes les intercommunalités réunies, jamais « l'ensemble des intercommunalités », nom réservé à la
+    moyenne des territoires (règles du projet, partie 5). Un écart de sens contraire au nom ou nul, un nom sans « moins »
+    ni « mieux » dotés, ou un groupe sans aucun professionnel, garde une parenthèse après la tête. profils associe le numéro de classe
+    à ses indices."""
     parties = {k: _parties_nom(v) for k, v in profils.items()}
     noms = {k: t + s for k, (t, s) in parties.items()}
     med = {k: float(np.median(list(v.values()))) for k, v in profils.items() if v}
     doubles = {nom for nom in noms.values() if list(noms.values()).count(nom) > 1}
-    ecart = {k: f"{ecart_moyenne(med[k])} que toutes les intercommunalités réunies" for k in noms
-             if k in med and (noms[k] in doubles or parties[k][0].endswith(TOUTES))}
+    avec = {k for k in noms if k in med and (noms[k] in doubles or parties[k][0].endswith(TOUTES))}
 
-    def nom(k, detail):
+    def nom(k, indice=False):
         t, s = parties[k]
-        return f"{t} ({detail}){s}" if detail else t + s
-    out = {k: nom(k, ecart.get(k, "")) for k in noms}
+        if k not in avec:
+            return t + s
+        e = ecart_moyenne(med[k])
+        im = f", indice médian {round(med[k])}" if indice else ""
+        m = re.fullmatch(r"Territoires (plutôt )?(moins|mieux) dotés( pour .+)?", t)
+        quant = re.fullmatch(r"(environ (.+?))(?: de)? (moins|plus)", e)
+        nul = bool(quant) and quant.group(2).startswith("0 ")
+        # écart en tête seulement s'il va dans le sens du nom (un groupe « plutôt moins doté » peut avoir une médiane
+        # au-dessus de 100, relecture indépendante du 10 décembre 2026) et s'il n'est pas nul ; « plutôt » reste
+        if m and quant and not nul and (quant.group(3) == "moins") == (m.group(2) == "moins"):
+            return (f"Territoires {m.group(1) or ''}{quant.group(1)} {m.group(2)} dotés que toutes les intercommunalités "
+                    f"réunies" + (f" ({im[2:]})" if im else "") + (f",{m.group(3)}" if m.group(3) else "") + s)
+        if e == "aucun professionnel":
+            detail = "aucun professionnel" + im
+        elif nul or not quant:
+            detail = f"indice médian {round(med[k])}"
+        else:
+            detail = f"{e} que toutes les intercommunalités réunies{im}"
+        return f"{t} ({detail}){s}"
+    out = {k: nom(k) for k in noms}
     encore = {x for x in out.values() if list(out.values()).count(x) > 1}
-    return {k: nom(k, f"{ecart[k]}, indice médian {round(med[k])}") if out[k] in encore and k in ecart else out[k]
-            for k in out}
+    return {k: nom(k, True) if out[k] in encore and k in avec else out[k] for k in out}
 
 
 def noms_typologie(profils: list[dict], libelles: dict) -> dict:

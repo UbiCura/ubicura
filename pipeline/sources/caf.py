@@ -80,7 +80,7 @@ def charger(ref, hors_ligne=False, rafraichir=False):
         ctx[niv] = pd.DataFrame(cols)
     defs = [{"id": iid, "libelle": lab, "unite": unite, "explication": expl + f" Décembre {mois[:4]}.",
              "source": SOURCE, "famille": "", "licence": "Licence Ouverte 2.0", "niveau_origine": "epci",
-             "annee": mois[:4], "groupe": groupe}
+             "annee": mois[:4], "groupe": groupe, "population": config.POPULATION_INSEE}
             for iid, _c, lab, unite, _f, groupe, expl in config.CAF_INDICATEURS]
     apparies = ctx["epci"].index.isin(ref.epci["code"]).sum()
     JOURNAL.note(SOURCE, "ok", f"décembre {mois[:4]}, {len(ep)} intercommunalités dont {apparies} reconnues, "

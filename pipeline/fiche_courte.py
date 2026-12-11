@@ -242,7 +242,7 @@ def ligne(l: dict, f: dict, cat: dict, constats: dict, avec_unite: bool = True) 
             "reg": l.get("reg"), "v": (l["txt"] + (" km" if l.get("kind") == "dist" else "")) if publie else "",
             "statut": "" if publie else (l.get("statut") or "non publié"),
             "raison": ((l.get("s") or {}).get("raison") or "") if not publie else "",
-            "note": l.get("note") or "", "ic": l.get("ic"),
+            "note": l.get("note") or "", "ic": l.get("ic"), "fp": l.get("fp") if publie else None,
             "avant": l.get("avant") if publie else "", "avant_ecart": l.get("avant_ecart"), "couleur": l.get("couleur"),
             "mais": l.get("mais"), "pos": l.get("pos_txt") if publie else "", "marge": l.get("marge"),
             "zero": zero, "rep_med": rep, "defn": l.get("defn") or "", "lims": _limites(l, k),
@@ -465,6 +465,8 @@ def donnees(f: dict, bandes: list, ks: list, dn, cat: dict, cat_pages: dict, niv
             sous.append(None)
             continue
         r = ligne(l, f, cat, constats)
+        # la phrase réduite au verdict de l'écart (décision du 10 décembre 2026) ; « Copier la phrase » garde l'entière
+        r["phrase"] = (l.get("k") or {}).get("court", r["phrase"])
         if not r["defn"] and i.startswith("dist_"):
             g = next((g for b in bandes for g in b["groupes"] if g.get("id") == "t-sm-dist"), None)
             r["defn"] = (g or {}).get("lire") or ""

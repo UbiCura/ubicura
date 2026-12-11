@@ -995,6 +995,9 @@ def _commune_voisine(lot: pd.DataFrame, requests) -> pd.DataFrame | None:
                          "commune_adresse": trouvee[ok]})
 
 
+_GEOCODEES = [0]   # adresses géocodées pendant le calcul, toutes requêtes confondues
+
+
 def _geocoder(adresses: pd.DataFrame, hors_ligne: bool) -> pd.DataFrame:
     """Coordonnées des adresses (voie, commune) par le service de géocodage de l'IGN, avec cache. En mode hors ligne,
     seul le cache sert. Ne garde que les résultats situés dans la commune attendue, avec un score suffisant. La requête
@@ -1060,7 +1063,12 @@ def _geocoder(adresses: pd.DataFrame, hors_ligne: bool) -> pd.DataFrame:
             cache = pd.concat([cache] + nouveaux, ignore_index=True).drop_duplicates(["voie", "commune"], keep="last")
             CACHE_GEO.parent.mkdir(parents=True, exist_ok=True)
             cache.to_parquet(CACHE_GEO, index=False)
-            JOURNAL.note("IGN, géocodage des adresses", "ok", f"{sum(len(n) for n in nouveaux)} adresses géocodées",
+            # une seule entrée par calcul, avec le total des appels (relecture de l'édition du 11 décembre 2026 : la
+            # source paraissait trois fois dans la liste des rapports)
+            _GEOCODEES[0] += sum(len(n) for n in nouveaux)
+            JOURNAL.entrees[:] = [e for e in JOURNAL.entrees
+                                  if not (e.source == "IGN, géocodage des adresses" and e.statut == "ok")]
+            JOURNAL.note("IGN, géocodage des adresses", "ok", f"{_GEOCODEES[0]} adresses géocodées",
                          url=config.GEOCODAGE_CSV, page=config.GEOCODAGE_PAGE)
     return cache
 
@@ -1165,6 +1173,19 @@ def localiser(lieux: pd.DataFrame, fin: pd.DataFrame, centres: dict | None, hors
         lat_s.loc[sans_pt] = [float(g["lat"].get(k, np.nan)) for k in cles]
         lon_s.loc[sans_pt] = [float(g["lon"].get(k, np.nan)) for k in cles]
         niveau_s.loc[sans_pt] = [g["niveau"].get(k) for k in cles]
+        # ce point est cherché dans la commune de FINESS : il y tombe toujours, et ne prouve donc pas que le site y
+        # est. Quand l'adresse de l'unité (celle de FINESS si le ROR n'en donne pas) se trouve dans la commune du ROR, le
+        # site y reste ; une rue homonyme de la commune du ROR l'y garderait à tort, d'où le test des unités du CH de la
+        # Haute-Gironde, jamais à Saint-Seurin-de-Cursac (relecture de l'édition du
+        # 11 décembre 2026 : le CHIVA passait de Saint-Jean-de-Verges à Foix, Xavier-Arnozan de Pessac à Bordeaux, les
+        # Hôpitaux du Grand Cognac de Châteaubernard à Cognac, communes postales de FINESS)
+        q2 = pd.DataFrame({"voie": x.loc[sans_pt, "adresse"], "commune": x.loc[sans_pt, "commune"]}).dropna()
+        if len(q2):
+            g2 = (_geocoder(q2, hors_ligne).dropna(subset=["lat"])
+                  .loc[lambda d: d["commune_adresse"].isna()].set_index(["voie", "commune"]))
+            ici = pd.Series([k in g2.index for k in zip(q2["voie"], q2["commune"])], index=q2.index)
+            lat_s.loc[ici[ici].index] = np.nan
+            lon_s.loc[ici[ici].index] = np.nan
     au_site &= lat_s.notna()
     if au_site.any() and formes:
         au_site &= ~hors_commune(lat_s, lon_s, com_site, formes) & hors_commune(lat_s, lon_s, x["commune"], formes)

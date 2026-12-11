@@ -265,6 +265,10 @@ SAE_MOTIF = r"sae_(\d{4})_bases_statistiques_formats_sas_csv_7z$"
 GROUPE_HOPITAL_PSY = "Psychiatrie à l'hôpital (SAE)"
 SAE_DEPARTEMENTS_OUTRE_MER = {"9A": "971", "9B": "972", "9C": "973", "9D": "974", "9F": "976"}
 # identifiant, discipline, variables additionnées, libellé, unité, dénominateur (tous ou moins15), explication
+# population de l'INSEE (référentiel géographique), dénominateur des taux que le site calcule lui-même ; chaque module
+# source qui divise par elle le dit dans la définition de l'indicateur (champ population), que le catalogue reprend
+# (ligne de sources des repères de l'accueil, décision du 10 décembre 2026)
+POPULATION_INSEE = "INSEE, population"
 SAE_INDICATEURS = [
     ("sae_lits_psy", "TOT", ["CAP_HTP"], "Lits d'hospitalisation à temps plein en psychiatrie", "pour 100 000 habitants",
      "tous", "Lits installés au 31 décembre dans les établissements autorisés en psychiatrie, adultes et enfants."),
@@ -1137,7 +1141,8 @@ AGE_MAX_ENFANTS = 21
 # « CMP ENFANCE ET SURDITE » (constat C8 du 16 novembre 2026)
 # « CMP EA » en deux mots, enfants et adolescents (« CMP EA LANGUEDOC GRAULHET », FINESS seul, compté sans public,
 # relecture du 22 novembre 2026)
-NOM_ENFANTS = r"enfant|enfance|adolescen|\bados?\b|pedo|infanto|juvenil|bebe|perinat|cmpea|cmpi\b|\bcmp e ?a\b|\bcmp i ?j\b"
+# « CMPE » : CMP pour enfants du CH de Plaisir (relecture de l'édition du 11 décembre 2026)
+NOM_ENFANTS = r"enfant|enfance|adolescen|\bados?\b|pedo|infanto|juvenil|bebe|perinat|cmpea|cmpi\b|\bcmpe\b|\bcmp e ?a\b|\bcmp i ?j\b"
 # décision 1 du chantier des structures, acceptée le 16 novembre 2026 : un territoire dont cette part au moins des CMP
 # du public relève d'établissements vérifiés n'est pas masqué par la règle des 50 % de la SAE (lieux.manques_sae) ; seuls
 # comptent les établissements dont toutes les sources ont moins de VERIFICATION_SOURCE_ANS ans (une page actuelle non
@@ -1442,6 +1447,7 @@ LIEUX_TYPES = [
      {"cats": {"20"}, "modes_seuls": {"33"}, "champs_seuls": {"01"},
       "hors": r"obstetri|gyneco|psychiatr|dentaire|odonto|ophtalm|\bmains?\b|vasculaire|tete et cou|\bsauv\b|"
               r"urgences vitales|maternite|salle de naissance|\bsamu\b|(?:cellule|salle|gestion|centre) de crise|"
+              r"\blits? (?:de )?crise\b|"
               r"medico[- ]?psycholog|\bpsy\b|\bapu\b|\bcpoa\b|\bupca\b|medico[- ]?judiciaire|medecine legale|victimologie|"
               r"bloc operatoire|\baorte\b|vigilans|accueil soignant|unite medicale de garde|harmattan|consultations chg"}),
     ("lieu_smur", "SMUR, interventions d'urgence", SANTE, G_URG, {"cats": {"247"}}),
@@ -2043,6 +2049,10 @@ CROISEMENTS = [
 NIVEAUX = ["com", "epci", "dep", "reg"]
 NIVEAUX_ANALYSE = ["epci", "dep"]   # niveaux où les croisements statistiques sont calculés
 BOOTSTRAP = 500                      # rééchantillonnages pour les intervalles de confiance
+# moustaches de l'escalier du niveau de vie d'Explorer (décision du 10 décembre 2026) : pas de dispersion
+# sous 10 territoires dans la tranche, ni quand un territoire y réunit plus de la moitié des habitants
+MIN_TERRITOIRES_TRANCHE = 10
+PART_DOMINANTE = 0.5
 GRAINE = 20261003                    # reproductibilité
 
 # ---------------------------------------------------------------- citation et identifiants pérennes
@@ -2113,10 +2123,15 @@ ADRESSE_SITE = "https://ubicura.fr"   # adresse publique du site, en ligne depui
 # depuis Zenodo (1 753 Mo mesurés le 5 décembre), puis à 1 500 Mo une fois les rapports des versions archivées
 # remplacés par un renvoi vers leur DOI (1 479 Mo mesurés le 5 décembre), puis à 1 450 Mo une fois le script des
 # fiches servi depuis un fichier commun (1 432 Mo mesurés le 5 décembre), puis à 1 400 Mo une fois retirées les
-# versions d'octobre parues sans archive sur Zenodo (1 373 Mo mesurés le 6 décembre), et descend après chaque allègement mesuré : une construction plus lourde est refusée
+# versions d'octobre parues sans archive sur Zenodo (1 373 Mo mesurés le 6 décembre), puis à 1 300 Mo une fois les
+# contours des cartes des fiches servis par un fichier par niveau (1 262 Mo mesurés le 9 décembre), puis à 740 Mo une
+# fois les domaines du dossier complet servis compressés (710 Mo mesurés le 10 décembre), et descend après chaque allègement mesuré : une construction plus lourde est refusée
 # par outils/controle_decisions.py, donc par publier.ps1.
 POIDS_SITE_BUT_MO = 950
-POIDS_SITE_PLAFOND_MO = 1400
+POIDS_SITE_PLAFOND_MO = 740
+# les sept domaines du dossier complet servis à part, compressés, insérés par la page au chargement (point 7, plan B,
+# 10 décembre 2026) ; à False, le dossier s'écrit entier, comme avant
+DOMAINES_COMPRESSES = True
 
 # mémoire libre minimale avant une exécution lourde (règles du projet, partie 2), vérifiée par outils/controle_complet.py
 # (point 2 de la feuille de route, 6 décembre 2026 : le contrôle tournait parfois sous ce seuil sans le savoir)

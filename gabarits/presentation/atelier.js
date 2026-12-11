@@ -229,6 +229,99 @@
   }
 
   // dessin du nuage
+  // courbe lissée et territoires extrêmes du nuage (décision du 10 décembre 2026, maquette du point 7).
+  // Régression locale (LOWESS robuste, deux tiers des points, deux itérations ; chaque territoire compte autant),
+  // calculée dans l'espace de la figure, donc sur les logarithmes quand l'axe est logarithmique. Courbe pleine du 5e
+  // au 95e centile de l'abscisse, en tirets au-delà, où elle ne repose que sur quelques territoires.
+  function lowess(x, y) {
+    var n = x.length, r = Math.max(2, Math.ceil(2 / 3 * n)), o = x.map(function (_, i) { return i; }).sort(function (a, b) { return x[a] - x[b]; });
+    var xs = o.map(function (i) { return x[i]; }), ys = o.map(function (i) { return y[i]; }), w = xs.map(function () { return 1; }), yh = xs.map(function () { return 0; });
+    for (var it = 0; it <= 2; it++) {
+      for (var i = 0; i < n; i++) {
+        var d = xs.map(function (v) { return Math.abs(v - xs[i]); }), h = d.slice().sort(function (a, b) { return a - b; })[r - 1] || 1e-9;
+        var sw = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
+        for (var j = 0; j < n; j++) { var u = Math.min(d[j] / h, 1), k = Math.pow(1 - u * u * u, 3) * w[j];
+          sw += k; sx += k * xs[j]; sy += k * ys[j]; sxx += k * xs[j] * xs[j]; sxy += k * xs[j] * ys[j]; }
+        if (!sw) { yh[i] = ys[i]; continue; }
+        var mx = sx / sw, my = sy / sw, vx = sxx / sw - mx * mx;
+        yh[i] = vx > 1e-12 ? my + (sxy / sw - mx * my) / vx * (xs[i] - mx) : my;
+      }
+      var res = ys.map(function (v, i) { return Math.abs(v - yh[i]); }), m = res.slice().sort(function (a, b) { return a - b; })[Math.floor(n / 2)] * 6 || 1e-9;
+      w = res.map(function (e) { var u = Math.min(e / m, 1); return (1 - u * u) * (1 - u * u); });
+    }
+    return xs.map(function (v, i) { return [v, yh[i]]; });
+  }
+  function quartile(v, p) { var s = v.slice().sort(function (a, b) { return a - b; }), i = (s.length - 1) * p, k = Math.floor(i); return s[k] + (s[Math.min(k + 1, s.length - 1)] - s[k]) * (i - k); }
+  // territoires au-delà de trois écarts interquartiles sur l'un des deux axes, tel que l'axe est affiché, quatre au plus
+  function extremes(pts) {
+    var x = pts.map(function (c) { return +c.getAttribute("cx"); }), y = pts.map(function (c) { return +c.getAttribute("cy"); });
+    // un axe dont la moitié des territoires ont la même valeur (souvent 0) n'a pas d'écart interquartile : il ne désigne
+    // aucun territoire, sinon les plus hauts seraient nommés comme dans un palmarès (relecture du 10 décembre 2026)
+    var borne = function (v) { var q1 = quartile(v, .25), q3 = quartile(v, .75), e = 3 * (q3 - q1); return e > 0 ? [q1 - e, q3 + e] : null; };
+    var bx = borne(x), by = borne(y), ecart = function (v, b) { return b ? Math.max(b[0] - v, v - b[1], 0) / (b[1] - b[0]) : 0; };
+    return pts.map(function (c, i) { return { c: c, e: Math.max(ecart(x[i], bx), ecart(y[i], by)) }; })
+      .filter(function (o) { return o.e > 0; }).sort(function (a, b) { return b.e - a.e; }).slice(0, 4);
+  }
+  var memoCourbe = { cle: "", c: null };
+  function courbeEtNoms(svg, W, cadre, noms, sensible) {
+    var pts = [].slice.call(svg.querySelectorAll("circle.pt:not(.hors)"));
+    if (pts.length < 10) return null;
+    var NS = "http://www.w3.org/2000/svg", g = document.createElementNS(NS, "g"); g.setAttribute("class", "nuage-courbe"); svg.appendChild(g);
+    var x = pts.map(function (c) { return +c.getAttribute("cx"); }), y = pts.map(function (c) { return +c.getAttribute("cy"); });
+    // la courbe ne se recalcule que si les points ont bougé (un clic sur un point redessine la figure)
+    var cle = x.join() + "|" + y.join();
+    if (memoCourbe.cle !== cle) memoCourbe = { cle: cle, c: lowess(x, y) };
+    var c = memoCourbe.c, x5 = quartile(x, .05), x95 = quartile(x, .95);
+    // couleurs écrites en clair, pour qu'un export SVG garde la courbe et les noms hors du site
+    var st = getComputedStyle(svg), encre = st.getPropertyValue("--ink").trim() || "#0F1424", fond = st.getPropertyValue("--bg").trim() || "#FFFFFF";
+    var morceau = function (q, tirets) { if (q.length < 2) return; var p = document.createElementNS(NS, "path");
+      p.setAttribute("d", "M" + q.map(function (a) { return a[0].toFixed(1) + "," + a[1].toFixed(1); }).join("L"));
+      p.setAttribute("fill", "none"); p.setAttribute("stroke", encre); p.setAttribute("stroke-width", 2.2); p.setAttribute("stroke-linejoin", "round");
+      if (tirets) p.setAttribute("stroke-dasharray", "5 4"); g.appendChild(p); };
+    var i5 = Math.max(0, c.findIndex(function (a) { return a[0] >= x5; })), i95 = c.length - 1;
+    while (i95 > 0 && c[i95][0] > x95) i95--;
+    morceau(c.slice(0, i5 + 1), true); morceau(c.slice(i5, i95 + 1), false); morceau(c.slice(i95), true);
+    var ailleurs = [];
+    if (sensible) return ailleurs;
+    // chaque nom prend la première place libre autour de son point : ni trait en tirets, ni courbe, ni autre point,
+    // ni autre nom sous lui
+    var traits = [].slice.call(svg.querySelectorAll("line")).filter(function (l) { return getComputedStyle(l).strokeDasharray !== "none"; })
+      .map(function (l) { return [+l.getAttribute("x1"), +l.getAttribute("y1"), +l.getAttribute("x2"), +l.getAttribute("y2")]; });
+    var poses = [], signes = [].slice.call(svg.querySelectorAll("text.signal")).map(function (e) { return e.getBBox(); });
+    var touche = function (b, soi) {
+      // 4 px d'écart avec un trait en tirets ou la courbe, halo du nom compris (vu le 10 décembre 2026)
+      var E = 5;
+      return traits.some(function (t) { return t[0] === t[2] ? t[0] >= b.x - E && t[0] <= b.x + b.width + E && Math.max(t[1], t[3]) >= b.y - E && Math.min(t[1], t[3]) <= b.y + b.height + E
+          : t[1] >= b.y - E && t[1] <= b.y + b.height + E && Math.max(t[0], t[2]) >= b.x - E && Math.min(t[0], t[2]) <= b.x + b.width + E; })
+        // la courbe, segment par segment : entre deux points éloignés, elle peut traverser le nom sans qu'aucun n'y tombe
+        || c.some(function (a, k) { var z = c[k + 1]; if (!z) return false;
+          var xa = Math.max(a[0], b.x - E), xb = Math.min(z[0], b.x + b.width + E); if (xa > xb) return false;
+          var yAt = function (v) { return z[0] === a[0] ? a[1] : a[1] + (z[1] - a[1]) * (v - a[0]) / (z[0] - a[0]); };
+          var y1 = yAt(xa), y2 = yAt(xb); return Math.max(y1, y2) >= b.y - E && Math.min(y1, y2) <= b.y + b.height + E; })
+        || pts.some(function (q) { if (q === soi) return false; var qx = +q.getAttribute("cx"), qy = +q.getAttribute("cy");
+          return Math.hypot(Math.max(b.x - qx, 0, qx - b.x - b.width), Math.max(b.y - qy, 0, qy - b.y - b.height)) < +q.getAttribute("r"); })
+        || poses.concat(signes).some(function (o) { return !(b.x > o.x + o.width || o.x > b.x + b.width || b.y > o.y + o.height || o.y > b.y + b.height); })
+        // dans le cadre du tracé : ni sur les graduations ni sur les titres des axes, ni coupé au bord
+        || b.x < cadre[0] || b.x + b.width > cadre[1] || b.y < cadre[2] || b.y + b.height > cadre[3];
+    };
+    extremes(pts).forEach(function (o) {
+      var pt = o.c, cx = +pt.getAttribute("cx"), cy = +pt.getAttribute("cy"), r = +pt.getAttribute("r");
+      var t = document.createElementNS(NS, "text");
+      t.setAttribute("class", "etiq nom-extreme"); t.setAttribute("paint-order", "stroke"); t.setAttribute("stroke", fond); t.setAttribute("stroke-width", 3);
+      t.setAttribute("font-size", 12); t.setAttribute("fill", encre);
+      t.textContent = noms[pt.getAttribute("data-c")] || pt.getAttribute("data-c"); g.appendChild(t);
+      var places = [[cx, cy - r - 5, "middle"], [cx, cy + r + 14, "middle"], [cx - r - 4, cy + 4, "end"], [cx + r + 4, cy + 4, "start"],
+        [cx - r, cy - r - 5, "end"], [cx + r, cy - r - 5, "start"], [cx - r, cy + r + 14, "end"], [cx + r, cy + r + 14, "start"]];
+      var bon = null;
+      for (var k = 0; k < places.length && !bon; k++) { t.setAttribute("x", places[k][0]); t.setAttribute("y", places[k][1]); t.setAttribute("text-anchor", places[k][2]);
+        var b = t.getBBox(); if (!touche(b, pt)) bon = b; }
+      // sans place libre, le nom ne se pose pas sur un autre ni au bord du cadre : il passe dans la légende
+      if (!bon) { g.removeChild(t); ailleurs.push(t.textContent); return; }
+      poses.push(bon);
+    });
+    return ailleurs;
+  }
+
   function dessinerNuage(pts, refx, refy) {
     var svg = $("nuage"), W = Math.round(Math.max(320, Math.min(700, svg.parentNode.clientWidth - 24 || 560))), H = Math.round(W < 500 ? W * 0.95 : Math.min(460, W * 0.68)), ml = 52, mr = 14, mt = 14, mb = 52;
     svg.setAttribute("viewBox", "0 0 " + W + " " + H);
@@ -292,6 +385,11 @@
       s += '<text class="signal" x="' + (q.x + c[0]).toFixed(1) + '" y="' + (q.y + c[1]).toFixed(1) + '">!</text>';
     });
     svg.innerHTML = s;
+    // aucun territoire nommé quand est croisé un indicateur marqué sensible au catalogue, ou un indicateur du suicide ou
+    // des gestes auto-infligés (marque « sens » des données de Croiser, pipeline/atelier.py)
+    var noms = {}; pts.forEach(function (p) { noms[p.u.c] = p.u.nm; });
+    var sensible = [S.x, S.y, S.z].some(function (i) { var e = i && IND[eff(i)]; return !!(e && e.sens); });
+    var courbe = courbeEtNoms(svg, W, [ml, W - mr, mt, H - mb], noms, sensible);
     // légendes des deux repères en texte de page, au-dessus du dessin, le même libellé sur ordinateur et au téléphone
     // (structure validée le 26 novembre 2026, planche 6) : un court trait en tirets, horizontal ou vertical, puis le nom
     $("leg-reperes").innerHTML = (refy && vu(refy.v) ? '<span><i class="ech-h" aria-hidden="true"></i><span>' + esc(refy.t) + ", trait horizontal</span></span>" : "") +
@@ -302,6 +400,8 @@
     if (S.traj && (trajSerie(S.x, S.lv) || trajSerie(S.y, S.lv))) leg += '<span>Trait gris, chemin depuis le début de la série</span>';
     if (lg) leg += "<span>Axe vertical en échelle logarithmique" + (horsLog ? ", " + fr0.format(horsLog) + " " + (horsLog > 1 ? NIV_PL[S.lv] : NIV_SING[S.lv]) + " à 0 hors du dessin, compté" + (horsLog > 1 ? "s" : "") + " dans le calcul" : "") + "</span>";
     else if (S.e === "log") leg += "<span>Échelle linéaire : l’axe vertical a des valeurs négatives</span>";
+    if (courbe) leg += '<span><svg width="26" height="10" aria-hidden="true"><path d="M1,8 C8,8 14,2 25,2" stroke="currentColor" stroke-width="2.2" fill="none"/></svg>courbe lissée, la forme du lien</span>';
+    if (courbe && courbe.length) leg += "<span>Territoire" + (courbe.length > 1 ? "s" : "") + " très éloigné" + (courbe.length > 1 ? "s" : "") + " des autres, sans place pour " + (courbe.length > 1 ? "leur nom" : "son nom") + " sur la figure : " + courbe.map(esc).join(" ; ") + "</span>";
     $("leg-nuage").innerHTML = leg;
   }
 

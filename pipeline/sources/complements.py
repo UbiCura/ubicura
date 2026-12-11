@@ -324,7 +324,8 @@ def charger(ref, ctx: dict | None, hors_ligne=False, rafraichir=False, descripte
                 defs.append({"id": ind["id"], "libelle": ind["libelle"], "unite": ind.get("unite", ""),
                              "explication": ind.get("explication", ""), "source": d.get("source", d.get("nom", "")),
                              "famille": ind.get("famille", d.get("famille", "")), "licence": d.get("licence", ""),
-                             "niveau_origine": niv})
+                             "niveau_origine": niv,
+                             **({"population": config.POPULATION_INSEE} if ind.get("pour_10000_habitants") else {})})
             JOURNAL.note(f"Complément, {d.get('nom', desc_path.stem)}", "ok",
                          f"{len(df)} lignes, {len(d['indicateurs'])} indicateur(s) au niveau {niv}",
                          url=d.get("url", ""), lignes=len(df))
@@ -440,6 +441,8 @@ def _charger_v2(d, ref, ctx, pops, hors_ligne, rafraichir, extras):
             ctx[n2][ind["id"]] = serie.reindex(ctx[n2].index)
         if non_publies:
             definition["non_publies"] = non_publies
+        if ind.get("pour_10000_habitants"):
+            definition["population"] = config.POPULATION_INSEE
         defs.append(definition)
         _controler(d, ind, s, niv, connus, n_secret, annee)
     for x in d.get("derives") or []:

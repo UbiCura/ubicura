@@ -85,6 +85,13 @@ MODELES = {
     "rep_hasard": "L'ensemble des {niveaux} en compte {ref} : sur {n} {quoi}, l'écart, de {e}, reste dans ce que le hasard peut produire.",
     "rep_petit": "L'ensemble des {niveaux} en compte {ref} ; sur moins de 5 {quoi}, aucun écart n'est calculé.",
     "rep_seul": "L'ensemble des {niveaux} en compte {ref} {unite}.",
+    # sous les tuiles de la fiche courte, la phrase réduite au verdict de l'écart : effectif, position et ensemble sont
+    # déjà dans la tuile (décision du 10 décembre 2026, maquette du point 7)
+    "court_net": "L'écart sort de la marge de 0,8 à 1,25 fois l'ensemble et dépasse ce que le hasard explique.",
+    "court_proche": "L'écart reste dans la marge de 0,8 à 1,25 fois l'ensemble.",
+    "court_hasard": "Sur {n} {quoi}, l'écart reste dans ce que le hasard peut produire.",
+    "court_petit": "Sur moins de 5 {quoi}, aucun écart n'est calculé.",
+    "court_dist": "Distance à vol d'oiseau ; pour {mediane}, elle est de {med} km.",
     "dist_1": "La moitié des habitants {de_territoire} vit à moins de {v} km d'un {nom1}, à vol d'oiseau.",
     "dist_1_zero": "La moitié des habitants {de_territoire} au moins vit dans une commune qui a un {nom1}.",
     "dist_2": "C'est {position} ; pour {mediane}, cette distance est de {med} km.",
@@ -223,6 +230,21 @@ def _repere(c: dict, niveaux: str, unite: str) -> str:
     return _ecrire("rep_hasard", niveaux=niveaux, ref=ref, e=c["e_txt"], n=c["n_txt"], quoi=quoi)
 
 
+def _court(c: dict) -> str:
+    """Phrase réduite sous la tuile : le verdict de l'écart seul, selon la même règle que _repere ; rien sans écart."""
+    quoi = "structures" if c["kind"] == "lieux" else "inscrits"
+    if c["statut"] == "petit":
+        return _ecrire("court_petit", quoi=quoi)
+    if c["e"] is None:
+        return ""
+    if c["couleur"]:
+        return _ecrire("court_net")
+    rapport = c["v"] / c["ref"] if c["ref"] else 1
+    if AF.PROCHE[0] <= rapport <= AF.PROCHE[1]:
+        return _ecrire("court_proche")
+    return _ecrire("court_hasard", n=c["n_txt"], quoi=quoi)
+
+
 def constats(dn, f: dict, lv: str, code: str, dep: str | None) -> list[dict]:
     """Constats de la fiche du territoire (lv, code), dans l'ordre des sections. Chaque constat porte l'indicateur et le
     niveau de sa carte, sa cellule (pour la réglette) et ce que dit « Pourquoi on le dit »."""
@@ -231,7 +253,7 @@ def constats(dn, f: dict, lv: str, code: str, dep: str | None) -> list[dict]:
     sortie = []
     structures = {s["id"]: s for s in f.get("structures", [])}
     for section, ident, plur, sing, _genre in CANDIDATS:
-        lv_c, code_c, echelle = lv, code, None
+        lv_c, code_c, echelle, court = lv, code, None, ""
         if ident.startswith("prof:"):
             c = dn.T.cellule(ident, lv, code)
             if c is None:
@@ -245,7 +267,9 @@ def constats(dn, f: dict, lv: str, code: str, dep: str | None) -> list[dict]:
                 if p0 is not None:
                     ph.append(_ecrire("pos_aucun", p=_pc(p0), niveaux=niveaux))
                 ph.append(_ecrire("rep_seul", niveaux=niveaux, ref=c["ref_txt"], unite=unite))
+                court = ""
             else:
+                court = _court(c)
                 if c["statut"] == "petit":
                     titre = _ecrire("t_petit", Nom=Nom, n=c["n_txt"], inscrits="inscrit" if c["n"] == 1 else "inscrits")
                 else:
@@ -284,6 +308,7 @@ def constats(dn, f: dict, lv: str, code: str, dep: str | None) -> list[dict]:
                     ph = [_ecrire("struct_1", Territoire=_maj(terr), n=n, nom=plur, v=c["v_txt"], unite=unite),
                           _pos_med(c, niveaux, lv, unite)]
                 ph.append(_repere(c, niveaux, unite))
+                court = _court(c) if c["v"] is not None else ""
                 if c["v"] is not None and c["statut"] != "petit":
                     ph = _avec_cle(ph, c, lv)
         elif ident.startswith("dist_"):
@@ -297,6 +322,7 @@ def constats(dn, f: dict, lv: str, code: str, dep: str | None) -> list[dict]:
             else:
                 titre = _ecrire("t_dist", Nom=Nom, v=c["v_txt"])
                 ph = [_ecrire("dist_1", de_territoire=_de(terr), v=c["v_txt"], nom1=sing)]
+            court = _ecrire("court_dist", mediane=_article_mediane(lv), med=c["med_txt"])
             ph += [_ecrire("dist_2", position=c["pos_txt"], mediane=_article_mediane(lv), med=c["med_txt"]),
                    _ecrire("dist_3", niveaux=niveaux, ref=c["ref_txt"])]
         else:
@@ -336,7 +362,7 @@ def constats(dn, f: dict, lv: str, code: str, dep: str | None) -> list[dict]:
         if ident.startswith("prof:"):
             nom_carte += ", " + AF.txt_unite(c["fac"])
         sortie.append({"section": section, "id": ident, "lv": lv_c, "code": code_c, "echelle": echelle, "titre": titre, "nom": nom_carte,
-                       "phrases": ph, "cel": c, "limite": (lim or {}).get("court"), "ancre": "k-" + re.sub(r"[^a-z0-9]+", "-", ident.lower()).strip("-")})
+                       "phrases": ph, "court": court, "cel": c, "limite": (lim or {}).get("court"), "ancre": "k-" + re.sub(r"[^a-z0-9]+", "-", ident.lower()).strip("-")})
     noms = dict(SECTIONS)
     for k in sortie:
         k["section_nom"] = noms[k["section"]]

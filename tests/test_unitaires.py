@@ -10,6 +10,13 @@ from pipeline.sources import rpps  # noqa: E402
 from pipeline.util import norm, trouver_colonne  # noqa: E402
 
 
+def _lu(p) -> str:
+    """Une page du site telle que le lecteur la voit : le dossier complet avec ses domaines réinsérés (point 7, plan B),
+    toute autre page telle quelle."""
+    from pipeline import dossier_domaines as DD
+    return DD.lire(p)
+
+
 
 def test_dependances_compensation():
     """Cas construit, y dépend de b et négativement de a, a et b corrélés positivement : a seul n'a presque pas de
@@ -385,12 +392,31 @@ def test_lecture():
     assert Lc.nom_classe({"Psychologue": 40, "Psychiatre": 30, "Infirmier": 60}) == (
         "Territoires moins dotés pour toutes les professions")
     assert Lc.noms_classes({1: {"Psychologue": 40, "Psychiatre": 30, "Infirmier": 60}})[1] == (
-        "Territoires moins dotés pour toutes les professions (environ 2,5 fois moins que toutes les intercommunalités réunies)")
+        "Territoires environ 2,5 fois moins dotés que toutes les intercommunalités réunies, pour toutes les professions")
     assert Lc.nom_classe({"Psychologue": 60, "Psychiatre": 70, "Infirmier": 75}).startswith("Territoires moins dotés")
     n = Lc.noms_classes({1: {"A": 60, "B": 70, "C": 75}, 2: {"A": 62, "B": 71, "C": 74}})
     assert n[1] != n[2] and "indice médian" in n[1]
     n = Lc.noms_classes({1: {"A": 41, "B": 30, "C": 45}, 2: {"A": 11, "B": 8, "C": 15}})
-    assert n[1].endswith("(environ 2,4 fois moins que toutes les intercommunalités réunies)") and n[2].endswith("(environ 9 fois moins que toutes les intercommunalités réunies)")
+    # écart en tête du nom (décision du 10 décembre 2026, sur captures, prototypes/retouches_2026-12-10/)
+    assert n[1].startswith("Territoires environ 2,4 fois moins dotés que toutes les intercommunalités réunies") and n[2].startswith("Territoires environ 9 fois moins dotés que toutes les intercommunalités réunies"), n
+    n = Lc.noms_classes({1: {"A": 130, "B": 135, "C": 128}, 2: {"A": 75, "B": 78, "C": 70}})
+    assert n[1] == "Territoires environ 30 % mieux dotés que toutes les intercommunalités réunies, pour toutes les professions", n
+    assert n[2] == "Territoires environ 25 % moins dotés que toutes les intercommunalités réunies, pour toutes les professions", n
+    # deux groupes de même nom et de même écart : l'indice médian les départage, juste après l'ensemble
+    n = Lc.noms_classes({1: {"A": 60, "B": 70, "C": 75}, 2: {"A": 62, "B": 71, "C": 74}})
+    assert all("que toutes les intercommunalités réunies (indice médian" in x for x in n.values()) and n[1] != n[2], n
+    # aucun nom ne garde l'ancienne parenthèse en fin de nom
+    assert not any(x.endswith("réunies)") for x in Lc.noms_classes({1: {"A": 5, "B": 3}, 2: {"A": 300, "B": 200}}).values())
+    # relecture indépendante : un groupe « plutôt moins doté » dont la médiane dépasse 100 ne reçoit jamais un écart de
+    # sens contraire, ni un écart de 0 % ; « plutôt » ne disparaît pas
+    n = Lc.noms_classes({1: {"A": 10, "B": 10, "C": 300, "D": 300}, 2: {"A": 10, "B": 10, "C": 300, "D": 300}})
+    assert not any("moins dotés que" in x or "0 %" in x for x in n.values()), n
+    assert all(x.startswith("Territoires plutôt moins dotés") for x in n.values()), n
+    n = Lc.noms_classes({1: {"A": 60, "B": 70, "C": 150, "D": 140}, 2: {"A": 61, "B": 71, "C": 149, "D": 141}})
+    assert not any("0 %" in x for x in n.values()), n
+    # un groupe sans aucun professionnel : une parenthèse qui se lit
+    n = Lc.noms_classes({1: {"A": 0, "B": 0, "C": 0}, 2: {"A": 100, "B": 100, "C": 100}})
+    assert "aucun professionnel que" not in n[1], n
     assert Lc.ecart_moyenne(80) == "environ 20 % de moins" and Lc.ecart_moyenne(250) == "environ 2,5 fois plus"
     assert "mieux dotés pour les psychiatres" in Lc.nom_classe({"Psychologue": 30, "Psychiatre": 200, "Infirmier": 40})
     assert Lc.nom_classe({"Psychologue": 100, "Psychiatre": 110}) == "Territoires proches de l'indice 100"
@@ -971,7 +997,7 @@ def test_reperes_cmp_sans_aucun_la_ou_les_bases_sont_incompletes():
         raise Ignore("site non construit")
     fautes, vues = [], 0
     for p in fiches:
-        h = p.read_text(encoding="utf-8")
+        h = _lu(p)
         m = re.search(r'<p class="rep-cmp">(.*?)</p>', h, re.S)
         if not m:
             continue
@@ -1903,11 +1929,18 @@ def test_commune_du_nom_sans_mot_courant():
     for n in ("Urgences - CH Ste-Foy-la-Grande", "S.A.U NOYON", "CMP Salles"):
         assert not re.search(config.NOM_UNITE_INTERNE, lieux.norm(n)), n
     for n, adu, enf in (("CMP ADULT PRINTEMPS MILLAU", True, False), ("C.M.P.S PSY GENERALE AVION CH LENS", True, False),
-                        ("CMP ENFANCE ET SURDITE LES ULIS", False, True), ("CMP 59I12 MAUBEUGE", False, True)):
+                        ("CMP ENFANCE ET SURDITE LES ULIS", False, True), ("CMP 59I12 MAUBEUGE", False, True),
+                        # relecture de l'édition du 11 décembre 2026 : CMPE, CMP pour enfants du CH de Plaisir
+                        ("CMPE GUYANCOURT 04", False, True), ("CMPE MPS 05", False, True)):
         s = lieux.norm(n)
         e = bool(re.search(config.NOM_ENFANTS + "|" + config.NOM_SECTEUR_ENFANTS, s))
         a = not e and bool(re.search(config.NOM_ADULTES, s))
         assert (a, e) == (adu, enf), (n, a, e)
+    # un lit de crise que le ROR range en catégorie 20 n'est pas un service d'urgences (CH de Plaisir, même relecture)
+    hors = next(t[4]["hors"] for t in config.LIEUX_TYPES if t[0] == "lieu_urgences")
+    for n in ("LIT CRISE RBT 16", "Lits de crise"):
+        assert re.search(hors, lieux.norm(n)), n
+    assert not re.search(hors, lieux.norm("Urgences - CH Ste-Foy-la-Grande"))
 
 
 def test_unites_hospitalieres_a_leur_site():
@@ -1925,6 +1958,25 @@ def test_unites_hospitalieres_a_leur_site():
     fautes = [f"{r.nom} ({r.finess}) à {r.commune}" for r in h.itertuples()
               if (r.finess == "890975550" and r.commune == "89236") or (r.finess == "330000571" and r.commune == "33477")]
     assert not fautes, fautes[:10]
+    # relecture de l'édition du 11 décembre 2026 : un site que FINESS donne sans point et inscrit à sa commune postale
+    # n'est pas déplacé quand son adresse se trouve dans la commune du ROR (le CHIVA est à Saint-Jean-de-Verges, pas à
+    # Foix ; Xavier-Arnozan à Pessac, pas à Bordeaux ; les Hôpitaux du Grand Cognac à Châteaubernard, pas à Cognac)
+    deplaces = [f"{r.nom} ({r.finess}) à {r.commune}" for r in L.itertuples()
+                if (r.finess, r.commune) in {("090000175", "09122"), ("330781337", "33063"), ("160015368", "16102")}]
+    assert not deplaces, deplaces[:10]
+
+
+def test_journal_une_entree_par_source_de_geocodage():
+    """Relecture de l'édition du 11 décembre 2026 : « IGN, géocodage des adresses » paraissait trois fois dans la liste
+    des sources des rapports (7, 16 et 6 adresses), une par appel du géocodage. Une seule entrée, avec le total."""
+    import json
+    from pipeline import config
+    eds = sorted(p for p in (config.RACINE / "resultats").iterdir() if p.is_dir() and p.name[:2] == "20")
+    if not eds or not (eds[-1] / "journal.json").exists():
+        raise Ignore("journal.json absent")
+    j = json.loads((eds[-1] / "journal.json").read_text(encoding="utf-8"))
+    n = [e for e in j["sources"] if e["source"] == "IGN, géocodage des adresses" and e["statut"] == "ok"]
+    assert len(n) <= 1, [e["detail"] for e in n]
 
 
 def test_finess_activites_exercees():
@@ -4122,7 +4174,7 @@ def test_corrections_fiche_avant_mise_en_ligne():
         pages = FT.construire(S._environnement(), S._commun(r, sd), r, sd, site, config.RACINE / "docs" / "veille" / "registre_bases.csv",
                               config.ADRESSE_SITE, config.CITATION_AUTEUR, {("epci", "248400251"), ("epci", "200090561"), ("dep", "976")})
         for p in pages:
-            h = p.read_text(encoding="utf-8")
+            h = _lu(p)
             corps = re.sub(r"<script.*?</script>", "", h, flags=re.S)
             texte = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", corps)).replace(" ", " ").replace(" ", " ")
             assert "non publié pour" not in texte, p.name                                 # m4
@@ -4271,7 +4323,7 @@ def test_relecture_v2_fiches_construites():
     if not all(p.exists() for p in pages.values()):
         raise Ignore("échantillon de fiches pas construit (outils/construire_fiches.py)")
     for u, p in pages.items():
-        h = p.read_text(encoding="utf-8")
+        h = _lu(p)
         corps = re.sub(r"<script.*?</script>|<title>.*?</title>", "", h, flags=re.S)
         texte = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", corps)).replace("\u00a0", " ").replace("\u202f", " ")
         assert not re.search(r'<td class="pos">\s*mais |<p class="m-pos">\s*mais ', h), u                    # 1
@@ -4293,9 +4345,9 @@ def test_relecture_v2_fiches_construites():
         # la phrase est au dossier complet, la fiche courte ne garde que les Repères
         code = next((c for c in nulles["code"] if (S.SITE / "territoire" / "epci" / f"{c}-complet.html").exists()), None)
         assert code, "aucune intercommunalité à distance médiane nulle d'un CMP pour adultes"
-        nbt = (S.SITE / "territoire" / "epci" / f"{code}-complet.html").read_text(encoding="utf-8")
+        nbt = _lu((S.SITE / "territoire" / "epci" / f"{code}-complet.html"))
         assert AF.DANS_COMMUNE in nbt and "un CMP pour adultes dans la commune d'au moins la moitié des habitants" in nbt, code
-    ard = pages["dep/08"].read_text(encoding="utf-8")
+    ard = _lu(pages["dep/08"])
     import html as H
     sans_fines = lambda t: re.sub(r"[\s  ]+", " ", t)
     assert sans_fines(AF.cle_contraire("pres", "dep")) in sans_fines(H.unescape(ard))                    # clé des tuiles
@@ -4624,7 +4676,7 @@ def test_figures_sans_numero():
         # dit donc pas leur âge (constaté le 4 novembre 2026 sur territoires/2026-10-30)
         archive = config.VERSION_ZENODO
         pages = [p for p in site.rglob("*.html") if archive not in p.relative_to(site).parts[:-1]
-                 and re.search(r"<strong>(Figure|Tableau) \d+\.</strong>", p.read_text(encoding="utf-8", errors="ignore"))]
+                 and re.search(r"<strong>(Figure|Tableau) \d+\.</strong>", _lu(p))]
         assert not pages or all(p.stat().st_mtime < (config.RACINE / "pipeline" / "site.py").stat().st_mtime
                                 for p in pages), [str(p) for p in pages[:5]]
 
@@ -5740,7 +5792,7 @@ def test_accords_legende_reglettes_fiches_construites():
     vus = 0
     for niv in ("dep", "reg", "epci"):
         for f in sorted((racine / niv).glob("*.html"))[:3]:
-            h = f.read_text(encoding="utf-8")
+            h = _lu(f)
             if "Lire les réglettes" not in h:
                 continue
             vus += 1
@@ -6278,13 +6330,13 @@ def test_fiches_d_intercommunalites_disparues_redirigees():
     if (rep / "992367730.html").exists():
         for a, n in attendu.items():
             for suf in ("", "-complet"):
-                h = (rep / f"{a}{suf}.html").read_text(encoding="utf-8")
+                h = _lu((rep / f"{a}{suf}.html"))
                 assert f'location.replace("{n}{suf}.html"' in h and 'http-equiv="refresh"' in h and "noindex" in h, (a, suf)
                 assert re.search(r"n’existe plus sous ce nom", h), (a, suf)
                 # le nom avec son article, jamais « font désormais partie de CC du Lévézou »
                 assert not re.search(r"\b(?:partie de|<p>)(?:CC|CA|CU) ", h), (a, suf)
             assert not (rep / f"{a}.json").exists(), a
-    lev = (rep / "241200658.html").read_text(encoding="utf-8") if (rep / "241200658.html").exists() else ""
+    lev = _lu((rep / "241200658.html")) if (rep / "241200658.html").exists() else ""
     assert not lev or ("<p>La communauté de communes du Pays de Salars n’existe plus" in lev
                        and "partie de la communauté de communes du Lévézou." in lev), lev[-300:]
 
@@ -7421,7 +7473,7 @@ def test_limites_visibles_fiche_territoire():
         assert len(pages) == 4
         vues = set()
         for p in [p for p in pages if p.stem.endswith("-complet")]:
-            h = p.read_text(encoding="utf-8")
+            h = _lu(p)
             # aucun « ! » qui ne dise sa limite qu'au survol
             assert not re.search(r'class="sig"[^>]*title=', h)
             for tab in re.findall(r'<table class="indicateurs.*?</table>', h, re.S):
@@ -7945,7 +7997,7 @@ def test_constats_fiche_territoire():
     """« En bref » de la fiche (plan de reprise, étape 2) sur les vraies données : 8 à 12 constats rangés par section
     (offre, accès, recours, contexte), jamais par gravité ; trois phrases chacun ; aucun mot interdit ; tout mot vient des
     modèles fermés, d'un nom d'indicateur ou du territoire ; aucun autre territoire nommé ; Vierzon n'est pas dite
-    « nettement en dessous » pour les psychologues et dit « plus haut que 71 % »."""
+    « nettement en dessous » pour les psychologues et dit sa position (« plus haut que 69 % »)."""
     import json
     import re
     from pipeline import constats as K, fiche_territoire as FT
@@ -7981,7 +8033,9 @@ def test_constats_fiche_territoire():
             assert not hors, (hors, texte)
     f = FT.fiche(dn, "epci", "200090561", r.name)
     psy = K.constats(dn, f, "epci", "200090561", "18")[0]
-    assert psy["id"] == "prof:psychologue:all" and "71" in psy["titre"] and "nettement" not in psy["titre"]
+    # « plus haut que 71 % » le 9 décembre, 69 % avec le RPPS du 10 décembre : la position est lue, pas figée
+    assert psy["id"] == "prof:psychologue:all" and "nettement" not in psy["titre"], psy["titre"]
+    assert re.search(r"plus haut que \d+\u202f?\s?% des intercommunalités", psy["titre"]), psy["titre"]
     assert psy["cel"]["couleur"] is None
 
 
@@ -9663,10 +9717,10 @@ def test_fiche_departement_indicateurs_de_la_region():
                               {("dep", c) for c in deps} | {("reg", c) for c in regs})
         # les indicateurs publiés seulement par région sont au dossier complet de la fiche (structure du 26 novembre 2026)
         assert len(pages) == 2 * (len(deps) + len(regs))
-        fiches_reg = {c: lignes((Path(d) / "territoire" / "reg" / f"{c}-complet.html").read_text(encoding="utf-8")) for c in regs}
+        fiches_reg = {c: lignes(_lu((Path(d) / "territoire" / "reg" / f"{c}-complet.html"))) for c in regs}
         non_publiees, vues = [], 0
         for c in deps:
-            h = (Path(d) / "territoire" / "dep" / f"{c}-complet.html").read_text(encoding="utf-8")
+            h = _lu((Path(d) / "territoire" / "dep" / f"{c}-complet.html"))
             assert h.count('class="groupe groupe-region"') == 1, c
             k = h.index('class="groupe groupe-region"')
             # dans la partie « 01 Santé mentale », avant la partie suivante
@@ -9734,7 +9788,7 @@ def test_fiche_departement_indicateurs_de_la_region():
                     (c, ident, lim)
                 assert not reg[ident][3] or reg[ident][3] == lim, (c, ident)
                 ic = re.search(rf'data-ind="{ident}".*?</tr>', g, re.S).group(0)
-                ic = re.search(r'<span class="note ic">entre ([\d,]+) et ([\d,]+)</span>', ic)
+                ic = re.search(r'<span class="note ic"[^>]*>fourchette(?:&nbsp;|\xa0)([\d,]+)(?:&nbsp;|\xa0)à(?:&nbsp;|\xa0)([\d,]+)</span>', ic)
                 if ic:
                     lo, hi, x = (float(s.replace(",", ".").replace(" ", "")) for s in (ic.group(1), ic.group(2), v))
                     assert lo <= x <= hi, (c, ident, lo, x, hi)
@@ -9889,7 +9943,7 @@ def test_fiches_portes_et_liens_etape_2():
     for lv in ("reg", "dep", "epci"):
         # la porte et le tableau complet sont au dossier complet (<code>-complet.html), la fiche courte a ses tests
         for f in sorted((site / "territoire" / lv).glob("*-complet.html")):
-            h = f.read_text(encoding="utf-8")
+            h = _lu(f)
             if 'http-equiv="refresh"' in h and 'content="noindex"' in h:
                 continue                # intercommunalité disparue, page de renvoi (site.rediriger_fiches_disparues)
             n += 1
@@ -9915,7 +9969,9 @@ def test_fiches_portes_et_liens_etape_2():
                 if 'class="vers-ind avec-fl"' not in a and 'class="avec-fl"' not in a and 'aria-hidden' in a:
                     fautes.append(f"{lv}/{f.stem} : lien fléché sans la classe avec-fl, {a[:80]}")
             for i, v in j["ind"].items():
-                if len(v) != 9 or v[8] not in ("", "haut", "bas") or (v[8] and not v[1]):
+                # neuf champs, puis la fourchette d'une profession, texte et bornes (décision du 10 décembre 2026)
+                if len(v) != 11 or v[8] not in ("", "haut", "bas") or (v[8] and not v[1]) or bool(v[9]) != bool(v[10]) \
+                        or (v[9] and not v[9].startswith("fourchette ")):
                     fautes.append(f"{lv}/{f.stem}.json : {i} {v}")
         if len(fautes) > 30:
             break
@@ -10041,7 +10097,7 @@ def test_pages_indicateur_etape_3():
     pages = {x["page"]: i for i, x in cat.items()}
     for code in ("69", "48"):
         # le dossier complet, qui garde les réglettes à étiquettes (la fiche courte a des réglettes réduites, 2 décembre 2026)
-        h = (site / "territoire" / "dep" / f"{code}-complet.html").read_text(encoding="utf-8")
+        h = _lu((site / "territoire" / "dep" / f"{code}-complet.html"))
         vus = 0
         for tr in re.findall(r'<tr id="l-[^"]+" data-ind="([^"]+)"[^>]*>(.*?)</tr>', h, re.S):
             i = tr[0] if tr[0] in R else tr[0].rsplit(":", 1)[0] if tr[0].rsplit(":", 1)[0] in R else None
@@ -10813,7 +10869,7 @@ def test_total_des_structures_chacune_une_fois():
     attendu = lieux[lieux["type"].isin(types)].groupby("dep").size()
     fautes = []
     for f in sorted((config.RACINE / "site" / "territoire" / "dep").glob("*.html")):
-        m = re.search(r"([\d  ]+) structures? de soins psychiques (?:sont inscrites|est inscrite)", f.read_text(encoding="utf-8"))
+        m = re.search(r"([\d  ]+) structures? de soins psychiques (?:sont inscrites|est inscrite)", _lu(f))
         code = f.stem.removesuffix("-complet")   # fiche courte et dossier complet
         if m and int(re.sub(r"\D", "", m.group(1))) != int(attendu.get(code, 0)):
             fautes.append((f.stem, m.group(1), int(attendu.get(code, 0))))
@@ -10908,11 +10964,13 @@ def test_fourchettes_et_marge_d_incertitude_sur_toutes_les_fiches():
     vues, fautes, medianes, marges = 0, [], {}, {}
     for niv in ("reg", "dep"):
         for f in sorted((site / niv).glob("*.html")):
-            h = f.read_text(encoding="utf-8")
+            h = _lu(f)
             for tr in re.findall(r"<tr[^>]*>.*?</tr>", h, flags=re.S):
                 tr = html.unescape(tr)
-                m = re.search(r'class="note ic">entre ([^<]+?)\s+et\s+([^<]+?)</span>', tr)
-                if not m:
+                m = re.search(r'class="note ic" data-ic="([^"]+?) à ([^"]+?)"', tr)
+                # les fourchettes des professions (10 décembre 2026) se lisent face à l'ensemble, pas à la médiane :
+                # test_fourchettes_des_professions_sur_toutes_les_fiches
+                if not m or 'data-ind="prof:' in tr:
                     continue
                 med = re.search(r">médiane " + NB + "<", tr)
                 if not med:
@@ -11393,7 +11451,7 @@ def test_citer_au_pied_de_chaque_page():
         if r.split("/")[0].startswith(("prototype", "maquettes", "_maquettes")) or p.name.startswith("_") \
                 or (m and m.group(2) < version):
             continue
-        s = p.read_text(encoding="utf-8")
+        s = _lu(p)
         pied = re.search(r'<p class="pied-liens">.*?</p>', s, flags=re.S)
         if not pied:
             continue
@@ -11662,7 +11720,7 @@ def test_aucun_lien_vers_une_ancre_absente():
 
     def ancres(p):
         if p not in ids:
-            ids[p] = set(re.findall(r'\b(?:id|name)="([^"]+)"', p.read_text(encoding="utf-8"))) if p.exists() else None
+            ids[p] = set(re.findall(r'\b(?:id|name)="([^"]+)"', _lu(p))) if p.exists() else None
         return ids[p]
     for p in site.rglob("*.html"):
         r = p.relative_to(site).as_posix()
@@ -11670,7 +11728,7 @@ def test_aucun_lien_vers_une_ancre_absente():
         if r.split("/")[0].startswith(("prototype", "maquettes", "_maquettes")) or p.name.startswith("_") \
                 or (m and m.group(2) < version):
             continue
-        s = re.sub(r"<script\b.*?</script>", " ", p.read_text(encoding="utf-8"), flags=re.S)
+        s = re.sub(r"<script\b.*?</script>", " ", _lu(p), flags=re.S)
         for href in re.findall(r'href="([^"]*#[^"]+)"', s):
             if href.startswith(("http", "mailto")):
                 continue
@@ -11695,7 +11753,7 @@ def _fiches_courtes(*pages):
     for p in pages:
         c, k = site / f"{p}.html", site / f"{p}-complet.html"
         if c.exists() and k.exists():
-            out[p] = (c.read_text(encoding="utf-8"), k.read_text(encoding="utf-8"))
+            out[p] = (_lu(c), _lu(k))
     return out
 
 
@@ -11798,7 +11856,7 @@ def test_unites_population_nommee():
     for f in sorted(dossier.glob("*/*.html")):
         if f.name.startswith("_"):
             continue
-        h = norm(re.sub(r"<script\b.*?</script>", " ", f.read_text(encoding="utf-8"), flags=re.S))
+        h = norm(re.sub(r"<script\b.*?</script>", " ", _lu(f), flags=re.S))
         n += 1
         for m in rx.finditer(h):
             fautes.append(f"{f.relative_to(dossier).as_posix()} : « {h[max(0, m.start() - 40):m.end() + 15]} »")
@@ -11838,7 +11896,7 @@ def test_fiche_comment_lire_recours_menu_pdf():
     for f in sorted(dossier.glob("*/*.html")):
         if f.name.startswith("_"):
             continue
-        h, nom = f.read_text(encoding="utf-8"), f.relative_to(dossier).as_posix()
+        h, nom = _lu(f), f.relative_to(dossier).as_posix()
         if 'http-equiv="refresh"' in h and 'content="noindex"' in h:
             continue                    # intercommunalité disparue, page de renvoi (site.rediriger_fiches_disparues)
         m = re.search(r'<nav class="site".*?</nav>', h, re.S)
@@ -12152,7 +12210,7 @@ def test_reglettes_part_aucun_toujours_reportable():
     for f in sorted(dossier.glob("*/*.html")):
         if f.name.startswith("_"):    # brouillon, jamais publié
             continue
-        h = f.read_text(encoding="utf-8")
+        h = _lu(f)
         for m in re.finditer(r'<span class="rg-lab haut lab-g rg-aucun"[^>]*>aucun\s*:\s*([^<]+)</span>', h):
             n += 1
             debut = h.rfind('<div class="rg ', 0, m.start())
@@ -12505,9 +12563,14 @@ def test_croiser_intervalle_publie_pour_tous_les_couples():
             avec_ic += 1
     assert not fautes, (len(fautes), fautes[:5])
     assert vus > 30000 and avec_ic > 2000, (vus, avec_ic)
-    # l'exemple de l'audit : écrit « −0,12 à 0,27 », comme le fichier
+    # l'exemple de l'audit (« −0,12 à 0,27 » publié le 27 novembre 2026) : écrit comme le fichier, quelles que soient
+    # les données de l'édition
     _r, _q, lo, hi, n = F["c"]["dep"]["prof:psychiatre:all"]["taux_pauvrete"]
-    assert (e(lo), e(hi)) == ("-0.12", "0.27") and n == 97, (lo, hi, n)
+    with open(d / "correlations_contexte.csv", encoding="utf-8-sig", newline="") as fh:
+        l = next(l for l in csv.DictReader(fh, delimiter=";") if l["niveau"] == "dep" and l["prof"] == "psychiatre"
+                 and l["mode"] == "all" and l["variable"] == "taux_pauvrete")
+    assert (e(lo), e(hi), n) == (e(AT._num(l["ic95_bas"])), e(AT._num(l["ic95_haut"])), int(float(l["n"]))), (lo, hi, n)
+    assert n >= 95, n
     # la page : l'intervalle publié d'abord, sinon le bootstrap de la page ; plus de formule de Fisher
     js = (config.RACINE / "gabarits" / "presentation" / "atelier.js").read_text(encoding="utf-8")
     assert "Math.atanh" not in js and "function ic(" not in js and "1.06 /" not in js
@@ -12962,8 +13025,8 @@ def test_typologie_noms_sans_mot_reserve_et_formes_en_un_seul_endroit():
     # l'ampleur d'un groupe moins doté pour toutes les professions est son écart mesuré, placé avant la suite du nom
     n = Lc.noms_classes({1: {"Psychologue": 20, "Psychiatre": 30, "Infirmier": 40, "Pédiatre": 60, "Pharmacien": 110},
                          2: {"Psychologue": 100, "Psychiatre": 105, "Infirmier": 95}})
-    assert n[1] == ("Territoires moins dotés pour presque toutes les professions (environ 2,5 fois moins que "
-                    "toutes les intercommunalités réunies), sauf pour les pharmaciens"), n
+    assert n[1] == ("Territoires environ 2,5 fois moins dotés que toutes les intercommunalités réunies, pour presque toutes "
+                    "les professions, sauf pour les pharmaciens"), n
     assert n[2] == "Territoires proches de l'indice 100", n
     # vraies données en cache : noms distincts dans chaque famille, sans mot réservé, et les mêmes pour Explorer
     R = CD.derniers_resultats()
@@ -13127,7 +13190,7 @@ def test_ligne_des_numeros_d_aide():
         fautes.append("page Recours : liste des liens avec les décès par suicide, sans la ligne d'aide")
     n = 0
     for f in sorted((site / "territoire" / "dep").glob("*-complet.html")):
-        k = f.read_text(encoding="utf-8")
+        k = _lu(f)
         if 'id="l-suicides"' not in k:
             continue
         n += 1
@@ -13167,7 +13230,7 @@ def test_fiche_courte_tableau_lu_et_accorde():
         raise Ignore("fiches non construites")
     fautes = []
     for f in [site / "reg" / "76.html", site / "dep" / "48.html", site / "epci" / "243500139.html"]:
-        h = f.read_text(encoding="utf-8")
+        h = _lu(f)
         if re.search(r"\b1 indicateur dans cette partie du dossier complet, chacun", h):
             fautes.append(f"{f.name} : « 1 indicateur …, chacun »")
         if 'class="reperes-c"' in h and 'role="table"' not in h:
@@ -13181,7 +13244,7 @@ def test_fiche_courte_tableau_lu_et_accorde():
     for f in sorted(site.glob("*/*.html")):
         if f.stem.endswith("-complet") or not f.stem.replace("A", "").replace("B", "").isdigit():
             continue
-        h = f.read_text(encoding="utf-8")
+        h = _lu(f)
         b = re.search(r'id="t-rep-sm".*?</table>', h, re.S)
         if b and "longue durée" in b.group(0).split("<table")[0] and 'data-ind="ald_23"' not in b.group(0):
             fautes.append(f"{f.parent.name}/{f.name} : « Comment lire » annonce les affections de longue durée")
@@ -13297,13 +13360,13 @@ def test_pages_sans_contenu_masquees():
     for f in pages:
         if not f.exists():
             continue
-        h = f.read_text(encoding="utf-8")
+        h = _lu(f)
         for c in caches:
             if re.search(rf'href="(?:\.\./)*{re.escape(c)}', h):
                 fautes.append(f"{f.relative_to(site).as_posix()} : lien vers {c}")
     for c in caches:
         f = site / c
-        if f.exists() and '<meta name="robots" content="noindex">' not in f.read_text(encoding="utf-8"):
+        if f.exists() and '<meta name="robots" content="noindex">' not in _lu(f):
             fautes.append(f"{c} sans noindex")
     plan = (site / "sitemap.xml").read_text(encoding="utf-8") if (site / "sitemap.xml").exists() else ""
     for c in caches:
@@ -13399,10 +13462,64 @@ def test_histogrammes_et_scripts_partages():
     # sur le site construit, toute fiche appelle la version présente du script et lui donne ses valeurs
     fiches = sorted((config.RACINE / "site" / "territoire" / "dep").glob("*.html"))[:3]
     for f in fiches:
-        h = f.read_text(encoding="utf-8")
+        h = _lu(f)
         if "UC_FICHE" not in h:
             raise Ignore("fiches construites avant le script commun")
         assert f'fiche_territoire.js?v={v}"' in h and "function ecarter()" not in h, f.name
+
+
+def test_formes_partagees():
+    """Second temps du poids du site (9 décembre 2026) : les contours des cartes des fiches, recopiés dans chaque page
+    (139 Mo sur 2 752 pages), sont servis depuis un fichier par niveau, comme les histogrammes ; le motif des
+    territoires sans valeur reste dans la page (un url(#hachure) ne va pas chercher dans un autre fichier). Le contrôle
+    des liserés, l'épinglage et l'export des figures suivent les contours dans ce fichier, et le contrôle des décisions
+    refuse une fiche qui cite un contour absent du fichier de son niveau."""
+    import tempfile
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "outils"))
+    import controle_finition as CF
+    import controle_decisions as CD
+    from pipeline import fiche_territoire as F, cartes_presentation as CP, config
+    defs = ('<svg class="formes" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">'
+            f'<defs>{CP.DEFS[6:-7]}<path id="gE1" d="M0,0l1,1z" vector-effect="non-scaling-stroke"/>'
+            '<path id="gFR" d="M1,1l2,2z" vector-effect="non-scaling-stroke"/></defs></svg>')
+    carte = ('<svg class="carte-svg mini"><use href="#gE1" fill="url(#hachure)"/><use href="#gE1" fill="none" '
+             'class="choisi-lisere"/><use href="#gE1" fill="none" class="choisi"/><use href="#gFR"/></svg>')
+    reg = {}
+    out = F.formes_partagees(defs + carte, reg, "2026-12-09")
+    assert "<path id=" not in out and 'id="hachure"' in out, out
+    assert out.count('<use href="formes.svg?v=2026-12-09#gE1"') == 3 and '<use href="formes.svg?v=2026-12-09#gFR"/>' in out
+    assert reg == {"gE1": "M0,0l1,1z", "gFR": "M1,1l2,2z"}
+    # une page sans contours reste telle quelle ; un <use> d'un autre fichier n'est pas touché
+    autre = '<svg><use href="histogrammes.svg?v=1#h1"/></svg>'
+    assert F.formes_partagees(autre, {}, "x") == autre
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        F.ecrire_formes(d, {"gEancien": "M0,0z"}, garder_anciens=False)
+        F.ecrire_formes(d, reg, garder_anciens=True)
+        x = (d / F.FICHIER_FORMES).read_text(encoding="utf-8")
+        assert x.startswith('<svg xmlns="http://www.w3.org/2000/svg">') and 'id="gEancien"' in x
+        assert '<path id="gE1" d="M0,0l1,1z" vector-effect="non-scaling-stroke"/>' in x
+        F.ecrire_formes(d, reg, garder_anciens=False)
+        assert 'id="gEancien"' not in (d / F.FICHIER_FORMES).read_text(encoding="utf-8")
+        # contrôle des décisions : un contour cité absent du fichier du niveau est un défaut
+        (d / "territoire" / "epci").mkdir(parents=True)
+        F.ecrire_formes(d / "territoire" / "epci", reg, garder_anciens=False)
+        page = d / "territoire" / "epci" / "1.html"
+        assert CD.contours_absents({page: out}, d) == []
+        manque = {page: out.replace("#gFR", "#gE2")}
+        assert CD.contours_absents(manque, d) == [("territoire/epci/1.html", "contour gE2 absent de formes.svg")]
+    # le liseré du territoire choisi se lit encore quand le contour vient du fichier partagé
+    assert CF.liseres(out) == []
+    assert CF.liseres(out.replace('class="choisi-lisere"', 'class="voisin"'))
+    # épinglage et export suivent les contours servis par un autre fichier
+    ep = (config.RACINE / "gabarits" / "epingle.js").read_text(encoding="utf-8")
+    assert """'svg use[href$="#g'+LETTRE[p[0]]+p[1]+'"]""" in ep
+    fj = (config.RACINE / "gabarits" / "figures.js").read_text(encoding="utf-8")
+    assert "function chargerFormes(" in fj and fj.count("chargerFormes(") >= 3 and "importNode" in fj
+    # relecture du 9 décembre : un fichier introuvable ne donne pas une image sans contours, l'échec se dit et un
+    # nouveau clic réessaie ; plus de fonction publique qui retirerait sans bruit les contours d'un autre fichier
+    assert "if(!r.ok)throw" in fj and "delete FICHIERS[url]" in fj and fj.count("Export impossible ici") >= 2
+    assert "window.deplierCarte" not in fj
 
 
 def test_rapports_passes_renvoient_a_zenodo():
@@ -13753,10 +13870,14 @@ def test_controle_liens_absents():
         s = ('<a href="01.html">a</a><a href="01.html#n">b</a><a href="../../index.html?x=1">c</a>'
              '<a href="/index.html">d</a><a href="a%20b.html">e</a><img src="absent.png"><a href="../manque.html">f</a>'
              '<a href="https://x.fr/y">g</a><a href="#ici">h</a><a href="${u}">i</a><a href="mailto:a@b.fr">j</a>'
-             '<a href="/territoire/dep/manque2.html">k</a><a href="02.html">l</a>')
+             '<a href="/territoire/dep/manque2.html">k</a><a href="02.html">l</a>'
+             # un script absent (10 décembre 2026 : communs.<empreinte>.js changé, 243 pages appelaient l'ancien) ;
+             # le code d'un script n'est pas lu, ses adresses écrites en texte ne sont pas des liens
+             '<script src="../../communs.ancien.js"></script><script>var u = "<a href=\\"rien.html\\">";</script>')
         autre = site / "index.html"
         r = C.liens_absents({page: s, autre: '<a href="territoire/dep/01.html">m</a><a href="territoire/manque3.html">n</a>'}, site)
         assert sorted(r) == sorted([("territoire/dep/02.html", "absent.png"), ("territoire/dep/02.html", "../manque.html"),
+                                    ("territoire/dep/02.html", "../../communs.ancien.js"),
                                     ("territoire/dep/02.html", "/territoire/dep/manque2.html"),
                                     ("index.html", "territoire/manque3.html")]), r
 
@@ -13800,7 +13921,7 @@ def test_termes_proscrits_prefiltre():
     if not pages:
         raise Ignore("site non construit")
     for p in pages:
-        t = C.texte(p.read_text(encoding="utf-8"))
+        t = C.texte(_lu(p))
         assert L.termes_proscrits(t) == lent(t), p
 
 
@@ -13938,7 +14059,7 @@ def test_verdicts_page_trouvent_chaque_defaut():
     reelle = sorted((C.SITE / "territoire" / "epci").glob("2*.html"))
     if not reelle:
         raise Ignore("site non construit")
-    assert not any(C.verdicts_page(reelle[0], reelle[0].read_text(encoding="utf-8"), ctx).values())
+    assert not any(C.verdicts_page(reelle[0], _lu(reelle[0]), ctx).values())
 
 
 def test_controle_sans_memoire_par_defaut():
@@ -14914,6 +15035,491 @@ def test_professions_comparees_une_seule_liste():
 
 # en dernier, pour que tous les tests ci-dessus soient définis quand la série se lance (18 tests écrits après ce
 # bloc ne tournaient jamais, constat du 19 novembre 2026)
+def test_fourchette_des_professions():
+    """Fourchette à 95 % des professions, intervalle exact de Poisson (décision du 10 décembre 2026, maquette du
+    point 7) : bornes au nombre de décimales de la valeur, une de plus tant que les bornes écrites et l'ensemble affiché
+    ne disent pas la même chose que le calcul ; l'ensemble ajouté quand son propre arrondi le ferait changer de côté ;
+    rien sous 5 inscrits ni quand l'ensemble tombe sur une borne. Effectifs du répertoire du 3 décembre 2026."""
+    from pipeline import fourchette as FP
+    lo, hi = FP.garwood(0)
+    assert lo == 0 and abs(hi - 3.6889) < 1e-3
+    # Rhône : 3 332 psychologues et 711 psychiatres pour 1 914 667 habitants ; ensembles 12,3 et 2,3
+    f = FP.fourchette(3332, 1914667, 1e4, "17,4", 12.261305274007188, "12,3")
+    assert f["texte"] == "fourchette 16,8 à 18,0" and f["ensemble"] is None and not f["contient"]
+    f = FP.fourchette(711, 1914667, 1e4, "3,7", 2.3097023680689142, "2,3")
+    assert f["texte"] == "fourchette 3,45 à 4,00"
+    assert FP.fourchette(4, 10000, 1e4, "4,0", 3.0, "3,0") is None
+    assert FP.fourchette(None, 10000, 1e4, "", 3.0, "3,0") is None
+    # Moselle, pédopsychiatres : l'ensemble, 1,0505, s'écrit 1,1 et semblerait dans la fourchette 1,09 à 2,82
+    f = FP.fourchette(19, 1051309, 1e5, "1,8", 1.0504632294124788, "1,1")
+    assert f["texte"] == "fourchette 1,09 à 2,82, ensemble 1,05" and not f["contient"]
+    assert (f["bas"], f["haut"], f["ensemble"]) == ("1,09", "2,82", "1,05")
+    # intercommunalité 200039063, psychologues : l'ensemble tombe sur la borne basse, même à trois décimales
+    assert FP.fourchette(16, 7108, 1e4, "22,5", 12.865541087025787, "12,9") is None
+
+
+def test_fourchettes_des_professions_sur_toutes_les_fiches():
+    """Sur toutes les fiches et tous les dossiers construits (décision du 10 décembre 2026) : chaque ligne et
+    chaque tuile de profession porte exactement la fourchette que donne pipeline.fourchette, et aucune sous 5 inscrits ;
+    lue comme le lecteur la lit (bornes écrites, ensemble affiché ou ajouté), elle ne contredit jamais la couleur : ligne
+    colorée, l'ensemble hors de la fourchette ; ligne grise hors de la marge de 0,8 à 1,25 fois, l'ensemble dedans.
+    Plus aucun « entre X et Y » sur les fiches : les fourchettes de Santé publique France s'écrivent de même."""
+    import glob, re
+    import pandas as pd
+    from pipeline import fourchette as FP, affichage as AF
+    RACINE = Path(__file__).resolve().parent.parent
+    site = RACINE / "site" / "territoire"
+    if not site.exists():
+        raise Ignore("site non construit")
+    res = _resultats_complets()   # trié sur la date : « interrompu_2026-12-03 » passait après « 2026-12-11 »
+    tables = {}
+
+    def table(lv, mode):
+        if (lv, mode) not in tables:
+            tables[lv, mode] = pd.read_csv(res / f"effectifs_{lv}_{mode}.csv", sep=";", decimal=",",
+                                           encoding="utf-8-sig", dtype={"code": str}).set_index("code")
+        return tables[lv, mode]
+
+    num = lambda t: float(t.replace("\xa0", "").replace(" ", "").replace(" ", "").replace(",", "."))
+    NB = r"(\d[\d\u202f]*(?:,\d+)?)"
+    RX_F = re.compile("fourchette " + NB + "\xa0à\xa0" + NB + "(?:, ensemble\xa0" + NB + ")?")
+    vus, defauts = 0, []
+    for page in sorted(site.glob("*/*.html")):
+        lv, code = page.parent.name, page.stem.replace("-complet", "")
+        h = _lu(page)
+        if "entre " in h and re.search(r'class="note ic">entre ', h):
+            defauts.append((page.name, "« entre X et Y » restant"))
+        blocs = [("ligne", m) for m in re.findall(r'<tr[^>]*data-ind="prof:[^"]*"[^>]*>.*?</tr>', h, re.S)]
+        blocs += [("tuile", m) for m in re.findall(r'<li class="cle-tuile">.*?</li>', h, re.S)]
+        for genre, b in blocs:
+            if genre == "ligne":
+                ind = re.search(r'data-ind="([^"]+)"', b)[1]
+                niv = re.search(r'data-niv="([^:"]+):([^"]*)"', b)
+                lv_l, code_l = (niv[1], niv[2] or code) if niv else (lv, code)
+                v = re.search(r'<td class="v"[^>]*><b>([^<]+)</b>', b)
+            else:
+                mot = re.search(r'<span class="tuile-t">(\w+)', b)
+                prof = {"psychologues": "psychologue", "psychiatres": "psychiatre",
+                        "psychologue": "psychologue", "psychiatre": "psychiatre"}.get(mot[1] if mot else "")
+                if not prof:
+                    continue
+                ind, lv_l, code_l = f"prof:{prof}:all", lv, code
+                v = re.search(r'soit ([\d  ,]+)(?:&nbsp;|\xa0| )pour', b)
+            _, prof, mode = ind.split(":")
+            t = table(lv_l, mode)
+            if "n_" + prof not in t or code_l not in t.index or not v:
+                continue
+            n, pop = float(t.at[code_l, "n_" + prof]), float(t.at[code_l, "population"])
+            fac = 1e5 if "pour 100 000" in b.replace("\xa0", " ").replace(" ", " ") else 1e4
+            ens = table(lv_l, "all" if mode == "all" else mode)["n_" + prof].sum() / t["population"].sum() * fac
+            attendu = FP.fourchette(n, pop, fac, v[1].strip(), ens, AF.nombre(ens))
+            ecrit = RX_F.search(b)
+            if (attendu is None) != (ecrit is None) or (attendu and ecrit[0] != attendu["texte"]):
+                defauts.append((page.name, ind, genre, attendu and attendu["texte"], ecrit and ecrit[0]))
+                continue
+            if not ecrit:
+                continue
+            vus += 1
+            lo, hi = num(ecrit[1]), num(ecrit[2])
+            e = num(ecrit[3]) if ecrit[3] else num(AF.nombre(ens))
+            coloree = bool(re.search(r'class="(?:ec|rg) (?:haut|bas)', b))
+            rap = n / pop * fac / ens
+            if coloree and lo <= e <= hi:
+                defauts.append((page.name, ind, genre, "colorée, ensemble dans la fourchette"))
+            if not coloree and not (AF.PROCHE[0] <= rap <= AF.PROCHE[1]) and not (lo <= e <= hi):
+                defauts.append((page.name, ind, genre, "grise hors marge, ensemble hors de la fourchette"))
+    print(f"  fourchettes lues : {vus}, défauts : {len(defauts)}")
+    assert vus > 10000, vus
+    assert not defauts, (len(defauts), defauts[:10])
+
+
+def test_phrase_reduite_sous_les_tuiles():
+    """Sous chaque tuile de la fiche courte, la phrase réduite au verdict de l'écart (décision du 10 décembre
+    2026) : le nombre d'inscrits, la position et l'ensemble sont déjà dans la tuile ; une distance garde « vol d'oiseau »
+    et la médiane ; un zéro n'a pas de phrase. La phrase entière reste celle de « Copier la phrase »."""
+    import html
+    import json
+    import re
+    from pipeline import constats as K, fiche_territoire as FT
+    r = _dernier_resultats()
+    if not (r / "site_data.json").exists():
+        raise Ignore("site_data.json absent")
+    sd = json.loads((r / "site_data.json").read_text(encoding="utf-8"))
+    dn = FT.Donnees(sd, r)
+    sp = lambda t: t.replace(" ", " ").replace("\xa0", " ")
+
+    def court(lv, code, dep, ident):
+        f = FT.fiche(dn, lv, code, r.name)
+        return sp(next(k for k in K.constats(dn, f, lv, code, dep) if k["id"] == ident)["court"])
+
+    assert court("dep", "69", None, "prof:psychologue:all") == (
+        "L'écart sort de la marge de 0,8 à 1,25 fois l'ensemble et dépasse ce que le hasard explique.")
+    assert court("epci", "200000172", "74", "prof:psychologue:all") == (
+        "Sur 49 inscrits, l'écart reste dans ce que le hasard peut produire.")
+    assert court("epci", "200000172", "74", "prof:psychiatre:all") == ""
+    assert court("dep", "69", None, "dist_lieu_cmp_adultes") == (
+        "Distance à vol d'oiseau ; pour le département médian, elle est de 4,6 km.")
+    site = Path(__file__).resolve().parent.parent / "site" / "territoire"
+    vus, fautes = 0, []
+    for page in sorted(site.glob("*/*.html")):
+        if page.stem.endswith("-complet"):
+            continue
+        h = _lu(page)
+        for li in re.findall(r'<li class="cle-tuile">.*?</li>', h, re.S):
+            n = re.search(r'<span class="tuile-n[^"]*">([^<]+)</span>', li)
+            for ph in re.findall(r'<p class="m-phrase">(.*?)</p>', li, re.S):
+                vus += 1
+                # « Sur 49 inscrits » appartient au verdict du hasard, gardé par la maquette validée
+                t = re.sub(r"^Sur [\d ]+ (?:inscrits?|structures?), ", "", sp(html.unescape(ph)))
+                if "L'ensemble des" in t or "L’ensemble des" in t or "C'est plus" in t or "C’est plus" in t or (
+                        n and n[1].strip() not in ("aucun", "sur place") and "km" not in n[1] and re.search(
+                            r"(?<![\d,])" + re.escape(sp(n[1]).strip()) + r"(?![\d,])", t)):
+                    fautes.append((page.name, t[:120]))
+    assert vus > 1000, vus
+    assert not fautes, (len(fautes), fautes[:8])
+
+
+def test_dispersion_de_l_escalier():
+    """Moustaches de l'escalier du niveau de vie d'Explorer (décision du 10 décembre 2026) : dispersion selon
+    les territoires de chaque tranche, par rééchantillonnage des territoires (graine propre à la tranche), rien sous 10
+    territoires ni quand un territoire réunit plus de la moitié des habitants de la tranche. Les bornes recalculées
+    retrouvent celles du fichier publié. Comparées d'abord aux valeurs de la maquette (prototypes/fiche_2026-12-10/),
+    elles échouaient dès qu'un nouveau RPPS changeait les effectifs (édition du 11 décembre 2026)."""
+    import json
+    import pandas as pd
+    from pipeline import analyses
+    r = _dernier_resultats()
+    if not (r / "escalier_social.csv").exists():
+        raise Ignore("escalier_social.csv absent")
+    lire = lambda nom: pd.read_csv(r / nom, sep=";", decimal=",", encoding="utf-8-sig", dtype={"code": str})
+    pub = lire("escalier_social.csv")
+    sans = {}
+    for niv in ("dep", "epci"):
+        eff = lire(f"effectifs_{niv}_all.csv").set_index("code")
+        rev = lire(f"contexte_{niv}.csv").set_index("code")["revenu_median"].reindex(eff.index)
+        ok = rev.notna()
+        for prof in ("psychiatre", "psychologue"):
+            y = eff.loc[ok, "n_" + prof].to_numpy(float)
+            pop, rv = eff.loc[ok, "population"].to_numpy(float), rev[ok].to_numpy(float)
+            dec = analyses.deciles_population(rv, pop)
+            t = pub[(pub.niveau == niv) & (pub.prof == prof)].sort_values("decile")
+            p = t["densite"].to_numpy()
+            for d in range(1, 11):
+                m = dec == d
+                assert abs(y[m].sum() / pop[m].sum() * 1e4 - p[d - 1]) < 5e-5, (niv, prof, d)
+                cle = ("dispersion_escalier", niv, prof, d)
+                o = analyses.dispersion_tranche(y[m], pop[m], cle)
+                assert o == analyses.dispersion_tranche(y[m], pop[m], cle)
+                if o is not None:
+                    # refait ici, sans la fonction : 500 tirages des territoires de la tranche, centiles 2,5 et 97,5
+                    # (la graine seule vient du pipeline)
+                    g, yy, pp = analyses.tirage(*cle), y[m], pop[m]
+                    bs = [yy[i].sum() / pp[i].sum() * 1e4 for i in (g.integers(0, len(yy), len(yy)) for _ in range(500))]
+                    assert np.allclose(o, np.percentile(bs, [2.5, 97.5]), rtol=1e-12), (niv, prof, d, o)
+                q = t.iloc[d - 1]
+                assert (o is None) == (m.sum() < 10 or pop[m].max() > .5 * pop[m].sum()), (niv, prof, d, o)
+                if o is None:
+                    assert pd.isna(q["dispersion_bas"]) and pd.isna(q["dispersion_haut"]), (niv, prof, d, q)
+                    sans.setdefault((niv, prof), []).append(d)
+                else:
+                    assert o[0] <= p[d - 1] <= o[1], (niv, prof, d, o, p[d - 1])
+                    assert abs(o[0] - q["dispersion_bas"]) < 1e-5 * max(1, o[0]) and \
+                        abs(o[1] - q["dispersion_haut"]) < 1e-5 * max(1, o[1]), (niv, prof, d, o, q)
+    # peu de départements par tranche : trois tranches au moins des psychiatres sans moustache
+    assert len(sans.get(("dep", "psychiatre"), [])) >= 3, sans
+
+
+def test_nuage_courbe_et_noms():
+    """Nuage de Croiser (décision du 10 décembre 2026) : courbe lissée et territoires extrêmes nommés, aucun nom
+    quand un indicateur marqué sensible au catalogue est croisé, ni avec un indicateur du suicide ou des gestes
+    auto-infligés (pipeline/aide.FAMILLE), qui n'est pas marqué sensible pour rester proposé avec la santé mentale
+    (relecture de l'édition du 11 décembre 2026 : la Guadeloupe était nommée avec les gestes auto-infligés). Les
+    données de Croiser portent cette marque, et seulement celle-là ; « Comment lire » dit ce que montrent la courbe et
+    les noms."""
+    import csv
+    import json
+    import re
+    racine = Path(__file__).resolve().parent.parent
+    donnees = racine / "site" / "presentation" / "atelier_donnees.js"
+    if not donnees.exists():
+        raise Ignore("site non construit")
+    with (racine / "pipeline" / "themes_indicateurs.csv").open(encoding="utf-8-sig", newline="") as f:
+        sens = {l["id"] for l in csv.DictReader(f, delimiter=";")
+                if (l.get("sensible") or "").strip().lower() in ("oui", "1", "vrai")}
+    t = donnees.read_text(encoding="utf-8")
+    A = json.loads(t[t.index("{"):t.rindex("}") + 1])
+    from pipeline import aide
+    cle = lambda i: ":".join(i.split(":")[:2]) if i.startswith("prof:") else i
+    for e in A["ind"]:
+        assert bool(e.get("sens")) == (cle(e["id"]) in sens or aide.de_la_famille(e["id"])), e["id"]
+    # les identifiants écrits ici, pour ne pas reprendre la règle du code
+    famille = {"suicides", "pensees_suicidaires_declarees", "tentative_suicide_vie_declaree",
+               "urgences_gestes_auto_infliges", "hospit_gestes_auto_infliges"}
+    assert set(aide.FAMILLE) == famille
+    assert {e["id"] for e in A["ind"] if e.get("sens") and e["id"] in famille} >= {"suicides", "hospit_gestes_auto_infliges",
+                                                                                  "urgences_gestes_auto_infliges"}
+    js = (racine / "gabarits" / "presentation" / "atelier.js").read_text(encoding="utf-8")
+    for x in ("nuage-courbe", "nom-extreme", ".sens", "function lowess", "function extremes"):
+        assert x in js, x
+    h = (racine / "site" / "croiser.html").read_text(encoding="utf-8")
+    lire = re.search(r'id="lire-nuage"[^>]*>(.*?)</p>', h, re.S)[1]
+    for x in ("La courbe suit la valeur typique des territoires d’abscisse voisine",
+              "elle passe en tirets là où elle ne repose que sur quelques territoires",
+              "aucun nom n’est donné quand est croisé un indicateur sensible, ou un indicateur du suicide ou des gestes "
+              "auto-infligés"):
+        assert x in lire, x
+    assert "95 %" not in lire and "—" not in lire
+
+
+def test_fourchettes_dans_le_tableau_complet():
+    """Le tableau complet d'une fiche (presentation/fiche_tout.js) lit les données de chaque territoire
+    (territoire/<niveau>/<code>.json) : chaque profession y porte la fourchette de pipeline.fourchette, texte et bornes,
+    comme les lignes de la fiche, pour les quelque 87 professions et non les seules lignes de la fiche (relecture
+    indépendante du 10 décembre 2026, I1). Le tableau complet la lit là quand la fiche n'a pas de ligne à recopier."""
+    import json
+    import pandas as pd
+    from pipeline import fourchette as FP, affichage as AF
+    racine = Path(__file__).resolve().parent.parent
+    site = racine / "site" / "territoire"
+    if not site.exists():
+        raise Ignore("site non construit")
+    res = _resultats_complets()   # trié sur la date : « interrompu_2026-12-03 » passait après « 2026-12-11 »
+    vus, fautes = 0, []
+    for lv in ("reg", "dep", "epci"):
+        t = pd.read_csv(res / f"effectifs_{lv}_all.csv", sep=";", decimal=",", encoding="utf-8-sig",
+                        dtype={"code": str}).set_index("code")
+        for f in sorted((site / lv).glob("*.json")):
+            j = json.loads(f.read_text(encoding="utf-8"))
+            for k, v in j["ind"].items():
+                if not k.startswith("prof:") or v[7] != "prof" or ("n_" + k[5:]) not in t or f.stem not in t.index:
+                    continue
+                n, pop = float(t.at[f.stem, "n_" + k[5:]]), float(t.at[f.stem, "population"])
+                if not v[1] or not n:
+                    attendu = None
+                else:
+                    # facteur de la ligne, pour 10 000 ou 100 000 habitants, lu sur la valeur écrite
+                    x = float(v[1].replace(" ", "").replace(",", "."))
+                    fac = min((1e4, 1e5), key=lambda F: abs(n / pop * F - x))
+                    ens = t["n_" + k[5:]].sum() / t["population"].sum() * fac
+                    attendu = FP.fourchette(n, pop, fac, v[1], ens, AF.nombre(ens))
+                ecrit = v[9] if len(v) > 9 else None
+                vus += 1
+                if (attendu["texte"] if attendu else "") != (ecrit or ""):
+                    fautes.append((lv, f.stem, k, attendu and attendu["texte"], ecrit))
+                elif attendu and v[10] != f'{attendu["bas"]} à {attendu["haut"]}':
+                    fautes.append((lv, f.stem, k, "bornes", v[10]))
+    assert vus > 50000, vus
+    assert not fautes, (len(fautes), fautes[:6])
+
+
+
+def test_domaines_du_dossier_separes_puis_reassembles():
+    """Point 7, plan B (10 décembre 2026) : les sept domaines du dossier complet partent dans un fichier compressé que
+    la page décompresse. La page réassemblée est le dossier écrit, octet pour octet ; le fichier compressé est le même
+    d'une construction à l'autre (gzip sans date) et son empreinte est dans l'adresse."""
+    import gzip
+    import tempfile
+    from pipeline import dossier_domaines as DD
+    site = Path(__file__).resolve().parent.parent / "site" / "territoire"
+    for lv, code in (("dep", "69"), ("epci", "200000172"), ("reg", "53")):
+        html = DD.lire(site / lv / f"{code}-complet.html")
+        assert html.count(DD.DEBUT) == 7 and html.count(DD.FIN) == 1, (lv, code)
+        page, frag = DD.separer(html, code, "0123456789")
+        assert DD.DEBUT not in page and frag.startswith(DD.DEBUT) and DD.FIN in page, (lv, code)
+        # la page charge le chargeur des domaines ; les scripts de la fin de page attendent, rejoués par lui
+        fin = page[page.index(DD.FIN):]
+        assert '<script src="../../presentation/domaines.js?v=0123456789"></script>' in page
+        assert fin.count(DD.ATTENTE) == fin.count("</script>") > 3 and "<script>" not in fin and "<script src" not in fin
+        assert f'<div id="domaines" data-src="{code}-domaines.gz?v={DD.empreinte(frag)}">' in page
+        assert "<noscript>" in page and "Le détail des sept domaines" in page and f'href="{code}.html"' in page
+        assert 'href="../../methode-fichiers.html">Télécharger les données</a>' in page
+        assert DD.reassembler(page, frag) == html, (lv, code)
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            e1 = DD.ecrire(d, code, frag)
+            b1 = (d / f"{code}-domaines.gz").read_bytes()
+            e2 = DD.ecrire(d, code, frag)
+            assert e1 == e2 == DD.empreinte(frag) and (d / f"{code}-domaines.gz").read_bytes() == b1
+            assert b1[:2] == b"\x1f\x8b" and gzip.decompress(b1).decode("utf-8") == frag
+            (d / f"{code}-complet.html").write_text(page, encoding="utf-8")
+            assert DD.lire(d / f"{code}-complet.html") == html
+            # un serveur qui décompresse lui-même : le fichier se lit comme du texte
+            (d / f"{code}-domaines.gz").write_bytes(frag.encode("utf-8"))
+            assert DD.lire(d / f"{code}-complet.html") == html
+    for faux in ("<p>rien</p>", DD.DEBUT + ">x</section>", DD.FIN + ">y</section>" + DD.DEBUT + ">x</section>"):
+        try:
+            DD.separer(faux, "1")
+        except ValueError:
+            continue
+        raise AssertionError(faux)
+
+
+def test_dossier_insere_ses_domaines():
+    """Point 7, plan B : le chargeur des domaines (presentation/domaines.js) lit le fichier compressé, le décompresse
+    seulement s'il commence par les deux octets de gzip, l'insère, rejoue les scripts inertes de la fin de page, marque
+    la page prête et refait la navigation vers une ancre des domaines ; l'impression attend les domaines ; un échec dit
+    ce qui manque et mène à la fiche courte et à « Télécharger les données »."""
+    from pipeline import config, dossier_domaines as DD
+    js = (config.RACINE / "site" / "presentation" / DD.SCRIPT).read_text(encoding="utf-8")
+    for m in ("DecompressionStream", "0x1f", "0x8b", 'script[type="text/x-uc-attente"]', '"data-domaines"', '"uc:domaines"',
+              "window.print = function", "location.replace(location.href)", '"DOMContentLoaded"', 'methode-fichiers.html">Télécharger les données</a>',
+              '.html">fiche courte</a>', "n’a pas pu se charger"):
+        assert m in js, m
+    assert js == (config.RACINE / "gabarits" / "presentation" / DD.SCRIPT).read_text(encoding="utf-8")
+
+
+def test_aucune_lecture_directe_d_un_dossier_complet():
+    """Point 7, plan B : les domaines du dossier complet sont servis à part. Un test ou un contrôle qui lirait la page
+    seule ne verrait plus les domaines et passerait à tort : toute fonction des tests, des outils et du pipeline qui lit
+    des pages de territoire (dossier complet nommé, glob des fiches, toutes les pages du site) passe par
+    dossier_domaines.lire (ou _lu dans les tests). Les fonctions qui ne lisent que des gabarits ou des fichiers de
+    données sont nommées ici."""
+    import ast
+    R = Path(__file__).resolve().parent.parent
+    sans_page = {"test_ponctuation_des_liens_caches_a_l_impression", "test_palette_indigo_corail_sans_couleur_canard_ni_cuivre",
+                 "test_aucune_citation_par_date_de_consultation", "test_fiche_courte_ne_perd_rien", "test_fiche_courte_en_tableau",
+                 "test_fourchettes_dans_le_tableau_complet", "test_aucune_lecture_directe_d_un_dossier_complet",
+                 "octets"}
+    fautes = []
+    for f in [R / "tests" / "test_unitaires.py", *(R / "outils").glob("*.py"), *(R / "pipeline").glob("*.py")]:
+        src = f.read_text(encoding="utf-8")
+        for n in ast.walk(ast.parse(src)):
+            if not isinstance(n, ast.FunctionDef) or n.name in sans_page:
+                continue
+            s = ast.get_source_segment(src, n) or ""
+            lit = ".read_text(" in s or ".read_bytes(" in s
+            pages = "-complet" in s or ('"territoire"' in s and "glob(" in s) or 'rglob("*.html")' in s
+            if lit and pages and "DD.lire(" not in s and "_lu(" not in s:
+                fautes.append(f"{f.name}:{n.lineno} {n.name}")
+    # au niveau du module aussi (relecture indépendante du plan B : la liste des pages et leur lecture peuvent être dans
+    # deux fonctions, inventaire_site) : un module qui parcourt les pages du site et lit des fichiers passe par
+    # dossier_domaines.lire, sauf ceux nommés ici, avec la raison
+    import re
+    autres = {"construire_fiches.py": "balises de l'en-tête seulement", "referencement.py": "balises de l'en-tête seulement",
+              "site.py": "construction des pages", "fiche_courte.py": "construction", "lots_structures.py": "aucune page du site",
+              "veille.py": "aucune page du site", "verifier_changement.py": "pages de premier niveau et rapports",
+              "verifier_en_ligne.py": "octets envoyés, fichiers des domaines tirés à part"}
+    for f in [*(R / "outils").glob("*.py"), *(R / "pipeline").glob("*.py")]:
+        src = f.read_text(encoding="utf-8")
+        if (re.search(r'rglob\("\*\.html"\)|glob\("\*/\*\.html"\)|glob\("\*\.html"\)|-complet', src)
+                and (".read_text(" in src or ".read_bytes(" in src) and "DD.lire(" not in src and f.name not in autres):
+            fautes.append(f.name)
+    assert not fautes, fautes
+
+
+def test_methode_dit_ce_que_gardent_les_archives_du_dossier():
+    """Point 7, plan B : les domaines du dossier complet s'affichent dans le navigateur ; la page « Citer et
+    réutiliser » dit que les archives du web et les moteurs de recherche n'en gardent que le haut, et que toutes les
+    données restent dans l'archive Zenodo de chaque édition."""
+    from pipeline import config
+    phrase = ("Le détail des domaines du dossier complet s’affiche dans le navigateur ; les archives du web et les "
+              "moteurs de recherche en gardent le haut, et toutes les données restent dans l’archive Zenodo de chaque édition.")
+    assert phrase in (config.RACINE / "gabarits" / "methode.html").read_text(encoding="utf-8")
+    page = config.RACINE / "site" / "methode-citer.html"
+    if page.exists():
+        assert phrase.replace(" ;", "\u202f;") in page.read_text(encoding="utf-8") or phrase in page.read_text(encoding="utf-8")
+
+
+def test_relecture_independante_du_plan_b():
+    """Relecture indépendante du point 7, plan B (10 décembre 2026) : un script ne peut pas partir dans les domaines (il
+    y resterait mort) ; une page et un fichier des domaines désaccordés sont refusés à la lecture ; le chargeur rend la
+    position au rechargement et au retour, abandonne au bout de 20 s, prévient à l'impression trop tôt et annonce son
+    état aux lecteurs d'écran ; l'inventaire « ne rien perdre » lit le dossier entier ; la vérification du site en ligne
+    tire aussi un fichier des domaines ; une page de territoire sans territoire est refusée."""
+    import gzip
+    import tempfile
+    from pipeline import config, dossier_domaines as DD
+    sys.path.insert(0, str(config.RACINE / "outils"))
+    html = DD.lire(config.RACINE / "site" / "territoire" / "dep" / "69-complet.html")
+    i = html.index(DD.DEBUT)
+    try:
+        DD.separer(html[:i] + DD.DEBUT + '"><script>x()</script></section>' + html[i:], "69")
+        raise AssertionError("script dans les domaines accepté")
+    except ValueError:
+        pass
+    page, frag = DD.separer(html, "69", "v")
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        (d / "69-complet.html").write_text(page, encoding="utf-8")
+        DD.ecrire(d, "69", frag.replace("Psychiatres", "Psychiatre", 1))
+        try:
+            DD.lire(d / "69-complet.html")
+            raise AssertionError("fichier des domaines d'une autre version accepté")
+        except ValueError:
+            pass
+    js = (config.RACINE / "gabarits" / "presentation" / DD.SCRIPT).read_text(encoding="utf-8")
+    for m in ('history.scrollRestoration = "manual"', '"pagehide"', "ucY:", "AbortController", "20000", '"beforeprint"',
+              "relancez l’impression", "visuel-cache", 'crypto.subtle.digest("SHA-1"', 'charger("reload")', "sessionStorage"):
+        assert m in js, m
+    assert "presentation/domaines.js" in DD.__doc__ and "fiche_territoire.js, lit" not in DD.__doc__
+    import inventaire_site as IS
+    f = config.RACINE / "site" / "territoire" / "dep" / "69-complet.html"
+    r = IS.releve_page(f)
+    assert "02Offre de soins" in r["titres"] and r["tableaux"] >= 20 and r["figures"] > 100, r
+    import verifier_en_ligne as V
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        (d / "territoire" / "dep").mkdir(parents=True)
+        (d / "index.html").write_text("a", encoding="utf-8")
+        (d / "territoire" / "dep" / "69-domaines.gz").write_bytes(gzip.compress(b"<section>", mtime=0))
+        assert "territoire/dep/69-domaines.gz" in V.temoins(d, "x", graine=1)
+        assert V.identiques(b"<section>", gzip.compress(b"<section>", mtime=0))
+        assert V.identiques(gzip.compress(b"<section>", mtime=0), gzip.compress(b"<section>", mtime=0))
+        assert not V.identiques(b"<sect>", gzip.compress(b"<section>", mtime=0))
+    import controle_decisions as C
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        (d / "territoire" / "epci").mkdir(parents=True)
+        for n in ("200000172.json", "200000172.html", "200000172-complet.html", "zzavant-complet.html"):
+            (d / "territoire" / "epci" / n).write_text("x", encoding="utf-8")
+        (d / "territoire" / "epci" / "241200658.html").write_text('<meta http-equiv="refresh" content="0; url=x.html">', encoding="utf-8")
+        assert C.pages_territoire_orphelines(d) == ["territoire/epci/zzavant-complet.html"]
+    assert C.pages_territoire_orphelines() == []
+
+
+def test_groupes_de_niveau_de_vie_en_gris_d_encre():
+    """Décision du 10 décembre 2026, sur captures (prototypes/retouches_2026-12-10/) : les groupes de niveau de vie de
+    « Évolution depuis 2016 » (accueil) et de « Croiser des trajectoires » (Explorer) sont dans le gris d'encre de la
+    palette, plus en corail ni en indigo, qui disent ailleurs « sous » et « au-dessus » du repère. À l'accueil, les
+    deux groupes extrêmes en gris foncés, les trois du milieu en gris clair, plus fins ; dans Explorer, où le lecteur
+    compose la figure, cinq gris distincts. Ligne des sources sous les tuiles des repères, lue dans le catalogue."""
+    import json
+    import re
+    R = Path(__file__).resolve().parents[1] / "gabarits"
+    css = (R / "style.css").read_text(encoding="utf-8")
+    racine = re.search(r"\n:root,[^{]*\{[^}]*--encre2:color-mix\(in srgb,var\(--ink\) 38%,var\(--bg\)\)", css)
+    assert racine, "l'échelle du gris d'encre est posée à la racine, pour l'accueil comme pour Explorer"
+    acc = (R / "presentation" / "accueil.js").read_text(encoding="utf-8")
+    m = re.search(r"const coulT=([^;]+);", acc)
+    assert m and "--encre4" in m.group(1) and "--encre2" in m.group(1) and "--ink" in m.group(1), m and m.group(1)
+    traj = acc[acc.index("/* ------- 3. trajectoires"):acc.index("/* ------- 4.") if "/* ------- 4." in acc else None]
+    for c in ("#6B1F02", "#B4380A", "#5D5DBF", "#1F1A5A"):
+        assert c not in traj, c
+    exp = (R / "explorer.html").read_text(encoding="utf-8")
+    k = dict(re.findall(r"--k([1-5]):([^;}]+)", exp))
+    assert k == {"1": "var(--encre2)", "2": "var(--encre3)", "3": "var(--encre4)", "4": "var(--encre5)", "5": "var(--ink)"}, k
+    js = (R / "explorer.js").read_text(encoding="utf-8")
+    assert not any(c in js[js.index("const K_REPLI"):js.index("const couleurT")] for c in ("#6B1F02", "#B4380A", "#5D5DBF"))
+    assert "sources-reperes" in acc and "source_courte" in acc and "population" in acc
+    # le catalogue porte le nom court de chaque source et, pour un taux que le site calcule, la population de l'INSEE
+    from pipeline import affichage as AF
+    r = _dernier_resultats()
+    if not (r / "site_data.json").exists():
+        raise Ignore("site_data.json absent")
+    cat = {e["id"]: e for e in AF.catalogue(json.loads((r / "site_data.json").read_text(encoding="utf-8")), r)}
+    attendu = {"prof:psychiatre:all": ("RPPS", True), "lieux_lieu_cmp_adultes": ("ROR et FINESS", True),
+               "dist_lieu_cmp_adultes": ("ROR et FINESS", True), "ald_23": ("Assurance Maladie", False),
+               "sae_lits_psy": ("DREES (SAE)", True), "sae_infanto": ("DREES (SAE)", True), "caf_aah": ("CAF", True),
+               "caf_rsa": ("CAF", True), "handicap_compensation": ("DREES", False)}
+    for i, (court, pop) in attendu.items():
+        assert cat[i]["source_courte"] == court, (i, cat[i]["source_courte"])
+        assert (cat[i].get("population") == "INSEE, population") is pop, (i, cat[i].get("population"))
+    assert all(e["source_courte"] for e in cat.values() if e.get("source"))
+    # chaque module qui divise par la population de l'INSEE le dit dans la définition de l'indicateur
+    for mod in ("sae", "caf", "complements"):
+        src = (Path(__file__).resolve().parents[1] / "pipeline" / "sources" / f"{mod}.py").read_text(encoding="utf-8")
+        assert "config.POPULATION_INSEE" in src, mod
+
 if __name__ == "__main__":
     # la série va jusqu'au bout et liste tous les échecs : arrêtée au premier, elle avait caché onze défauts pendant
     # plusieurs jours (constat du 20 novembre 2026)

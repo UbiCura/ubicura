@@ -17,7 +17,7 @@
 {% macro rang_c(m) -%}
 {%- set suite = (m.zero or m.raison or m.note or m.ic or m.defn or m.phrase) -%}
 <tr{% if m.ancre %} id="{{ m.ancre }}"{% endif %}{% if m.id %} data-ind="{{ m.id }}"{% endif %}{% if m.lv %} data-niv="{{ m.lv }}:{{ m.code_terr or '' }}"{% endif %} data-titre="{{ m.nom }}"{% if m.sous or suite %} class="{{ 'sous-ligne' if m.sous }}{{ ' ' if m.sous and suite }}{{ 'a-suite' if suite }}"{% endif %} role="row">
-  <th scope="row" role="rowheader">{% if m.parent %}<span class="lecteur">{{ m.parent }}, </span>{% endif %}<span class="nom-ligne">{% if m.page %}{{ vers_indicateur({'page': m.page, 'lib': m.nom_tous or m.nom}, m.sig) }}{% else %}{{ m.nom_tous or m.nom }}{% if m.sig %} <b class="sig" aria-hidden="true">!</b>{% endif %}{% endif %}</span>{% if m.etiq %}<span class="etiq">{{ m.etiq }}</span>{% endif %}{% if m.unite %}<span class="note">{{ m.unite }}</span>{% endif %}</th>
+  <th scope="row" role="rowheader">{% if m.parent %}<span class="lecteur">{{ m.parent }}, </span>{% endif %}<span class="nom-ligne">{% if m.page %}{{ vers_indicateur({'page': m.page, 'lib': m.nom_tous or m.nom}, m.sig) }}{% else %}{{ m.nom_tous or m.nom }}{% if m.sig %} <b class="sig" aria-hidden="true">!</b>{% endif %}{% endif %}</span>{% if m.etiq %}<span class="etiq">{{ m.etiq }}</span>{% endif %}{% if m.unite %}<span class="note">{{ m.unite }}{% if m.fp %}<span class="ic" data-ic="{{ m.fp.bas }} à {{ m.fp.haut }}">, {{ m.fp.texte }}</span>{% endif %}</span>{% elif m.fp %}<span class="note"><span class="ic" data-ic="{{ m.fp.bas }} à {{ m.fp.haut }}">{{ m.fp.texte }}</span></span>{% endif %}</th>
   <td class="v" role="cell">{% if m.v %}<b>{{ m.v }}</b>{% else %}<span class="statut">{{ m.statut }}</span>{% endif %}</td>
   <td class="r" role="cell">{{ reglette(m.reg, 'micro') }}{% if m.etiq %}<span class="r-niv">parmi les {{ m.niv_pl }}</span>{% endif %}</td>
   <td class="p" role="cell">{% if m.pos %}<span class="m-pos">{% if m.avant %}<span class="{{ 'ec ' ~ (m.couleur or 'neutre') if m.avant_ecart else 'ens-pos' }}">{{ m.avant }}</span>{{ ', mais ' if m.mais else ', ' }}{% endif %}{{ m.pos }}</span>{% endif %}{% if m.marge %}<span class="note marge">{{ marge_ligne }}</span>{% endif %}</td>
@@ -34,7 +34,7 @@
   {%- if m.zero %}<p class="m-def">{{ m.zero }}</p>{% endif %}
   {%- if m.raison %}<p class="m-def">Non publié : {{ m.raison }}.</p>{% endif %}
   {%- if m.note %}<p class="m-def">{{ m.note[:1]|upper }}{{ m.note[1:] }}.</p>{% endif %}
-  {%- if m.ic %}<p class="m-def">Entre {{ m.ic[0] }} et {{ m.ic[1] }}, intervalle de confiance publié.</p>{% endif %}
+  {%- if m.ic %}<p class="m-def">Fourchette {{ m.ic[0] }}&nbsp;à&nbsp;{{ m.ic[1] }}, intervalle de confiance publié.</p>{% endif %}
   {%- if m.defn %}<p class="m-def">{{ m.defn }}</p>{% endif %}
   {%- if m.phrase %}<p class="m-phrase">{{ m.phrase }}</p>{% endif %}
 </td></tr>
@@ -92,7 +92,7 @@
 
 {% if f.cles %}
 <section class="cles-fiche" aria-label="Chiffres clés">
-  <ul class="n{{ f.cles|length }}">{% for c in f.cles %}{% set st = C.sous_tuiles[loop.index0] %}<li class="cle-tuile"><span class="tuile-n{{ ' tuile-mot' if c.mot }}">{{ c.n }}</span><span class="tuile-t">{{ c.texte }}</span><span class="tuile-r">
+  <ul class="n{{ f.cles|length }}">{% for c in f.cles %}{% set st = C.sous_tuiles[loop.index0] %}<li class="cle-tuile"><span class="tuile-n{{ ' tuile-mot' if c.mot }}">{{ c.n }}</span><span class="tuile-t">{{ c.texte }}{% if c.fp %}<span class="tuile-ic">{{ c.fp.texte }}</span>{% endif %}</span><span class="tuile-r">
     {%- if c.ecart %}<span class="ec {{ c.couleur or 'neutre' }}">{{ c.ecart }}</span>{{ ', mais ' if c.contraire else ', ' }}{{ c.position }}{% else %}{{ c.rep }}{% endif %}</span>{% if st %}{{ sous_tuile(st) }}{% endif %}</li>{% endfor %}</ul>
   <p class="cle-ensemble">{{ f.cle_tuiles }}</p>
 </section>

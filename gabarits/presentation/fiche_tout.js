@@ -63,8 +63,14 @@
       lignes.push({ x: x, ci: ci, ech: ech, eff: v[0] || "", val: v[1] || "", pos: pos, lim: v[3] || "", rlib: rlib, rval: rval,
                     note: v[6] || "", kind: v[7] || "", couleur: v[8] || "", rang: x.id in rf.r ? rf.r[x.id] : 1e6 + ci, tr: rf.a[x.id] || null });
       // la fourchette (intervalle de confiance) que la fiche montre sous la valeur d'une enquête, reprise telle quelle
-      var L = lignes[lignes.length - 1], ic = L.tr && L.tr.querySelector("td.v .note.ic");
-      L.ic = ic ? ic.textContent.replace(/\s+/g, " ").trim() : "";
+      // et la fourchette à 95 % d'une profession (décision du 10 décembre 2026), où que la ligne l'écrive
+      var L = lignes[lignes.length - 1], ic = L.tr && L.tr.querySelector(".ic");
+      // espaces insécables gardés entre les bornes ; la ligne ne se coupe qu'après « fourchette »
+      var bornes = function (t) { return t.replace(/[ \t\n\r]+/g, " ").trim().replace(/^,\s*/, "").replace(/^(fourchette)\u00a0/i, "$1 "); };
+      L.ic = ic ? bornes(ic.textContent) : "";
+      L.icCsv = ic ? (ic.getAttribute("data-ic") || L.ic) : "";
+      // une profession que la fiche ne montre pas : sa fourchette vient des données du territoire
+      if (!L.ic && v[9]) { L.ic = bornes(v[9]); L.icCsv = v[10] || L.ic; }
     });
     lignes.sort(function (a, b) {
       return (ordreDom.indexOf(a.x.domaine) - ordreDom.indexOf(b.x.domaine)) ||
@@ -180,7 +186,7 @@
   function champ(x) { x = String(x == null ? "" : x); return /[;"\n\r]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; }
   function csv(ls) {
     var t = [["domaine", "sous_theme", "indicateur", "id", "territoire_de_la_valeur", "valeur", "intervalle_de_confiance", "effectif", "repere", "repere_valeur", "position", "note", "limite", "source", "date", "licence", "page"]];
-    ls.forEach(function (l) { t.push([l.x.domaine, l.x.sous, l.x.nom, l.x.id, l.ech !== lv ? R.nom + " (" + HAUT.dit + ")" : T.nom, l.val, l.ic, l.eff, l.rlib, l.rval, l.pos, l.note, l.lim,
+    ls.forEach(function (l) { t.push([l.x.domaine, l.x.sous, l.x.nom, l.x.id, l.ech !== lv ? R.nom + " (" + HAUT.dit + ")" : T.nom, l.val, l.icCsv, l.eff, l.rlib, l.rval, l.pos, l.note, l.lim,
       l.x.source_longue, l.x.date, l.x.licence, "https://ubicura.fr/" + l.x.page]); });
     return "﻿" + t.map(function (r) { return r.map(champ).join(";"); }).join("\n") + "\n";
   }
@@ -249,6 +255,7 @@
   function unite(l) { var tr = l.closest("tr"); if (!tr) return "";
     var ns = tr.querySelectorAll(tr.closest("table.matrice") ? "th .note" : "td.v .note:not(.ic)");
     for (var i = 0; i < ns.length; i++) { var t = ns[i].textContent.replace(/\s+/g, " ").trim().replace(/, médiane des habitants$/, "");
+      t = t.replace(/, fourchette .*$/, "");
       if (/^(pour |km$|%$|€$|hab\.)/.test(t)) return " " + t; }
     return ""; }
   function ligne(l) {

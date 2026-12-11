@@ -52,6 +52,8 @@ from decimal import ROUND_HALF_UP, Decimal
 from functools import lru_cache
 from pathlib import Path
 
+from . import config
+
 NIVEAUX = ("reg", "dep", "epci")
 NIV_PLURIEL = {"reg": "régions", "dep": "départements", "epci": "intercommunalités"}
 ENSEMBLE = {"reg": "Ensemble des régions", "dep": "Ensemble des départements", "epci": "Ensemble des intercommunalités"}
@@ -869,6 +871,33 @@ PHRASE = {
 NIVEAU_CODE = {"communes": "com", "intercommunalités": "epci", "départements": "dep", "régions": "reg"}
 
 
+def source_courte(source: str | None) -> str | None:
+    """Nom court d'une source, pour une ligne qui en cite plusieurs (« Sources : RPPS, ROR et FINESS, Assurance
+    Maladie, DREES (SAE) », sous les repères de l'accueil, décision du 10 décembre 2026) : le producteur, avant la
+    première virgule, sauf le ROR réuni à FINESS et la SAE, nommés par leur base."""
+    if not source:
+        return None
+    if "ROR" in source and "FINESS" in source:
+        return "ROR et FINESS"
+    tete = source.split(",")[0].strip()
+    return f"{tete} (SAE)" if "(SAE)" in source else tete
+
+
+def population_insee(ident: str, kind: str, definition: dict | None = None) -> str | None:
+    """« INSEE, population » quand le site rapporte lui-même l'indicateur à la population de l'INSEE : densités des
+    professions, structures pour 100 000 habitants, distances médianes pondérées par les habitants, et tout indicateur
+    dont le module source le dit dans sa définition (champ population : SAE, CAF, compléments « pour 10 000
+    habitants »). Repli pour des résultats calculés avant que les modules le disent (10 décembre 2026) : SAE et CAF,
+    qui divisent tous leurs indicateurs par cette population. Aucun pour un taux publié tel quel par sa source."""
+    if kind in ("prof", "lieux", "dist"):
+        return config.POPULATION_INSEE
+    if (definition or {}).get("population"):
+        return definition["population"]
+    if ident in {i[0] for i in config.SAE_INDICATEURS} | {i[0] for i in config.CAF_INDICATEURS}:
+        return config.POPULATION_INSEE
+    return None
+
+
 def catalogue(sd: dict, dernier: Path | None = None) -> list[dict]:
     """Catalogue des indicateurs publiés (professions et indicateurs du profil, structures et distances comprises), avec
     les champs dont les gabarits, les exports et l'API ont besoin. Un champ manquant bloque la construction
@@ -899,6 +928,7 @@ def catalogue(sd: dict, dernier: Path | None = None) -> list[dict]:
                     "unite": m["unite"], "base": m["fac"], "sens": m["sens"], "repere": m["repere"],
                     "niveau_fin": niv[0] if niv else None, "niveaux": niv,
                     "annees": [f"répertoire RPPS du {rpps}"] if rpps else [], "source": "RPPS, Agence du numérique en santé",
+                    "source_courte": "RPPS", "population": config.POPULATION_INSEE,
                     "date": srcs.get("RPPS activité"), "licence": "Licence Ouverte 2.0", "diffusion": "ouverte",
                     "limite": limite("prof:" + p["id"], "prof"), "couche": "aplats", "phrase": PHRASE[m["sens"]],
                     # thèmes transversaux et marque sensible (pipeline/themes_indicateurs.csv, 8 novembre 2026)
@@ -927,6 +957,8 @@ def catalogue(sd: dict, dernier: Path | None = None) -> list[dict]:
                              "euros": "€", "minutes": "minutes"}.get(m["genre"]) or c.get("unite"),
                     "sens": m["sens"], "repere": m["repere"], "niveau_fin": niv[0] if niv else None, "niveaux": niv,
                     "annees": [str(an)] if an else [], "source": c.get("source"), "date": srcs.get(nom_src) if nom_src else None,
+                    "source_courte": source_courte(c.get("source")),
+                    "population": population_insee(c["id"], m["kind"], c),
                     "licence": c.get("licence"),
                     "diffusion": "fichiers _odbl, hors de l'offre payante" if odbl else "ouverte",
                     "limite": limite(c["id"], m["kind"]), "couche": "aplats", "phrase": PHRASE[m["sens"]],

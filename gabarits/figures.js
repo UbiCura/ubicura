@@ -106,31 +106,38 @@
         boite.querySelectorAll("button").forEach(function(b){b.onclick=function(){var a=b.dataset.a;
           if(a==="cit"){navigator.clipboard.writeText(texte).then(function(){b.textContent="Citation copiée"},function(){b.textContent="Copie impossible ici"});return}
           var src=f.querySelector(".variante:not([hidden]) svg")||f.querySelector("svg");if(!src)return;
-          var svg=imageCitee(src,texte);
+          chargerFormes(src).then(function(){var svg=imageCitee(src,texte);
           if(a==="svg"){enregistrer(new Blob([svg],{type:"image/svg+xml"}),nom+".svg");b.textContent="Enregistré";return}
           var img=new Image(),url=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml"}));
           img.onload=function(){var c=document.createElement("canvas");c.width=img.width;c.height=img.height;c.getContext("2d").drawImage(img,0,0);URL.revokeObjectURL(url);
             c.toBlob(function(png){if(!png)return;
               if(a==="png"){enregistrer(png,nom+".png");b.textContent="Enregistré";return}
-              navigator.clipboard.write([new ClipboardItem({"image/png":png})]).then(function(){b.textContent="Image copiée"},function(){b.textContent="Copie impossible ici, utilisez PNG"})})};img.src=url}})}})}
-  // cartes des fiches : les contours sont écrits une fois par page et repris par <use> ; l'export les remet en place,
-  // avec les couleurs du fond clair des classes de même effectif et le motif des territoires sans valeur
-  var COUL={q0:"#797DCD",q1:"#5D5DBF",q2:"#4B46AE",q3:"#3A3392",q4:"#1F1A5A"};
-  function deplier(c){
-    var ns="http://www.w3.org/2000/svg";
+              navigator.clipboard.write([new ClipboardItem({"image/png":png})]).then(function(){b.textContent="Image copiée"},function(){b.textContent="Copie impossible ici, utilisez PNG"})})};img.src=url},function(){b.textContent="Export impossible ici"})}})}})}
+  // cartes des fiches : les contours sont servis par le fichier de leur niveau (formes.svg, 9 décembre 2026), ou
+  // écrits une fois dans la page, et repris par <use> ; l'export les remet en place, avec les couleurs du fond clair
+  // des classes de même effectif et le motif des territoires sans valeur. chargerFormes lit d'abord les fichiers cités.
+  var COUL={q0:"#797DCD",q1:"#5D5DBF",q2:"#4B46AE",q3:"#3A3392",q4:"#1F1A5A"},FICHIERS={};
+  function chargerFormes(c){
+    var urls={};c.querySelectorAll("use").forEach(function(u){var h=u.getAttribute("href")||"",i=h.indexOf("#");if(i>0)urls[h.slice(0,i)]=1});
+    return Promise.all(Object.keys(urls).map(function(url){
+      return FICHIERS[url]||(FICHIERS[url]=fetch(url).then(function(r){if(!r.ok)throw new Error(url+" "+r.status);return r.text()})
+        .then(function(t){return new DOMParser().parseFromString(t,"image/svg+xml")},function(e){delete FICHIERS[url];throw e}))}))
+      .then(function(docs){var par={};Object.keys(urls).forEach(function(url,k){par[url]=docs[k]});c._formes=par;return par})}
+  function deplier(c,par){
+    var ns="http://www.w3.org/2000/svg";par=par||{};
     c.querySelectorAll("use").forEach(function(u){
-      var o=document.getElementById((u.getAttribute("href")||u.getAttribute("xlink:href")||"").slice(1));if(!o){u.remove();return}
-      var p=o.cloneNode(true);p.removeAttribute("id");
+      var h=u.getAttribute("href")||u.getAttribute("xlink:href")||"",i=h.indexOf("#"),doc=i>0?par[h.slice(0,i)]:document;
+      var o=doc&&doc.getElementById(h.slice(i+1));if(!o){u.remove();return}
+      var p=document.importNode(o,true);p.removeAttribute("id");
       [].forEach.call(u.attributes,function(a){if(a.name!=="href"&&a.name!=="xlink:href")p.setAttribute(a.name,a.value)});
       var k=(u.getAttribute("class")||"").split(" ").filter(function(x){return COUL[x]||x==="nd"})[0];
       if(k)p.setAttribute("fill",k==="nd"?"url(#hachure)":COUL[k]);
       if(u.parentNode)u.parentNode.replaceChild(p,u)});
     if(c.querySelector('[fill="url(#hachure)"]')&&!c.querySelector("#hachure")){var h=document.getElementById("hachure");
       if(h){var d=document.createElementNS(ns,"defs");d.appendChild(h.cloneNode(true));c.insertBefore(d,c.firstChild)}}}
-  window.deplierCarte=deplier;
   function imageCitee(src,texte){
     var ns="http://www.w3.org/2000/svg",c=src.cloneNode(true),vb=(src.dataset.vb0||src.getAttribute("viewBox")||"0 0 600 400").split(/[ ,]+/).map(Number);
-    deplier(c);
+    deplier(c,src._formes);
     // taille commune des exports (harmonisation, 22 octobre 2026), dessin rapporté à 800 pixels, image à 1 600, citation
     // au petit corps de l'échelle typographique (11,5 pixels à cette largeur), couleurs du fond clair (valeurs de repli
     // des variables, seules lues dans un fichier SVG isolé)
@@ -166,7 +173,10 @@
   function celluleCsv(c){
     // une adresse raccourcie à l'écran est écrite en entier dans le fichier
     if(c.querySelectorAll){var lien=[].filter.call(c.querySelectorAll("a[href^='http']"),function(a){return /…$/.test(a.textContent.trim())});
-      if(lien.length){c=c.cloneNode(true);[].forEach.call(c.querySelectorAll("a[href^='http']"),function(a){if(/…$/.test(a.textContent.trim()))a.textContent=a.href})}}
+      if(lien.length){c=c.cloneNode(true);[].forEach.call(c.querySelectorAll("a[href^='http']"),function(a){if(/…$/.test(a.textContent.trim()))a.textContent=a.href})}
+      // une note sous la valeur (unité, fourchette) est séparée d'elle par une virgule, jamais collée au chiffre
+      // (relecture du 10 décembre 2026 : « 17,4pour 10 000 habitantsfourchette 16,8 à 18,0 »)
+      if(c.querySelector(".note")){c=c.cloneNode(true);[].forEach.call(c.querySelectorAll(".note"),function(n){if(n.previousSibling)n.insertAdjacentText("beforebegin",", ")})}}
     var v=c.textContent.replace(/[\s  ]+/g," ").trim();
     if(/^[−-]?\d{1,3}( \d{3})+(,\d+)?$/.test(v))v=v.replace(/ /g,"");
     v=v.replace(/^−(?=\d)/,"-");
@@ -242,11 +252,11 @@
           if(a==="ris"){enregistrer(new Blob([ris],{type:"application/x-research-info-systems"}),nom+".ris");x.textContent="Enregistré";return}
           if(a==="bib"){enregistrer(new Blob([bib],{type:"application/x-bibtex"}),nom+".bib");x.textContent="Enregistré";return}
           if(a==="csv"){enregistrer(new Blob([tableauCsv(tab)+"\r\n\r\n"+celluleCsv({textContent:texte})],{type:"text/csv;charset=utf-8"}),nom+".csv");x.textContent="Enregistré";return}
-          var image=imageCitee(svg,texte);
+          chargerFormes(svg).then(function(){var image=imageCitee(svg,texte);
           if(a==="svg"){enregistrer(new Blob([image],{type:"image/svg+xml"}),nom+".svg");x.textContent="Enregistré";return}
           var img=new Image(),u=URL.createObjectURL(new Blob([image],{type:"image/svg+xml"}));
           img.onload=function(){var cv=document.createElement("canvas");cv.width=img.width;cv.height=img.height;cv.getContext("2d").drawImage(img,0,0);URL.revokeObjectURL(u);
-            cv.toBlob(function(png){if(png){enregistrer(png,nom+".png");x.textContent="Enregistré"}})};img.src=u}})}})
+            cv.toBlob(function(png){if(png){enregistrer(png,nom+".png");x.textContent="Enregistré"}})};img.src=u},function(){x.textContent="Export impossible ici"})}})}})
     // « Citer cette fiche », en fin de page : tous les formats montrés d'emblée
     document.querySelectorAll(".citer-encadre[data-ouvert]").forEach(function(b){if(b.getAttribute("aria-expanded")!=="true")b.click()})}
   // relancé par un bloc construit après le chargement (tableau complet de la fiche, presentation/fiche_tout.js)

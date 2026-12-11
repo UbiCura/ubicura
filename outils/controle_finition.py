@@ -33,6 +33,7 @@ from pathlib import Path
 
 RACINE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RACINE))
+from pipeline import dossier_domaines as DD  # noqa: E402
 
 # 1 024 et 883 px : un petit ordinateur et une tablette ou une fenêtre réduite, où la matrice de la fiche se
 # chevauchait sans que rien ne le voie (relecture esthétique du 31 octobre 2026)
@@ -91,8 +92,9 @@ def liseres(html: str) -> list[str]:
     (contre-vérification esthétique du 31 octobre 2026)."""
     defauts = []
     for svg in re.findall(r'<svg[^>]*class="carte-svg[^"]*"[^>]*>.*?</svg>', html, re.S):
-        for m in re.finditer(r'<use href="#([^"]+)"[^>]*class="choisi"', svg):
-            if not re.search(r'<use href="#' + re.escape(m.group(1)) + r'"[^>]*class="choisi-lisere"', svg[:m.start()]):
+        # le contour vient de la page (#gE1) ou du fichier partagé du niveau (formes.svg?v=...#gE1, 9 décembre 2026)
+        for m in re.finditer(r'<use href="[^"#]*#([^"]+)"[^>]*class="choisi"', svg):
+            if not re.search(r'<use href="[^"#]*#' + re.escape(m.group(1)) + r'"[^>]*class="choisi-lisere"', svg[:m.start()]):
                 defauts.append(f"contour choisi sans liseré ({m.group(1)})")
     return defauts
 
@@ -180,8 +182,10 @@ def controler(site: Path, page: str, exe: str, serveur, largeur: int, hauteur: i
         css = (site / "style.css").read_text(encoding="utf-8").replace("@media print{", "@media all{").replace("@media screen and", "@media print and")
         (site / papier_css).write_text(css, encoding="utf-8")
         html = re.sub(r'href="([./]*)style\.css[^"]*"', lambda m: f'href="{m.group(1)}{papier_css}"', html, count=1)
-        html = html.replace("</body>", "<script>document.querySelectorAll('details').forEach(function(d){d.open=true});"
-                            "window.dispatchEvent(new Event('beforeprint'))</script></body>", 1)
+        # dossier complet : une fois ses domaines insérés (point 7, plan B)
+        html = html.replace("</body>", "<script>(function(){function f(){document.querySelectorAll('details').forEach(function(d){d.open=true});"
+                            "window.dispatchEvent(new Event('beforeprint'))}if(!document.getElementById('domaines'))f();"
+                            "else document.addEventListener('uc:domaines',f)})()</script></body>", 1)
     elif theme:
         html = html.replace("<head>", f"<head><script>try{{localStorage.setItem('fond','{theme}')}}catch(e){{}}</script>", 1)
     tmp.write_text(html.replace("</body>", f"<script>{script}</script></body>", 1), encoding="utf-8")
@@ -256,8 +260,11 @@ def capture(site: Path, page: str, exe: str, serveur, largeur: int, cible: Path,
     tmp = src.with_name(f"_capture_{src.stem}.html")
     html = src.read_text(encoding="utf-8").replace(
         "<head>", f"<head><script>try{{localStorage.setItem('fond','{theme}')}}catch(e){{}}</script>", 1)
-    mesure = ('<script>addEventListener("load",function(){setTimeout(function(){var p=document.createElement("pre");'
-              'p.id="hauteur-page";p.hidden=true;p.textContent=document.documentElement.scrollHeight;document.body.appendChild(p)},800)})</script>')
+    # dossier complet : mesuré une fois ses domaines insérés (point 7, plan B)
+    mesure = ('<script>(function(){function m(){setTimeout(function(){var p=document.createElement("pre");'
+              'p.id="hauteur-page";p.hidden=true;p.textContent=document.documentElement.scrollHeight;document.body.appendChild(p)},800)}'
+              'addEventListener("load",function(){if(!document.getElementById("domaines")||document.documentElement.dataset.domaines)m();'
+              'else document.addEventListener("uc:domaines",m)})})()</script>')
     tmp.write_text(html.replace("</body>", mesure + "</body>", 1), encoding="utf-8")
     cadre = _cadre(tmp, largeur, 900, "hauteur-page")
     base = f"http://127.0.0.1:{serveur.server_address[1]}/"
@@ -316,7 +323,7 @@ def main(argv=None) -> int:
     finally:
         serveur.shutdown()
     for page in args.pages:
-        defauts += [f"{page} : {d}" for d in liseres((site / page.partition("#")[0]).read_text(encoding="utf-8"))]
+        defauts += [f"{page} : {d}" for d in liseres(DD.lire(site / page.partition("#")[0]))]
     for d in dict.fromkeys(defauts):
         print("DÉFAUT", d)
     print("contrôle de finition :", "aucun défaut" if not defauts else f"{len(defauts)} défauts")

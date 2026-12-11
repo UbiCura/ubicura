@@ -76,8 +76,8 @@ def _svg(lignes: list[dict], med: float, medtxt: str, unite: str, titre: str, te
                    f'{esc(r["nom"])}</text>')
         pt = (f'<circle cx="{X(r["v"]):.1f}" cy="{y:.1f}" r="4" fill="var(--ink)"/>' if r["hors"] else
               f'<circle cx="{X(r["v"]):.1f}" cy="{y:.1f}" r="4" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.5"/>')
-        p.append(f'<g><title>{esc(r["nom"])}, {r["txt"]} {esc(unite)}, entre {r["ic"][0]} et {r["ic"][1]}, '
-                 f'{"fourchette qui ne contient pas la médiane" if r["hors"] else MARGE_LIGNE}</title>{lab}'
+        p.append(f'<g><title>{esc(r["nom"])}, {r["txt"]} {esc(unite)}, fourchette {r["ic"][0]} à {r["ic"][1]}, '
+                 f'{"qui ne contient pas la médiane" if r["hors"] else MARGE_LIGNE}</title>{lab}'
                  f'<line x1="{X(r["bas"]):.1f}" y1="{y:.1f}" x2="{X(r["haut"]):.1f}" y2="{y:.1f}" stroke="var(--muted)" '
                  f'stroke-width="2"/>{pt}</g>')
     p.append("</svg>")

@@ -92,6 +92,9 @@ function reglagesInegalites(apres) {
 function escalierI() {
   const lv = ETAT.iNiv, p = ETAT.iProf, lab = libI(p), R = DI.revenu, v0 = R.escalier?.[lv]?.[p], v = v0 ? v0.map(x => x == null ? x : x * kI(p)) : v0, b = R.bornes?.[lv];
   const c = (R.concentration || []).find(r => r.niv === lv && r.prof === p), nd = refI(lv, p, "all");
+  // dispersion selon les territoires de chaque tranche, en moustaches, sans changer la couleur des barres (décision du
+  // 10 décembre 2026) ; absente sous 10 territoires ou quand un territoire réunit plus de la moitié des habitants
+  const ds0 = R.dispersion?.[lv]?.[p], ds = ds0 ? ds0.map(o => o ? o.map(x => x * kI(p)) : null) : null, tr = R.tranches?.[lv];
   const div = document.getElementById("iEscalier");
   document.getElementById("iEsTitre").textContent = `${cap(plurielI(lab))} ${uniteI(p)} selon le niveau de vie médian des ${NIV_I[lv][1]}, dix tranches de population égale, tous modes d'exercice`;
   if (!v) { div.innerHTML = `<p class="small muted">Pas de données de niveau de vie pour cette profession.</p>`; document.getElementById("iEsResultat").textContent = ""; document.getElementById("iEsLegende").innerHTML = ""; return; }
@@ -100,13 +103,24 @@ function escalierI() {
   const coulEs = d => d < .8 * nd ? "var(--d1, #B4380A)" : d > 1.25 * nd ? "var(--r3, #3A3392)" : "var(--d3, #ACAEB2)";
   legende("iEsLegende", [["var(--d1, #B4380A)", `moins de 0,8 fois l'ensemble ${NIV_I[lv][3]}`], ["var(--d3, #ACAEB2)", "proche de l'ensemble"], ["var(--r3, #3A3392)", "plus de 1,25 fois"], [null, `ensemble ${NIV_I[lv][3]}, ${fDI(nd)}`, true]]);
   const w = largeur(div), h = haut(w, 380), m = {l: 52, r: 16, t: 22, b: 48}, svg = svgI(div, w, h, document.getElementById("iEsTitre").textContent);
-  const x = d3.scaleBand().domain(d3.range(1, 11)).range([m.l, w - m.r]).padding(.22), y = d3.scaleLinear().domain([0, d3.max(v) * 1.12 || 1]).nice().range([h - m.b, m.t]);
+  const x = d3.scaleBand().domain(d3.range(1, 11)).range([m.l, w - m.r]).padding(.22), y = d3.scaleLinear().domain([0, d3.max([...v, ...(ds || []).filter(Boolean).map(o => o[1])]) * 1.12 || 1]).nice().range([h - m.b, m.t]);
   grilleY(svg, y, m, w, 5); axeY(svg, y, m, 5, f1); axeX(svg, x, h, m, d3.axisBottom);
   svg.selectAll("rect.b").data(v).join("rect").attr("x", (d, i) => x(i + 1)).attr("width", x.bandwidth()).attr("y", d => y(d)).attr("height", d => y(0) - y(d)).attr("rx", 2)
     .attr("fill", coulEs)
-    .append("title").text((d, i) => `Tranche ${i + 1}${b ? `, niveau de vie de ${f0(b[i][0])} à ${f0(b[i][1])} €` : ""}, ${fDI(d)} ${uniteI(p, true)}`);
+    .append("title").text((d, i) => `Tranche ${i + 1}${b ? `, niveau de vie de ${f0(b[i][0])} à ${f0(b[i][1])} €` : ""}, ${fDI(d)} ${uniteI(p, true)}`
+      + (ds?.[i] ? `, dispersion selon les territoires de ${fDI(ds[i][0])} à ${fDI(ds[i][1])}` : "") + (tr ? `, ${tr[i].t} territoires` : ""));
   svg.append("line").attr("class", "repere").attr("x1", m.l).attr("x2", w - m.r).attr("y1", y(nd)).attr("y2", y(nd));
-  halo(svg.selectAll("text.v").data(v).join("text").attr("class", "etiq forte").attr("x", (d, i) => x(i + 1) + x.bandwidth() / 2).attr("y", d => yValeur(y, d, nd)).attr("text-anchor", "middle").text(d => fDI(d)));
+  if (ds) {
+    const g = svg.append("g").attr("class", "moustache").attr("stroke", "var(--ink, #0F1424)").attr("stroke-width", 1.4);
+    ds.forEach((o, i) => { if (!o) return;
+      const cx = x(i + 1) + x.bandwidth() / 2, e = Math.min(10, x.bandwidth() / 4);
+      g.append("line").attr("x1", cx).attr("x2", cx).attr("y1", y(o[0])).attr("y2", y(o[1]));
+      [o[0], o[1]].forEach(z => g.append("line").attr("x1", cx - e).attr("x2", cx + e).attr("y1", y(z)).attr("y2", y(z))); });
+  }
+  // l'étiquette de la valeur passe au-dessus de la moustache, puis au-dessus du trait de l'ensemble s'il la traverse
+  const yEt = (d, i) => { let t = yValeur(y, d, nd); if (!ds?.[i]) return t;
+    t = Math.min(t, y(ds[i][1]) - 10); if (t - 12 <= y(nd) && y(nd) <= t + 4) t = y(nd) - 6; return t; };
+  halo(svg.selectAll("text.v").data(v).join("text").attr("class", "etiq forte").attr("x", (d, i) => x(i + 1) + x.bandwidth() / 2).attr("y", yEt).attr("text-anchor", "middle").text(d => fDI(d)));
   svg.append("text").attr("class", "etiq").attr("x", m.l).attr("y", h - 6).text("Plus modestes");
   svg.append("text").attr("class", "etiq").attr("x", w - m.r).attr("y", h - 6).attr("text-anchor", "end").text("Plus aisés");
   figer(svg.node());
@@ -117,12 +131,21 @@ function escalierI() {
   const hi = v.indexOf(d3.max(v)), lo = v.indexOf(d3.min(v));
   ph += ` La tranche la mieux dotée est la ${hi === 0 ? "première" : (hi + 1) + "ᵉ"}, la moins dotée la ${lo === 0 ? "première" : (lo + 1) + "ᵉ"}.`;
   document.getElementById("iEsResultat").textContent = ph.trim();
-  document.getElementById("iEsNote").textContent = c ? `Indice de concentration ${f2(c.c)}, intervalle de confiance à 95 % par bootstrap de ${f2(c.lo)} à ${f2(c.hi)}. Tranches pondérées par la population, territoires dont le niveau de vie médian est publié. Tous modes d'exercice.` : "";
-  const lignes = v.map((d, i) => [i + 1, b ? b[i][0] : "", b ? b[i][1] : "", d, d / nd * 100 - 100]);
+  let noteDs = "";
+  if (ds) {
+    const pc = q => Math.round(q * 100) + " %", num = tr ? tr.map((o, i) => [o, i + 1]) : [], dom = num.filter(([o]) => o.part > .5), peu = num.filter(([o]) => o.t < 10).map(([, k]) => k);
+    noteDs = " Moustaches : dispersion selon les territoires de la tranche, intervalle à 95 % par rééchantillonnage des territoires ; une moustache longue signale une tranche tirée par quelques territoires. Elle ne change pas la couleur de la barre."
+      + (dom.length ? ` Pas de moustache quand un territoire réunit plus de la moitié des habitants de la tranche (${dom.map(([o, k]) => `tranche ${k}, un territoire réunit ${pc(o.part)} des habitants`).join(" ; ")}).` : "")
+      + (peu.length ? ` Pas de moustache sous 10 territoires (tranche${peu.length > 1 ? "s" : ""} ${peu.join(", ")}).` : "");
+  }
+  document.getElementById("iEsNote").textContent = (c ? `Indice de concentration ${f2(c.c)}, intervalle de confiance à 95 % par bootstrap de ${f2(c.lo)} à ${f2(c.hi)}. Tranches pondérées par la population, territoires dont le niveau de vie médian est publié. Tous modes d'exercice.` : "") + noteDs;
+  const lignes = v.map((d, i) => [i + 1, b ? b[i][0] : "", b ? b[i][1] : "", d, d / nd * 100 - 100, ds?.[i] ? ds[i][0] : "", ds?.[i] ? ds[i][1] : "", tr ? tr[i].t : ""]);
   document.getElementById("iEsTable").innerHTML = tableau(`${cap(plurielI(lab))} ${uniteI(p)} par tranche de niveau de vie, ${NIV_I[lv][1]}`,
-    ["Tranche", "Niveau de vie médian, de", "à", cap(uniteI(p, true)), `Écart à l'ensemble ${NIV_I[lv][3]}`],
-    lignes.map(l => [`${l[0]}${l[0] === 1 ? ", la plus modeste" : l[0] === 10 ? ", la plus aisée" : ""}`, l[1] === "" ? "" : f0(l[1]) + " €", l[2] === "" ? "" : f0(l[2]) + " €", fDI(l[3]), fp(l[4])]));
-  donneesFigure("figIEs", `selon_niveau_de_vie_${p}_${lv}.csv`, [["tranche", "niveau_de_vie_min", "niveau_de_vie_max", `densite_pour_${FAC_I(p)}`, "ensemble_des_territoires"], ...lignes.map(l => [l[0], l[1], l[2], l[3], nd])]);
+    ["Tranche", "Niveau de vie médian, de", "à", cap(uniteI(p, true)), ...(ds ? ["Dispersion selon les territoires", "Territoires"] : []), `Écart à l'ensemble ${NIV_I[lv][3]}`],
+    lignes.map(l => [`${l[0]}${l[0] === 1 ? ", la plus modeste" : l[0] === 10 ? ", la plus aisée" : ""}`, l[1] === "" ? "" : f0(l[1]) + " €", l[2] === "" ? "" : f0(l[2]) + " €", fDI(l[3]),
+      ...(ds ? [l[5] === "" ? "" : `${fDI(l[5])} à ${fDI(l[6])}`, l[7] === "" ? "" : f0(l[7])] : []), fp(l[4])]));
+  donneesFigure("figIEs", `selon_niveau_de_vie_${p}_${lv}.csv`, [["tranche", "niveau_de_vie_min", "niveau_de_vie_max", `densite_pour_${FAC_I(p)}`, "ensemble_des_territoires", ...(ds ? ["dispersion_bas", "dispersion_haut", "territoires"] : [])],
+    ...lignes.map(l => [l[0], l[1], l[2], l[3], nd, ...(ds ? [l[5], l[6], l[7]] : [])])]);
 }
 
 // ---------------------------------------------------------------- écarts qui dépassent le hasard (entonnoir)

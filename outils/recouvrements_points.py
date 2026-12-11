@@ -48,7 +48,8 @@ def main(argv=None) -> int:
     from pipeline import site as S
     args = argv if argv is not None else sys.argv[1:]
     pages = [S.SITE / "territoire" / f"{a}.html" for a in args] if args else sorted((S.SITE / "territoire").glob("*/*.html"))
-    fautes = {p.relative_to(S.SITE).as_posix(): n for p in pages if (n := recouvrements(p.read_text(encoding="utf-8")))}
+    from pipeline import dossier_domaines as DD
+    fautes = {p.relative_to(S.SITE).as_posix(): n for p in pages if (n := recouvrements(DD.lire(p)))}
     for k, n in sorted(fautes.items(), key=lambda kv: -kv[1])[:30]:
         print(f"{k} : {n} paires de points qui se recouvrent")
     print(f"recouvrements : {len(fautes)} fiches sur {len(pages)}")

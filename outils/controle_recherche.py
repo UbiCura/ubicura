@@ -203,8 +203,9 @@ def fichiers() -> list[tuple[str, str]]:
     # aucun « 0 % » laissé seul, ni dans les réponses ni sur les fiches (« C'est le cas de 0 % des intercommunalités »,
     # Île-de-Sein, relecture indépendante du 9 novembre 2026)
     zero = re.compile(r"(cas de|comme dans) 0[\s  ]?%")
+    from pipeline import dossier_domaines as DD
     for f in sorted((SITE / "territoire").glob("*/*.*")):
-        if f.suffix in (".json", ".html") and zero.search(f.read_text(encoding="utf-8")):
+        if f.suffix in (".json", ".html") and zero.search(DD.lire(f) if f.suffix == ".html" else f.read_text(encoding="utf-8")):
             pb.append((f"territoire/{f.parent.name}/{f.name}", "« 0 % » laissé seul"))
     m = SITE / "presentation" / "reponses.json"
     if m.exists():

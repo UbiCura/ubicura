@@ -161,7 +161,12 @@ def controler() -> int:
     import hashlib
     code = b"".join((RACINE / "outils" / n).read_bytes() for n in ("controle_finition.js", "controle_finition.py",
                                                                        "controle_mise_en_page.py"))
-    empreintes = {f"{t[0]}, {t[1]}": hashlib.blake2b((SITE / t[0].partition("#")[0]).read_bytes() + code,
+    # le dossier complet compte son fichier des domaines (point 7, plan B)
+    from pipeline import dossier_domaines as DD
+    def octets(p):
+        gz = p.with_name(p.name.removesuffix("-complet.html") + DD.SUFFIXE)
+        return p.read_bytes() + (gz.read_bytes() if p.name.endswith("-complet.html") and gz.exists() else b"")
+    empreintes = {f"{t[0]}, {t[1]}": hashlib.blake2b(octets(SITE / t[0].partition("#")[0]) + code,
                                                        digest_size=16).hexdigest() for t, _ in resultats}
     defauts += instables(JOURNAL_INSTABLES, datetime.datetime.now().isoformat(timespec="seconds"), effaces, empreintes)
     for (page, nom, l, h, theme), r in resultats:
@@ -178,7 +183,7 @@ def controler() -> int:
                          + ", ".join(f"{t['px']} px ({t['exemple'][:50]})" for t in tt))
         defauts += [f"{page}, {nom} : {x}" for x in d]
     for page, _ in pages:
-        defauts += [f"{page} : {x}" for x in CF.liseres((SITE / page.partition("#")[0]).read_text(encoding="utf-8"))]
+        defauts += [f"{page} : {x}" for x in CF.liseres(DD.lire(SITE / page.partition("#")[0]))]
     defauts = list(dict.fromkeys(defauts))
     print(f"Contrôle de mise en page ({date}), {len(pages)} types de page, {len(taches)} vues")
     for x in defauts:

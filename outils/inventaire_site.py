@@ -114,7 +114,10 @@ def limites_lues(texte: str) -> list[str]:
 
 def releve_page(chemin: Path) -> dict:
     r = _Releve()
-    r.feed(chemin.read_text(encoding="utf-8", errors="ignore"))
+    # le dossier complet avec ses domaines, servis à part (point 7, plan B)
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    from pipeline import dossier_domaines as DD
+    r.feed(DD.lire(chemin))
     return {"figures": r.figures, "cartes": r.cartes, "tableaux": r.tableaux, "images": r.images, "titres": r.titres,
             "limites": limites_lues(" ".join(r.lu))}
 

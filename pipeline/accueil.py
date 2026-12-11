@@ -114,6 +114,7 @@ def indicateurs_carte(site_data: dict, dernier: Path, fiches: dict | None = None
         out.append({"id": e["id"], "nom": courbe(nom), "court": courbe(court), "domaine": e["domaine"],
                     "sous": e.get("sous_theme"), "themes": e.get("themes") or [], "unite": courbe(e["unite"]),
                     "def": courbe(DEF_PROFESSION if prof else expl.get(e["id"], "")), "source": courbe(e.get("source")),
+                    "source_courte": e.get("source_courte"), "population": e.get("population"),
                     "annees": e.get("annees") or [], "licence": e.get("licence"), "limite": courbe(e.get("limite")),
                     "sensible": bool(e.get("sensible")), "page": _page(fiches, e["id"]),
                     "niveaux": niv, "fichier": fichier(e["id"]),

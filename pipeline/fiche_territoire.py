@@ -17,6 +17,7 @@ import re
 from pathlib import Path
 
 from . import affichage as AF, config, domaines as D, libelles as L
+from . import fourchette as FP
 from .affichage import FINE, decimales, nombre, par_habitants
 
 NIVEAUX = ("reg", "dep", "epci")
@@ -321,6 +322,15 @@ def _ligne(libelle, cel, couleur=True, limite=None, sous=False, ident=None, T=No
             "pos_pc": cel["pos_txt"].split(" des ")[0] if cel["pos_txt"] else "", "med_mots": cel["med_mots"]}
 
 
+def _fourchette(c: dict | None) -> dict | None:
+    """Fourchette à 95 % d'une ligne ou d'une cellule de profession (pipeline.fourchette, décision du 10 décembre
+    2026). Les habitants se déduisent du taux, n / v × facteur, le taux étant n / habitants × facteur."""
+    if not c or c.get("kind") != "prof" or not c.get("n") or not c.get("v"):
+        return None
+    txt = c.get("txt") if "txt" in c else c.get("v_txt")
+    return FP.fourchette(c["n"], c["n"] * c["fac"] / c["v"], c["fac"], txt, c.get("ref"), c.get("ref_txt"))
+
+
 def _part_aucun(T, cel) -> str | None:
     """« 83 % », part des territoires du niveau sans aucun inscrit, pour écrire « aucun inscrit, comme dans 83 % des
     intercommunalités » plutôt qu'un 0 seul."""
@@ -441,6 +451,8 @@ def fiche(dn: Donnees, lv: str, code: str, version: str) -> dict:
             lignes.append(_ligne(lb, dn.densite(lv, code, p), limite=lim, ident=f"prof:{p}:all", T=dn.T))
             if p in AVEC_LIBERAUX:
                 lignes.append(_ligne("dont libéraux", dn.densite(lv, code, p, "lib"), sous=True, ident=f"prof:{p}:lib", T=dn.T))
+        for l in lignes:
+            l["fp"] = _fourchette(l)
         return lignes
 
     def dists(liste):
@@ -538,7 +550,7 @@ def fiche(dn: Donnees, lv: str, code: str, version: str) -> dict:
             cles.append({"id": f"prof:{p}:all", "n": nombre(d["n"], "entier"),
                          "texte": f"{un if d['n'] == 1 else plus}, soit {d['v_txt']} {AF.txt_unite(d['fac'])}",
                          "rep": rep, "ecart": ecart, "position": d["pos_txt"], "contraire": bool(sens), "sens": sens,
-                         "couleur": d["couleur"]})
+                         "couleur": d["couleur"], "fp": _fourchette(d)})
     dd = dn.distance(lv, code, "lieu_cmp_adultes")
     if dd and dd["v"] is not None:
         sens_d = AF.contraire(None, False, dd["v_txt"], dd["ref_txt"], dd["pos_txt"])
@@ -1625,6 +1637,40 @@ def ecrire_histogrammes(dossier: Path, registre: dict, garder_anciens: bool) -> 
     f.write_text(f'<svg xmlns="http://www.w3.org/2000/svg"><defs>{corps}</defs></svg>', encoding="utf-8")
 
 
+FICHIER_FORMES = "formes.svg"
+RX_FORMES = re.compile(r'(<svg class="formes"[^>]*><defs>)(.*?)(</defs></svg>)', re.S)
+RX_CONTOUR = re.compile(r'<path id="(g[A-Z][^"]*)" d="([^"]+)" vector-effect="non-scaling-stroke"/>')
+
+
+def formes_partagees(html: str, registre: dict, version: str) -> str:
+    """Les contours des cartes d'une fiche (cartes_presentation.Formes.defs), recopiés dans chaque page (139 Mo sur
+    2 752 pages), sont servis depuis un fichier par niveau (territoire/<niveau>/formes.svg), comme les histogrammes
+    (second temps du poids du site, 9 décembre 2026). Le motif des territoires sans valeur reste dans la page : un
+    url(#hachure) ne va pas chercher dans un autre fichier. Seuls les <use> des contours de la page sont repris."""
+    m = RX_FORMES.search(html)
+    if not m:
+        return html
+    ids = {}
+    reste = RX_CONTOUR.sub(lambda p: ids.__setitem__(p.group(1), p.group(2)) or "", m.group(2))
+    registre.update(ids)
+    html = html[:m.start(2)] + reste + html[m.end(2):]
+    return re.sub(r'<use href="#(g[A-Z][^"]*)"',
+                  lambda u: f'<use href="{FICHIER_FORMES}?v={version}#{u.group(1)}"' if u.group(1) in ids else u.group(0),
+                  html)
+
+
+def ecrire_formes(dossier: Path, registre: dict, garder_anciens: bool) -> None:
+    """Écrit le fichier des contours d'un niveau ; une construction partielle garde les contours déjà écrits, que les
+    fiches non refaites citent encore."""
+    f = dossier / FICHIER_FORMES
+    tous = {}
+    if garder_anciens and f.exists():
+        tous.update(RX_CONTOUR.findall(f.read_text(encoding="utf-8")))
+    tous.update(registre)
+    corps = "".join(f'<path id="{k}" d="{d}" vector-effect="non-scaling-stroke"/>' for k, d in sorted(tous.items()))
+    f.write_text(f'<svg xmlns="http://www.w3.org/2000/svg"><defs>{corps}</defs></svg>', encoding="utf-8")
+
+
 def construire(env, commun: dict, dernier: Path, site_data: dict, site: Path, registre: Path, adresse: str,
                citation_auteur: str, seulement: set | None = None) -> list[Path]:
     """Écrit la fiche de chaque région, département et intercommunalité dans site/territoire/<niveau>/<code>.html.
@@ -1633,6 +1679,7 @@ def construire(env, commun: dict, dernier: Path, site_data: dict, site: Path, re
     dn = Donnees(site_data, dernier)
     from . import cartes_presentation as CP
     from .typographie import insecables
+    from . import dossier_domaines as DD
     from . import constats as K
     from . import bandes_fiche as BF
     from .libelles import casse_titre
@@ -1696,6 +1743,7 @@ def construire(env, commun: dict, dernier: Path, site_data: dict, site: Path, re
     # le script commun des fiches, servi une fois pour toutes (et non recopié dans chacune), avec l'empreinte de son
     # contenu dans son adresse pour que les navigateurs prennent la nouvelle version (poids du site, 5 décembre 2026)
     version_script_fiche = copier_script_fiche(site)
+    version_domaines = DD.copier_script(site)
     gabarit_courte = env.get_template("fiche_courte.html")
     from . import fiche_courte as FC
     from . import aide as AIDE
@@ -1772,7 +1820,7 @@ def construire(env, commun: dict, dernier: Path, site_data: dict, site: Path, re
     for lv in NIVEAUX:
         dossier = site / "territoire" / lv
         dossier.mkdir(parents=True, exist_ok=True)
-        hist = {}
+        hist, contours = {}, {}
         for u in site_data["niveaux"][lv]["units"]:
             if seulement is not None and (lv, u["c"]) not in seulement:
                 continue
@@ -1961,10 +2009,21 @@ def construire(env, commun: dict, dernier: Path, site_data: dict, site: Path, re
             # espaces insécables du français, comme les pages rendues par site.rendre
             html = histogrammes_partages(html, hist, dernier.name)
             html_complet = histogrammes_partages(html_complet, hist, dernier.name)
+            html = formes_partagees(html, contours, dernier.name)
+            html_complet = formes_partagees(html_complet, contours, dernier.name)
             (dossier / f"{u['c']}.html").write_text(insecables(html), encoding="utf-8")
-            (dossier / FC.adresse_complet(u["c"])).write_text(insecables(html_complet), encoding="utf-8")
+            html_complet = insecables(html_complet)
+            # les sept domaines servis à part, compressés, que la page insère au chargement (point 7, plan B) ; la
+            # coupe suit les insécables, pour que la page réassemblée soit le dossier écrit, octet pour octet
+            if config.DOMAINES_COMPRESSES:
+                html_complet, domaines = DD.separer(html_complet, u["c"], version_domaines)
+                DD.ecrire(dossier, u["c"], domaines)
+            else:
+                (dossier / f'{u["c"]}{DD.SUFFIXE}').unlink(missing_ok=True)
+            (dossier / FC.adresse_complet(u["c"])).write_text(html_complet, encoding="utf-8")
             pages += [dossier / f"{u['c']}.html", dossier / FC.adresse_complet(u["c"])]
         ecrire_histogrammes(dossier, hist, garder_anciens=seulement is not None)
+        ecrire_formes(dossier, contours, garder_anciens=seulement is not None)
     return pages
 
 

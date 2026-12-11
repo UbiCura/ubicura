@@ -835,6 +835,10 @@ COLONNES = [
                                 "territoires aisés)."),
     (r"^decile$", "Dixième de la population, de 1 (territoires les plus modestes) à 10 (les plus aisés)."),
     (r"^niveau_de_vie_(min|max)$", "Niveau de vie médian le plus bas ou le plus haut des territoires de la tranche (€)."),
+    (r"^part_plus_grand$", "Part des habitants de la tranche qui vivent dans son territoire le plus peuplé."),
+    (r"^dispersion_(bas|haut)$", "Dispersion selon les territoires de la densité de la tranche : bornes à 95 % du "
+                                 "rééchantillonnage des territoires (bootstrap) ; vide sous 10 territoires ou quand un "
+                                 "territoire réunit plus de la moitié des habitants de la tranche."),
     (r"^densite$", "Professionnels pour 10 000 habitants."),
     (r"^statut$", "Position dans l'entonnoir, -2 nettement en dessous, -1 en dessous, 0 proche de l'ensemble, 1 au-dessus, "
                   "2 nettement au-dessus."),

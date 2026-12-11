@@ -75,7 +75,7 @@ def bandes(ctx: dict) -> list[dict]:
         if k:
             lim_ligne = ((l.get("limite") or {}).get("court") or "")
             lim_k = k.get("limite") or k["pourquoi"].get("limite")
-            r["k"] = {"phrase": phrase_seule(k, ens), "calcul": k["pourquoi"]["calcul"], "source": k["pourquoi"]["source"],
+            r["k"] = {"phrase": phrase_seule(k, ens), "court": k.get("court", ""), "calcul": k["pourquoi"]["calcul"], "source": k["pourquoi"]["source"],
                       "carte": i, "titre": k["titre"], "attendu": k.get("attendu") or "",
                       # la limite du constat reste visible sur la ligne, quand la ligne ne la porte pas déjà
                       "limite": lim_k if lim_k and lim_k not in lim_ligne and lim_k not in vus_lim else None}

@@ -1,6 +1,6 @@
 // « Ton territoire partout » (plan de reprise de la présentation, étape 2, idée 2, 30 octobre 2026). Le lecteur épingle
 // un territoire depuis sa fiche, ou deux pour les comparer. Ils restent dans l'en-tête de chaque page, sont cernés sur
-// chaque carte qui porte leurs contours (<use href="#gE200090561"> des fiches, data-t="epci:200090561" des autres cartes)
+// chaque carte qui porte leurs contours (<use href="formes.svg?v=...#gE200090561"> des fiches, data-t="epci:200090561" des autres cartes)
 // et marqués dans les figures qui portent data-t. L'état est gardé dans le navigateur du lecteur, sans compte, ou donné
 // par l'adresse (?epingle=epci:200090561,dep:18), si bien qu'un lien partagé ouvre la même lecture.
 (function(){
@@ -19,7 +19,7 @@
   function marquer(){
     document.querySelectorAll(".epingle,.epingle-2").forEach(function(e){e.classList.remove("epingle","epingle-2")});
     ep.forEach(function(x,i){var p=x.t.split(":"),cl=i?"epingle-2":"epingle";
-      document.querySelectorAll('svg use[href="#g'+LETTRE[p[0]]+p[1]+'"]:not(.choisi),[data-t="'+x.t+'"]').forEach(function(e){e.classList.add(cl)})})}
+      document.querySelectorAll('svg use[href$="#g'+LETTRE[p[0]]+p[1]+'"]:not(.choisi),[data-t="'+x.t+'"]').forEach(function(e){e.classList.add(cl)})})}
   function nav(){
     var n=document.getElementById("epingle-nav");if(!n)return;n.hidden=!ep.length;if(!ep.length){n.innerHTML="";return}
     var h=(ep.length>1?"Territoires épinglés":"Territoire épinglé")+" "+ep.map(function(x,i){return '<a href="'+fiche(x.t)+'">'+esc(x.nm)+'</a><button type="button" data-retirer="'+i+'" aria-label="Ne plus épingler '+esc(x.nm)+'">×</button>'}).join(" ");

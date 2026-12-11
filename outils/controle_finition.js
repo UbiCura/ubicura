@@ -19,7 +19,11 @@
   const suivre = f => typeof f === "function" ? function () { const r = f.apply(this, arguments); place = ++tour; return r; } : f;
   fn = suivre(window.etiquettesReglettes);
   Object.defineProperty(window, "etiquettesReglettes", { configurable: true, get: () => fn, set: f => { fn = suivre(f); } });
+  // les domaines du dossier complet insérés avant les scripts de la page (point 7, plan B) ne comptent pas : les scripts
+  // rejoués ensuite placent leurs étiquettes à leur premier passage
+  const avantDomaines = () => !!document.querySelector('script[src*="presentation/domaines.js"]') && !document.documentElement.dataset.domaines;
   new MutationObserver(ms => {
+    if (avantDomaines()) return;
     if (ms.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && (n.matches(".rg") || n.querySelector(".rg"))))) ajout = ++tour;
   }).observe(document.documentElement, { childList: true, subtree: true });
   const etiquettesPlacees = async () => {
@@ -28,6 +32,13 @@
     return ajout <= place;
   };
   try { if (document.fonts) await document.fonts.ready; } catch (e) {}
+  // dossier complet : les domaines, servis à part, sont insérés et les scripts de la page rejoués avant toute mesure
+  // (point 7, plan B) ; un échec de chargement est un défaut
+  if (document.querySelector('script[src*="presentation/domaines.js"]')) {
+    for (let i = 0; i < 300 && !document.documentElement.dataset.domaines; i++) await new Promise(r => setTimeout(r, 100));
+    if (document.documentElement.dataset.domaines !== "pret") sortie.defauts.push("domaines du dossier complet non insérés : " + (document.documentElement.dataset.domaines || "délai dépassé"));
+    try { if (document.fonts) await document.fonts.ready; } catch (e) {}
+  }
   await new Promise(r => setTimeout(r, 400));
   for (let i = 0; i < 300 && window.cesure && document.documentElement.dataset.cesure !== "prete"; i++) await new Promise(r => setTimeout(r, 100));
   const vis = el => {
@@ -123,9 +134,11 @@
       // relecture indépendante du 15 novembre 2026 : la fourchette de la fiche reprise sous la valeur du tableau ; chaque
       // ligne de la fiche absente du tableau se trouve par la recherche ; le repli du téléphone dit le nombre de domaines ;
       // chaque domaine du tableau a son « Citer et exporter »
-      document.querySelectorAll(".fiche tr[data-ind][id] td.v .note.ic").forEach(n => {
-        const tr = n.closest("tr"); if (tr.closest("#tout-terr")) return;
-        const td = document.querySelector("#tt-" + tr.dataset.ind.replace(/[:_]/g, "-") + " td.v"), ic = n.textContent.replace(/\s+/g, " ").trim();
+      document.querySelectorAll(".fiche tr[data-ind][id] .ic").forEach(n => {
+        const tr = n.closest("tr"); if (tr.closest("#tout-terr") || /:lib$/.test(tr.dataset.ind)) return;
+        // le tableau complet nomme une profession sans son mode d'exercice (« prof:psychologue »)
+        const ci = tr.dataset.ind.indexOf("prof:") === 0 ? tr.dataset.ind.split(":").slice(0, 2).join(":") : tr.dataset.ind;
+        const td = document.querySelector("#tt-" + ci.replace(/[:_]/g, "-") + " td.v"), ic = n.textContent.replace(/\s+/g, " ").trim().replace(/^,\s*/, "");
         if (td && !td.textContent.replace(/\s+/g, " ").includes(ic)) sortie.defauts.push(`fourchette « ${ic} » de « ${tr.dataset.titre || tr.dataset.ind} » absente du tableau complet`);
       });
       const cle = i => i.indexOf("prof:") === 0 ? i.split(":").slice(0, 2).join(":") : i;
@@ -537,7 +550,10 @@
     if (!vis(tb) || (th && vis(th))) return;
     tb.querySelectorAll("tbody td.pos").forEach(c => {
       if (!vis(c)) return;
-      const t = c.innerText.replace(/\s+/g, " ").trim();
+      // la ligne « France : … » sous la position n'est pas une position ; une ligne sans inscrit n'a qu'elle, sans
+      // position (gabarit, code « aucun ») : seule la phrase de position doit dire parmi quels territoires
+      let brut = c.innerText; c.querySelectorAll(".note.france").forEach(n => { brut = brut.replace(n.innerText, ""); });
+      const t = brut.replace(/\s+/g, " ").trim();
       // une mesure non publiée n'a pas de position : sa cellule dit pourquoi elle manque (indicateurs connus seulement
       // pour la région, fiche de département, 14 novembre 2026), et doit le dire
       if (c.closest("tr.non-pub")) {
@@ -1043,6 +1059,23 @@
     if (lr && vis(lr)) {
       const s = [...lr.children].map(e => e.getBoundingClientRect());
       if (s.some((a, i) => s.some((b, j) => j > i && touche(a, b)))) sortie.defauts.push("légendes des repères du nuage de Croiser qui se touchent");
+    }
+    // les noms des territoires extrêmes du nuage (décision du 10 décembre 2026) ne touchent aucun autre texte ni trait
+    // en tirets de la figure
+    const nuage = document.getElementById("nuage");
+    if (nuage && vis(nuage)) {
+      const noms = [...nuage.querySelectorAll("text.nom-extreme")].map(e => e.getBoundingClientRect());
+      // un trait en tirets ou la courbe lissée garde 4 px d'écart avec un nom, halo compris (vu le 10 décembre 2026 :
+      // « La Réunion » posé à 3 px du trait de l'ensemble se lisait collé à lui)
+      const elargi = r => ({left: r.left - 4, right: r.right + 4, top: r.top - 4, bottom: r.bottom + 4});
+      const courbe = [...nuage.querySelectorAll(".nuage-courbe path")].flatMap(p => { const L = p.getTotalLength(), m = p.getScreenCTM(), q = [];
+        for (let d = 0; d <= L; d += 2) { const o = p.getPointAtLength(d), e = new DOMPoint(o.x, o.y).matrixTransform(m); q.push({left: e.x, right: e.x, top: e.y, bottom: e.y}); }
+        return q; }).map(elargi);
+      const autres = [...nuage.querySelectorAll("text:not(.nom-extreme)")].map(e => e.getBoundingClientRect())
+        .concat([...nuage.querySelectorAll("line")].filter(l => getComputedStyle(l).strokeDasharray !== "none").map(e => elargi(e.getBoundingClientRect())))
+        .concat(courbe);
+      const k = noms.filter((a, i) => noms.some((b, j) => j !== i && touche(a, b)) || autres.some(b => touche(a, b))).length;
+      if (k) sortie.defauts.push(`nuage de Croiser : ${k} nom(s) de territoire extrême qui touchent un autre texte, un trait en tirets ou la courbe lissée`);
     }
   }
   // 11 ter. l'infobulle d'une carte tient entière à l'écran, son tableau compris (7 novembre 2026, atlas, médecins

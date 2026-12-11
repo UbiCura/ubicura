@@ -1733,6 +1733,7 @@ def rediriger_fiches_disparues(dernier: Path) -> list[str]:
                 'a{color:#3B32A8}</style></head>'
                 f'<body><p>{texte} <a href="{cible}">Ouvrir sa fiche</a>.</p></body></html>\n', encoding="utf-8")
         (rep / f"{code}.json").unlink(missing_ok=True)
+        (rep / f"{code}-domaines.gz").unlink(missing_ok=True)
     if succ:
         JOURNAL.controle("Fiches d'intercommunalités disparues du référentiel, redirigées",
                          ", ".join(f"{c} vers {succ[c][1]}" for c in sorted(succ)))

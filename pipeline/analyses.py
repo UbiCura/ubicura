@@ -1021,6 +1021,22 @@ def correlations_contexte(agg, ref, ctx, rng):
     return df
 
 
+def dispersion_tranche(y: np.ndarray, pop: np.ndarray, cle: tuple) -> tuple[float, float] | None:
+    """Dispersion selon les territoires de la densité d'une tranche de l'escalier (pour 10 000 habitants) : les
+    territoires de la tranche rééchantillonnés config.BOOTSTRAP fois, percentiles 2,5 et 97,5. Rien sous
+    config.MIN_TERRITOIRES_TRANCHE territoires, ni quand un seul territoire réunit plus de config.PART_DOMINANTE des
+    habitants : la dispersion n'y dirait que ce territoire (décision du 10 décembre 2026, maquette du point 7)."""
+    y, pop = np.asarray(y, float), np.asarray(pop, float)
+    if len(y) < config.MIN_TERRITOIRES_TRANCHE or not pop.sum() or pop.max() / pop.sum() > config.PART_DOMINANTE:
+        return None
+    g, bs = tirage(*cle), []
+    for _ in range(config.BOOTSTRAP):
+        i = g.integers(0, len(y), len(y))
+        bs.append(y[i].sum() / pop[i].sum() * 1e4)
+    bas, haut = np.percentile(bs, [2.5, 97.5])
+    return float(bas), float(haut)
+
+
 def revenu(agg, ref, ctx, rng):
     """Offre selon le niveau de vie des territoires. Indice de concentration (territoires classés du plus
     modeste au plus aisé) avec intervalle de confiance par bootstrap, et « escalier social », densité de
@@ -1050,11 +1066,17 @@ def revenu(agg, ref, ctx, rng):
                              "ic95_haut": hi, "territoires": int(len(y))})
                 if mode != "all":
                     continue
+                pp = pop.to_numpy(float)
                 for d in range(1, 11):
                     m = dec == d
+                    disp = dispersion_tranche(y[m], pp[m], ("dispersion_escalier", niv, p, d))
                     esc.append({"niveau": niv, "prof": p, "decile": d, "niveau_de_vie_min": rev[m].min(),
                                 "niveau_de_vie_max": rev[m].max(), "population": pop[m].sum(),
-                                "effectif": int(y[m].sum()), "densite": y[m].sum() / pop[m].sum() * 1e4})
+                                "effectif": int(y[m].sum()), "densite": y[m].sum() / pop[m].sum() * 1e4,
+                                "territoires": int(m.sum()),
+                                "part_plus_grand": pp[m].max() / pp[m].sum() if m.any() and pp[m].sum() else None,
+                                "dispersion_bas": disp[0] if disp else None,
+                                "dispersion_haut": disp[1] if disp else None})
     return pd.DataFrame(conc), pd.DataFrame(esc)
 
 

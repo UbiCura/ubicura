@@ -56,7 +56,7 @@
   {%- if not l.txt or l.code == 'aucun' %}
   <td class="v"><span class="statut">{{ l.statut or 'non publié' }}</span>{% if l.s and l.s.raison %}<span class="note">{{ l.s.raison }}</span>{% endif %}{% if g.unites and l.kind == 'prof' %}<span class="note">ensemble {{ 'pour 100 000 habitants' if l.fac == 100000 else 'pour 10 000 habitants' }}</span>{% endif %}</td>
   {%- else %}
-  <td class="v"><b>{{ l.txt }}{% if l.kind == 'dist' %} km{% endif %}</b>{% if g.unites and l.kind == 'prof' %}<span class="note">{{ 'pour 100 000 habitants' if l.fac == 100000 else 'pour 10 000 habitants' }}</span>{% endif %}{% if l.note %}<span class="note">{{ l.note }}</span>{% endif %}{% if l.ic %}<span class="note ic">entre {{ l.ic[0] }} et {{ l.ic[1] }}</span>{% endif %}</td>
+  <td class="v"><b>{{ l.txt }}{% if l.kind == 'dist' %} km{% endif %}</b>{% if g.unites and l.kind == 'prof' %}<span class="note">{{ 'pour 100 000 habitants' if l.fac == 100000 else 'pour 10 000 habitants' }}</span>{% endif %}{% if l.note %}<span class="note">{{ l.note }}</span>{% endif %}{% if l.ic %}<span class="note ic" data-ic="{{ l.ic[0] }} à {{ l.ic[1] }}">fourchette {{ l.ic[0] }}&nbsp;à&nbsp;{{ l.ic[1] }}</span>{% elif l.fp %}<span class="note ic" data-ic="{{ l.fp.bas }} à {{ l.fp.haut }}">{{ l.fp.texte }}</span>{% endif %}</td>
   {%- endif %}
   <td class="reg">{{ reglette(l.reg, 'petite') }}</td>
   {#- une position dit toujours son ensemble, en entier dans la cellule : au téléphone l'en-tête du tableau disparaît
@@ -176,7 +176,7 @@ Position parmi les {{ {'epci': 'intercommunalités', 'dep': 'départements', 're
 <tr{% if not l.txt %} class="non-pub"{% elif l.ic %} class="avec-ic"{% endif %} id="{{ l.ancre }}" data-ind="{{ l.id }}" data-niv="{{ l.niv }}" data-titre="{{ l.lib }}">
   <th scope="row"><span class="nom-ligne">{{ vers_indicateur(l, lim) }}</span></th>
   {%- if l.txt %}
-  <td class="v"><b>{{ l.txt }}</b>{% if l.note %}<span class="note">{{ l.note }}</span>{% endif %}{% if l.ic %}<span class="note ic">entre {{ l.ic[0] }} et {{ l.ic[1] }}</span>{% endif %}</td>
+  <td class="v"><b>{{ l.txt }}</b>{% if l.note %}<span class="note">{{ l.note }}</span>{% endif %}{% if l.ic %}<span class="note ic" data-ic="{{ l.ic[0] }} à {{ l.ic[1] }}">fourchette {{ l.ic[0] }}&nbsp;à&nbsp;{{ l.ic[1] }}</span>{% elif l.fp %}<span class="note ic" data-ic="{{ l.fp.bas }} à {{ l.fp.haut }}">{{ l.fp.texte }}</span>{% endif %}</td>
   <td class="reg">{{ reglette(l.reg, 'petite') }}</td>
   <td class="pos">{{ l.pos_txt }}{% if l.ref_txt %}<span class="note">{{ l.ref_lib }} : {{ l.ref_txt }}{{ l.marge }}</span>{% endif %}</td>
   {%- else %}
@@ -405,6 +405,7 @@ Position parmi les {{ {'epci': 'intercommunalités', 'dep': 'départements', 're
       <dl>
         <div><dt>Ensemble</dt><dd>{{ 'toutes les' if NV[3] else 'tous les' }} {{ niv }} réuni{{ 'e' if NV[3] }}s comme {{ 'si elles' if NV[3] else 's’ils' }} n’en faisaient qu’un{{ 'e' if NV[3] }}, la mesure calculée comme pour {{ NV[2] }}. Chaque habitant y compte autant, donc les {{ niv }} peuplé{{ 'e' if NV[3] }}s pèsent plus ; pour la densité de population, c’est chaque km² qui compte autant. {{ NV[1] }} {{ NV[0] }} peut être sous l’ensemble et plus haut{{ NV[3] }} que la plupart des autres.</dd></div>
         <div><dt>Médiane</dt><dd>la moitié des {{ niv }} est au-dessus, l’autre moitié en dessous. Chaque {{ NV[0] }} compte autant, quelle que soit sa population.</dd></div>
+        <div><dt>Fourchette</dt><dd>sous le taux d’une profession, l’intervalle de confiance à 95 % de la loi de Poisson. Tous les inscrits sont comptés ; la fourchette ne mesure pas une erreur de comptage, mais l’aléa des installations et des départs, qui fait d’autant plus varier un taux que les professionnels sont peu nombreux. Elle ne couvre pas les limites du répertoire. Quand elle contient l’ensemble, l’écart reste dans ce que le hasard explique ; une ligne grise peut l’exclure quand l’écart reste dans la marge de 0,8 à 1,25 fois l’ensemble. Quand l’arrondi de l’ensemble le ferait changer de côté, l’ensemble est ajouté à la précision des bornes. Elle n’est pas donnée sous 5 inscrits, ni pour les structures, ni quand l’ensemble tombe sur une de ses bornes.</dd></div>
       </dl>
       <p class="note">La hauteur des barres suit la racine carrée du nombre {{ 'd’' if niv[0] in 'aeiouéè' else 'de ' }}{{ niv }} ; une barre détachée à gauche compte {{ 'celles' if NV[3] else 'ceux' }} qui n’ont aucun inscrit, quand {{ 'elles' if NV[3] else 'ils' }} sont plus de 40 %. L’axe s’arrête au 98ᵉ centile, ou au 90ᵉ quand la répartition est très étalée.</p>
     </div>
@@ -449,7 +450,7 @@ Position parmi les {{ {'epci': 'intercommunalités', 'dep': 'départements', 're
 
 {% if f.cles %}
 <section class="cles-fiche" aria-label="Chiffres clés">
-  <ul class="n{{ f.cles|length }}">{% for c in f.cles %}<li class="cle-tuile"><span class="tuile-n{{ ' tuile-mot' if c.mot }}">{{ c.n }}</span><span class="tuile-t">{{ c.texte }}</span><span class="tuile-r">
+  <ul class="n{{ f.cles|length }}">{% for c in f.cles %}<li class="cle-tuile"><span class="tuile-n{{ ' tuile-mot' if c.mot }}">{{ c.n }}</span><span class="tuile-t">{{ c.texte }}{% if c.fp %}<span class="tuile-ic">{{ c.fp.texte }}</span>{% endif %}</span><span class="tuile-r">
     {%- if c.ecart %}<span class="ec {{ c.couleur or 'neutre' }}">{{ c.ecart }}</span>{{ ', mais ' if c.contraire else ', ' }}{{ c.position }}{% else %}{{ c.rep }}{% endif %}</span></li>{% endfor %}</ul>
   <p class="cle-ensemble">{{ f.cle_tuiles }}</p>
 </section>

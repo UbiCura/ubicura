@@ -495,6 +495,17 @@ function bornesT(ind){
   const lo=(sur[0]||ks[0])[1];
   return `De ${insec(ind.vt[lo])}${sym(ind)} à ${haut} selon les départements${sur.length&&sur[0][1]!==ks[0][1]?', hors petits effectifs':''}`;
 }
+// une ligne de sources sous les tuiles (décision du 10 décembre 2026) : nom court de chaque source et, pour un taux que
+// le site calcule, la population de l'INSEE, lus dans le catalogue (source_courte, population) ; licence sans version,
+// le détail et les dates sur la page des sources
+function sourcesTuiles(g){
+  const inds=TUILES.filter(id=>IDX[id]!=null).map(id=>INSTR.inds[IDX[id]]),uniq=a=>[...new Set(a.filter(Boolean))];
+  const src=uniq(inds.map(i=>i.source_courte)),pop=inds.some(i=>i.population),lic=uniq(inds.map(i=>(i.licence||'').replace(/ \d\.\d\b.*$/,'')));
+  if(!src.length)return;
+  let p=g.parentNode.querySelector('.sources-reperes');if(!p){p=document.createElement('p');p.className='note sources-reperes';g.after(p)}
+  const r=document.documentElement.dataset.racine||'';
+  p.innerHTML=`Sources${NNB}: ${src.join(', ')}${pop?', INSEE (population)':''}.${lic.length?' '+lic.join(', ')+'.':''} Détail et dates${NNB}: <a href="${r}donnees-sources.html">sources des données</a>.`;
+}
 async function brancherTuiles(){
   const g=document.getElementById('tuilesE');if(!g)return;
   try{await chargerTous(TUILES)}catch(e){absent(g);return}
@@ -505,6 +516,7 @@ async function brancherTuiles(){
     return `<button class="tuileE" data-i="${IDX[id]}" type="button"><span class="nomT">${NOMT[id]||(ind.court||titre(ind)).split(', pour ')[0]}</span>
       <span class="valT">${insec(fr||ind.ref_txt)}${sym(ind)}</span><span class="uT">${sous}</span>
       <span class="essT"></span><span class="bornesT">${fr?`Trait : ${trait}<br>`:''}${bornesT(ind)}</span></button>`}).join('');
+  sourcesTuiles(g);
   g.querySelectorAll('.tuileE').forEach(b=>{const ind=INSTR.inds[+b.dataset.i];essaim(b.querySelector('.essT'),{ind,petit:true});
     b.addEventListener('click',e=>{if(e.target.closest('circle'))return;const s=document.getElementById('selI');if(!s)return;s.value=b.dataset.i;s.dispatchEvent(new Event('change'));document.getElementById('usages').scrollIntoView({behavior:'smooth'})})});
 }
@@ -626,8 +638,10 @@ function barresQ2(){
 }
 
 /* ------- 3. trajectoires : explorer.js, trajectoires(), cinq groupes de départements selon le niveau de vie médian ------- */
-let QT;const K_R={1:'#6B1F02',2:'#B4380A',3:'#ACAEB2',4:'#5D5DBF',5:'#1F1A5A'};
-const coulT=i=>`var(--k${i+1}, ${K_R[i+1]})`;
+// gris d'encre de la palette (décision du 10 décembre 2026, prototypes/retouches_2026-12-10/) : plus de corail ni
+// d'indigo, qui disent ailleurs « sous » et « au-dessus » du repère ; les deux groupes extrêmes en gris foncés, nommés,
+// les trois du milieu en gris clair, d'un trait plus fin
+let QT;const coulT=i=>i===0?'var(--encre4)':i===4?'var(--ink)':'var(--encre2)';
 const nomG=i=>i===0?QT.bas:i===4?QT.haut:['','deuxième groupe','groupe du milieu','quatrième groupe'][i];
 const nomGL=i=>i===0||i===4?'départements '+nomG(i):nomG(i);
 const SOURCES_T={ADELI:'série tirée du répertoire ADELI, qui s’arrête en 2024 et compte les actifs occupés de moins de 62 ans, avec des effectifs plus élevés que le RPPS pour la même profession'};
@@ -646,7 +660,7 @@ function panneauT(el,p){
   tk.forEach(t=>{s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(t)}" y2="${y(t)}" class="grillef"/><text x="${m.l-6}" y="${y(t)+4}" text-anchor="end" class="tick">${base?e0(t):(y1<5?e1(t):e0(t))}</text>`});
   A.forEach((a,j)=>{if(etroit?j%5===0:j%2===0)s+=`<text x="${x(a)}" y="${H-8}" text-anchor="middle" class="tick">${a}</text>`});
   S.forEach(sr=>{const d=sr.pts.filter(q=>q.v!=null).map((q,j)=>`${j?'L':'M'}${x(q.a).toFixed(1)},${y(q.v).toFixed(1)}`).join('');
-    s+=`<path d="${d}" fill="none" stroke="${sr.couleur}" stroke-width="${sr.fort?2.4:1.8}" stroke-linejoin="round"/>`});
+    s+=`<path d="${d}" fill="none" stroke="${sr.couleur}" stroke-width="${sr.fort?2.4:1.2}" stroke-linejoin="round"/>`});
   const fins=S.map(sr=>{const q=[...sr.pts].reverse().find(q=>q.v!=null);return {sr,y:y(q.v),v:q.v,a:q.a}}).sort((a,b)=>a.y-b.y);
   for(let j=1;j<fins.length;j++)if(fins[j].y-fins[j-1].y<17)fins[j].y=fins[j-1].y+17;
   const fx=Math.max(...fins.map(f=>x(f.a)));
@@ -723,16 +737,19 @@ function lumH(h){h=h.replace('#','');const c=[0,2,4].map(i=>parseInt(h.slice(i,i
 const contr=(a,b)=>{const x=lumH(a),y=lumH(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
 function caseTy(v){const pal=['--d1','--d2','--d3','--d4','--d6'].map(css),s=[50,80,125,200];let i=0;while(i<s.length&&v>=s[i])i++;
   const f=pal[i]||'#888888',t=contr(f,'#14161B')>=contr(f,'#F4F4F7')?'#14161B':'#F4F4F7';return `background:${f};color:${t}`}
+// écart en tête du nom (« Territoires environ 7 fois moins dotés que toutes les intercommunalités réunies… »,
+// pipeline/lecture.py, noms_classes), « plutôt » compris
+const enTete=x=>x.nom.match(/^Territoires (?:plutôt )?(environ .+?) (moins|mieux) dotés que /);
 async function typologieQ(){
   const el=document.getElementById('figQ6');try{await epciPret()}catch(e){absent(el);return}
-  const nom=c=>QY.classes.find(x=>x.c===c).nom,moy=x=>{const v=QY.profs.map(p=>p[1][QY.classes.indexOf(x)]).filter(z=>z!=null);return v.reduce((s,z)=>s+Math.log(z),0)/v.length},CLS=[...QY.classes].sort((a,b)=>moy(a)-moy(b)),ecartC=x=>{const m=x.nom.match(/\((environ [^)]*?) que /);return m?capE(m[1]):`Groupe ${x.c}`};
+  const nom=c=>QY.classes.find(x=>x.c===c).nom,moy=x=>{const v=QY.profs.map(p=>p[1][QY.classes.indexOf(x)]).filter(z=>z!=null);return v.reduce((s,z)=>s+Math.log(z),0)/v.length},CLS=[...QY.classes].sort((a,b)=>moy(a)-moy(b)),ecartC=x=>{const t=enTete(x);if(t)return capE(`${t[1]}${/%$/.test(t[1])?' de':''} ${t[2]==='mieux'?'plus':'moins'}`);const m=x.nom.match(/\((environ [^)]*?) que /);return m?capE(m[1]):`Groupe ${x.c}`};
   if(!el._p){el.innerHTML=EP.svg;el._p=[...el.querySelectorAll('path[data-code]')];
     el._p.forEach(p=>{const k=EP.k[p.dataset.code],c=QY.classe[k];p.dataset.k=k;p.style.fill=c?coulTy(c):'var(--nodata)';
       const tip=`<b>${EP.idx.noms[k]}</b><br>${c?`groupe «${NBSP}${nom(c)}${NBSP}»`:'hors des groupes'}`;
       p.addEventListener('mousemove',e=>montrer(e,tip));p.addEventListener('mouseleave',cacher);
       p.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')montrer(e,tip)})});
     el.querySelector('svg').setAttribute('aria-label','Groupes d’intercommunalités selon le profil de leur offre de santé mentale')}
-  document.getElementById('legQ6').innerHTML=CLS.map(x=>`<li><i style="background:${coulTy(x.c)}"></i><span><b>${ecartC(x)}.</b> ${nom(x.c)}<small>${e0(x.territoires)} intercommunalités, ${habE(x.population)}</small></span></li>`).join('');
+  document.getElementById('legQ6').innerHTML=CLS.map(x=>`<li><i style="background:${coulTy(x.c)}"></i><span>${enTete(x)?'':`<b>${ecartC(x)}.</b> `}${nom(x.c)}<small>${e0(x.territoires)} intercommunalités, ${habE(x.population)}</small></span></li>`).join('');
   document.getElementById('tabQ6').innerHTML=`<table class="tabTy"><thead><tr><th>Profession</th>${CLS.map(x=>`<th><i style="background:${coulTy(x.c)}"></i>${ecartC(x)}</th>`).join('')}</tr></thead><tbody>`+
     `<tr class="muet"><td>Intercommunalités</td>${CLS.map(x=>`<td>${e0(x.territoires)}</td>`).join('')}</tr>`+
     `<tr class="muet"><td>Habitants</td>${CLS.map(x=>`<td>${e1(x.population/1e6)}${NBSP}million${x.population>=2e6?'s':''}</td>`).join('')}</tr>`+

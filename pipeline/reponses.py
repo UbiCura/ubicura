@@ -24,7 +24,7 @@ from pathlib import Path
 from . import affichage as AF
 from . import themes as TH
 from .affichage import AUCUNE_STRUCTURE
-from .fiche_territoire import NIV_PLURIEL, Donnees, _part_aucun, de_nom
+from .fiche_territoire import NIV_PLURIEL, Donnees, _fourchette, _part_aucun, de_nom
 
 # devant un nom sans article : « en Bretagne », « en Île-de-France », « en Ille-et-Vilaine », mais « à Mayotte »,
 # « à La Réunion », « à Paris » (audit indépendant du 8 novembre 2026, « dans Bretagne »)
@@ -204,6 +204,10 @@ def ecrire(sd: dict, dernier: Path, site: Path) -> int:
                                         "" if ens_ecrit or sans_valeur else c["ref_lib"],
                                         "" if ens_ecrit or sans_valeur else c["ref_txt"], statut, c["kind"],
                                         "" if sans_valeur or aucun else (c.get("couleur") or "")]
+                # fourchette à 95 % d'une profession, texte puis bornes, la même que sur la fiche (décision du
+                # 10 décembre 2026) : le tableau complet l'écrit aussi pour les professions que la fiche ne montre pas
+                fp = None if aucun or sans_valeur else _fourchette(c)
+                ind[TH.cle(e["id"])] += [fp["texte"] if fp else "", f'{fp["bas"]} à {fp["haut"]}' if fp else ""]
             j = {"nom": u["nm"], "dans": dans(lv, u["c"], u["nm"]), "de": de_nom(lv, u["c"], u["nm"]),
                  "pop": u.get("pop"), "ind": ind}
             if lv == "epci" and u.get("p"):

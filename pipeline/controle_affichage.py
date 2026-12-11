@@ -21,6 +21,7 @@ import re
 from pathlib import Path
 
 from . import affichage as AF
+from . import dossier_domaines as DD
 
 def indicateurs(sd: dict) -> list[str]:
     """Tous les indicateurs : chaque profession dans chacun de ses modes d'exercice qui compte au moins un inscrit
@@ -53,7 +54,7 @@ def _fiche(site: Path, lv: str, code: str) -> dict:
         f = site / "territoire" / lv / f"{code}-complet.html"
     if not f.exists():
         return {}
-    s = f.read_text(encoding="utf-8")
+    s = DD.lire(f)
     out = {}
     for m in re.finditer(r'<tr[^>]*data-ind="([^"]+)"[^>]*>(.*?)</tr>', s, re.S):
         tds = re.findall(r'<td class="v( np)?">(.*?)</td>\s*<td class="v m">(.*?)</td>', m.group(2), re.S)
@@ -380,7 +381,7 @@ def maquette(site: Path) -> list[tuple[str, str]]:
     out, n = [], 0
     fichiers = pages_presentation(site) + sorted((site / "presentation").glob("*.js"))
     for f in fichiers:
-        s = f.read_text(encoding="utf-8")
+        s = DD.lire(f) if f.suffix == ".html" else f.read_text(encoding="utf-8")
         n += 1
         if 'href="#"' in s:
             out.append(("bloquant", f"Lien vide href=\"#\" dans {f.relative_to(site)}"))
@@ -411,7 +412,7 @@ def dates(site: Path, dernier: Path) -> list[tuple[str, str]]:
     motif = re.compile(r"(?:RPPS|répertoire(?: des professionnels)?(?: RPPS)?)(?:\s+\w+){0,3}? du (\d{1,2}(?:er)? \w+ \d{4})")
     vues = {}
     for p in pages_presentation(site):
-        for m in motif.finditer(_visible(p.read_text(encoding="utf-8"))):
+        for m in motif.finditer(_visible(DD.lire(p))):
             vues.setdefault(m.group(1), p)
     for dt, p in vues.items():
         if dt != d:

@@ -35,6 +35,7 @@ sys.path.insert(0, str(RACINE / "outils"))
 import memoire_verdicts as MV  # noqa: E402
 MV.RELEVE.commencer()
 from pipeline import config  # noqa: E402
+from pipeline import dossier_domaines as DD  # noqa: E402
 from pipeline.affichage import nombre, unite_prof  # noqa: E402
 from pipeline.libelles import sans_raisons_sociales, termes_proscrits  # noqa: E402
 
@@ -103,7 +104,8 @@ def liens_absents(sources: dict, site: Path = SITE) -> list:
     le disque qu'une fois (6 décembre 2026 : 113 s, les fiches se renvoient les unes aux autres par milliers)."""
     casses, vus = [], {}
     for p, s in sources.items():
-        for h in set(re.findall(r'(?:href|src)="([^"]+)"', re.sub(r"<script.*?</script>", "", s, flags=re.S))):
+        # le code d'un script n'est pas lu, mais sa balise l'est : un script absent est un lien cassé (10 décembre 2026)
+        for h in set(re.findall(r'(?:href|src)="([^"]+)"', re.sub(r"(<script\b[^>]*>).*?</script>", r"\1", s, flags=re.S))):
             h = html.unescape(h)
             if re.match(r"(https?:|mailto:|data:|javascript:|tel:|sms:|#|//)", h) or "${" in h or "{{" in h:
                 continue
@@ -177,6 +179,39 @@ def poids_publie(site: Path = SITE) -> tuple[int, dict]:
     return total, dict(par)
 
 
+def pages_territoire_orphelines(site: Path = SITE) -> list:
+    """Une page de territoire (fiche courte ou dossier complet) dont le territoire n'a pas de données, et qui n'est pas
+    une page de renvoi d'une intercommunalité disparue : une copie de travail oubliée partirait en ligne et dans le plan
+    du site (relecture indépendante du plan B, 10 décembre 2026). Les pages de travail commencent par « _ »."""
+    out = []
+    for f in sorted((site / "territoire").glob("*/*.html")):
+        code = f.stem.removesuffix("-complet")
+        if f.name.startswith("_") or (f.parent / f"{code}.json").exists():
+            continue
+        if 'http-equiv="refresh"' not in DD.lire(f)[:2000]:
+            out.append(f.relative_to(site).as_posix())
+    return out
+
+
+def contours_absents(sources: dict, site: Path = SITE) -> list:
+    """Chaque contour qu'une fiche cite dans le fichier partagé de son niveau (territoire/<niveau>/formes.svg, second
+    temps du poids du site, 9 décembre 2026) y est : sinon la carte perd ce territoire sans rien dire."""
+    defauts, connus = [], {}
+    for page, texte in sources.items():
+        r = Path(page).relative_to(site).as_posix()
+        if not re.match(r"territoire/(dep|reg|epci)/[^/]+\.html$", r):
+            continue
+        cites = set(re.findall(r'<use href="formes\.svg\?v=[^"#]*#([^"]+)"', texte))
+        if not cites:
+            continue
+        niv = Path(page).parent
+        if niv not in connus:
+            f = niv / "formes.svg"
+            connus[niv] = set(re.findall(r'<path id="([^"]+)"', f.read_text(encoding="utf-8"))) if f.exists() else set()
+        defauts += [(r, f"contour {i} absent de formes.svg") for i in sorted(cites - connus[niv])]
+    return defauts
+
+
 def poids_trop_lourd(site: Path = SITE, plafond_mo: float | None = None) -> list:
     """Le site publié ne dépasse pas le plafond de config.POIDS_SITE_PLAFOND_MO (GitHub Pages refuse plus de 1 Go)."""
     plafond = config.POIDS_SITE_PLAFOND_MO if plafond_mo is None else plafond_mo
@@ -208,7 +243,7 @@ def fourchettes_plausibles(date: str, site: Path = SITE, rapports=()) -> list:
             m = re.match(r"(rapports|territoires)/(\d{4}-\d{2}-\d{2})/", rel)
             if m and m.group(2) != date:
                 continue
-        t = p.read_text(encoding="utf-8", errors="ignore")
+        t = DD.lire(p)
         m = NOM_IC_REFUSE.search(t)
         if m:
             out.append((rel, t[max(0, m.start() - 50):m.end() + 30].replace(chr(10), " ")))
@@ -706,10 +741,14 @@ def controler(memoire: bool = False) -> int:
     # le code des scripts n'est pas lu par le lecteur : ses chaînes (« '<title>' + … ») ne sont jamais jugées ; chaque
     # page est lue une fois, en octets pour son empreinte (mémoire des verdicts), puis comme read_text (fins de ligne)
     sources, empreintes = {}, {}
+    # le dossier complet est lu avec ses domaines, servis à part dans un fichier compressé, et son empreinte compte ce
+    # fichier (point 7, plan B, 10 décembre 2026)
+    from pipeline import dossier_domaines as DD
     for p in pages:
         b = p.read_bytes()
-        empreintes[p] = MV.empreinte(b)
-        s = b.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
+        gz = p.with_name(p.name.removesuffix("-complet.html") + DD.SUFFIXE)
+        empreintes[p] = MV.empreinte(b + (gz.read_bytes() if p.name.endswith("-complet.html") and gz.exists() else b""))
+        s = (DD.lire(p) if p.name.endswith("-complet.html") else b.decode("utf-8")).replace("\r\n", "\n").replace("\r", "\n")
         sources[p] = re.sub(r"<script\b[^>]*>.*?</script\s*>", " ", s, flags=re.S | re.I)
     rel = lambda p: p.relative_to(SITE).as_posix()   # noqa: E731
 
@@ -840,7 +879,7 @@ def controler(memoire: bool = False) -> int:
     ecarts = []
     for fiche in sorted((SITE / "territoire" / "dep").glob("*.html")):
         c = fiche.stem
-        f = fiche.read_text(encoding="utf-8")
+        f = DD.lire(fiche)
         fi = {}
         for ligne in re.findall(r'<tr id="l-prof-[a-z-]+-all".*?</tr>', f, flags=re.S):
             th = re.search(r"<th[^>]*>(.*?)</th>", ligne, flags=re.S)
@@ -982,6 +1021,10 @@ def controler(memoire: bool = False) -> int:
     #     abaissé après chaque allègement jusqu'à config.POIDS_SITE_BUT_MO)
     note(f"Poids du site publié sous {config.POIDS_SITE_PLAFOND_MO} Mo ({poids_publie()[0] / 1e6:.0f} Mo, but "
          f"{config.POIDS_SITE_BUT_MO} Mo)", poids_trop_lourd())
+    # 21 bis. aucune page de territoire sans territoire (copie de travail oubliée, 10 décembre 2026)
+    note("Chaque page de territoire a les données de son territoire ou renvoie vers une autre", pages_territoire_orphelines())
+    # 22. contours des cartes des fiches servis par le fichier de leur niveau (9 décembre 2026)
+    note("Contours des cartes des fiches présents dans le fichier de leur niveau", contours_absents(sources))
 
     # compte rendu
     total = 0

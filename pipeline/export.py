@@ -1201,13 +1201,21 @@ def _revenu_site(R):
     out = {"concentration": [{"niv": r["niveau"], "prof": r["prof"], "c": _r(r["indice_concentration"], 3),
                               "lo": _r(r["ic95_bas"], 3), "hi": _r(r["ic95_haut"], 3)}
                              for _, r in co[co["mode"] == "all"].iterrows()],
-           "escalier": {}, "bornes": {}}
+           "escalier": {}, "bornes": {}, "dispersion": {}, "tranches": {}}
     for niv, g in es.groupby("niveau"):
         # pleine précision : Explorer ramène à l'unité de la profession (kI) puis arrondit une seule fois, comme la page
         # Santé mentale ; un arrondi ici en faisait deux (10,45 écrit 10,5 contre 10,4, audit du 30 novembre 2026)
         out["escalier"][niv] = {p: [_r(v, 6) for v in h.sort_values("decile")["densite"]] for p, h in g.groupby("prof")}
+        # moustaches de chaque tranche (décision du 10 décembre 2026), absentes d'un calcul plus ancien
+        if "dispersion_bas" in g:
+            out["dispersion"][niv] = {p: [None if pd.isna(a) else [_r(a, 6), _r(z, 6)]
+                                          for a, z in zip(h.sort_values("decile")["dispersion_bas"],
+                                                          h.sort_values("decile")["dispersion_haut"])]
+                                      for p, h in g.groupby("prof")}
         b = g[g["prof"] == g["prof"].iloc[0]].sort_values("decile")
         out["bornes"][niv] = [[_r(a, 0), _r(z, 0)] for a, z in zip(b["niveau_de_vie_min"], b["niveau_de_vie_max"])]
+        if "territoires" in b:
+            out["tranches"][niv] = [{"t": int(t), "part": _r(q, 3)} for t, q in zip(b["territoires"], b["part_plus_grand"])]
     return out
 
 

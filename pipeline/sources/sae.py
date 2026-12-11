@@ -118,6 +118,7 @@ def charger(ref, ctx_dep=None, hors_ligne=False, rafraichir=False):
                                     "valeur": [somme.sum() / den_dep.sum() * fac], "nombre": [somme.sum()]}))
         defs.append({"id": iid, "libelle": lab, "unite": unite, "explication": expl + f" Année {meta.get('annee', '')}.",
                      "source": SOURCE, "famille": config.SANTE_MENTALE, "licence": "Licence Ouverte 2.0",
+                     "population": config.POPULATION_INSEE,
                      "niveau_origine": "dep", "annee": meta.get("annee"), "groupe": config.GROUPE_HOPITAL_PSY})
     try:
         from email.utils import parsedate_to_datetime

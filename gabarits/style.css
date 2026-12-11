@@ -77,6 +77,12 @@
 /* fond « clair et chaud » de l'audit esthétique, en option (site.PRESENTATION), mêmes rampes que le fond clair */
 :root[data-theme="chaud"]{--bg:#FAF7F1;--panel:#FFFDF9;--ink:#1C1F26;--muted:#585C66;--line:#E3DDD2;--nodata:#EFE9DF;
   --contour:#FAF7F1;--accent:#8A5A0E;--signal:#8A5A0E;--focus:#1C1F26;color-scheme:light}
+/* gris d'encre de la palette, cinq marches mêlées au fond, pour ce qui décrit sans juger (accueil, groupes de niveau de
+   vie de l'accueil et d'Explorer, décision du 10 décembre 2026) ; redéclaré sur chaque fond pour suivre son encre */
+:root,:root[data-theme],.fond-clair,.fond-sombre{
+  --encre1:color-mix(in srgb,var(--ink) 22%,var(--bg));--encre2:color-mix(in srgb,var(--ink) 38%,var(--bg));
+  --encre3:color-mix(in srgb,var(--ink) 55%,var(--bg));--encre4:color-mix(in srgb,var(--ink) 72%,var(--bg));
+  --encre5:color-mix(in srgb,var(--ink) 88%,var(--bg))}
 
 /* ---------------------------------------------------------------- 2. base */
 *,*::before,*::after{box-sizing:border-box}
@@ -1077,6 +1083,8 @@ a.vers-repliee{opacity:.7}
 .fiche .tuile-n{font-family:var(--f-chiffre);font-size:56px;font-weight:400;line-height:1;letter-spacing:-.01em;font-variant-numeric:lining-nums tabular-nums}
 .fiche .tuile-t{font-size:17px;line-height:1.4}
 .fiche .tuile-r{font-size:14px;color:var(--muted);line-height:1.45}
+/* fourchette à 95 % sous le taux d'une profession (décision du 10 décembre 2026) */
+.fiche .tuile-ic{display:block;font-size:var(--t-note);color:var(--muted);margin-top:2px;line-height:1.4}
 .fiche .tuile-r .ec{display:inline;font-size:14px}
 .fiche .ind-v{font-size:56px;line-height:.95}
 .fiche .ind-v.statut-grand{font-size:22px}
@@ -2606,9 +2614,8 @@ nav.site .chercher[aria-expanded="true"]{border-bottom-color:var(--ink)}
    ------------------------------------------------------------------------------------------------------------------ */
 main.accueil-ab{--e1:4px;--e2:8px;--e3:16px;--e4:24px;--e5:48px;--e6:96px;--gout:var(--gouttiere);
   --point:var(--action);--nuage:var(--hist);--fond-porte:color-mix(in srgb,var(--ink) 5%,transparent);
-  --encre1:color-mix(in srgb,var(--ink) 22%,var(--bg));--encre2:color-mix(in srgb,var(--ink) 38%,var(--bg));
-  --encre3:color-mix(in srgb,var(--ink) 55%,var(--bg));--encre4:color-mix(in srgb,var(--ink) 72%,var(--bg));
-  --encre5:color-mix(in srgb,var(--ink) 88%,var(--bg));max-width:var(--largeur-contenu)}
+  max-width:var(--largeur-contenu)}
+.accueil-ab .sources-reperes{margin:var(--e3) 0 0;text-align:left;hyphens:manual}   /* ligne de sources sous les tuiles */
 .acc-bulle{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line-fort);padding:6px 9px;font:400 var(--t-note)/1.4 var(--sans);color:var(--ink);opacity:0;transition:opacity .1s;z-index:40;max-width:260px}
 .accueil-ab h1{font:400 var(--t-page)/1.08 var(--serif);letter-spacing:-.01em;margin:0}
 .accueil-ab h2{font:400 var(--t-section)/1.2 var(--serif);margin:0}

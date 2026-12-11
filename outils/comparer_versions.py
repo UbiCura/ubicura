@@ -389,10 +389,13 @@ RPPS = re.compile(r"(?<![\d.,])10\d{9}(?![\d.,])")   # identifiant RPPS, onze ch
 
 
 def verifier_site(c: Compte):
-    # aucune donnée personnelle ne doit partir en ligne, ni identifiant RPPS
+    sys.path.insert(0, str(RACINE))
+    from pipeline import dossier_domaines as DD
+    # aucune donnée personnelle ne doit partir en ligne, ni identifiant RPPS ; le dossier complet lu avec ses domaines,
+    # servis à part dans un fichier compressé (point 7, plan B)
     for f in SITE.rglob("*"):
         if f.is_file() and f.suffix in (".html", ".csv", ".json", ".js", ".md", ".txt") and "prototype" not in str(f):
-            m = RPPS.search(f.read_text(encoding="utf-8", errors="ignore"))
+            m = RPPS.search(DD.lire(f) if f.suffix == ".html" else f.read_text(encoding="utf-8", errors="ignore"))
             if m:
                 c.note(20, f"Ce qui ressemble à un identifiant RPPS ({m.group()}) figure dans {f.relative_to(SITE)}")
     for p in PAGES:

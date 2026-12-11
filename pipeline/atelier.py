@@ -14,7 +14,7 @@ from pathlib import Path
 from . import config, domaines as D
 from .fiche_territoire import _date_rpps, annee_indicateur
 from .lecture import pluriel
-from . import affichage as AF
+from . import affichage as AF, aide, themes
 from .affichage import par_habitants
 
 NIVEAUX = ("reg", "dep", "epci")
@@ -166,6 +166,14 @@ def donnees(sd: dict, dernier: Path, fond: Path, registre: Path, version: str, d
         for k, nom in enumerate(noms):
             ind.append({"id": f"venir:{d}:{k}", "lab": nom, "type": "venir", "domb": d, "sous": "À venir", "grp": "À venir",
                         "u": "", "niv": [], "sm": False, "src": "", "niveau": ""})
+
+    # indicateur marqué sensible au catalogue (pipeline/themes_indicateurs.csv) : le nuage de Croiser ne nomme alors
+    # aucun territoire (décision du 10 décembre 2026). De même avec un indicateur du suicide ou des gestes
+    # auto-infligés, qui n'est pas marqué sensible pour rester proposé avec la santé mentale (relecture de l'édition
+    # du 11 décembre 2026 : la Guadeloupe était nommée avec les gestes auto-infligés)
+    for e in ind:
+        if e.get("type") != "venir" and (themes.sensible(e["id"]) or aide.de_la_famille(e["id"])):
+            e["sens"] = True
 
     cnt = {lv: {} for lv in NIVEAUX}
     for lv in NIVEAUX:
