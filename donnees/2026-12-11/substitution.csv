@@ -1,0 +1,8 @@
+﻿prof_a;prof_b;rho;ic95_bas;ic95_haut;rho_partiel_densite;ic95_bas_partiel;ic95_haut_partiel;territoires
+medecin_generaliste;psychologue;0,577857;0,532115;0,616088;0,545864;0,503263;0,588958;1257
+medecin_generaliste;psychiatre;0,462665;0,408572;0,511469;0,416309;0,365035;0,466362;1257
+psychologue;psychiatre;0,612303;0,571837;0,65168;0,549825;0,506757;0,595115;1257
+psychiatre;pedopsychiatre;0,419188;0,371607;0,468232;0,316069;0,265546;0,363628;1257
+orthophoniste;psychomotricien;0,399213;0,346678;0,448738;0,290252;0,232228;0,343126;1257
+pediatre;medecin_generaliste;0,451051;0,395774;0,494748;0,402209;0,355893;0,450818;1257
+infirmier;medecin_generaliste;0,658057;0,623221;0,692165;0,644325;0,603727;0,675527;1257

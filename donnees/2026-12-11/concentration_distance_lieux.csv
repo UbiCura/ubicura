@@ -1,0 +1,18 @@
+﻿type;indice_concentration;ic95_bas;ic95_haut;intercommunalites;libelle_type
+lieu_cmp_adultes;-0,080078;-0,182454;0,0118928;1238;CMP pour adultes
+lieu_cmp_enfants;-0,105327;-0,209407;-0,0116719;1238;CMP pour enfants et adolescents
+lieu_cattp;-0,151669;-0,255502;-0,051434;1238;CATTP, accueil thérapeutique à temps partiel
+lieu_hdj_psy_adultes;-0,118964;-0,207128;-0,0335518;1238;Hôpitaux de jour en psychiatrie, adultes
+lieu_hdj_psy_enfants;-0,140028;-0,222449;-0,0574948;1238;Hôpitaux de jour en psychiatrie, enfants et adolescents
+lieu_hc_psy_adultes;-0,13731;-0,230258;-0,0486269;1238;Hospitalisation complète en psychiatrie, adultes
+lieu_cmpp;-0,10792;-0,237494;-0,00672034;1238;CMPP, centres médico-psycho-pédagogiques
+lieu_camsp;-0,100368;-0,183318;-0,0217289;1238;CAMSP, centres d'action médico-sociale précoce
+lieu_csapa;-0,121306;-0,219165;-0,0387407;1238;CSAPA, soins et prévention en addictologie
+lieu_caarud;-0,119493;-0,206062;-0,0272593;1238;CAARUD, réduction des risques
+lieu_urgences;-0,0956734;-0,18547;-0,0076515;1238;Services d'urgences
+lieu_maternite;-0,125075;-0,212137;-0,0434211;1238;Maternités
+lieu_ehpad;-0,1033;-0,185459;-0,0230465;1238;EHPAD
+lieu_ime;-0,110359;-0,198112;-0,0227525;1238;Instituts médico-éducatifs (IME)
+lieu_sessad;-0,102907;-0,199246;-0,0184057;1238;Services d'éducation spéciale et de soins à domicile (SESSAD)
+lieu_msp;-0,0549642;-0,145635;0,0326488;1238;Maisons de santé pluriprofessionnelles
+lieu_centre_sante;-0,120412;-0,250468;-0,025673;1238;Centres de santé

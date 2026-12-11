@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="fr" data-texte="justifie" data-clair="light" data-racine="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L’offre de soins au centre, cinq domaines autour · Ubi Cura</title>
+<meta name="description" content="Offre de soins et de santé mentale en France, par territoire, à partir des données publiques.">
+
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%230E5A5A%22/%3E%3Crect%20x%3D%227%22%20y%3D%2217%22%20width%3D%224.5%22%20height%3D%228%22%20rx%3D%221%22%20fill%3D%22%23B39BCB%22/%3E%3Crect%20x%3D%2213.75%22%20y%3D%2212%22%20width%3D%224.5%22%20height%3D%2213%22%20rx%3D%221%22%20fill%3D%22%23D4C3EA%22/%3E%3Crect%20x%3D%2220.5%22%20y%3D%227%22%20width%3D%224.5%22%20height%3D%2218%22%20rx%3D%221%22%20fill%3D%22%23FFFFFF%22/%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="Ubi Cura">
+<meta property="og:title" content="L’offre de soins au centre, cinq domaines autour">
+<meta property="og:description" content="Offre de soins et de santé mentale en France, par territoire, à partir des données publiques.">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="stylesheet" href="polices/polices.css">
+<link rel="stylesheet" href="style.css?v=983d5040ee">
+<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("fond")||"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}</script>
+<!-- referencement --><link rel="canonical" href="https://ubicura.fr/domaines.html"><meta property="og:url" content="https://ubicura.fr/domaines.html"><meta property="og:image" content="https://ubicura.fr/apercu.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Carte des départements de France, densité de psychiatres comparée à l&#x27;ensemble des départements"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image:alt" content="Carte des départements de France, densité de psychiatres comparée à l&#x27;ensemble des départements">
+</head>
+<body>
+<a class="visuel-cache aller-contenu" href="#contenu">Aller au contenu</a>
+<nav class="site" aria-label="Navigation du site">
+  <div class="in">
+    <a class="marque" href="index.html" title="Offre de soins et santé mentale en France, territoire par territoire">Ubi Cura</a>
+    <button class="chercher" id="bouton-chercher" type="button" aria-expanded="false" aria-controls="panneau-chercher">Chercher</button>
+    <button class="menu" id="bouton-menu" type="button" aria-expanded="false" aria-controls="liens-site">Menu</button>
+    <div class="liens" id="liens-site">
+    
+    
+    
+    <a class="l" href="domaine/offre-de-soins.html">Offre de soins</a>
+    <a class="l on" href="domaines.html" aria-current="page">Domaines</a>
+    <a class="l" href="territoires/index.html">Territoires</a>
+    <a class="l" href="comparer.html">Comparer</a>
+    <a class="l" href="explorer.html">Explorer</a>
+    <a class="l" href="croiser.html">Croiser</a>
+    <a class="l" href="methode.html">Méthode et données</a>
+    
+    <button class="theme" id="bascule-theme" type="button">Fond clair</button>
+    </div>
+    
+    <span class="epingle-nav" id="epingle-nav" hidden></span>
+  </div>
+</nav>
+<div class="panneau-recherche" id="panneau-chercher" role="search" hidden>
+  <label class="visuel-cache" for="q-tete">Chercher un territoire, une commune, un indicateur, une question ou un outil</label>
+  <input id="q-tete" type="search" autocomplete="off" placeholder="Une commune, un territoire, un indicateur, une question">
+  <p class="aide-recherche">Par exemple « psychiatres Rodez », « CMP », « logement », « niveau de vie ».</p>
+  <p class="visuel-cache" id="etat-tete" role="status"></p>
+  <div id="res-tete"></div>
+</div>
+<script>window.UC_AIDE={"html": "<p class=\"aide-numeros\" role=\"note\">Si vous pensez au suicide, ou si un proche vous inquiète, le <a href=\"tel:3114\">3114</a> répond jour et nuit, gratuitement. En cas d’urgence, appelez le <a href=\"tel:15\">15</a> ou le <a href=\"tel:112\">112</a>, ou envoyez un SMS au <a href=\"sms:114\">114</a> si vous ne pouvez pas parler au téléphone.</p>", "ids": ["suicides", "pensees_suicidaires_declarees", "tentative_suicide_vie_declaree", "urgences_gestes_auto_infliges", "hospit_gestes_auto_infliges"]};</script>
+<script src="presentation/chercher.js" defer></script>
+<script>
+// menu « Le projet », ouvert au clic ou au clavier, fermé par Échap ou par un clic ailleurs
+(function(){var b=document.getElementById("bouton-projet"),m=document.getElementById("menu-projet");if(!b||!m)return;
+function ouvrir(o,focus){m.hidden=!o;b.setAttribute("aria-expanded",String(o));if(o&&focus){var a=m.querySelector("a");if(a)a.focus()}}
+b.addEventListener("click",function(){ouvrir(m.hidden,false)});
+b.addEventListener("keydown",function(e){if(e.key==="ArrowDown"){e.preventDefault();ouvrir(true,true)}});
+m.addEventListener("keydown",function(e){var l=[].slice.call(m.querySelectorAll("a")),i=l.indexOf(document.activeElement);
+  if(e.key==="ArrowDown"){e.preventDefault();l[(i+1)%l.length].focus()}else if(e.key==="ArrowUp"){e.preventDefault();l[(i-1+l.length)%l.length].focus()}});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!m.hidden){ouvrir(false);b.focus()}});
+document.addEventListener("click",function(e){if(!m.hidden&&!b.parentNode.contains(e.target))ouvrir(false)})})();
+// téléphone, liens du site repliés derrière « Menu » (audit du 22 octobre 2026) ; sommaire d'une page replié derrière
+// « Sommaire », ouvert au clic, refermé quand on choisit une section
+(function(){var b=document.getElementById("bouton-menu"),n=b&&b.closest("nav.site");if(!b)return;
+b.addEventListener("click",function(){var o=!n.classList.contains("ouvert");n.classList.toggle("ouvert",o);b.setAttribute("aria-expanded",String(o))})})();
+document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("aside.sommaire").forEach(function(a){
+  if(!a.querySelector("ul"))return;var t=document.createElement("button");t.type="button";t.className="bouton-sommaire";
+  t.setAttribute("aria-expanded","false");t.textContent="Sommaire";a.insertBefore(t,a.firstChild);
+  t.addEventListener("click",function(){var o=!a.classList.contains("ouvert");a.classList.toggle("ouvert",o);t.setAttribute("aria-expanded",String(o))});
+  a.addEventListener("click",function(e){if(e.target.closest("a")){a.classList.remove("ouvert");t.setAttribute("aria-expanded","false")}})})});
+(function(){var b=document.getElementById("bascule-theme"),r=document.documentElement;
+function maj(){var c=r.getAttribute("data-theme")!=="dark";b.textContent=c?"Fond sombre":"Fond clair"}
+maj();b.addEventListener("click",function(){var t=r.getAttribute("data-theme")!=="dark"?"dark":(r.getAttribute("data-clair")||"light");r.setAttribute("data-theme",t);
+try{localStorage.setItem("fond",t)}catch(e){}maj();window.dispatchEvent(new Event("theme"))})})();
+</script>
+<main id="contenu" class="domaines" data-citation-page="Pithon L. (2026). L’offre de soins au centre, cinq domaines autour. Ubi Cura, version du 11 décembre 2026" data-adresse="https://ubicura.fr">
+
+<header class="tete">
+  <h1>L’offre de soins au centre, cinq domaines autour</h1>
+  <p class="chapeau">Chaque base entre dans un domaine, et chaque domaine dit ce qu’il éclaire de l’accès aux soins. La santé mentale n’est pas un domaine de plus. C’est l’entrée du site, qui traverse l’offre, le recours aux soins et les distances.</p>
+  <p class="outils-ligne"><a href="indicateurs.html">Tous les indicateurs</a>, avec la recherche et les filtres. Par thème : <a href="domaine/sante-mentale.html">Santé mentale</a>, <a href="theme/addictologie.html">addictologie</a>, <a href="theme/geographie-sociale.html">géographie sociale</a>, <a href="theme/grand-age.html">grand âge</a>.</p>
+</header>
+
+
+<figure class="modele graphique" aria-labelledby="leg-modele" data-citation="Pithon L. (2026). Les domaines du site. Ubi Cura, version du 11 décembre 2026, doi:10.5281/zenodo.25086963">
+  <figcaption id="leg-modele"><span class="leg">Les domaines du site et leurs indicateurs</span><span class="note">Le nombre sous chaque domaine compte ses indicateurs publiés et les bases décidées qui viendront. <span class="sur-schema"><span class="ech" aria-hidden="true"></span>L’anneau marque la santé mentale, l’entrée du site, dont les 85 indicateurs sont présents dans plusieurs domaines.</span><span class="sur-tel">La santé mentale, l’entrée du site, réunit 85 indicateurs présents dans plusieurs domaines.</span></span></figcaption>
+  <svg viewBox="0 0 980 520" role="img" aria-label="Schéma du modèle, l’offre de soins au centre, entourée de cinq domaines, la santé mentale en anneau qui les traverse">
+    <ellipse class="anneau" cx="490" cy="266" rx="400" ry="200"></ellipse>
+    <line class="lien" x1="490" y1="266" x2="725.1" y2="104.2"></line><line class="lien" x1="490" y1="266" x2="870.4" y2="327.8"></line><line class="lien" x1="490" y1="266" x2="490.0" y2="466.0"></line><line class="lien" x1="490" y1="266" x2="109.6" y2="327.8"></line><line class="lien" x1="490" y1="266" x2="254.9" y2="104.2"></line>
+    
+    <a href="#recours" aria-label="État de santé et recours aux soins, 35 indicateurs, 5 à venir"><g class="noeud">
+      <rect x="627.1" y="67.2" width="196" height="74" rx="4"></rect>
+      <text class="nom" x="725.1" y="90.2" text-anchor="middle">État de santé et</text>
+      <text class="nom" x="725.1" y="110.2" text-anchor="middle">recours aux soins</text>
+      <text class="nb" x="725.1" y="130.2" text-anchor="middle">35 indicateurs, 5 à venir</text></g></a>
+    
+    <a href="#population" aria-label="Population et logement, 9 indicateurs"><g class="noeud">
+      <rect x="772.4" y="290.8" width="196" height="74" rx="4"></rect>
+      <text class="nom" x="870.4" y="313.8" text-anchor="middle">Population et</text>
+      <text class="nom" x="870.4" y="333.8" text-anchor="middle">logement</text>
+      <text class="nb" x="870.4" y="353.8" text-anchor="middle">9 indicateurs</text></g></a>
+    
+    <a href="#revenus" aria-label="Revenus, emploi et pauvreté, 12 indicateurs"><g class="noeud">
+      <rect x="392.0" y="429.0" width="196" height="74" rx="4"></rect>
+      <text class="nom" x="490.0" y="452.0" text-anchor="middle">Revenus, emploi et</text>
+      <text class="nom" x="490.0" y="472.0" text-anchor="middle">pauvreté</text>
+      <text class="nb" x="490.0" y="492.0" text-anchor="middle">12 indicateurs</text></g></a>
+    
+    <a href="#enfance" aria-label="Enfance, éducation et familles, 8 indicateurs"><g class="noeud">
+      <rect x="11.599999999999994" y="290.8" width="196" height="74" rx="4"></rect>
+      <text class="nom" x="109.6" y="313.8" text-anchor="middle">Enfance, éducation</text>
+      <text class="nom" x="109.6" y="333.8" text-anchor="middle">et familles</text>
+      <text class="nb" x="109.6" y="353.8" text-anchor="middle">8 indicateurs</text></g></a>
+    
+    <a href="#mobilite" aria-label="Distances et mobilité, 24 indicateurs"><g class="noeud">
+      <rect x="156.9" y="67.2" width="196" height="74" rx="4"></rect>
+      <text class="nom" x="254.9" y="90.2" text-anchor="middle">Distances et</text>
+      <text class="nom" x="254.9" y="110.2" text-anchor="middle">mobilité</text>
+      <text class="nb" x="254.9" y="130.2" text-anchor="middle">24 indicateurs</text></g></a>
+    
+    <a href="#offre" aria-label="Offre de soins, 151 indicateurs, 8 à venir"><g class="noeud centre">
+      <rect x="372" y="224" width="236" height="84" rx="4"></rect>
+      <text class="nom" x="490" y="262" text-anchor="middle">Offre de soins</text>
+      <text class="nb" x="490" y="286" text-anchor="middle">151 indicateurs, 8 à venir</text></g></a>
+  </svg>
+  <ul class="liste-tel"><li><a href="#offre">Offre de soins</a><span>151 indicateurs, 8 à venir</span></li><li><a href="#recours">État de santé et recours aux soins</a><span>35 indicateurs, 5 à venir</span></li><li><a href="#population">Population et logement</a><span>9 indicateurs</span></li><li><a href="#revenus">Revenus, emploi et pauvreté</a><span>12 indicateurs</span></li><li><a href="#enfance">Enfance, éducation et familles</a><span>8 indicateurs</span></li><li><a href="#mobilite">Distances et mobilité</a><span>24 indicateurs</span></li></ul>
+</figure>
+
+<section class="regles" aria-label="Règles communes à tous les domaines">
+  <div>
+    <h2>Ce qu’une base doit remplir pour entrer</h2>
+    <ol>
+      <li>Données publiques, sous licence ouverte, ou avec l’accord écrit du producteur.</li>
+      <li>Un producteur identifié, une documentation et un accès stable, sans manipulation à la main.</li>
+      <li>Elle répond à une question d’accès aux soins, écrite avant l’intégration.</li>
+      <li>Elle existe au moins par département pour toute la France.</li>
+    </ol>
+    <p class="discret">Une base qui ne remplit pas les deux derniers points reste au catalogue, sans entrer dans les croisements. Les deux premiers reprennent les critères de la page <a href="contribuer.html#proposer-une-base-de-donnees">Contribuer</a>.</p>
+  </div>
+  <div>
+    <h2>Une seule règle pour dire qu’il y a un lien</h2>
+    <p>Dans toutes les pages, le lien entre deux indicateurs se mesure de la même façon.</p>
+    <ul>
+      <li>Corrélation de rang entre territoires, brute puis à densité de population égale, avec son intervalle à 95 %.</li>
+      <li>Un lien n’est retenu qu’à partir d’une corrélation de 0,3 en valeur absolue, avec une probabilité corrigée sous 0,05. Il est dit modéré jusqu’à 0,5, fort au-delà. Sous 0,3, la page dit qu’il n’y a pas de lien au sens du site.</li>
+      <li>Correction de Benjamini-Hochberg sur l’ensemble des croisements d’une page.</li>
+      <li>Une phrase rappelle que le lien décrit des territoires, pas des personnes, et ne dit rien d’une cause.</li>
+    </ul>
+    <p class="discret">L’escalier social et l’indice de concentration répondent à une autre question, la répartition de l’offre selon le niveau de vie des habitants. Quand les deux mesures divergent, la page dit pourquoi.</p>
+  </div>
+</section>
+
+
+<section class="dom" id="offre" aria-labelledby="t-offre">
+  <div>
+    <h2 id="t-offre"><a class="vers-dom" href="domaine/offre-de-soins.html">Offre de soins<span aria-hidden="true"> →</span></a></h2>
+    <p class="pourquoi">Qui exerce, où, dans quelles structures, à quelles conditions de tarif, et comment cette offre a changé depuis 2016.</p>
+    <p class="vers-page"><a href="domaine/sante-mentale.html">La page Santé mentale</a> et <a href="domaine/sante.html">la page Santé</a>, leurs questions et leurs figures</p>
+    <p class="compte"><a class="compte-lien" href="indicateurs.html#dom=Offre%20de%20soins"><b>151</b> indicateurs publiés</a>, dont <a class="compte-lien" href="indicateurs.html#dom=Offre%20de%20soins&amp;th=Sant%C3%A9%20mentale">42 de santé mentale</a>, 8 bases à venir.</p>
+  </div>
+  <div>
+    <ul class="sous">
+      <li><details class="sous-pli" id="st-offre-1"><summary><span class="chev" aria-hidden="true"></span><span class="lib"><b>Professionnels</b> <span class="n">86 indicateurs</span></span></summary>
+        <ul class="liste-ind"><li><a href="indicateur/prof-psychiatre.html">Psychiatre</a> <span class="sm">santé mentale</span></li><li><a href="indicateur/prof-pedopsychiatre.html">Pédopsychiatre</a> <span class="sm">santé mentale</span></li><li><a href="indicateur/prof-q-psychiatrie-enfant.html">Psychiatre qualifié pour l&#39;enfant et l&#39;adolescent (toutes voies)</a> <span class="sm">santé mentale</span></li><li><a href="indicateur/prof-psychologue.html">Psychologue</a> <span class="sm">santé mentale</span></li><li><a href="indicateur/prof-ens-medecin-specialiste.html">Médecin spécialiste (toutes spécialités)</a></li><li><a href="indicateur/prof-chirurgien-dentiste.html"><span class="colle">Chirurgien-dentiste</span></a></li><li><a href="indicateur/prof-infirmier.html">Infirmier</a></li><li><a href="indicateur/prof-medecin-generaliste.html">Médecin généraliste</a></li><li><a href="indicateur/prof-pharmacien.html">Pharmacien</a></li><li><a href="indicateur/prof-sage-femme.html"><span class="colle">Sage-femme</span></a></li><li><a href="indicateur/prof-masseur-kinesitherapeute.html"><span class="colle">Masseur-kinésithérapeute</span></a></li><li><a href="indicateur/prof-orthophoniste.html">Orthophoniste</a></li><li><a href="indicateur/prof-psychomotricien.html">Psychomotricien</a></li><li><a href="indicateur/prof-pediatre.html">Pédiatre</a></li><li class="autres"><details class="autres-pli"><summary><span class="chev" aria-hidden="true"></span><span class="lib">Les autres professions <span class="n">72</span></span></summary>
+            <ul class="liste-ind deux-col"><li><a href="indicateur/prof-allergologue.html">Allergologue</a></li><li><a href="indicateur/prof-anatomopathologiste.html">Anatomopathologiste</a></li><li><a href="indicateur/prof-anesthesiste.html"><span class="colle">Anesthésiste-réanimateur</span></a></li><li><a href="indicateur/prof-appareilleur.html">Appareilleur</a></li><li><a href="indicateur/prof-assistant-de-service-social.html">Assistant de service social</a></li><li><a href="indicateur/prof-assistant-dentaire.html">Assistant dentaire</a></li><li><a href="indicateur/prof-audioprothesiste.html">Audioprothésiste</a></li><li><a href="indicateur/prof-biologiste.html">Biologiste médical</a></li><li><a href="indicateur/prof-cardiologue.html">Cardiologue</a></li><li><a href="indicateur/prof-chiropracteur.html">Chiropracteur</a></li><li><a href="indicateur/prof-chirurgien-general.html">Chirurgien général</a></li><li><a href="indicateur/prof-chirurgien-maxillo-facial.html">Chirurgien <span class="colle">maxillo-facial</span> et stomatologue</a></li><li><a href="indicateur/prof-chirurgien-orthopediste.html">Chirurgien orthopédiste</a></li><li><a href="indicateur/prof-chirurgien-pediatrique.html">Chirurgien pédiatrique</a></li><li><a href="indicateur/prof-chirurgien-plasticien.html">Chirurgien plasticien</a></li><li><a href="indicateur/prof-chirurgien-thoracique.html">Chirurgien thoracique et cardiovasculaire</a></li><li><a href="indicateur/prof-chirurgien-vasculaire.html">Chirurgien vasculaire</a></li><li><a href="indicateur/prof-chirurgien-visceral.html">Chirurgien viscéral et digestif</a></li><li><a href="indicateur/prof-dermatologue.html">Dermatologue</a></li><li><a href="indicateur/prof-dieteticien.html">Diététicien</a></li><li><a href="indicateur/prof-endocrinologue.html">Endocrinologue</a></li><li><a href="indicateur/prof-ergotherapeute.html">Ergothérapeute</a></li><li><a href="indicateur/prof-gastro-enterologue.html"><span class="colle">Gastro-entérologue</span></a></li><li><a href="indicateur/prof-geriatre.html">Gériatre</a></li><li><a href="indicateur/prof-gynecologue.html">Gynécologue</a></li><li><a href="indicateur/prof-hematologue.html">Hématologue</a></li><li><a href="indicateur/prof-infectiologue.html">Infectiologue</a></li><li><a href="indicateur/prof-manipulateur-erm.html">Manipulateur en électroradiologie</a></li><li><a href="indicateur/prof-medecin-mpr.html">Médecin de médecine physique et de réadaptation</a></li><li><a href="indicateur/prof-medecin-sante-publique.html">Médecin de santé publique</a></li><li><a href="indicateur/prof-medecin-travail.html">Médecin du travail</a></li><li><a href="indicateur/prof-interniste.html">Médecin interniste</a></li><li><a href="indicateur/prof-medecin-nucleaire.html">Médecin nucléaire</a></li><li><a href="indicateur/prof-q-addictologie.html">Médecin qualifié en addictologie</a> <span class="sm">santé mentale</span></li><li><a href="indicateur/prof-reanimateur.html">Médecin réanimateur</a></li><li><a href="indicateur/prof-urgentiste.html">Médecin urgentiste</a></li><li><a href="indicateur/prof-medecin-vasculaire.html">Médecin vasculaire</a></li><li><a href="indicateur/prof-medecin-autre.html">Médecin, autre spécialité</a></li><li><a href="indicateur/prof-nephrologue.html">Néphrologue</a></li><li><a href="indicateur/prof-neurochirurgien.html">Neurochirurgien</a></li><li><a href="indicateur/prof-neurologue.html">Neurologue</a></li><li><a href="indicateur/prof-oncologue.html">Oncologue médical</a></li><li><a href="indicateur/prof-ophtalmologue.html">Ophtalmologue</a></li><li><a href="indicateur/prof-opticien-lunetier.html"><span class="colle">Opticien-lunetier</span></a></li><li><a href="indicateur/prof-orthoptiste.html">Orthoptiste</a></li><li><a href="indicateur/prof-osteopathe.html">Ostéopathe</a></li><li><a href="indicateur/prof-orl.html"><span class="colle">Oto-rhino-laryngologiste</span> (ORL)</a></li><li><a href="indicateur/prof-pedicure-podologue.html"><span class="colle">Pédicure-podologue</span></a></li><li><a href="indicateur/prof-physicien-medical.html">Physicien médical</a></li><li><a href="indicateur/prof-pneumologue.html">Pneumologue</a></li><li><a href="indicateur/prof-psychotherapeute.html">Psychothérapeute</a> <span class="sm">santé mentale</span></li><li><a href="indicateur/prof-radiologue.html">Radiologue</a></li><li><a href="indicateur/prof-radiotherapeute.html">Radiothérapeute</a></li><li><a href="indicateur/prof-rhumatologue.html">Rhumatologue</a></li><li><a href="indicateur/prof-technicien-labo.html">Technicien de laboratoire</a></li><li><a href="indicateur/prof-urologue.html">Urologue</a></li></ul>
+            <p class="sous-groupe">En établissement psychiatrique <span class="n">16</span> <span class="sm">santé mentale</span></p>
+            <ul class="liste-ind deux-col"><li><a href="indicateur/prof-esm-assistant-de-service-social.html">Assistant de service social</a></li><li><a href="indicateur/prof-esm-dieteticien.html">Diététicien</a></li><li><a href="indicateur/prof-esm-ergotherapeute.html">Ergothérapeute</a></li><li><a href="indicateur/prof-esm-infirmier.html">Infirmier</a></li><li><a href="indicateur/prof-esm-manipulateur-erm.html">Manipulateur en électroradiologie</a></li><li><a href="indicateur/prof-esm-masseur-kinesitherapeute.html"><span class="colle">Masseur-kinésithérapeute</span></a></li><li><a href="indicateur/prof-esm-medecin-generaliste.html">Médecin généraliste</a></li><li><a href="indicateur/prof-esm-medecin-autre.html">Médecin, autre spécialité</a></li><li><a href="indicateur/prof-esm-orthophoniste.html">Orthophoniste</a></li><li><a href="indicateur/prof-esm-pediatre.html">Pédiatre</a></li><li><a href="indicateur/prof-esm-pedopsychiatre.html">Pédopsychiatre</a></li><li><a href="indicateur/prof-esm-pharmacien.html">Pharmacien</a></li><li><a href="indicateur/prof-esm-psychiatre.html">Psychiatre</a></li><li><a href="indicateur/prof-esm-psychologue.html">Psychologue</a></li><li><a href="indicateur/prof-esm-psychomotricien.html">Psychomotricien</a></li><li><a href="indicateur/prof-esm-psychotherapeute.html">Psychothérapeute</a></li></ul>
+          </details></li>
+        </ul>
+        <p class="vers-catalogue-sous"><a class="compte-lien" href="indicateurs.html#dom=Offre%20de%20soins&amp;sous=Professionnels">Ces 86 indicateurs dans le catalogue</a>, avec leur définition et leur source</p>
+      </details></li>
+      <li><details class="sous-pli" id="st-offre-2"><summary><span class="chev" aria-hidden="true"></span><span class="lib"><b>Structures de soins</b> <span class="n">17 indicateurs</span></span></summary>
+        <ul class="liste-ind"><li><a href="indicateur/lieux-lieu-cmp-adultes.html">CMP pour adultes, pour 100 000 habitants</a> <span class="sm">santé mentale</span><span class="meta">pour 100 000 hab., ANS, offres de santé (ROR) et FINESS, réunis sans double compte</span></li><li><a href="indicateur/lieux-lieu-cmp-enfants.html">CMP pour enfants et adolescents, pour 100 000 enfants de moins de 15 ans</a> <span class="sm">santé mentale</span><span class="meta">pour 100 000 enfants de moins de 15 ans, ANS, offres de santé (ROR) et FINESS, réunis sans double compte</span></li><li><a href="indicateur/lieux-lieu-cattp.html">CATTP, pour 100 000 habitants</a> <span class="sm">santé mentale</span><span class="meta">pour 100 000 hab., ANS, offres de santé (ROR) et FINESS, réunis sans double compte</span></li><li><a href="indicateur/lieux-lieu-hdj-psy-adultes.html">Hôpitaux de jour en psychiatrie (adultes), pour 100 000 habitants</a> <span class="sm">santé mentale</span><span class="meta">pour 100 000 hab., ANS, offres de santé (ROR) et FINESS, réunis sans double compte</span></li><li><a href="indicateur/lieux-lieu-hdj-psy-enfants.html">Hôpitaux de jour en psychiatrie (enfants et adolescents), pour 100 000 enfants de moins de 15 ans</a> <span class="sm">santé mentale</span><span class="meta">pour 100 000 enfants de moins de 15 ans, ANS, offres de santé (ROR) et FINESS, réunis sans double compte</span></li><li><a href="indicateur/lieux-lieu-hc-psy-adultes.html">Hospitalisation complète en psychiatrie (adultes), pour 100 000 habitants</a> <span class="sm">santé mentale</span><span class="meta">pour 100 000 hab., ANS, offres de santé (ROR) et FINESS, réunis sans double compte</span></li><li><a href="indicateur/lieux-lieu-cmpp.html">CMPP, pour 100 000 enfants de moins de 15 ans</a> <span class="sm">santé mentale</span><span class="meta">pour 100 000 enfants de moins de 15 ans, ANS, offres de santé (ROR) et FINESS, réunis sans double compte</span></li><li><a href="indicateur/lieux-lieu-camsp.html">CAMSP, pour 100 000 enfants de moins de 15 ans</a> <span class="sm">santé mentale</span><span class="meta">pour 100 000 enfants de moins de 15 ans, ANS, offres de santé (ROR) et FINESS, réunis sans double compte</span></li><li><a href="indicateur/lieux-lieu-csapa.html">CSAPA, pour 100 000 habitants</a> <span class="sm">santé mentale</span><span class="meta">pour 100 000 hab., ANS, offres de santé (ROR) et FINESS, réunis sans double compte</span></li><li><a href="indicateur/lieux-lieu-caarud.html">CAARUD, pour 100 000 habitants</a> <span class="sm">santé mentale</span><span class="meta">pour 100 000 hab., ANS, offres de santé (ROR) et FINESS, réunis sans double compte</span></li><li><a href="indicateur/lieux-lieu-urgences.html">Services d&#39;urgences, pour 100 000 habitants</a><span class="meta">pour 100 000 hab., ANS, offres de santé (ROR) et FINESS, réunis sans double compte</span></li><li><a href="indicateur/lieux-lieu-maternite.html">Maternités, pour 100 000 habitants</a><span class="meta">pour 100 000 hab., ANS, offres de santé (ROR) et FINESS, réunis sans double compte</span></li><li><a href="indicateur/lieux-lieu-ehpad.html">EHPAD, pour 100 000 personnes de 80 ans et plus</a><span class="meta">pour 100 000 personnes de 80 ans et plus, ANS, offres de santé (ROR) et FINESS, réunis sans double compte</span></li><li><a href="indicateur/lieux-lieu-ime.html">Instituts <span class="colle">médico-éducatifs</span> (IME), pour 100 000 enfants de moins de 15 ans</a><span class="meta">pour 100 000 enfants de moins de 15 ans, ANS, offres de santé (ROR) et FINESS, réunis sans double compte</span></li><li><a href="indicateur/lieux-lieu-sessad.html">Services d&#39;éducation spéciale et de soins à domicile (SESSAD), pour 100 000 enfants de moins de 15 ans</a><span class="meta">pour 100 000 enfants de moins de 15 ans, ANS, offres de santé (ROR) et FINESS, réunis sans double compte</span></li><li><a href="indicateur/lieux-lieu-msp.html">Maisons de santé pluriprofessionnelles, pour 100 000 habitants</a><span class="meta">pour 100 000 hab., ANS, offres de santé (ROR) et FINESS, réunis sans double compte</span></li><li><a href="indicateur/lieux-lieu-centre-sante.html">Centres de santé, pour 100 000 habitants</a><span class="meta">pour 100 000 hab., ANS, offres de santé (ROR) et FINESS, réunis sans double compte</span></li>
+        </ul>
+        <p class="vers-catalogue-sous"><a class="compte-lien" href="indicateurs.html#dom=Offre%20de%20soins&amp;sous=Structures%20de%20soins">Ces 17 indicateurs dans le catalogue</a>, avec leur définition et leur source</p>
+      </details></li>
+      <li><details class="sous-pli" id="st-offre-3"><summary><span class="chev" aria-hidden="true"></span><span class="lib"><b>Psychiatrie à l&#39;hôpital</b> <span class="n">6 indicateurs</span></span></summary>
+        <ul class="liste-ind"><li><a href="indicateur/sae-lits-psy.html">Lits d&#39;hospitalisation à temps plein en psychiatrie</a> <span class="sm">santé mentale</span><span class="meta">pour 100 000 habitants, DREES, Statistique annuelle des établissements de santé (SAE), bordereau psychiatrie</span></li><li><a href="indicateur/sae-places-jour-psy.html">Places d&#39;hospitalisation de jour ou de nuit en psychiatrie</a> <span class="sm">santé mentale</span><span class="meta">pour 100 000 habitants, DREES, Statistique annuelle des établissements de santé (SAE), bordereau psychiatrie</span></li><li><a href="indicateur/sae-cmp.html">Centres <span class="colle">médico-psychologiques</span> (CMP)</a> <span class="sm">santé mentale</span><span class="meta">pour 100 000 habitants, DREES, Statistique annuelle des établissements de santé (SAE), bordereau psychiatrie</span></li><li><a href="indicateur/sae-etp-psychiatres.html">Psychiatres salariés en psychiatrie hospitalière, en temps plein</a> <span class="sm">santé mentale</span><span class="meta">ETP pour 100 000 habitants, DREES, Statistique annuelle des établissements de santé (SAE), bordereau psychiatrie</span></li><li><a href="indicateur/sae-etp-psychologues.html">Psychologues en psychiatrie hospitalière, en temps plein</a> <span class="sm">santé mentale</span><span class="meta">ETP pour 100 000 habitants, DREES, Statistique annuelle des établissements de santé (SAE), bordereau psychiatrie</span></li><li><a href="indicateur/sae-infanto.html">Lits et places en psychiatrie de l&#39;enfant et de l&#39;adolescent</a> <span class="sm">santé mentale</span><span class="meta">pour 100 000 moins de 15 ans, DREES, Statistique annuelle des établissements de santé (SAE), bordereau psychiatrie</span></li>
+        </ul>
+        <p class="vers-catalogue-sous"><a class="compte-lien" href="indicateurs.html#dom=Offre%20de%20soins&amp;sous=Psychiatrie%20%C3%A0%20l%27h%C3%B4pital">Ces 6 indicateurs dans le catalogue</a>, avec leur définition et leur source</p>
+      </details></li>
+      <li><details class="sous-pli" id="st-offre-4"><summary><span class="chev" aria-hidden="true"></span><span class="lib"><b>Âge et évolution des professionnels</b> <span class="n">20 indicateurs</span></span></summary><p class="meta-commune">%, DREES, démographie des professionnels de santé</p>
+        <ul class="liste-ind"><li><a href="indicateur/age60-medecins.html">Part des 60 ans et plus, médecins, toutes spécialités</a></li><li><a href="indicateur/age60-medecin-generaliste.html">Part des 60 ans et plus, médecins généralistes</a></li><li><a href="indicateur/age60-psychiatre.html">Part des 60 ans et plus, psychiatres (psychiatres de l&#39;enfant compris)</a> <span class="sm">santé mentale</span></li><li><a href="indicateur/age60-pediatre.html">Part des 60 ans et plus, pédiatres</a></li><li><a href="indicateur/age60-gynecologue.html">Part des 60 ans et plus, gynécologues</a></li><li><a href="indicateur/age60-ophtalmologue.html">Part des 60 ans et plus, ophtalmologues</a></li><li><a href="indicateur/age60-cardiologue.html">Part des 60 ans et plus, cardiologues</a></li><li><a href="indicateur/age60-dermatologue.html">Part des 60 ans et plus, dermatologues</a></li><li><a href="indicateur/age60-ens-medecin-specialiste.html">Part des 60 ans et plus, médecins spécialistes, hors généralistes</a></li><li><a href="indicateur/age60-anesthesiste.html">Part des 60 ans et plus, <span class="colle">anesthésistes-réanimateurs</span> et médecins réanimateurs</a></li><li><a href="indicateur/age60-orl.html">Part des 60 ans et plus, <span class="colle">oto-rhino-laryngologistes</span></a></li><li><a href="indicateur/age60-gastro-enterologue.html">Part des 60 ans et plus, <span class="colle">gastro-entérologues</span></a></li><li><a href="indicateur/age60-pneumologue.html">Part des 60 ans et plus, pneumologues</a></li><li><a href="indicateur/age60-chirurgiens.html">Part des 60 ans et plus, chirurgiens (hors orl, ophtalmologie et gynécologie)</a></li><li><a href="indicateur/age60-chirurgien-dentiste.html">Part des 60 ans et plus, <span class="colle">chirurgiens-dentistes</span></a></li><li><a href="indicateur/age60-masseur-kinesitherapeute.html">Part des 60 ans et plus, <span class="colle">masseurs-kinésithérapeutes</span></a></li><li><a href="indicateur/age60-sage-femme.html">Part des 60 ans et plus, <span class="colle">sages-femmes</span></a></li><li><a href="indicateur/age60-pharmacien.html">Part des 60 ans et plus, pharmaciens</a></li><li><a href="indicateur/age60-pedicure-podologue.html">Part des 60 ans et plus, <span class="colle">pédicures-podologues</span></a></li><li><a href="indicateur/age60-infirmier-liberal.html">Part des 60 ans et plus, infirmiers libéraux</a></li>
+        </ul>
+        <p class="vers-catalogue-sous"><a class="compte-lien" href="indicateurs.html#dom=Offre%20de%20soins&amp;sous=%C3%82ge%20et%20%C3%A9volution%20des%20professionnels">Ces 20 indicateurs dans le catalogue</a>, avec leur définition et leur source</p>
+      </details></li>
+      <li><details class="sous-pli" id="st-offre-5"><summary><span class="chev" aria-hidden="true"></span><span class="lib"><b>Accès financier</b> <span class="n">10 indicateurs</span></span></summary>
+        <ul class="liste-ind"><li><a href="indicateur/depassements-psychiatre.html">Psychiatres libéraux pouvant pratiquer des dépassements d&#39;honoraires</a> <span class="sm">santé mentale</span><span class="meta">%, Assurance Maladie, effectifs de libéraux par secteur conventionnel (data.ameli.fr, licence ODbL)</span></li><li><a href="indicateur/depassements-pediatre.html">Pédiatres libéraux pouvant pratiquer des dépassements d&#39;honoraires</a><span class="meta">%, Assurance Maladie, effectifs de libéraux par secteur conventionnel (data.ameli.fr, licence ODbL)</span></li><li><a href="indicateur/depassements-medecin-generaliste.html">Médecins généralistes libéraux pouvant pratiquer des dépassements d&#39;honoraires</a><span class="meta">%, Assurance Maladie, effectifs de libéraux par secteur conventionnel (data.ameli.fr, licence ODbL)</span></li><li><a href="indicateur/depassements-gynecologue.html">Gynécologues libéraux pouvant pratiquer des dépassements d&#39;honoraires</a><span class="meta">%, Assurance Maladie, effectifs de libéraux par secteur conventionnel (data.ameli.fr, licence ODbL)</span></li><li><a href="indicateur/depassements-ophtalmologue.html">Ophtalmologues libéraux pouvant pratiquer des dépassements d&#39;honoraires</a><span class="meta">%, Assurance Maladie, effectifs de libéraux par secteur conventionnel (data.ameli.fr, licence ODbL)</span></li><li><a href="indicateur/taux-depassement-psychiatre.html">Psychiatres libéraux en secteur 2, dépassements rapportés aux honoraires sans dépassement</a> <span class="sm">santé mentale</span><span class="meta">%, Assurance Maladie, montants des honoraires des libéraux par territoire (data.ameli.fr, licence ODbL)</span></li><li><a href="indicateur/taux-depassement-pediatre.html">Pédiatres libéraux en secteur 2, dépassements rapportés aux honoraires sans dépassement</a><span class="meta">%, Assurance Maladie, montants des honoraires des libéraux par territoire (data.ameli.fr, licence ODbL)</span></li><li><a href="indicateur/taux-depassement-medecin-generaliste.html">Médecins généralistes libéraux en secteur 2, dépassements rapportés aux honoraires sans dépassement</a><span class="meta">%, Assurance Maladie, montants des honoraires des libéraux par territoire (data.ameli.fr, licence ODbL)</span></li><li><a href="indicateur/taux-depassement-gynecologue.html">Gynécologues libéraux en secteur 2, dépassements rapportés aux honoraires sans dépassement</a><span class="meta">%, Assurance Maladie, montants des honoraires des libéraux par territoire (data.ameli.fr, licence ODbL)</span></li><li><a href="indicateur/taux-depassement-ophtalmologue.html">Ophtalmologues libéraux en secteur 2, dépassements rapportés aux honoraires sans dépassement</a><span class="meta">%, Assurance Maladie, montants des honoraires des libéraux par territoire (data.ameli.fr, licence ODbL)</span></li>
+        </ul>
+        <p class="vers-catalogue-sous"><a class="compte-lien" href="indicateurs.html#dom=Offre%20de%20soins&amp;sous=Acc%C3%A8s%20financier">Ces 10 indicateurs dans le catalogue</a>, avec leur définition et leur source</p>
+      </details></li>
+      <li><details class="sous-pli" id="st-offre-6"><summary><span class="chev" aria-hidden="true"></span><span class="lib"><b>Activité des libéraux</b> <span class="n">12 indicateurs</span></span></summary>
+        <ul class="liste-ind"><li><a href="indicateur/file-active-psychiatre.html">Patientèle d&#39;un psychiatre libéral</a> <span class="sm">santé mentale</span><span class="meta">patients vus dans l&#39;année, en moyenne, Assurance Maladie, patientèle des libéraux par territoire (data.ameli.fr, licence ODbL)</span></li><li><a href="indicateur/file-active-medecin-generaliste.html">Patientèle d&#39;un médecin généraliste libéral</a><span class="meta">patients vus dans l&#39;année, en moyenne, Assurance Maladie, patientèle des libéraux par territoire (data.ameli.fr, licence ODbL)</span></li><li><a href="indicateur/patients-mt-medecin-generaliste.html">Patients qui ont choisi un médecin généraliste libéral comme médecin traitant</a><span class="meta">patients, en moyenne, Assurance Maladie, patientèle des libéraux par territoire (data.ameli.fr, licence ODbL)</span></li><li><a href="indicateur/file-active-pediatre.html">Patientèle d&#39;un pédiatre libéral</a><span class="meta">patients vus dans l&#39;année, en moyenne, Assurance Maladie, patientèle des libéraux par territoire (data.ameli.fr, licence ODbL)</span></li><li><a href="indicateur/patients-mt-pediatre.html">Patients qui ont choisi un pédiatre libéral comme médecin traitant</a><span class="meta">patients, en moyenne, Assurance Maladie, patientèle des libéraux par territoire (data.ameli.fr, licence ODbL)</span></li><li><a href="indicateur/file-active-gynecologue.html">Patientèle d&#39;un gynécologue libéral</a><span class="meta">patients vus dans l&#39;année, en moyenne, Assurance Maladie, patientèle des libéraux par territoire (data.ameli.fr, licence ODbL)</span></li><li><a href="indicateur/file-active-ophtalmologue.html">Patientèle d&#39;un ophtalmologue libéral</a><span class="meta">patients vus dans l&#39;année, en moyenne, Assurance Maladie, patientèle des libéraux par territoire (data.ameli.fr, licence ODbL)</span></li><li><a href="indicateur/file-active-infirmier.html">Patientèle d&#39;un infirmier libéral</a><span class="meta">patients vus dans l&#39;année, en moyenne, Assurance Maladie, patientèle des libéraux par territoire (data.ameli.fr, licence ODbL)</span></li><li><a href="indicateur/file-active-masseur-kinesitherapeute.html">Patientèle d&#39;un <span class="colle">masseur-kinésithérapeute</span> libéral</a><span class="meta">patients vus dans l&#39;année, en moyenne, Assurance Maladie, patientèle des libéraux par territoire (data.ameli.fr, licence ODbL)</span></li><li><a href="indicateur/file-active-orthophoniste.html">Patientèle d&#39;un orthophoniste libéral</a><span class="meta">patients vus dans l&#39;année, en moyenne, Assurance Maladie, patientèle des libéraux par territoire (data.ameli.fr, licence ODbL)</span></li><li><a href="indicateur/file-active-sage-femme.html">Patientèle d&#39;une <span class="colle">sage-femme</span> libérale</a><span class="meta">patients vus dans l&#39;année, en moyenne, Assurance Maladie, patientèle des libéraux par territoire (data.ameli.fr, licence ODbL)</span></li><li><a href="indicateur/file-active-chirurgien-dentiste.html">Patientèle d&#39;un <span class="colle">chirurgien-dentiste</span> libéral</a><span class="meta">patients vus dans l&#39;année, en moyenne, Assurance Maladie, patientèle des libéraux par territoire (data.ameli.fr, licence ODbL)</span></li>
+        </ul>
+        <p class="vers-catalogue-sous"><a class="compte-lien" href="indicateurs.html#dom=Offre%20de%20soins&amp;sous=Activit%C3%A9%20des%20lib%C3%A9raux">Ces 12 indicateurs dans le catalogue</a>, avec leur définition et leur source</p>
+      </details></li>
+      <li><details class="sous-pli" id="st-offre-venir"><summary><span class="chev" aria-hidden="true"></span><span class="lib"><b>À venir</b> <span class="n">8 bases</span></span></summary>
+        <ul class="liste-ind a-venir"><li>Zonages des professionnels de santé libéraux</li><li>Accès aux soins, <span class="colle">primo-installations</span> et installations en zone <span class="colle">sous-dotée</span> des généralistes</li><li>Professionnels de santé libéraux, effectif par tranche d&#39;âge et sexe</li><li>L&#39;offre de soins hospitaliers en psychiatrie, évolutions de 2008 à 2019</li><li>Base ARES, agrégats régionaux sur les établissements de santé</li><li>Liste des maternités de France</li><li>Mon soutien psy par département, données demandées à l&#39;Assurance Maladie le 26 octobre 2026, en attente de réponse</li><li>Sectorisation psychiatrique des autres régions</li></ul>
+      </details></li></ul>
+    <p class="vers-catalogue"><a href="indicateurs.html#dom=Offre%20de%20soins">Ses indicateurs dans le catalogue</a>, avec la recherche et les filtres</p>
+  </div>
+</section>
+
+<section class="dom" id="recours" aria-labelledby="t-recours">
+  <div>
+    <h2 id="t-recours"><a class="vers-dom" href="domaine/recours.html">État de santé et recours aux soins<span aria-hidden="true"> →</span></a></h2>
+    <p class="pourquoi">L&#39;état de santé des habitants et les soins qu&#39;ils reçoivent, approchés par les affections de longue durée, les gestes suicidaires, les consommations et les traitements. Un recours dépend aussi de l&#39;offre disponible, il ne mesure pas à lui seul un besoin de soins.</p>
+    
+    <p class="compte"><a class="compte-lien" href="indicateurs.html#dom=%C3%89tat%20de%20sant%C3%A9%20et%20recours%20aux%20soins"><b>35</b> indicateurs publiés</a>, dont <a class="compte-lien" href="indicateurs.html#dom=%C3%89tat%20de%20sant%C3%A9%20et%20recours%20aux%20soins&amp;th=Sant%C3%A9%20mentale">27 de santé mentale</a> (24 dans le <span class="colle">sous-thème</span> Santé mentale, 3 dans Addictions), 5 bases à venir.</p>
+  </div>
+  <div>
+    <ul class="sous">
+      <li><details class="sous-pli" id="st-recours-1"><summary><span class="chev" aria-hidden="true"></span><span class="lib"><b>Santé mentale</b> <span class="n">24 indicateurs</span></span></summary>
+        <ul class="liste-ind"><li><a href="indicateur/pec-troubles-psy.html">Personnes prises en charge pour troubles psychiques</a><span class="meta">% standardisé sur l&#39;âge, Assurance Maladie, cartographie des pathologies (data.ameli.fr, licence ODbL)</span></li><li><a href="indicateur/pec-psychotiques.html">Personnes prises en charge pour troubles psychotiques</a><span class="meta">% standardisé sur l&#39;âge, Assurance Maladie, cartographie des pathologies (data.ameli.fr, licence ODbL)</span></li><li><a href="indicateur/pec-humeur.html">Personnes prises en charge pour troubles névrotiques et de l&#39;humeur</a><span class="meta">% standardisé sur l&#39;âge, Assurance Maladie, cartographie des pathologies (data.ameli.fr, licence ODbL)</span></li><li><a href="indicateur/pec-deficience.html">Personnes prises en charge pour déficience intellectuelle</a><span class="meta">% standardisé sur l&#39;âge, Assurance Maladie, cartographie des pathologies (data.ameli.fr, licence ODbL)</span></li><li><a href="indicateur/pec-addictions.html">Personnes prises en charge pour troubles addictifs</a><span class="meta">% standardisé sur l&#39;âge, Assurance Maladie, cartographie des pathologies (data.ameli.fr, licence ODbL)</span></li><li><a href="indicateur/pec-enfance.html">Personnes prises en charge pour troubles débutant dans l&#39;enfance</a><span class="meta">% standardisé sur l&#39;âge, Assurance Maladie, cartographie des pathologies (data.ameli.fr, licence ODbL)</span></li><li><a href="indicateur/pec-autres-psy.html">Personnes prises en charge pour d&#39;autres troubles psychiques</a><span class="meta">% standardisé sur l&#39;âge, Assurance Maladie, cartographie des pathologies (data.ameli.fr, licence ODbL)</span></li><li><a href="indicateur/psychotropes.html">Personnes sous traitement psychotrope sans trouble psychique repéré</a><span class="meta">% standardisé sur l&#39;âge, Assurance Maladie, cartographie des pathologies (data.ameli.fr, licence ODbL)</span></li><li><a href="indicateur/antidepresseurs.html">Personnes sous antidépresseurs ou thymorégulateurs, sans trouble repéré</a><span class="meta">% standardisé sur l&#39;âge, Assurance Maladie, cartographie des pathologies (data.ameli.fr, licence ODbL)</span></li><li><a href="indicateur/anxiolytiques.html">Personnes sous anxiolytiques, sans trouble repéré</a><span class="meta">% standardisé sur l&#39;âge, Assurance Maladie, cartographie des pathologies (data.ameli.fr, licence ODbL)</span></li><li><a href="indicateur/hypnotiques.html">Personnes sous hypnotiques, sans trouble repéré</a><span class="meta">% standardisé sur l&#39;âge, Assurance Maladie, cartographie des pathologies (data.ameli.fr, licence ODbL)</span></li><li><a href="indicateur/neuroleptiques.html">Personnes sous neuroleptiques, sans trouble repéré</a><span class="meta">% standardisé sur l&#39;âge, Assurance Maladie, cartographie des pathologies (data.ameli.fr, licence ODbL)</span></li><li><a href="indicateur/suicides.html">Décès par suicide</a><span class="meta">pour 100 000 hab., standardisé sur l&#39;âge, Santé publique France, portail Odissé, d&#39;après le CépiDc (Inserm)</span></li><li><a href="indicateur/hospit-gestes-auto-infliges.html">Personnes hospitalisées pour geste <span class="colle">auto-infligé</span></a><span class="meta">pour 100 000 hab., standardisé sur l&#39;âge, Santé publique France, portail Odissé, d&#39;après le PMSI-MCO</span></li><li><a href="indicateur/urgences-gestes-auto-infliges.html">Passages aux urgences pour geste <span class="colle">auto-infligé</span></a><span class="meta">pour 100 000 passages aux urgences, Santé publique France, portail Odissé, d&#39;après le réseau OSCOUR</span></li><li><a href="indicateur/episode-depressif-declare.html">Adultes déclarant un épisode dépressif dans l&#39;année</a><span class="meta">% des adultes, Santé publique France, portail Odissé, Baromètre de Santé publique France</span></li><li><a href="indicateur/trouble-anxieux-generalise.html">Adultes présentant un trouble anxieux généralisé, d&#39;après leurs réponses</a><span class="meta">% des adultes, Santé publique France, portail Odissé, Baromètre de Santé publique France</span></li><li><a href="indicateur/satisfaction-vie.html">Satisfaction de la vie actuelle, score moyen</a><span class="meta">sur 10, Santé publique France, portail Odissé, Baromètre de Santé publique France</span></li><li><a href="indicateur/entretien-postnatal-precoce.html">Femmes ayant eu un entretien postnatal précoce</a><span class="meta">% des femmes ayant accouché, Santé publique France, portail Odissé, d&#39;après le SNDS</span></li><li><a href="indicateur/pensees-suicidaires-declarees.html">Adultes déclarant des pensées suicidaires dans l&#39;année</a><span class="meta">% des adultes, Santé publique France, portail Odissé, Baromètre de Santé publique France</span></li><li><a href="indicateur/tentative-suicide-vie-declaree.html">Adultes déclarant une tentative de suicide au cours de la vie</a><span class="meta">% des adultes, Santé publique France, portail Odissé, Baromètre de Santé publique France</span></li><li><a href="indicateur/sae-file-active.html">Patients suivis en psychiatrie hospitalière (file active)</a><span class="meta">pour 1 000 habitants, DREES, Statistique annuelle des établissements de santé (SAE), bordereau psychiatrie</span></li><li><a href="indicateur/ald-23.html">Affections psychiatriques de longue durée (ALD 23)</a><span class="meta">pour 100 000 personnes du régime général, standardisé sur l&#39;âge, Assurance Maladie, affections de longue durée</span></li><li><a href="indicateur/ald-15.html">Maladie d&#39;Alzheimer et autres démences (ALD 15)</a><span class="meta">pour 100 000 personnes du régime général, standardisé sur l&#39;âge, Assurance Maladie, affections de longue durée</span></li>
+        </ul>
+        <p class="vers-catalogue-sous"><a class="compte-lien" href="indicateurs.html#dom=%C3%89tat%20de%20sant%C3%A9%20et%20recours%20aux%20soins&amp;sous=Sant%C3%A9%20mentale">Ces 24 indicateurs dans le catalogue</a>, avec leur définition et leur source</p>
+      </details></li>
+      <li><details class="sous-pli" id="st-recours-2"><summary><span class="chev" aria-hidden="true"></span><span class="lib"><b>Addictions</b> <span class="n">3 indicateurs</span></span></summary>
+        <ul class="liste-ind"><li><a href="indicateur/alcool-depassement-reperes.html">Adultes qui dépassent les repères de consommation d&#39;alcool</a> <span class="sm">santé mentale</span><span class="meta">% des adultes, Santé publique France, portail Odissé, Baromètre de Santé publique France</span></li><li><a href="indicateur/tabac-quotidien.html">Adultes qui fument chaque jour</a> <span class="sm">santé mentale</span><span class="meta">% des adultes, Santé publique France, portail Odissé, Baromètre de Santé publique France</span></li><li><a href="indicateur/deces-attribuables-tabac.html">Décès attribuables au tabac</a> <span class="sm">santé mentale</span><span class="meta">pour 100 000 hab., standardisé sur l&#39;âge, Santé publique France, portail Odissé, d&#39;après le CépiDc (Inserm)</span></li>
+        </ul>
+        <p class="vers-catalogue-sous"><a class="compte-lien" href="indicateurs.html#dom=%C3%89tat%20de%20sant%C3%A9%20et%20recours%20aux%20soins&amp;sous=Addictions">Ces 3 indicateurs dans le catalogue</a>, avec leur définition et leur source</p>
+      </details></li>
+      <li><details class="sous-pli" id="st-recours-3"><summary><span class="chev" aria-hidden="true"></span><span class="lib"><b>Maladies chroniques</b> <span class="n">7 indicateurs</span></span></summary><p class="meta-commune">pour 100 000 personnes du régime général, standardisé sur l&#39;âge, Assurance Maladie, affections de longue durée</p>
+        <ul class="liste-ind"><li><a href="indicateur/ald-8.html">Diabète (ALD 8)</a></li><li><a href="indicateur/ald-30.html">Cancers (tumeurs malignes) (ALD 30)</a></li><li><a href="indicateur/ald-5.html">Maladies cardiaques graves (ALD 5)</a></li><li><a href="indicateur/ald-13.html">Maladie coronaire (ALD 13)</a></li><li><a href="indicateur/ald-1.html">Accident vasculaire cérébral invalidant (ALD 1)</a></li><li><a href="indicateur/ald-14.html">Insuffisance respiratoire chronique grave (ALD 14)</a></li><li><a href="indicateur/ald-16.html">Maladie de Parkinson (ALD 16)</a></li>
+        </ul>
+        <p class="vers-catalogue-sous"><a class="compte-lien" href="indicateurs.html#dom=%C3%89tat%20de%20sant%C3%A9%20et%20recours%20aux%20soins&amp;sous=Maladies%20chroniques">Ces 7 indicateurs dans le catalogue</a>, avec leur définition et leur source</p>
+      </details></li>
+      <li><details class="sous-pli" id="st-recours-4"><summary><span class="chev" aria-hidden="true"></span><span class="lib"><b>Médecin traitant</b> <span class="n">1 indicateur</span></span></summary><p class="meta-commune">%, Assurance Maladie, patients en affection longue durée sans médecin traitant (data.ameli.fr, licence ODbL)</p>
+        <ul class="liste-ind"><li><a href="indicateur/ald-sans-medecin-traitant.html">Patients en affection longue durée sans médecin traitant</a></li>
+        </ul>
+        <p class="vers-catalogue-sous"><a class="compte-lien" href="indicateurs.html#dom=%C3%89tat%20de%20sant%C3%A9%20et%20recours%20aux%20soins&amp;sous=M%C3%A9decin%20traitant">Cet indicateur dans le catalogue</a>, avec sa définition et sa source</p>
+      </details></li>
+      <li><details class="sous-pli" id="st-recours-venir"><summary><span class="chev" aria-hidden="true"></span><span class="lib"><b>À venir</b> <span class="n">5 bases</span></span></summary>
+        <ul class="liste-ind a-venir"><li>Suicides et patients hospitalisés pour geste <span class="colle">auto-infligé</span> par territoire de PTSM</li><li>Gestes <span class="colle">auto-infligés</span>, hospitalisations</li><li>Patients hospitalisés pour gestes <span class="colle">auto-infligés</span> depuis 2012, hôpital général et psychiatrie</li><li>Troubles probables de santé mentale des enfants du CP au CM2, Enabee 2022</li><li>Open DAMIR, séances et bilans de psychologue remboursés</li></ul>
+      </details></li></ul>
+    <p class="vers-catalogue"><a href="indicateurs.html#dom=%C3%89tat%20de%20sant%C3%A9%20et%20recours%20aux%20soins">Ses indicateurs dans le catalogue</a>, avec la recherche et les filtres</p>
+  </div>
+</section>
+
+<section class="dom" id="population" aria-labelledby="t-population">
+  <div>
+    <h2 id="t-population"><a class="vers-dom" href="domaine/population.html">Population et logement<span aria-hidden="true"> →</span></a></h2>
+    <p class="pourquoi">L&#39;âge, la composition des ménages et le logement décrivent qui vit sur le territoire, et donc quelle offre y est attendue.</p>
+    
+    <p class="compte"><a class="compte-lien" href="indicateurs.html#dom=Population%20et%20logement"><b>9</b> indicateurs publiés</a>.</p>
+  </div>
+  <div>
+    <ul class="sous">
+      <li><details class="sous-pli" id="st-population-1"><summary><span class="chev" aria-hidden="true"></span><span class="lib"><b>Âges</b> <span class="n">4 indicateurs</span></span></summary><p class="meta-commune">%, INSEE, dossier complet (recensement de la population, Filosofi)</p>
+        <ul class="liste-ind"><li><a href="indicateur/part-0-14.html">Part des moins de 15 ans</a></li><li><a href="indicateur/part-15-24.html">Part des <span class="colle">15-24</span> ans</a></li><li><a href="indicateur/part-65-79.html">Part des <span class="colle">65-79</span> ans</a></li><li><a href="indicateur/part-80p.html">Part des 80 ans et plus</a></li>
+        </ul>
+        <p class="vers-catalogue-sous"><a class="compte-lien" href="indicateurs.html#dom=Population%20et%20logement&amp;sous=%C3%82ges">Ces 4 indicateurs dans le catalogue</a>, avec leur définition et leur source</p>
+      </details></li>
+      <li><details class="sous-pli" id="st-population-2"><summary><span class="chev" aria-hidden="true"></span><span class="lib"><b>Ménages</b> <span class="n">2 indicateurs</span></span></summary><p class="meta-commune">%, INSEE, dossier complet (recensement de la population, Filosofi)</p>
+        <ul class="liste-ind"><li><a href="indicateur/part-seuls.html">Part des 15 ans et plus vivant seuls</a></li><li><a href="indicateur/part-80p-seuls.html">Part des 80 ans et plus vivant seuls</a></li>
+        </ul>
+        <p class="vers-catalogue-sous"><a class="compte-lien" href="indicateurs.html#dom=Population%20et%20logement&amp;sous=M%C3%A9nages">Ces 2 indicateurs dans le catalogue</a>, avec leur définition et leur source</p>
+      </details></li>
+      <li><details class="sous-pli" id="st-population-3"><summary><span class="chev" aria-hidden="true"></span><span class="lib"><b>Logement</b> <span class="n">2 indicateurs</span></span></summary><p class="meta-commune">%, INSEE, dossier complet (recensement de la population, Filosofi)</p>
+        <ul class="liste-ind"><li><a href="indicateur/part-logements-suroccupes.html">Part des logements suroccupés</a></li><li><a href="indicateur/part-logement-social.html">Part des ménages locataires d&#39;un logement social</a></li>
+        </ul>
+        <p class="vers-catalogue-sous"><a class="compte-lien" href="indicateurs.html#dom=Population%20et%20logement&amp;sous=Logement">Ces 2 indicateurs dans le catalogue</a>, avec leur définition et leur source</p>
+      </details></li>
+      <li><details class="sous-pli" id="st-population-4"><summary><span class="chev" aria-hidden="true"></span><span class="lib"><b>Densité</b> <span class="n">1 indicateur</span></span></summary><p class="meta-commune">hab./km², INSEE, dossier complet (recensement de la population, Filosofi)</p>
+        <ul class="liste-ind"><li><a href="indicateur/densite-pop.html">Densité de population</a></li>
+        </ul>
+        <p class="vers-catalogue-sous"><a class="compte-lien" href="indicateurs.html#dom=Population%20et%20logement&amp;sous=Densit%C3%A9">Cet indicateur dans le catalogue</a>, avec sa définition et sa source</p>
+      </details></li></ul>
+    <p class="vers-catalogue"><a href="indicateurs.html#dom=Population%20et%20logement">Ses indicateurs dans le catalogue</a>, avec la recherche et les filtres</p>
+  </div>
+</section>
+
+<section class="dom" id="revenus" aria-labelledby="t-revenus">
+  <div>
+    <h2 id="t-revenus"><a class="vers-dom" href="domaine/revenus.html">Revenus, emploi et pauvreté<span aria-hidden="true"> →</span></a></h2>
+    <p class="pourquoi">Le revenu pèse sur le reste à charge. Pour plusieurs professions, les libéraux sont plus nombreux dans les territoires aisés, ce qui ne dit pas pourquoi.</p>
+    
+    <p class="compte"><a class="compte-lien" href="indicateurs.html#dom=Revenus%2C%20emploi%20et%20pauvret%C3%A9"><b>12</b> indicateurs publiés</a>.</p>
+  </div>
+  <div>
+    <ul class="sous">
+      <li><details class="sous-pli" id="st-revenus-1"><summary><span class="chev" aria-hidden="true"></span><span class="lib"><b>Revenus et pauvreté</b> <span class="n">3 indicateurs</span></span></summary>
+        <ul class="liste-ind"><li><a href="indicateur/revenu-median.html">Niveau de vie médian</a><span class="meta">€, INSEE, dossier complet (recensement de la population, Filosofi)</span></li><li><a href="indicateur/taux-pauvrete.html">Taux de pauvreté</a><span class="meta">%, INSEE, dossier complet (recensement de la population, Filosofi)</span></li><li><a href="indicateur/salaire-moyen.html">Salaire net mensuel moyen</a><span class="meta">€, INSEE, dossier complet (recensement de la population, Filosofi)</span></li>
+        </ul>
+        <p class="vers-catalogue-sous"><a class="compte-lien" href="indicateurs.html#dom=Revenus%2C%20emploi%20et%20pauvret%C3%A9&amp;sous=Revenus%20et%20pauvret%C3%A9">Ces 3 indicateurs dans le catalogue</a>, avec leur définition et leur source</p>
+      </details></li>
+      <li><details class="sous-pli" id="st-revenus-2"><summary><span class="chev" aria-hidden="true"></span><span class="lib"><b>Emploi</b> <span class="n">5 indicateurs</span></span></summary><p class="meta-commune">%, INSEE, dossier complet (recensement de la population, Filosofi)</p>
+        <ul class="liste-ind"><li><a href="indicateur/taux-chomage.html">Taux de chômage des <span class="colle">15-64</span> ans</a></li><li><a href="indicateur/part-cadres.html">Part des cadres parmi les 15 ans et plus</a></li><li><a href="indicateur/part-ouvriers.html">Part des ouvriers parmi les 15 ans et plus</a></li><li><a href="indicateur/taux-emploi.html">Taux d&#39;emploi des <span class="colle">15-64</span> ans</a></li><li><a href="indicateur/part-emplois-precaires.html">Part des emplois à durée limitée</a></li>
+        </ul>
+        <p class="vers-catalogue-sous"><a class="compte-lien" href="indicateurs.html#dom=Revenus%2C%20emploi%20et%20pauvret%C3%A9&amp;sous=Emploi">Ces 5 indicateurs dans le catalogue</a>, avec leur définition et leur source</p>
+      </details></li>
+      <li><details class="sous-pli" id="st-revenus-3"><summary><span class="chev" aria-hidden="true"></span><span class="lib"><b>Prestations sociales</b> <span class="n">4 indicateurs</span></span></summary>
+        <ul class="liste-ind"><li><a href="indicateur/part-minima-sociaux.html">Part des minima sociaux dans le revenu disponible</a><span class="meta">%, INSEE, dossier complet (recensement de la population, Filosofi)</span></li><li><a href="indicateur/handicap-compensation.html">Bénéficiaires d&#39;une prestation de compensation du handicap, moins de 60 ans</a><span class="meta">pour 1 000 habitants, DREES, indicateurs sociaux départementaux, personnes en situation de handicap</span></li><li><a href="indicateur/caf-aah.html">Bénéficiaires de l&#39;AAH</a><span class="meta">pour 1 000 habitants, CAF, allocataires par prestation</span></li><li><a href="indicateur/caf-rsa.html">Population couverte par le RSA</a><span class="meta">%, CAF, allocataires par prestation</span></li>
+        </ul>
+        <p class="vers-catalogue-sous"><a class="compte-lien" href="indicateurs.html#dom=Revenus%2C%20emploi%20et%20pauvret%C3%A9&amp;sous=Prestations%20sociales">Ces 4 indicateurs dans le catalogue</a>, avec leur définition et leur source</p>
+      </details></li></ul>
+    <p class="vers-catalogue"><a href="indicateurs.html#dom=Revenus%2C%20emploi%20et%20pauvret%C3%A9">Ses indicateurs dans le catalogue</a>, avec la recherche et les filtres</p>
+  </div>
+</section>
+
+<section class="dom" id="enfance" aria-labelledby="t-enfance">
+  <div>
+    <h2 id="t-enfance"><a class="vers-dom" href="domaine/enfance.html">Enfance, éducation et familles<span aria-hidden="true"> →</span></a></h2>
+    <p class="pourquoi">Les familles, la protection de l&#39;enfance et le handicap de l&#39;enfant éclairent l&#39;offre pour l&#39;enfant, CMP pour enfants, CMPP, CAMSP et psychiatres qualifiés pour l&#39;enfant et l&#39;adolescent.</p>
+    
+    <p class="compte"><a class="compte-lien" href="indicateurs.html#dom=Enfance%2C%20%C3%A9ducation%20et%20familles"><b>8</b> indicateurs publiés</a>, dont <a class="compte-lien" href="indicateurs.html#dom=Enfance%2C%20%C3%A9ducation%20et%20familles&amp;th=Sant%C3%A9%20mentale">2 de santé mentale</a>.</p>
+  </div>
+  <div>
+    <ul class="sous">
+      <li><details class="sous-pli" id="st-enfance-1"><summary><span class="chev" aria-hidden="true"></span><span class="lib"><b>Familles</b> <span class="n">1 indicateur</span></span></summary><p class="meta-commune">%, INSEE, dossier complet (recensement de la population, Filosofi)</p>
+        <ul class="liste-ind"><li><a href="indicateur/part-monoparentales.html">Part des familles monoparentales</a></li>
+        </ul>
+        <p class="vers-catalogue-sous"><a class="compte-lien" href="indicateurs.html#dom=Enfance%2C%20%C3%A9ducation%20et%20familles&amp;sous=Familles">Cet indicateur dans le catalogue</a>, avec sa définition et sa source</p>
+      </details></li>
+      <li><details class="sous-pli" id="st-enfance-2"><summary><span class="chev" aria-hidden="true"></span><span class="lib"><b>Protection de l&#39;enfance</b> <span class="n">2 indicateurs</span></span></summary><p class="meta-commune">% des jeunes de 0 à 20 ans, DREES, indicateurs sociaux départementaux, protection de l&#39;enfance</p>
+        <ul class="liste-ind"><li><a href="indicateur/ase-mesures.html">Mesures d&#39;aide sociale à l&#39;enfance</a> <span class="sm">santé mentale</span></li><li><a href="indicateur/ase-placements.html">Enfants accueillis à l&#39;aide sociale à l&#39;enfance</a> <span class="sm">santé mentale</span></li>
+        </ul>
+        <p class="vers-catalogue-sous"><a class="compte-lien" href="indicateurs.html#dom=Enfance%2C%20%C3%A9ducation%20et%20familles&amp;sous=Protection%20de%20l%27enfance">Ces 2 indicateurs dans le catalogue</a>, avec leur définition et leur source</p>
+      </details></li>
+      <li><details class="sous-pli" id="st-enfance-3"><summary><span class="chev" aria-hidden="true"></span><span class="lib"><b>Handicap de l&#39;enfant</b> <span class="n">4 indicateurs</span></span></summary>
+        <ul class="liste-ind"><li><a href="indicateur/handicap-places-enfants.html">Places en établissement pour enfants en situation de handicap</a><span class="meta">pour 1 000 moins de 20 ans, DREES, indicateurs sociaux départementaux, personnes en situation de handicap</span></li><li><a href="indicateur/handicap-places-sessad.html">Places en SESSAD</a><span class="meta">pour 1 000 moins de 20 ans, DREES, indicateurs sociaux départementaux, personnes en situation de handicap</span></li><li><a href="indicateur/eleves-handicap.html">Élèves en situation de handicap</a><span class="meta">pour 1 000 élèves, DREES, indicateurs sociaux départementaux, personnes en situation de handicap</span></li><li><a href="indicateur/caf-aeeh.html">Bénéficiaires de l&#39;AEEH</a><span class="meta">pour 1 000 habitants, CAF, allocataires par prestation</span></li>
+        </ul>
+        <p class="vers-catalogue-sous"><a class="compte-lien" href="indicateurs.html#dom=Enfance%2C%20%C3%A9ducation%20et%20familles&amp;sous=Handicap%20de%20l%27enfant">Ces 4 indicateurs dans le catalogue</a>, avec leur définition et leur source</p>
+      </details></li>
+      <li><details class="sous-pli" id="st-enfance-4"><summary><span class="chev" aria-hidden="true"></span><span class="lib"><b>Formation</b> <span class="n">1 indicateur</span></span></summary><p class="meta-commune">%, INSEE, dossier complet (recensement de la population, Filosofi)</p>
+        <ul class="liste-ind"><li><a href="indicateur/part-sans-diplome.html">Part des personnes sans diplôme</a></li>
+        </ul>
+        <p class="vers-catalogue-sous"><a class="compte-lien" href="indicateurs.html#dom=Enfance%2C%20%C3%A9ducation%20et%20familles&amp;sous=Formation">Cet indicateur dans le catalogue</a>, avec sa définition et sa source</p>
+      </details></li></ul>
+    <p class="vers-catalogue"><a href="indicateurs.html#dom=Enfance%2C%20%C3%A9ducation%20et%20familles">Ses indicateurs dans le catalogue</a>, avec la recherche et les filtres</p>
+  </div>
+</section>
+
+<section class="dom" id="mobilite" aria-labelledby="t-mobilite">
+  <div>
+    <h2 id="t-mobilite"><a class="vers-dom" href="domaine/mobilite.html">Distances et mobilité<span aria-hidden="true"> →</span></a></h2>
+    <p class="pourquoi">Une structure n&#39;est accessible que si l&#39;on peut s&#39;y rendre. Distances depuis le lieu de vie, puis temps de route et transports en commun.</p>
+    
+    <p class="compte"><a class="compte-lien" href="indicateurs.html#dom=Distances%20et%20mobilit%C3%A9"><b>24</b> indicateurs publiés</a>, dont <a class="compte-lien" href="indicateurs.html#dom=Distances%20et%20mobilit%C3%A9&amp;th=Sant%C3%A9%20mentale">14 de santé mentale</a>.</p>
+  </div>
+  <div>
+    <ul class="sous">
+      <li><details class="sous-pli" id="st-mobilite-1"><summary><span class="chev" aria-hidden="true"></span><span class="lib"><b>Distance aux structures</b> <span class="n">24 indicateurs</span></span></summary>
+        <ul class="liste-ind"><li><a href="indicateur/dist-lieu-cmp-adultes.html">Distance à la structure la plus proche, CMP pour adultes</a> <span class="sm">santé mentale</span><span class="meta">km, ANS, offres de santé (ROR) et FINESS, réunis sans double compte</span></li><li><a href="indicateur/dist-lieu-cmp-enfants.html">Distance à la structure la plus proche, CMP pour enfants et adolescents</a> <span class="sm">santé mentale</span><span class="meta">km, ANS, offres de santé (ROR) et FINESS, réunis sans double compte</span></li><li><a href="indicateur/distp-lieu-cmp-enfants.html">Distance à la structure la plus proche, CMP pour enfants et adolescents, pour les enfants de moins de 15 ans</a> <span class="sm">santé mentale</span><span class="meta">km, ANS, offres de santé (ROR) et FINESS, réunis sans double compte ; INSEE, recensement</span></li><li><a href="indicateur/dist-lieu-cattp.html">Distance à la structure la plus proche, CATTP</a> <span class="sm">santé mentale</span><span class="meta">km, ANS, offres de santé (ROR) et FINESS, réunis sans double compte</span></li><li><a href="indicateur/dist-lieu-hdj-psy-adultes.html">Distance à la structure la plus proche, hôpitaux de jour en psychiatrie (adultes)</a> <span class="sm">santé mentale</span><span class="meta">km, ANS, offres de santé (ROR) et FINESS, réunis sans double compte</span></li><li><a href="indicateur/dist-lieu-hdj-psy-enfants.html">Distance à la structure la plus proche, hôpitaux de jour en psychiatrie (enfants et adolescents)</a> <span class="sm">santé mentale</span><span class="meta">km, ANS, offres de santé (ROR) et FINESS, réunis sans double compte</span></li><li><a href="indicateur/distp-lieu-hdj-psy-enfants.html">Distance à la structure la plus proche, hôpitaux de jour en psychiatrie (enfants et adolescents), pour les enfants de moins de 15 ans</a> <span class="sm">santé mentale</span><span class="meta">km, ANS, offres de santé (ROR) et FINESS, réunis sans double compte ; INSEE, recensement</span></li><li><a href="indicateur/dist-lieu-hc-psy-adultes.html">Distance à la structure la plus proche, hospitalisation complète en psychiatrie (adultes)</a> <span class="sm">santé mentale</span><span class="meta">km, ANS, offres de santé (ROR) et FINESS, réunis sans double compte</span></li><li><a href="indicateur/dist-lieu-cmpp.html">Distance à la structure la plus proche, CMPP</a> <span class="sm">santé mentale</span><span class="meta">km, ANS, offres de santé (ROR) et FINESS, réunis sans double compte</span></li><li><a href="indicateur/distp-lieu-cmpp.html">Distance à la structure la plus proche, CMPP, pour les enfants de moins de 15 ans</a> <span class="sm">santé mentale</span><span class="meta">km, ANS, offres de santé (ROR) et FINESS, réunis sans double compte ; INSEE, recensement</span></li><li><a href="indicateur/dist-lieu-camsp.html">Distance à la structure la plus proche, CAMSP</a> <span class="sm">santé mentale</span><span class="meta">km, ANS, offres de santé (ROR) et FINESS, réunis sans double compte</span></li><li><a href="indicateur/distp-lieu-camsp.html">Distance à la structure la plus proche, CAMSP, pour les enfants de moins de 15 ans</a> <span class="sm">santé mentale</span><span class="meta">km, ANS, offres de santé (ROR) et FINESS, réunis sans double compte ; INSEE, recensement</span></li><li><a href="indicateur/dist-lieu-csapa.html">Distance à la structure la plus proche, CSAPA</a> <span class="sm">santé mentale</span><span class="meta">km, ANS, offres de santé (ROR) et FINESS, réunis sans double compte</span></li><li><a href="indicateur/dist-lieu-caarud.html">Distance à la structure la plus proche, CAARUD</a> <span class="sm">santé mentale</span><span class="meta">km, ANS, offres de santé (ROR) et FINESS, réunis sans double compte</span></li><li><a href="indicateur/dist-lieu-urgences.html">Distance à la structure la plus proche, services d&#39;urgences</a><span class="meta">km, ANS, offres de santé (ROR) et FINESS, réunis sans double compte</span></li><li><a href="indicateur/dist-lieu-maternite.html">Distance à la structure la plus proche, maternités</a><span class="meta">km, ANS, offres de santé (ROR) et FINESS, réunis sans double compte</span></li><li><a href="indicateur/distp-lieu-maternite.html">Distance à la structure la plus proche, maternités, depuis le domicile des mères (enfants nés de 2017 à 2022)</a><span class="meta">km, ANS, offres de santé (ROR) et FINESS, réunis sans double compte ; INSEE, état civil et recensement</span></li><li><a href="indicateur/dist-lieu-ehpad.html">Distance à la structure la plus proche, EHPAD</a><span class="meta">km, ANS, offres de santé (ROR) et FINESS, réunis sans double compte</span></li><li><a href="indicateur/dist-lieu-ime.html">Distance à la structure la plus proche, instituts <span class="colle">médico-éducatifs</span> (IME)</a><span class="meta">km, ANS, offres de santé (ROR) et FINESS, réunis sans double compte</span></li><li><a href="indicateur/distp-lieu-ime.html">Distance à la structure la plus proche, instituts <span class="colle">médico-éducatifs</span> (IME), pour les enfants de moins de 15 ans</a><span class="meta">km, ANS, offres de santé (ROR) et FINESS, réunis sans double compte ; INSEE, recensement</span></li><li><a href="indicateur/dist-lieu-sessad.html">Distance à la structure la plus proche, services d&#39;éducation spéciale et de soins à domicile (SESSAD)</a><span class="meta">km, ANS, offres de santé (ROR) et FINESS, réunis sans double compte</span></li><li><a href="indicateur/distp-lieu-sessad.html">Distance à la structure la plus proche, services d&#39;éducation spéciale et de soins à domicile (SESSAD), pour les enfants de moins de 15 ans</a><span class="meta">km, ANS, offres de santé (ROR) et FINESS, réunis sans double compte ; INSEE, recensement</span></li><li><a href="indicateur/dist-lieu-msp.html">Distance à la structure la plus proche, maisons de santé pluriprofessionnelles</a><span class="meta">km, ANS, offres de santé (ROR) et FINESS, réunis sans double compte</span></li><li><a href="indicateur/dist-lieu-centre-sante.html">Distance à la structure la plus proche, centres de santé</a><span class="meta">km, ANS, offres de santé (ROR) et FINESS, réunis sans double compte</span></li>
+        </ul>
+        <p class="vers-catalogue-sous"><a class="compte-lien" href="indicateurs.html#dom=Distances%20et%20mobilit%C3%A9&amp;sous=Distance%20aux%20structures">Ces 24 indicateurs dans le catalogue</a>, avec leur définition et leur source</p>
+      </details></li>
+      <li class="sans-pli" data-sans-glossaire><span class="lib"><b>Temps de trajet et transports</b> <span class="n">à venir</span></span></li></ul>
+    <p class="vers-catalogue"><a href="indicateurs.html#dom=Distances%20et%20mobilit%C3%A9">Ses indicateurs dans le catalogue</a>, avec la recherche et les filtres</p>
+  </div>
+</section>
+
+<script src="presentation/glossaire.js" defer></script>
+
+<footer>
+  Calculé le 11 décembre 2026, répertoire RPPS du 10 décembre 2026. Sources, répertoire RPPS, FINESS, Répertoire opérationnel des ressources, INSEE (dont Sirene), Assurance Maladie, CAF, Santé publique France, DREES, HAS, IGN (voir <a href="methode.html">Méthode, données et limites</a>).
+  Résultats sous Licence Ouverte 2.0, en citant la source et la date de la version, sauf les indicateurs tirés des bases de l&#39;Assurance Maladie (Cnam, data.ameli.fr, cartographie des pathologies, secteurs conventionnels, patients sans médecin traitant) et ce qui en dérive, diffusés sous licence ODbL 1.0 (partage à l&#39;identique). Les fichiers suffixés _odbl et les données intégrées à l&#39;atlas, qui contiennent ces indicateurs, sont sous ODbL. Les rapports et les cartes qui les affichent contiennent des informations issues de cette base sous ODbL.
+  <p class="pied-liens"><a href="atlas.html">Atlas</a> <a href="explorer.html">Explorer</a> <a href="rapports.html">Rapports</a> <a href="zone.html">Autour d’un lieu</a> <a href="methode-fichiers.html">Télécharger les données</a> <a href="methode-citer.html">Citer et réutiliser</a> <a href="donnees-sources.html">Sources des données</a> <a href="journal.html">Journal des mises à jour</a> <a href="a-venir.html">À venir</a> <a href="contribuer.html">Signaler une erreur ou proposer une base</a> <a href="a-propos.html">À propos</a></p>
+</footer>
+</main>
+<script>
+// tableaux plus larges que la colonne de texte, fondu à droite et phrase d'indication tant qu'il reste des colonnes
+(function(){function cadre(t){t.classList.remove("defile");if(t.offsetWidth>t.parentElement.clientWidth+2)t.classList.add("defile")}
+function maj(t){var d=t.scrollWidth>t.clientWidth+2;t.classList.toggle("deborde-d",d&&t.scrollLeft+t.clientWidth<t.scrollWidth-2);
+var n=t.nextElementSibling;if(!(n&&n.classList.contains("indice-defil"))){if(!d)return;n=document.createElement("p");n.className="indice-defil";n.textContent="Faites défiler le tableau vers la droite pour voir les autres colonnes.";t.after(n)}n.hidden=!d}
+// figures, choix de la profession (rapports, 9 octobre 2026)
+document.querySelectorAll("figure.graphique").forEach(function(fig){
+  var leg=fig.querySelector(".leg");
+  fig.querySelectorAll(".choix-variante button").forEach(function(b,i,tous){b.addEventListener("click",function(){
+    var vs=fig.querySelectorAll(".variante");vs.forEach(function(v,j){v.hidden=j!==i});
+    tous.forEach(function(x,j){x.setAttribute("aria-pressed",String(j===i))});
+    var t=vs[i].querySelector("title");if(leg&&t)leg.textContent=t.textContent})})});
+var ts=document.querySelectorAll(".corps table,.methode > table.simple");ts.forEach(function(t){cadre(t);maj(t);t.addEventListener("scroll",function(){maj(t)},{passive:true})});
+function tous(){ts.forEach(function(t){cadre(t);maj(t)})}
+addEventListener("resize",tous);if(document.fonts)document.fonts.ready.then(tous)})();
+</script>
+
+<script src="communs.161ef1aa8b.js"></script>
+
+
+<script src="cesure/hyphen.js" defer></script>
+<script src="cesure/hyphen-fr.js" defer></script>
+<script src="cesure/cesure.js" defer></script>
+<script>(function(){var h=location.hostname,d="ubicura.fr";if(h!==d&&h.slice(-d.length-1)!=="."+d)return;window.goatcounter={no_onload:navigator.doNotTrack==="1"||window.doNotTrack==="1"};var s=document.createElement("script");s.async=true;s.crossOrigin="anonymous";s.dataset.goatcounter="https://ubicura.goatcounter.com/count";s.src="https://gc.zgo.at/count.v5.js";s.integrity="sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ";document.head.appendChild(s)})()</script>
+</body>
+</html>

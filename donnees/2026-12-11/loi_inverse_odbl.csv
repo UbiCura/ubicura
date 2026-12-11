@@ -1,0 +1,5 @@
+﻿prof;variable;departements;indice_concentration;ic95_bas;ic95_haut
+psychiatre;pec_troubles_psy;100;0,0150976;-0,0336543;0,0633244
+psychologue;pec_troubles_psy;100;-0,00582917;-0,0404698;0,0288016
+q_psychiatrie_enfant;pec_troubles_psy;100;0,0232223;-0,0473342;0,0884491
+medecin_generaliste;pec_troubles_psy;100;0,0499373;0,0253315;0,072559

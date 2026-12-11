@@ -1,0 +1,9 @@
+﻿niveau;prof;public;densite_nationale_cible;gini_population;gini_public;rho_classements;part_public_sans_professionnel
+epci;pedopsychiatre;moins de 15 ans;0,645197;0,592148;0,603744;0,999855;0,421363
+epci;q_psychiatrie_enfant;moins de 15 ans;1,77364;0,52143;0,536358;0,999395;0,287681
+epci;pediatre;moins de 15 ans;8,53399;0,456372;0,46209;0,998276;0,198734
+epci;geriatre;65 ans et plus;2,56578;0,405742;0,466072;0,992163;0,216295
+dep;pedopsychiatre;moins de 15 ans;0,645197;0,369947;0,386888;0,988098;0,0629624
+dep;q_psychiatrie_enfant;moins de 15 ans;1,77364;0,356692;0,377289;0,979826;0,00235205
+dep;pediatre;moins de 15 ans;8,53399;0,276097;0,276504;0,970981;0
+dep;geriatre;65 ans et plus;2,56578;0,209242;0,281325;0,864902;0

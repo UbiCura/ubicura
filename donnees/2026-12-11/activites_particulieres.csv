@@ -1,0 +1,167 @@
+﻿prof;personnes;sans_autre_lieu_de_soins;categorie;part_profession;libelle;categorie_libelle
+medecin_generaliste;4436;1652;a_distance;0,0424762;Médecin généraliste;Soins à distance (téléconsultation)
+ens_medecin_specialiste;740;190;a_distance;0,00500308;Médecin spécialiste (toutes spécialités);Soins à distance (téléconsultation)
+psychiatre;277;74;a_distance;0,017594;Psychiatre;Soins à distance (téléconsultation)
+urgentiste;146;17;a_distance;0,0435042;Médecin urgentiste;Soins à distance (téléconsultation)
+gynecologue;85;29;a_distance;0,010107;Gynécologue;Soins à distance (téléconsultation)
+pediatre;81;27;a_distance;0,00817604;Pédiatre;Soins à distance (téléconsultation)
+ophtalmologue;58;12;a_distance;0,00910804;Ophtalmologue;Soins à distance (téléconsultation)
+q_addictologie;37;12;a_distance;0,0333333;Médecin qualifié en addictologie;Soins à distance (téléconsultation)
+dermatologue;28;16;a_distance;0,00733753;Dermatologue;Soins à distance (téléconsultation)
+q_psychiatrie_enfant;20;5;a_distance;0,00971345;Psychiatre qualifié pour l'enfant et l'adolescent (toutes voies);Soins à distance (téléconsultation)
+pedopsychiatre;14;3;a_distance;0,0186916;Pédopsychiatre;Soins à distance (téléconsultation)
+endocrinologue;13;3;a_distance;0,00524194;Endocrinologue;Soins à distance (téléconsultation)
+geriatre;8;3;a_distance;0,00216333;Gériatre;Soins à distance (téléconsultation)
+gastro_enterologue;7;1;a_distance;0,00167625;Gastro-entérologue;Soins à distance (téléconsultation)
+orthoptiste;5;2;a_distance;0,000695894;Orthoptiste;Soins à distance (téléconsultation)
+chirurgien_general;3;0;a_distance;0,00146413;Chirurgien général;Soins à distance (téléconsultation)
+medecin_sante_publique;3;0;a_distance;0,00184843;Médecin de santé publique;Soins à distance (téléconsultation)
+medecin_vasculaire;3;0;a_distance;0,001868;Médecin vasculaire;Soins à distance (téléconsultation)
+pneumologue;3;2;a_distance;0,000834725;Pneumologue;Soins à distance (téléconsultation)
+cardiologue;2;1;a_distance;0,000248849;Cardiologue;Soins à distance (téléconsultation)
+orl;2;1;a_distance;0,000654236;Oto-rhino-laryngologiste (ORL);Soins à distance (téléconsultation)
+reanimateur;2;0;a_distance;0,0016116;Médecin réanimateur;Soins à distance (téléconsultation)
+sage_femme;2;1;a_distance;7,40056e-05;Sage-femme;Soins à distance (téléconsultation)
+allergologue;1;1;a_distance;0,00207469;Allergologue;Soins à distance (téléconsultation)
+infectiologue;1;0;a_distance;0,00189753;Infectiologue;Soins à distance (téléconsultation)
+interniste;1;0;a_distance;0,000322997;Médecin interniste;Soins à distance (téléconsultation)
+medecin_autre;1;0;a_distance;0,00169205;Médecin, autre spécialité;Soins à distance (téléconsultation)
+medecin_mpr;1;0;a_distance;0,000359712;Médecin de médecine physique et de réadaptation;Soins à distance (téléconsultation)
+psychologue;1;1;a_distance;1,22079e-05;Psychologue;Soins à distance (téléconsultation)
+infirmier;24776;0;public_particulier;0,044666;Infirmier;Public particulier
+ens_medecin_specialiste;5415;0;public_particulier;0,0366103;Médecin spécialiste (toutes spécialités);Public particulier
+technicien_labo;4363;0;public_particulier;0,0770834;Technicien de laboratoire;Public particulier
+psychologue;3328;0;public_particulier;0,040628;Psychologue;Public particulier
+medecin_travail;3246;0;public_particulier;0,657351;Médecin du travail;Public particulier
+medecin_generaliste;3080;0;public_particulier;0,029492;Médecin généraliste;Public particulier
+assistant_de_service_social;2427;0;public_particulier;0,0933749;Assistant de service social;Public particulier
+masseur_kinesitherapeute;1142;0;public_particulier;0,0100804;Masseur-kinésithérapeute;Public particulier
+pharmacien;798;0;public_particulier;0,0104443;Pharmacien;Public particulier
+chirurgien_dentiste;711;0;public_particulier;0,013995;Chirurgien-dentiste;Public particulier
+manipulateur_erm;258;0;public_particulier;0,00721416;Manipulateur en électroradiologie;Public particulier
+psychotherapeute;251;0;public_particulier;0,0134584;Psychothérapeute;Public particulier
+dieteticien;219;0;public_particulier;0,0120888;Diététicien;Public particulier
+biologiste;180;0;public_particulier;0,0570885;Biologiste médical;Public particulier
+anesthesiste;152;0;public_particulier;0,0111863;Anesthésiste-réanimateur;Public particulier
+sage_femme;150;0;public_particulier;0,00555042;Sage-femme;Public particulier
+ergotherapeute;149;0;public_particulier;0,00824845;Ergothérapeute;Public particulier
+psychiatre;112;0;public_particulier;0,00711382;Psychiatre;Public particulier
+medecin_sante_publique;107;0;public_particulier;0,0659273;Médecin de santé publique;Public particulier
+osteopathe;100;0;public_particulier;0,00242683;Ostéopathe;Public particulier
+pedicure_podologue;99;0;public_particulier;0,00661897;Pédicure-podologue;Public particulier
+psychomotricien;88;0;public_particulier;0,00467067;Psychomotricien;Public particulier
+interniste;77;0;public_particulier;0,0248708;Médecin interniste;Public particulier
+radiologue;64;0;public_particulier;0,006316;Radiologue;Public particulier
+cardiologue;63;0;public_particulier;0,00783875;Cardiologue;Public particulier
+medecin_mpr;53;0;public_particulier;0,0190647;Médecin de médecine physique et de réadaptation;Public particulier
+chirurgien_general;50;0;public_particulier;0,0244021;Chirurgien général;Public particulier
+chirurgien_orthopediste;46;0;public_particulier;0,0103371;Chirurgien orthopédiste;Public particulier
+pediatre;46;0;public_particulier;0,00464318;Pédiatre;Public particulier
+q_addictologie;46;0;public_particulier;0,0414414;Médecin qualifié en addictologie;Public particulier
+ophtalmologue;45;0;public_particulier;0,00706658;Ophtalmologue;Public particulier
+urgentiste;37;0;public_particulier;0,011025;Médecin urgentiste;Public particulier
+gastro_enterologue;35;0;public_particulier;0,00838123;Gastro-entérologue;Public particulier
+orthophoniste;34;0;public_particulier;0,00107988;Orthophoniste;Public particulier
+pneumologue;34;0;public_particulier;0,00946021;Pneumologue;Public particulier
+geriatre;33;0;public_particulier;0,00892374;Gériatre;Public particulier
+orthoptiste;33;0;public_particulier;0,0045929;Orthoptiste;Public particulier
+rhumatologue;33;0;public_particulier;0,0123967;Rhumatologue;Public particulier
+assistant_dentaire;30;0;public_particulier;0,00262238;Assistant dentaire;Public particulier
+chirurgien_visceral;29;0;public_particulier;0,0167436;Chirurgien viscéral et digestif;Public particulier
+dermatologue;29;0;public_particulier;0,00759958;Dermatologue;Public particulier
+gynecologue;29;0;public_particulier;0,00344828;Gynécologue;Public particulier
+physicien_medical;29;0;public_particulier;0,0358467;Physicien médical;Public particulier
+hematologue;27;0;public_particulier;0,0221311;Hématologue;Public particulier
+appareilleur;26;0;public_particulier;0,00588768;Appareilleur;Public particulier
+orl;24;0;public_particulier;0,00785083;Oto-rhino-laryngologiste (ORL);Public particulier
+neurologue;19;0;public_particulier;0,0052356;Neurologue;Public particulier
+oncologue;18;0;public_particulier;0,00963082;Oncologue médical;Public particulier
+endocrinologue;17;0;public_particulier;0,00685484;Endocrinologue;Public particulier
+chiropracteur;16;0;public_particulier;0,00810127;Chiropracteur;Public particulier
+neurochirurgien;15;0;public_particulier;0,0197109;Neurochirurgien;Public particulier
+opticien_lunetier;15;0;public_particulier;0,000352667;Opticien-lunetier;Public particulier
+q_psychiatrie_enfant;14;0;public_particulier;0,00679942;Psychiatre qualifié pour l'enfant et l'adolescent (toutes voies);Public particulier
+medecin_autre;13;0;public_particulier;0,0219966;Médecin, autre spécialité;Public particulier
+anatomopathologiste;10;0;public_particulier;0,00560224;Anatomopathologiste;Public particulier
+urologue;10;0;public_particulier;0,00514933;Urologue;Public particulier
+chirurgien_maxillo_facial;9;0;public_particulier;0,00849858;Chirurgien maxillo-facial et stomatologue;Public particulier
+chirurgien_plasticien;7;0;public_particulier;0,00591716;Chirurgien plasticien;Public particulier
+chirurgien_thoracique;7;0;public_particulier;0,010219;Chirurgien thoracique et cardiovasculaire;Public particulier
+medecin_nucleaire;7;0;public_particulier;0,00738397;Médecin nucléaire;Public particulier
+nephrologue;7;0;public_particulier;0,00299401;Néphrologue;Public particulier
+reanimateur;7;0;public_particulier;0,00564061;Médecin réanimateur;Public particulier
+medecin_vasculaire;6;0;public_particulier;0,00373599;Médecin vasculaire;Public particulier
+radiotherapeute;6;0;public_particulier;0,00498753;Radiothérapeute;Public particulier
+chirurgien_pediatrique;5;0;public_particulier;0,010395;Chirurgien pédiatrique;Public particulier
+infectiologue;5;0;public_particulier;0,00948767;Infectiologue;Public particulier
+chirurgien_vasculaire;3;0;public_particulier;0,00393185;Chirurgien vasculaire;Public particulier
+medecin_non_precise;3;0;public_particulier;0,75;Médecin, spécialité non renseignée;Public particulier
+pedopsychiatre;3;0;public_particulier;0,00400534;Pédopsychiatre;Public particulier
+pharmacien;5295;5226;sans_soins;0,0693017;Pharmacien;Sans soins à la population
+infirmier;4799;4106;sans_soins;0,0086516;Infirmier;Sans soins à la population
+medecin_generaliste;4388;3541;sans_soins;0,0420166;Médecin généraliste;Sans soins à la population
+ens_medecin_specialiste;955;791;sans_soins;0,00645667;Médecin spécialiste (toutes spécialités);Sans soins à la population
+assistant_de_service_social;560;546;sans_soins;0,0215451;Assistant de service social;Sans soins à la population
+masseur_kinesitherapeute;541;489;sans_soins;0,0047754;Masseur-kinésithérapeute;Sans soins à la population
+psychologue;454;345;sans_soins;0,0055424;Psychologue;Sans soins à la population
+medecin_travail;448;400;sans_soins;0,090725;Médecin du travail;Sans soins à la population
+medecin_sante_publique;366;335;sans_soins;0,225508;Médecin de santé publique;Sans soins à la population
+technicien_labo;223;213;sans_soins;0,00393986;Technicien de laboratoire;Sans soins à la population
+chirurgien_dentiste;211;177;sans_soins;0,00415322;Chirurgien-dentiste;Sans soins à la population
+interniste;187;181;sans_soins;0,0604005;Médecin interniste;Sans soins à la population
+psychiatre;102;56;sans_soins;0,00647866;Psychiatre;Sans soins à la population
+manipulateur_erm;79;76;sans_soins;0,00220899;Manipulateur en électroradiologie;Sans soins à la population
+pediatre;77;49;sans_soins;0,00777228;Pédiatre;Sans soins à la population
+biologiste;67;61;sans_soins;0,0212496;Biologiste médical;Sans soins à la population
+dieteticien;66;52;sans_soins;0,00364319;Diététicien;Sans soins à la population
+opticien_lunetier;52;33;sans_soins;0,00122258;Opticien-lunetier;Sans soins à la population
+orthoptiste;40;23;sans_soins;0,00556715;Orthoptiste;Sans soins à la population
+anesthesiste;36;27;sans_soins;0,0026494;Anesthésiste-réanimateur;Sans soins à la population
+appareilleur;36;30;sans_soins;0,00815217;Appareilleur;Sans soins à la population
+psychomotricien;34;24;sans_soins;0,00180458;Psychomotricien;Sans soins à la population
+ergotherapeute;33;28;sans_soins;0,00182684;Ergothérapeute;Sans soins à la population
+assistant_dentaire;32;31;sans_soins;0,0027972;Assistant dentaire;Sans soins à la population
+psychotherapeute;30;19;sans_soins;0,00160858;Psychothérapeute;Sans soins à la population
+medecin_mpr;27;16;sans_soins;0,00971223;Médecin de médecine physique et de réadaptation;Sans soins à la population
+cardiologue;22;13;sans_soins;0,00273734;Cardiologue;Sans soins à la population
+q_addictologie;22;12;sans_soins;0,0198198;Médecin qualifié en addictologie;Sans soins à la population
+geriatre;21;13;sans_soins;0,00567875;Gériatre;Sans soins à la population
+physicien_medical;21;21;sans_soins;0,025958;Physicien médical;Sans soins à la population
+rhumatologue;21;13;sans_soins;0,00788881;Rhumatologue;Sans soins à la population
+dermatologue;20;13;sans_soins;0,00524109;Dermatologue;Sans soins à la population
+gastro_enterologue;20;17;sans_soins;0,00478927;Gastro-entérologue;Sans soins à la population
+gynecologue;20;14;sans_soins;0,00237812;Gynécologue;Sans soins à la population
+audioprothesiste;19;4;sans_soins;0,0029526;Audioprothésiste;Sans soins à la population
+pneumologue;19;12;sans_soins;0,00528659;Pneumologue;Sans soins à la population
+neurologue;18;14;sans_soins;0,00496004;Neurologue;Sans soins à la population
+endocrinologue;17;13;sans_soins;0,00685484;Endocrinologue;Sans soins à la population
+orthophoniste;16;8;sans_soins;0,000508178;Orthophoniste;Sans soins à la population
+nephrologue;15;11;sans_soins;0,00641574;Néphrologue;Sans soins à la population
+radiologue;15;10;sans_soins;0,00148031;Radiologue;Sans soins à la population
+chirurgien_general;14;12;sans_soins;0,0068326;Chirurgien général;Sans soins à la population
+hematologue;14;11;sans_soins;0,0114754;Hématologue;Sans soins à la population
+anatomopathologiste;13;12;sans_soins;0,00728291;Anatomopathologiste;Sans soins à la population
+q_psychiatrie_enfant;13;6;sans_soins;0,00631374;Psychiatre qualifié pour l'enfant et l'adolescent (toutes voies);Sans soins à la population
+chirurgien_visceral;12;10;sans_soins;0,00692841;Chirurgien viscéral et digestif;Sans soins à la population
+medecin_autre;11;9;sans_soins;0,0186125;Médecin, autre spécialité;Sans soins à la population
+urgentiste;11;7;sans_soins;0,00327771;Médecin urgentiste;Sans soins à la population
+oncologue;8;8;sans_soins;0,00428036;Oncologue médical;Sans soins à la population
+orl;7;5;sans_soins;0,00228983;Oto-rhino-laryngologiste (ORL);Sans soins à la population
+chirurgien_orthopediste;6;5;sans_soins;0,00134831;Chirurgien orthopédiste;Sans soins à la population
+ophtalmologue;6;4;sans_soins;0,000942211;Ophtalmologue;Sans soins à la population
+reanimateur;6;4;sans_soins;0,00483481;Médecin réanimateur;Sans soins à la population
+urologue;6;6;sans_soins;0,0030896;Urologue;Sans soins à la population
+chirurgien_pediatrique;4;4;sans_soins;0,00831601;Chirurgien pédiatrique;Sans soins à la population
+infectiologue;4;4;sans_soins;0,00759013;Infectiologue;Sans soins à la population
+neurochirurgien;4;3;sans_soins;0,00525624;Neurochirurgien;Sans soins à la population
+osteopathe;4;4;sans_soins;9,70732e-05;Ostéopathe;Sans soins à la population
+pedopsychiatre;4;3;sans_soins;0,00534045;Pédopsychiatre;Sans soins à la population
+radiotherapeute;4;2;sans_soins;0,00332502;Radiothérapeute;Sans soins à la population
+chirurgien_plasticien;3;3;sans_soins;0,00253593;Chirurgien plasticien;Sans soins à la population
+allergologue;2;0;sans_soins;0,00414938;Allergologue;Sans soins à la population
+sage_femme;2;1;sans_soins;7,40056e-05;Sage-femme;Sans soins à la population
+chirurgien_thoracique;1;1;sans_soins;0,00145985;Chirurgien thoracique et cardiovasculaire;Sans soins à la population
+chirurgien_vasculaire;1;1;sans_soins;0,00131062;Chirurgien vasculaire;Sans soins à la population
+medecin_non_precise;1;1;sans_soins;0,25;Médecin, spécialité non renseignée;Sans soins à la population
+medecin_nucleaire;1;0;sans_soins;0,00105485;Médecin nucléaire;Sans soins à la population
+medecin_vasculaire;1;1;sans_soins;0,000622665;Médecin vasculaire;Sans soins à la population

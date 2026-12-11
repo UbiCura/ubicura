@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="fr" data-texte="justifie" data-clair="light" data-racine="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Croiser librement · Ubi Cura</title>
+<meta name="description" content="Tout indicateur du site contre tout autre, à chaque niveau géographique, avec la mesure du lien et les limites des sources.">
+
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%230E5A5A%22/%3E%3Crect%20x%3D%227%22%20y%3D%2217%22%20width%3D%224.5%22%20height%3D%228%22%20rx%3D%221%22%20fill%3D%22%23B39BCB%22/%3E%3Crect%20x%3D%2213.75%22%20y%3D%2212%22%20width%3D%224.5%22%20height%3D%2213%22%20rx%3D%221%22%20fill%3D%22%23D4C3EA%22/%3E%3Crect%20x%3D%2220.5%22%20y%3D%227%22%20width%3D%224.5%22%20height%3D%2218%22%20rx%3D%221%22%20fill%3D%22%23FFFFFF%22/%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="Ubi Cura">
+<meta property="og:title" content="Croiser librement">
+<meta property="og:description" content="Tout indicateur du site contre tout autre, à chaque niveau géographique, avec la mesure du lien et les limites des sources.">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="stylesheet" href="polices/polices.css">
+<link rel="stylesheet" href="style.css?v=983d5040ee">
+<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("fond")||"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}</script>
+<!-- referencement --><link rel="canonical" href="https://ubicura.fr/croiser.html"><meta property="og:url" content="https://ubicura.fr/croiser.html"><meta property="og:image" content="https://ubicura.fr/apercu.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Carte des départements de France, densité de psychiatres comparée à l&#x27;ensemble des départements"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image:alt" content="Carte des départements de France, densité de psychiatres comparée à l&#x27;ensemble des départements">
+</head>
+<body>
+<a class="visuel-cache aller-contenu" href="#contenu">Aller au contenu</a>
+<nav class="site" aria-label="Navigation du site">
+  <div class="in">
+    <a class="marque" href="index.html" title="Offre de soins et santé mentale en France, territoire par territoire">Ubi Cura</a>
+    <button class="chercher" id="bouton-chercher" type="button" aria-expanded="false" aria-controls="panneau-chercher">Chercher</button>
+    <button class="menu" id="bouton-menu" type="button" aria-expanded="false" aria-controls="liens-site">Menu</button>
+    <div class="liens" id="liens-site">
+    
+    
+    
+    <a class="l" href="domaine/offre-de-soins.html">Offre de soins</a>
+    <a class="l" href="domaines.html">Domaines</a>
+    <a class="l" href="territoires/index.html">Territoires</a>
+    <a class="l" href="comparer.html">Comparer</a>
+    <a class="l" href="explorer.html">Explorer</a>
+    <a class="l on" href="croiser.html" aria-current="page">Croiser</a>
+    <a class="l" href="methode.html">Méthode et données</a>
+    
+    <button class="theme" id="bascule-theme" type="button">Fond clair</button>
+    </div>
+    
+    <span class="epingle-nav" id="epingle-nav" hidden></span>
+  </div>
+</nav>
+<div class="panneau-recherche" id="panneau-chercher" role="search" hidden>
+  <label class="visuel-cache" for="q-tete">Chercher un territoire, une commune, un indicateur, une question ou un outil</label>
+  <input id="q-tete" type="search" autocomplete="off" placeholder="Une commune, un territoire, un indicateur, une question">
+  <p class="aide-recherche">Par exemple « psychiatres Rodez », « CMP », « logement », « niveau de vie ».</p>
+  <p class="visuel-cache" id="etat-tete" role="status"></p>
+  <div id="res-tete"></div>
+</div>
+<script>window.UC_AIDE={"html": "<p class=\"aide-numeros\" role=\"note\">Si vous pensez au suicide, ou si un proche vous inquiète, le <a href=\"tel:3114\">3114</a> répond jour et nuit, gratuitement. En cas d’urgence, appelez le <a href=\"tel:15\">15</a> ou le <a href=\"tel:112\">112</a>, ou envoyez un SMS au <a href=\"sms:114\">114</a> si vous ne pouvez pas parler au téléphone.</p>", "ids": ["suicides", "pensees_suicidaires_declarees", "tentative_suicide_vie_declaree", "urgences_gestes_auto_infliges", "hospit_gestes_auto_infliges"]};</script>
+<script src="presentation/chercher.js" defer></script>
+<script>
+// menu « Le projet », ouvert au clic ou au clavier, fermé par Échap ou par un clic ailleurs
+(function(){var b=document.getElementById("bouton-projet"),m=document.getElementById("menu-projet");if(!b||!m)return;
+function ouvrir(o,focus){m.hidden=!o;b.setAttribute("aria-expanded",String(o));if(o&&focus){var a=m.querySelector("a");if(a)a.focus()}}
+b.addEventListener("click",function(){ouvrir(m.hidden,false)});
+b.addEventListener("keydown",function(e){if(e.key==="ArrowDown"){e.preventDefault();ouvrir(true,true)}});
+m.addEventListener("keydown",function(e){var l=[].slice.call(m.querySelectorAll("a")),i=l.indexOf(document.activeElement);
+  if(e.key==="ArrowDown"){e.preventDefault();l[(i+1)%l.length].focus()}else if(e.key==="ArrowUp"){e.preventDefault();l[(i-1+l.length)%l.length].focus()}});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!m.hidden){ouvrir(false);b.focus()}});
+document.addEventListener("click",function(e){if(!m.hidden&&!b.parentNode.contains(e.target))ouvrir(false)})})();
+// téléphone, liens du site repliés derrière « Menu » (audit du 22 octobre 2026) ; sommaire d'une page replié derrière
+// « Sommaire », ouvert au clic, refermé quand on choisit une section
+(function(){var b=document.getElementById("bouton-menu"),n=b&&b.closest("nav.site");if(!b)return;
+b.addEventListener("click",function(){var o=!n.classList.contains("ouvert");n.classList.toggle("ouvert",o);b.setAttribute("aria-expanded",String(o))})})();
+document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("aside.sommaire").forEach(function(a){
+  if(!a.querySelector("ul"))return;var t=document.createElement("button");t.type="button";t.className="bouton-sommaire";
+  t.setAttribute("aria-expanded","false");t.textContent="Sommaire";a.insertBefore(t,a.firstChild);
+  t.addEventListener("click",function(){var o=!a.classList.contains("ouvert");a.classList.toggle("ouvert",o);t.setAttribute("aria-expanded",String(o))});
+  a.addEventListener("click",function(e){if(e.target.closest("a")){a.classList.remove("ouvert");t.setAttribute("aria-expanded","false")}})})});
+(function(){var b=document.getElementById("bascule-theme"),r=document.documentElement;
+function maj(){var c=r.getAttribute("data-theme")!=="dark";b.textContent=c?"Fond sombre":"Fond clair"}
+maj();b.addEventListener("click",function(){var t=r.getAttribute("data-theme")!=="dark"?"dark":(r.getAttribute("data-clair")||"light");r.setAttribute("data-theme",t);
+try{localStorage.setItem("fond",t)}catch(e){}maj();window.dispatchEvent(new Event("theme"))})})();
+</script>
+<main id="contenu" class="croiser" data-citation-page="Pithon L. (2026). Croiser librement. Ubi Cura, version du 11 décembre 2026" data-adresse="https://ubicura.fr">
+
+<style>
+main.croiser .tete{padding:8px 0 20px}
+main.croiser .cherche{display:flex;gap:10px;margin-top:20px;max-width:760px}
+main.croiser .cherche input{flex:1;min-height:48px;padding:0 2px;font:inherit;font-size:var(--t-texte);color:var(--ink);background:transparent;border:0;border-bottom:1px solid var(--line-fort);border-radius:0}
+main.croiser .cherche input:focus{outline:none;border-bottom:2px solid var(--ink)}
+main.croiser .cherche input:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+main.croiser #trouves{max-width:760px;margin-top:8px}
+main.croiser #trouves:empty{display:none}
+main.croiser #trouves ul{list-style:none;margin:0;padding:0;border:0;border-top:2px solid var(--ink);border-radius:0;background:none}
+main.croiser #trouves li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line);font-size:var(--t-note)}
+main.croiser #trouves li:last-child{border-bottom:0}
+main.croiser #trouves .paire-prop{font-weight:600}
+main.croiser #trouves .act{display:flex;gap:4px;flex:none}
+main.croiser .mini{background:none;border:1px solid var(--line-fort);border-radius:2px;color:var(--ink);font:inherit;font-size:var(--t-note);min-height:36px;padding:0 10px;cursor:pointer}
+main.croiser .mini:hover{border-color:var(--ink)}
+main.croiser .lien-permanent a{overflow-wrap:anywhere}
+main.croiser .pistes{display:flex;flex-wrap:wrap;gap:6px 18px;margin:16px 0 0;font-size:var(--t-note);align-items:baseline}
+main.croiser .pistes span{color:var(--muted);font-size:var(--t-note)}
+main.croiser .pistes button{text-align:left;background:none;border:0;padding:6px 0;min-height:36px;font:inherit;color:var(--ink);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:5px;cursor:pointer}
+main.croiser .pistes button:hover{text-decoration-color:var(--ink)}
+
+main.croiser .atelier{display:grid;grid-template-columns:300px minmax(0,1fr);gap:36px;padding:24px 0 40px;border-top:1px solid var(--line)}
+main.croiser .reglages{align-self:start;position:sticky;top:calc(var(--haut-nav,64px) + 8px);font-size:var(--t-note)}
+main.croiser .reglages h2{font-size:var(--t-texte);font-family:var(--sans);font-weight:600;margin:0 0 4px}
+main.croiser .champ{padding:12px 0;border-bottom:1px solid var(--line)}
+main.croiser .champ:last-child{border-bottom:0}
+main.croiser .champ .nom{display:block;font-size:var(--t-note);color:var(--muted);margin-bottom:6px}
+main.croiser .af-choix{width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line-fort);border-radius:0;color:var(--ink);font:inherit;font-size:var(--t-note);line-height:1.3;min-height:48px;padding:8px 28px 8px 0;cursor:pointer;position:relative}
+main.croiser .af-choix::after{content:"";position:absolute;right:6px;top:50%;width:7px;height:7px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:translateY(-70%) rotate(45deg)}
+main.croiser .af-choix:hover{border-bottom-color:var(--ink)}
+main.croiser .af-choix .dom{display:block;font-size:var(--t-note);color:var(--muted);margin-top:2px}
+main.croiser .seg{display:flex;flex-wrap:wrap;gap:0 16px}
+main.croiser .seg button{background:none;border:0;border-bottom:1px solid transparent;border-radius:0;color:var(--muted);font:inherit;font-size:var(--t-note);min-height:40px;padding:0;cursor:pointer}
+main.croiser .seg button:hover{color:var(--ink)}
+main.croiser .seg button[aria-pressed="true"]{border-bottom-color:var(--ink);color:var(--ink)}
+main.croiser .seg button:disabled{color:var(--muted);opacity:.55;cursor:not-allowed}
+main.croiser .reglages select{width:100%;min-height:44px;font:inherit;font-size:var(--t-note);color:var(--ink);background:transparent;border:0;border-bottom:1px solid var(--line-fort);border-radius:0;padding:0 2px}
+main.croiser .reglages select option{background:var(--bg);color:var(--ink)}
+main.croiser .reglages label.coche{display:flex;gap:8px;align-items:flex-start;min-height:40px;padding-top:8px;cursor:pointer}
+main.croiser .reglages label.coche input{margin-top:4px;accent-color:var(--ink)}
+main.croiser .note-niv{font-size:var(--t-note);color:var(--muted);margin:6px 0 0}
+main.croiser .reglages-tel{display:none}
+
+/* sélecteur d'indicateur en deux temps, domaine puis indicateur */
+main.croiser dialog.af-menu{border:1px solid var(--line);border-top:2px solid var(--ink);border-radius:0;background:var(--bg);color:var(--ink);padding:0;width:min(860px,calc(100vw - 32px));max-height:min(620px,calc(100vh - 64px));overflow:hidden}
+main.croiser dialog.af-menu[open]{display:flex;flex-direction:column}
+main.croiser dialog.af-menu::backdrop{background:rgba(0,0,0,.45)}
+main.croiser .menu-tete{flex:none;display:flex;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+main.croiser .menu-tete input{flex:1;min-height:44px;padding:0 2px;font:inherit;color:var(--ink);background:transparent;border:0;border-bottom:1px solid var(--line-fort);border-radius:0}
+main.croiser .menu-tete input:focus{outline:none;border-bottom:2px solid var(--ink)}
+main.croiser .menu-corps{flex:1;min-height:0;display:grid;grid-template-columns:236px minmax(0,1fr)}
+main.croiser .menu-doms{border-right:1px solid var(--line);padding:8px;overflow:auto}
+main.croiser .menu-doms button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;border-radius:0;color:var(--ink);font:inherit;font-size:var(--t-note);min-height:44px;padding:0 10px;cursor:pointer}
+main.croiser .menu-doms button[aria-pressed="true"]{background:none;font-weight:600;box-shadow:inset 2px 0 0 var(--ink)}
+main.croiser .menu-doms .nb{color:var(--muted);font-size:var(--t-note);font-variant-numeric:tabular-nums;white-space:nowrap;flex:none}
+main.croiser .menu-liste{overflow:auto;scrollbar-gutter:stable;padding:4px 10px 14px 14px}
+main.croiser .menu-liste h3{font-family:var(--sans);font-size:var(--t-note);color:var(--muted);font-weight:600;margin:14px 0 4px}
+main.croiser .menu-liste button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);color:var(--ink);font:inherit;font-size:var(--t-note);line-height:1.35;min-height:44px;padding:8px 4px;cursor:pointer}
+main.croiser .menu-liste button:hover{color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+main.croiser .menu-liste button[disabled]{color:var(--muted);cursor:not-allowed}
+main.croiser .menu-liste .niv{display:block;font-size:var(--t-note);color:var(--muted)}
+main.croiser .menu-liste h3 span{font-weight:400;font-variant-numeric:tabular-nums}
+main.croiser .menu-filtres{flex:none;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--line);font-size:var(--t-note)}
+main.croiser .menu-niv{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+main.croiser .menu-niv .nom{color:var(--muted);margin-right:4px}
+main.croiser .menu-niv button{background:none;border:0;border-bottom:1px solid transparent;border-radius:0;color:var(--muted);font:inherit;font-size:var(--t-note);min-height:36px;padding:0 4px;cursor:pointer}
+main.croiser .menu-niv button[aria-pressed="true"]{color:var(--ink);border-bottom-color:var(--ink)}
+main.croiser .menu-venir{display:flex;gap:6px;align-items:center;min-height:36px;cursor:pointer}
+main.croiser .menu-compte{flex-basis:100%;margin:0;color:var(--muted);font-size:var(--t-note)}
+main.croiser .menu-doms .dom-sm{border-bottom:1px solid var(--line);border-radius:0;margin-bottom:4px}
+main.croiser .menu-doms .nb small{font-size:var(--t-note)}
+/* sur téléphone, le menu laisse la place à la liste (domaines en rangées) */
+@media (max-width:700px){main.croiser .menu-corps{grid-template-columns:minmax(0,1fr)}main.croiser dialog.af-menu{width:calc(100vw - 16px);height:calc(100vh - 32px);max-height:none}main.croiser .menu-tete input{min-width:0;font-size:var(--t-texte)}main.croiser .menu-corps{grid-template-rows:auto minmax(0,1fr)}main.croiser .menu-doms{display:flex;flex-wrap:nowrap;gap:0 16px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;padding:0 10px;border-right:0;border-bottom:1px solid var(--line)}main.croiser .menu-doms button{flex:none;width:auto;white-space:nowrap;gap:6px;min-height:44px;padding:0;border-bottom:2px solid transparent}main.croiser .menu-doms button[aria-pressed="true"]{box-shadow:none;border-bottom-color:var(--ink)}main.croiser .menu-doms .dom-sm{border-bottom:2px solid transparent;margin:0}main.croiser .menu-doms .dom-sm[aria-pressed="true"]{border-bottom-color:var(--ink)}main.croiser }
+
+/* résultat et figures */
+.resultat-tete h2{font-size:var(--t-encadre);max-width:40ch}
+main.croiser #phrase{font-size:var(--t-texte);max-width:66ch;margin:12px 0 4px}
+/* quatre chiffres sur une ligne, ou deux par deux, jamais trois puis un seul (« 97 départements dans le calcul » seul sur
+   sa ligne à 1 280 px, audit du 12 novembre 2026, point 15) */
+main.croiser .mesures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 32px;margin:14px 0 6px;font-size:var(--t-note)}
+@media (min-width:1200px){main.croiser .mesures{grid-template-columns:repeat(4,minmax(0,1fr))}}
+main.croiser .mesures div{display:flex;flex-direction:column}
+main.croiser .mesures .n{font-family:var(--serif);font-size:var(--t-section);line-height:1.05;font-variant-numeric:tabular-nums;color:var(--r4)}
+main.croiser .mesures .l{font-size:var(--t-note);color:var(--muted);max-width:24ch;margin-top:4px}
+main.croiser .prudence{font-size:var(--t-note);color:var(--muted);max-width:80ch;margin:6px 0 0}
+main.croiser .figs{display:grid;grid-template-columns:1fr;gap:24px;margin-top:18px}
+@media (min-width:1500px){main.croiser .figs{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}}
+main.croiser #carte{max-width:620px;margin:0 auto}
+/* fenêtres des figures en encadré B+ (étape 4, 5 novembre 2026) : un filet appuyé au-dessus, ni cadre ni fond */
+main.croiser .af-fen{border:0;border-top:2px solid var(--ink);border-radius:0;background:none;min-width:0}
+/* titre de l'encadré puis la ligne « Comment lire », « Citer et exporter », comme les figures du site (figures.js) */
+main.croiser .af-fen .af-barre{display:block;padding:var(--e-3) 0 0;border:0}
+main.croiser .af-fen .af-barre strong{display:block;font-family:var(--serif);font-size:var(--t-encadre);font-weight:400;line-height:1.3;color:var(--ink);margin:0 0 var(--e-2)}
+main.croiser .af-fen .af-barre .af-outils{margin:0 0 var(--e-2);display:flex;flex-wrap:wrap;gap:var(--e-1) var(--e-4)}
+main.croiser .af-fen .af-barre .af-outils button{min-height:36px}
+main.croiser .af-fen .dedans{padding:10px 0 12px}
+main.croiser .af-fen .panneau{margin:10px 0 0}
+main.croiser svg.fig{width:100%;height:auto;display:block;font-family:var(--sans)}
+main.croiser svg.fig text{fill:var(--muted);font-size:12px}
+main.croiser svg.fig .axe line,main.croiser svg.fig .axe path{stroke:var(--line)}
+main.croiser svg.fig .ref{stroke:var(--muted);stroke-dasharray:4 4;stroke-width:1}
+main.croiser svg.fig .reftxt{fill:var(--muted);font-size:11px;paint-order:stroke;stroke:var(--panel);stroke-width:3px;stroke-linejoin:round}
+main.croiser svg.fig .lab{fill:var(--ink);font-size:13px}
+main.croiser svg.fig circle.pt{stroke:var(--panel);stroke-width:.8;cursor:pointer}
+main.croiser svg.fig circle.pt.sel{stroke:var(--ink);stroke-width:2.4}
+main.croiser svg.fig circle.pt.hors{opacity:.12}
+main.croiser svg.fig line.traj{stroke:var(--muted);stroke-width:1;opacity:.6}
+main.croiser svg.fig .signal{fill:var(--signal);font-weight:700;font-size:12px;pointer-events:none}
+main.croiser svg.fig path.terr{stroke:color-mix(in srgb,var(--ink) 30%,transparent);stroke-width:.45;cursor:pointer}
+main.croiser svg.fig path.terr.hors{opacity:.18}
+main.croiser svg.fig path.terr.sel{stroke:var(--ink);stroke-width:2}
+main.croiser svg.fig path.terr.vide{fill:var(--nodata)}
+main.croiser .legende-carte{display:flex;gap:18px;align-items:center;flex-wrap:wrap;font-size:var(--t-note);color:var(--muted);margin-top:8px}
+main.croiser #leg-carte{margin:0 0 8px}
+main.croiser .bivar{display:grid;grid-template-columns:repeat(3,38px);grid-template-rows:repeat(3,38px);gap:2px;grid-area:g}
+main.croiser .bivar-cadre{display:inline-grid;grid-template-areas:"y g" ". x";grid-template-columns:auto 118px;gap:4px 6px;font-size:var(--t-note);color:var(--muted);vertical-align:middle;margin-right:12px}
+main.croiser .bivar-x{grid-area:x;max-width:118px;line-height:1.25}
+main.croiser .bivar-y{grid-area:y;writing-mode:vertical-rl;transform:rotate(180deg);max-height:118px;line-height:1.25;text-align:left}
+main.croiser .bivar i{display:block;border-radius:2px}
+main.croiser .seq{display:flex;gap:2px;align-items:center}
+main.croiser .seq i{display:block;width:26px;height:12px;border-radius:2px}
+main.croiser .vue-carte{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 6px}
+main.croiser .vue-carte button{background:none;border:0;border-bottom:1px solid var(--line);color:var(--ink);font:inherit;font-size:var(--t-note);min-height:40px;padding:0 8px;cursor:pointer}
+main.croiser .vue-carte button[aria-pressed="true"]{border-bottom:2px solid var(--ink);font-weight:600}
+main.croiser #bulle{position:fixed;z-index:30;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:8px 10px;font-size:var(--t-note);max-width:300px;box-shadow:0 6px 20px rgba(0,0,0,.3);line-height:1.4}
+main.croiser #bulle[hidden]{display:none}
+main.croiser #bulle b{display:block;font-size:var(--t-note);color:var(--ink);margin-bottom:2px}
+main.croiser #bulle .sig{color:var(--signal);font-weight:700}
+
+/* chaque colonne de l'atelier décide du justifié de ses notes (300 et 408 px, contrôle du 25 novembre 2026) */
+main.croiser :is(.atelier,.dessous) > *{container-type:inline-size}
+main.croiser .dessous{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:28px;margin-top:22px}
+main.croiser .carte-terr h3,main.croiser .histo h3,main.croiser .garde h3{font-family:var(--serif);font-size:var(--t-encadre);font-weight:400;margin:0 0 8px}
+main.croiser .carte-terr table{table-layout:fixed}
+main.croiser .carte-terr th:first-child{width:46%}
+main.croiser .carte-terr td.v,main.croiser .carte-terr th.v{width:auto}
+main.croiser .vide-txt{color:var(--muted);font-size:var(--t-note)}
+main.croiser .histo ol{margin:0;padding:0;list-style:none;font-size:var(--t-note)}
+main.croiser .histo li{border-bottom:1px solid var(--line)}
+main.croiser .histo li button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;width:100%;text-align:left;background:none;border:0;color:var(--ink);font:inherit;font-size:var(--t-note);line-height:1.35;padding:8px 2px;min-height:44px;cursor:pointer}
+main.croiser .histo li button:hover .q{color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+main.croiser .histo li[aria-current="true"] .q{font-weight:600}
+main.croiser .histo .r{font-variant-numeric:tabular-nums;color:var(--muted);text-align:right;white-space:nowrap}
+main.croiser .limites-liste{margin-top:14px}
+main.croiser .garde{margin-top:28px;padding-top:20px;border-top:1px solid var(--line)}
+main.croiser .garde ul{margin:0;padding-left:18px;max-width:90ch;font-size:var(--t-note)}
+main.croiser .garde li{margin:4px 0}
+
+@media (max-width:1100px){main.croiser .dessous{grid-template-columns:1fr}}
+@media (max-width:900px){
+  main.croiser .atelier{grid-template-columns:1fr;gap:12px}
+  main.croiser .reglages{position:static;display:none}
+  main.croiser .reglages.ouvert{display:block}
+  main.croiser .reglages-tel{display:flex;gap:8px;align-items:center;justify-content:space-between;position:sticky;top:var(--haut-nav,56px);z-index:5;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line);font-size:var(--t-note)}
+  main.croiser .reglages-tel button{background:none;border:0;border-bottom:1px solid var(--ink);border-radius:0;color:var(--ink);font:inherit;font-size:var(--t-note);min-height:44px;padding:0 2px;cursor:pointer;flex:none}
+  main.croiser .reglages-tel span{color:var(--muted);line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  main.croiser .mesures .n{font-size:var(--t-encadre)}
+}
+
+main.croiser{max-width:var(--largeur-page)}
+main.croiser h1,main.croiser h2,main.croiser h3{border:0;padding:0}
+main.croiser .af-fen .af-barre .af-outils button{background:none;border:0;border-radius:0;color:var(--muted);font:inherit;font-size:var(--t-note);padding:var(--e-1) 0;cursor:pointer;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--muted) 45%,transparent);text-underline-offset:4px}
+main.croiser .af-fen .af-barre .af-outils button[aria-expanded="true"],main.croiser .af-fen .af-barre .af-outils button:hover{color:var(--ink);text-decoration-color:currentColor}
+main.croiser .panneau{background:none;border:0;border-left:2px solid var(--line-fort);border-radius:0;padding:4px 0 4px 12px;font-size:var(--t-note);max-width:72ch;text-align:left}
+main.croiser .panneau[hidden]{display:none}
+main.croiser .limite{display:flex;gap:10px;align-items:baseline;font-size:var(--t-note);color:var(--muted);margin:8px 0 0;text-align:left}
+main.croiser .limite b{color:var(--signal);flex:none}
+main.croiser .discret{color:var(--muted);font-size:var(--t-note)}
+main.croiser .chapeau{}
+main.croiser .note-escalier{font-size:var(--t-note);color:var(--muted);max-width:68ch;margin:6px 0 0;text-align:left}
+main.croiser .note-escalier[hidden]{display:none}
+main.croiser table{border-collapse:collapse;width:100%;font-size:var(--t-note);font-variant-numeric:tabular-nums}
+main.croiser th,main.croiser td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+main.croiser td.v,main.croiser th.v{text-align:right;white-space:nowrap}
+/* structure validée le 26 novembre 2026 (planches 6) : trois vues annoncées dans la fenêtre du nuage, légendes des
+   repères en texte de page, données par territoire et questions préparées sous les figures */
+main.croiser .af-fen .af-barre .onglets-cr{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0 0 var(--e-2);font-size:var(--t-note)}
+main.croiser .onglets-cr a{color:var(--muted);text-decoration:none;border-bottom:2px solid transparent;padding:0 0 3px;min-height:28px;display:inline-flex;align-items:flex-end}
+main.croiser .onglets-cr a:hover{color:var(--ink)}
+main.croiser .onglets-cr a[aria-current="true"]{color:var(--ink);border-bottom-color:var(--ink)}
+main.croiser #leg-nuage{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center}
+main.croiser .leg-reperes{display:flex;flex-wrap:wrap;gap:4px 24px;font-size:var(--t-note);color:var(--muted);margin:0 0 6px;text-align:left}
+main.croiser .leg-reperes > span{display:inline-flex;align-items:center;gap:8px}
+main.croiser .leg-reperes .ech-h{display:inline-block;flex:none;width:20px;border-top:2px dashed currentColor}
+main.croiser .leg-reperes .ech-v{display:inline-block;flex:none;height:14px;border-left:2px dashed currentColor}
+main.croiser .figs-plus{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--e-5);margin-top:var(--e-5)}
+main.croiser #donnees-terr .dedans{max-width:52rem}
+main.croiser .figs-plus .note-terr,main.croiser .figs-plus .comment-lire{text-align:left;font-size:var(--t-note)}
+main.croiser .figs-plus .filtre{width:100%;max-width:22rem;min-height:44px;margin:0 0 var(--e-2);padding:0 2px;font:inherit;font-size:var(--t-note);color:var(--ink);background:transparent;border:0;border-bottom:1px solid var(--line-fort);border-radius:0}
+main.croiser .figs-plus .filtre:focus{outline:none;border-bottom:2px solid var(--ink)}
+main.croiser .figs-plus table{width:100%;font-size:var(--t-note)}
+main.croiser .figs-plus .num{text-align:right}
+main.croiser .figs-plus thead th{vertical-align:bottom}
+main.croiser .figs-plus th button{background:none;border:0;padding:0;font:inherit;font-weight:600;color:var(--ink);cursor:pointer;text-align:inherit;min-height:32px}
+main.croiser .figs-plus th .u{display:block;font-weight:400;color:var(--muted)}
+main.croiser table.questions-prep td{vertical-align:top;line-height:1.4}
+main.croiser table.questions-prep .cb-titre th{font-weight:600;padding-top:14px;white-space:normal}
+main.croiser table.questions-prep .et{display:block;color:var(--muted)}
+main.croiser table.questions-prep button.charger{background:none;border:0;padding:0;font:inherit;color:var(--ink);text-align:left;cursor:pointer;min-height:32px;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
+main.croiser table.questions-prep button.charger:hover{text-decoration-color:var(--ink)}
+/* au téléphone, les quatre colonnes des données tiennent dans la largeur, sans rien masquer */
+main.croiser table.donnees-terr .pop-tel{display:none}
+/* au téléphone, le nombre d'habitants passe sous le nom du territoire : trois colonnes tiennent dans la largeur */
+@media (max-width:640px){main.croiser table.donnees-terr th,main.croiser table.donnees-terr td{padding:6px 3px}
+ main.croiser table.donnees-terr :is(th,td):nth-child(2){display:none}
+ main.croiser table.donnees-terr .pop-tel{display:block;color:var(--muted)}}
+@media (max-width:640px){main.croiser table.questions-prep thead{display:none}
+ main.croiser table.questions-prep tr{display:block;padding:8px 0;border-bottom:1px solid var(--line)}
+ main.croiser table.questions-prep th,main.croiser table.questions-prep td{display:block;border:0!important;padding:2px 0!important;text-align:left!important}
+ main.croiser table.questions-prep td:nth-child(2)::before{content:"Lien entre départements : "}
+ main.croiser table.questions-prep td:nth-child(3)::before{content:"Intervalle de confiance à 95 % : "}
+ main.croiser table.questions-prep td:nth-child(4)::before{content:"À densité de population égale : "}
+ main.croiser table.questions-prep td:nth-child(5)::before{content:"Départements : "}
+ main.croiser table.questions-prep td::before{color:var(--muted)}}
+</style>
+<header class="tete">
+    <h1>Croiser librement</h1>
+    <p class="chapeau">N'importe quel indicateur du site contre n'importe quel autre, à chaque niveau où les deux existent, avec la mesure du lien, sa précision et les limites des deux sources. <a href="liens.html">La matrice des liens</a> rassemble, pour chaque profession, ses liens avec les indicateurs des autres domaines.</p>
+    <form class="cherche" id="cherche" role="search">
+      <input type="search" name="q" id="q" autocomplete="off" placeholder="Chercher un indicateur ou une question, par exemple « pauvreté psychologues »" aria-label="Chercher un indicateur ou une question">
+    </form>
+    <div id="trouves" aria-live="polite"></div>
+    <div class="pistes" id="pistes"><span>Questions préparées</span></div>
+    <div class="pistes" id="pistes2"><span>Croisements moins attendus</span></div>
+  </header>
+
+  <div class="reglages-tel"><span id="resume-tel"></span><button type="button" id="ouvrir-reglages" aria-expanded="false" aria-controls="reglages">Réglages</button></div>
+
+  <section class="atelier" aria-label="Atelier de croisement">
+    <aside class="reglages" id="reglages" aria-label="Réglages du croisement">
+      <div class="champ"><span class="nom">Axe horizontal</span><button class="af-choix" type="button" data-axe="x"></button></div>
+      <div class="champ"><span class="nom">Axe vertical</span><button class="af-choix" type="button" data-axe="y"></button></div>
+      <div class="champ"><span class="nom">Troisième indicateur, facultatif</span><button class="af-choix" type="button" data-axe="z"></button>
+        <div class="seg" id="zmode" style="margin-top:6px" role="group" aria-label="Rôle du troisième indicateur">
+          <button type="button" data-zm="c">En couleur</button><button type="button" data-zm="t">En taille</button><button type="button" data-zm="p">Tenu égal</button>
+        </div>
+      </div>
+      <div class="champ"><span class="nom">Niveau géographique</span>
+        <div class="seg" id="niveaux" role="group" aria-label="Niveau géographique"></div>
+        <p class="note-niv" id="note-niv"></p>
+      </div>
+      <div class="champ"><span class="nom">Mode d'exercice des professionnels</span>
+        <div class="seg" id="modes" role="group" aria-label="Mode d'exercice">
+          <button type="button" data-m="all">Tous</button><button type="button" data-m="lib">Libéraux</button><button type="button" data-m="sal">Salariés</button>
+        </div>
+      </div>
+      <div class="champ"><label class="nom" for="region">Territoires montrés</label><select id="region"></select></div>
+      <div class="champ"><span class="nom">Échelle de l’axe vertical</span>
+        <div class="seg" id="echelle" role="group" aria-label="Échelle de l’axe vertical"><button type="button" data-ech="log">Logarithmique</button><button type="button" data-ech="lin">Linéaire</button></div>
+      </div>
+      <div class="champ" id="champ-temps"><span class="nom">Dans le temps</span>
+        <label class="coche"><input type="checkbox" id="traj"> <span id="traj-lib">Montrer le chemin depuis 2016</span></label>
+        <p class="note-niv" id="note-temps"></p>
+      </div>
+    </aside>
+
+    <div class="resultat">
+      <div class="resultat-tete">
+        <h2 id="titre"></h2>
+        <p id="phrase"></p>
+        <div class="mesures" id="mesures"></div>
+        <p class="prudence">Analyse des territoires et non des personnes. Un lien entre deux indicateurs ne dit pas que l'un explique l'autre.</p>
+        <div class="limites-liste" id="limites"></div>
+      </div>
+
+      <div class="figs">
+        <section class="af-fen" aria-labelledby="t-nuage">
+          <div class="af-barre"><strong id="t-nuage">Nuage des territoires</strong>
+            <nav class="onglets-cr" aria-label="Vues du croisement"><a href="#t-nuage" aria-current="true">Nuage</a><a href="#donnees-terr">Données par territoire</a><a href="#questions-prep">Questions préparées</a></nav>
+            <div class="af-outils"><button type="button" data-panneau="citer" aria-expanded="false">Citer et exporter</button></div></div>
+          <div class="panneau" id="citer" hidden></div>
+          <div class="dedans"><div class="leg-reperes" id="leg-reperes"></div><svg class="fig" id="nuage" viewBox="0 0 560 430" role="img" aria-labelledby="t-nuage"></svg>
+            <div class="legende-carte" id="leg-nuage"></div></div>
+          <p class="comment-lire" id="lire-nuage"><strong>Comment lire.</strong> Chaque point est un territoire. Sa position donne ses deux valeurs, sa taille suit la population ou le troisième indicateur. Les deux lignes en tirets sont le repère de chaque indicateur, le même que sur la fiche des territoires : l’ensemble des territoires du même niveau calculé comme eux, ou le territoire médian pour un indicateur qui ne s’additionne pas. Survoler un point donne ses valeurs, un clic le repère aussi sur la carte. La courbe suit la valeur typique des territoires d’abscisse voisine (régression locale) : elle montre si le lien monte, descend ou s’aplatit, sans supposer une droite. Chaque territoire y compte autant, quelle que soit sa population, et la courbe change avec l’échelle choisie ; elle passe en tirets là où elle ne repose que sur quelques territoires. Les territoires très éloignés des autres sur l’un des deux axes, tel que l’axe est affiché (au-delà de trois écarts interquartiles), sont nommés, pour qu’on sache lesquels étirent la figure ; aucun nom n’est donné quand est croisé un indicateur sensible, ou un indicateur du suicide ou des gestes auto-infligés.</p>
+        </section>
+        <section class="af-fen" aria-labelledby="t-carte">
+          <div class="af-barre"><strong id="t-carte">Carte</strong>
+            <div class="af-outils"><button type="button" data-panneau="citer-carte" aria-expanded="false">Citer et exporter</button></div></div>
+          <div class="panneau" id="citer-carte" hidden></div>
+          <div class="dedans">
+            <div class="vue-carte" id="vue-carte" role="group" aria-label="Ce que montre la carte">
+              <button type="button" data-v="b">Les deux</button><button type="button" data-v="x">Axe horizontal</button><button type="button" data-v="y">Axe vertical</button>
+            </div>
+            <div class="legende-carte" id="leg-carte"></div>
+            <svg class="fig" id="carte" role="img" aria-labelledby="t-carte"></svg>
+          </div>
+          <p class="comment-lire" id="lire-carte"><strong>Comment lire.</strong> La carte des deux indicateurs range chaque territoire en trois tiers pour chacun. L'indigo monte avec l'axe horizontal, le corail avec l'axe vertical, les deux ensemble donnent la teinte sombre. Les tiers sont ceux des territoires montrés, ils ne disent pas un niveau souhaitable.</p>
+        </section>
+      </div>
+
+      <div class="figs-plus">
+        <section class="af-fen" id="donnees-terr" aria-labelledby="t-donnees">
+          <div class="af-barre"><strong id="t-donnees">Données par territoire</strong>
+            <div class="af-outils"><button type="button" data-panneau="citer-donnees" aria-expanded="false">Citer et exporter</button></div></div>
+          <div class="panneau" id="citer-donnees" hidden></div>
+          <div class="dedans"><input type="search" class="filtre" id="filtre-terr" placeholder="Filtrer les territoires" aria-label="Filtrer les territoires">
+            <table class="donnees-terr" id="table-terr" aria-labelledby="t-donnees" data-cite="1"></table>
+            <p class="discret note-terr" id="note-terr"></p><button type="button" class="mini" id="tout-terr" aria-controls="table-terr" hidden></button></div>
+        </section>
+        <section class="af-fen" id="questions-prep" aria-labelledby="t-prep">
+          <div class="af-barre"><strong id="t-prep">Questions préparées</strong>
+            <div class="af-outils"><button type="button" data-panneau="citer-prep" aria-expanded="false">Citer et exporter</button></div></div>
+          <div class="panneau" id="citer-prep" hidden></div>
+          <div class="dedans"><p class="comment-lire">Un clic charge la question dans le nuage, par département. Pour ces questions, chaque lien porte son intervalle de confiance à 95&nbsp;%, sa valeur à densité de population égale et la correction pour tests multiples. Un croisement choisi librement porte la probabilité corrigée publiée de sa famille de tests quand il en a une, sinon sa corrélation et son intervalle, sans verdict.</p><p class="aide-numeros" role="note">Si vous pensez au suicide, ou si un proche vous inquiète, le <a href="tel:3114">3114</a> répond jour et nuit, gratuitement. En cas d’urgence, appelez le <a href="tel:15">15</a> ou le <a href="tel:112">112</a>, ou envoyez un SMS au <a href="sms:114">114</a> si vous ne pouvez pas parler au téléphone.</p>
+            <table class="questions-prep" id="table-prep" aria-labelledby="t-prep" data-cite="1"></table></div>
+        </section>
+      </div>
+
+      <div class="dessous">
+        <section class="carte-terr" aria-live="polite" id="terr"><h3>Territoire repéré</h3><p class="vide-txt">Cliquez un point ou un territoire de la carte.</p></section>
+        <section class="histo"><h3>Vos croisements de cette visite</h3>
+          <p class="discret" style="margin:0 0 8px">Pour revenir à un croisement déjà vu. La probabilité corrigée est celle de la famille de tests publiée à laquelle appartient le croisement ; elle ne dépend pas des croisements essayés pendant la visite.</p>
+          <ol id="histo"></ol></section>
+      </div>
+
+      <section class="garde">
+        <h3>Ce que l'atelier ne fait pas</h3>
+        <ul>
+          <li>Il n'additionne jamais deux professions. Le rapport entre deux professions viendra comme un indicateur à part, avec son effectif minimal.</li>
+          <li>Il ne compare un territoire qu'aux territoires du même niveau, jamais au chiffre national.</li>
+          <li>Il écarte Mayotte des croisements, faute de données comparables.</li>
+          <li>Il ne propose pas de score de besoin et ne range pas les territoires du meilleur au moins bon.</li>
+        </ul>
+      </section>
+    </div>
+  </section>
+<div id="bulle" hidden></div>
+<dialog class="af-menu" id="menu" aria-label="Choisir un indicateur">
+  <div class="menu-tete"><input type="search" id="menu-q" placeholder="Chercher un indicateur" aria-label="Chercher dans tout le catalogue"><button class="mini" type="button" id="menu-fermer">Fermer</button></div>
+  <div class="menu-filtres"><div class="menu-niv" id="menu-niv" role="group" aria-label="Niveau géographique"><span class="nom">Disponible par</span><button type="button" data-nivf="" aria-pressed="true">Tous les niveaux</button><button type="button" data-nivf="epci" aria-pressed="false">Intercommunalité</button><button type="button" data-nivf="dep" aria-pressed="false">Département</button><button type="button" data-nivf="reg" aria-pressed="false">Région</button></div>
+    <label class="menu-venir"><input type="checkbox" id="menu-venir" checked> Montrer les bases à venir</label>
+    <p class="menu-compte" id="menu-compte" aria-live="polite"></p></div>
+  <div class="menu-corps"><div class="menu-doms" id="menu-doms"></div><div class="menu-liste" id="menu-liste"></div></div>
+</dialog>
+<script src="presentation/atelier_donnees.js"></script>
+<script src="presentation/atelier_familles.js"></script>
+<script src="presentation/chiffres.js"></script>
+<script src="presentation/lien.js"></script>
+<script src="presentation/atelier.js"></script>
+<script src="presentation/glossaire.js" defer></script>
+
+<footer>
+  Calculé le 11 décembre 2026, répertoire RPPS du 10 décembre 2026. Sources, répertoire RPPS, FINESS, Répertoire opérationnel des ressources, INSEE (dont Sirene), Assurance Maladie, CAF, Santé publique France, DREES, HAS, IGN (voir <a href="methode.html">Méthode, données et limites</a>).
+  Résultats sous Licence Ouverte 2.0, en citant la source et la date de la version, sauf les indicateurs tirés des bases de l&#39;Assurance Maladie (Cnam, data.ameli.fr, cartographie des pathologies, secteurs conventionnels, patients sans médecin traitant) et ce qui en dérive, diffusés sous licence ODbL 1.0 (partage à l&#39;identique). Les fichiers suffixés _odbl et les données intégrées à l&#39;atlas, qui contiennent ces indicateurs, sont sous ODbL. Les rapports et les cartes qui les affichent contiennent des informations issues de cette base sous ODbL.
+  <p class="pied-liens"><a href="atlas.html">Atlas</a> <a href="explorer.html">Explorer</a> <a href="rapports.html">Rapports</a> <a href="zone.html">Autour d’un lieu</a> <a href="methode-fichiers.html">Télécharger les données</a> <a href="methode-citer.html">Citer et réutiliser</a> <a href="donnees-sources.html">Sources des données</a> <a href="journal.html">Journal des mises à jour</a> <a href="a-venir.html">À venir</a> <a href="contribuer.html">Signaler une erreur ou proposer une base</a> <a href="a-propos.html">À propos</a></p>
+</footer>
+</main>
+<script>
+// tableaux plus larges que la colonne de texte, fondu à droite et phrase d'indication tant qu'il reste des colonnes
+(function(){function cadre(t){t.classList.remove("defile");if(t.offsetWidth>t.parentElement.clientWidth+2)t.classList.add("defile")}
+function maj(t){var d=t.scrollWidth>t.clientWidth+2;t.classList.toggle("deborde-d",d&&t.scrollLeft+t.clientWidth<t.scrollWidth-2);
+var n=t.nextElementSibling;if(!(n&&n.classList.contains("indice-defil"))){if(!d)return;n=document.createElement("p");n.className="indice-defil";n.textContent="Faites défiler le tableau vers la droite pour voir les autres colonnes.";t.after(n)}n.hidden=!d}
+// figures, choix de la profession (rapports, 9 octobre 2026)
+document.querySelectorAll("figure.graphique").forEach(function(fig){
+  var leg=fig.querySelector(".leg");
+  fig.querySelectorAll(".choix-variante button").forEach(function(b,i,tous){b.addEventListener("click",function(){
+    var vs=fig.querySelectorAll(".variante");vs.forEach(function(v,j){v.hidden=j!==i});
+    tous.forEach(function(x,j){x.setAttribute("aria-pressed",String(j===i))});
+    var t=vs[i].querySelector("title");if(leg&&t)leg.textContent=t.textContent})})});
+var ts=document.querySelectorAll(".corps table,.methode > table.simple");ts.forEach(function(t){cadre(t);maj(t);t.addEventListener("scroll",function(){maj(t)},{passive:true})});
+function tous(){ts.forEach(function(t){cadre(t);maj(t)})}
+addEventListener("resize",tous);if(document.fonts)document.fonts.ready.then(tous)})();
+</script>
+
+<script src="communs.161ef1aa8b.js"></script>
+
+
+<script src="cesure/hyphen.js" defer></script>
+<script src="cesure/hyphen-fr.js" defer></script>
+<script src="cesure/cesure.js" defer></script>
+<script>(function(){var h=location.hostname,d="ubicura.fr";if(h!==d&&h.slice(-d.length-1)!=="."+d)return;window.goatcounter={no_onload:navigator.doNotTrack==="1"||window.doNotTrack==="1"};var s=document.createElement("script");s.async=true;s.crossOrigin="anonymous";s.dataset.goatcounter="https://ubicura.goatcounter.com/count";s.src="https://gc.zgo.at/count.v5.js";s.integrity="sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ";document.head.appendChild(s)})()</script>
+</body>
+</html>

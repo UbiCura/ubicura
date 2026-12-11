@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="fr" data-texte="justifie" data-clair="light" data-racine="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contribuer · Ubi Cura</title>
+<meta name="description" content="Offre de soins et de santé mentale en France, par territoire, à partir des données publiques.">
+
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%230E5A5A%22/%3E%3Crect%20x%3D%227%22%20y%3D%2217%22%20width%3D%224.5%22%20height%3D%228%22%20rx%3D%221%22%20fill%3D%22%23B39BCB%22/%3E%3Crect%20x%3D%2213.75%22%20y%3D%2212%22%20width%3D%224.5%22%20height%3D%2213%22%20rx%3D%221%22%20fill%3D%22%23D4C3EA%22/%3E%3Crect%20x%3D%2220.5%22%20y%3D%227%22%20width%3D%224.5%22%20height%3D%2218%22%20rx%3D%221%22%20fill%3D%22%23FFFFFF%22/%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="Ubi Cura">
+<meta property="og:title" content="Contribuer">
+<meta property="og:description" content="Offre de soins et de santé mentale en France, par territoire, à partir des données publiques.">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="stylesheet" href="polices/polices.css">
+<link rel="stylesheet" href="style.css?v=983d5040ee">
+<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("fond")||"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}</script>
+<!-- referencement --><link rel="canonical" href="https://ubicura.fr/contribuer.html"><meta property="og:url" content="https://ubicura.fr/contribuer.html"><meta property="og:image" content="https://ubicura.fr/apercu.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Carte des départements de France, densité de psychiatres comparée à l&#x27;ensemble des départements"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image:alt" content="Carte des départements de France, densité de psychiatres comparée à l&#x27;ensemble des départements">
+</head>
+<body>
+<a class="visuel-cache aller-contenu" href="#contenu">Aller au contenu</a>
+<nav class="site" aria-label="Navigation du site">
+  <div class="in">
+    <a class="marque" href="index.html" title="Offre de soins et santé mentale en France, territoire par territoire">Ubi Cura</a>
+    <button class="chercher" id="bouton-chercher" type="button" aria-expanded="false" aria-controls="panneau-chercher">Chercher</button>
+    <button class="menu" id="bouton-menu" type="button" aria-expanded="false" aria-controls="liens-site">Menu</button>
+    <div class="liens" id="liens-site">
+    
+    
+    
+    <a class="l" href="domaine/offre-de-soins.html">Offre de soins</a>
+    <a class="l" href="domaines.html">Domaines</a>
+    <a class="l" href="territoires/index.html">Territoires</a>
+    <a class="l" href="comparer.html">Comparer</a>
+    <a class="l" href="explorer.html">Explorer</a>
+    <a class="l" href="croiser.html">Croiser</a>
+    <a class="l" href="methode.html">Méthode et données</a>
+    
+    <button class="theme" id="bascule-theme" type="button">Fond clair</button>
+    </div>
+    
+    <span class="epingle-nav" id="epingle-nav" hidden></span>
+  </div>
+</nav>
+<div class="panneau-recherche" id="panneau-chercher" role="search" hidden>
+  <label class="visuel-cache" for="q-tete">Chercher un territoire, une commune, un indicateur, une question ou un outil</label>
+  <input id="q-tete" type="search" autocomplete="off" placeholder="Une commune, un territoire, un indicateur, une question">
+  <p class="aide-recherche">Par exemple « psychiatres Rodez », « CMP », « logement », « niveau de vie ».</p>
+  <p class="visuel-cache" id="etat-tete" role="status"></p>
+  <div id="res-tete"></div>
+</div>
+<script>window.UC_AIDE={"html": "<p class=\"aide-numeros\" role=\"note\">Si vous pensez au suicide, ou si un proche vous inquiète, le <a href=\"tel:3114\">3114</a> répond jour et nuit, gratuitement. En cas d’urgence, appelez le <a href=\"tel:15\">15</a> ou le <a href=\"tel:112\">112</a>, ou envoyez un SMS au <a href=\"sms:114\">114</a> si vous ne pouvez pas parler au téléphone.</p>", "ids": ["suicides", "pensees_suicidaires_declarees", "tentative_suicide_vie_declaree", "urgences_gestes_auto_infliges", "hospit_gestes_auto_infliges"]};</script>
+<script src="presentation/chercher.js" defer></script>
+<script>
+// menu « Le projet », ouvert au clic ou au clavier, fermé par Échap ou par un clic ailleurs
+(function(){var b=document.getElementById("bouton-projet"),m=document.getElementById("menu-projet");if(!b||!m)return;
+function ouvrir(o,focus){m.hidden=!o;b.setAttribute("aria-expanded",String(o));if(o&&focus){var a=m.querySelector("a");if(a)a.focus()}}
+b.addEventListener("click",function(){ouvrir(m.hidden,false)});
+b.addEventListener("keydown",function(e){if(e.key==="ArrowDown"){e.preventDefault();ouvrir(true,true)}});
+m.addEventListener("keydown",function(e){var l=[].slice.call(m.querySelectorAll("a")),i=l.indexOf(document.activeElement);
+  if(e.key==="ArrowDown"){e.preventDefault();l[(i+1)%l.length].focus()}else if(e.key==="ArrowUp"){e.preventDefault();l[(i-1+l.length)%l.length].focus()}});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!m.hidden){ouvrir(false);b.focus()}});
+document.addEventListener("click",function(e){if(!m.hidden&&!b.parentNode.contains(e.target))ouvrir(false)})})();
+// téléphone, liens du site repliés derrière « Menu » (audit du 22 octobre 2026) ; sommaire d'une page replié derrière
+// « Sommaire », ouvert au clic, refermé quand on choisit une section
+(function(){var b=document.getElementById("bouton-menu"),n=b&&b.closest("nav.site");if(!b)return;
+b.addEventListener("click",function(){var o=!n.classList.contains("ouvert");n.classList.toggle("ouvert",o);b.setAttribute("aria-expanded",String(o))})})();
+document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("aside.sommaire").forEach(function(a){
+  if(!a.querySelector("ul"))return;var t=document.createElement("button");t.type="button";t.className="bouton-sommaire";
+  t.setAttribute("aria-expanded","false");t.textContent="Sommaire";a.insertBefore(t,a.firstChild);
+  t.addEventListener("click",function(){var o=!a.classList.contains("ouvert");a.classList.toggle("ouvert",o);t.setAttribute("aria-expanded",String(o))});
+  a.addEventListener("click",function(e){if(e.target.closest("a")){a.classList.remove("ouvert");t.setAttribute("aria-expanded","false")}})})});
+(function(){var b=document.getElementById("bascule-theme"),r=document.documentElement;
+function maj(){var c=r.getAttribute("data-theme")!=="dark";b.textContent=c?"Fond sombre":"Fond clair"}
+maj();b.addEventListener("click",function(){var t=r.getAttribute("data-theme")!=="dark"?"dark":(r.getAttribute("data-clair")||"light");r.setAttribute("data-theme",t);
+try{localStorage.setItem("fond",t)}catch(e){}maj();window.dispatchEvent(new Event("theme"))})})();
+</script>
+<main id="contenu" class="" data-citation-page="Pithon L. (2026). Contribuer. Ubi Cura, version du 11 décembre 2026" data-adresse="https://ubicura.fr">
+
+<h1>Contribuer</h1>
+
+<div class="rapport colonne"><aside class="sommaire" aria-label="Sommaire de la page"><ul><li><a href="#signaler-une-erreur">Signaler une erreur</a></li><li><a href="#proposer-une-base-de-donnees">Proposer une base de données</a></li><li><a href="#ce-qui-est-attendu-de-la-base">Ce qui est attendu de la base</a></li><li><a href="#ce-qu-il-faut-indiquer">Ce qu'il faut indiquer</a></li><li><a href="#comment-l-envoyer">Comment l'envoyer</a></li><li><a href="#comment-une-proposition-est-examinee">Comment une proposition est examinée</a></li></ul></aside><div class="corps"><p>Chercheurs, observatoires, agences, associations ou simples lecteurs peuvent signaler une erreur ou proposer une base de données publique qui éclairerait l'offre de soins ou les besoins de la population.</p>
+<h2 id="signaler-une-erreur">Signaler une erreur</h2>
+<p>Une valeur, une structure ou une phrase vous paraît fausse ? Écrivez à <a href="mailto:contact@ubicura.fr">contact@ubicura.fr</a> en donnant l'adresse de la page et la ligne concernée, et si possible la source qui vous fait douter. Chaque signalement est vérifié sur la source officielle. Une correction est datée dans le <a href="journal.html">journal des mises à jour</a> et part avec l'édition suivante, ou aussitôt si un chiffre publié est faux.</p>
+<h2 id="proposer-une-base-de-donnees">Proposer une base de données</h2>
+<p>Chaque proposition est examinée, et la décision est indiquée dans la page <a href="a-venir.html">À venir</a>.</p>
+<h2 id="ce-qui-est-attendu-de-la-base">Ce qui est attendu de la base</h2>
+<ul>
+<li><strong>Données publiques</strong>, sous une licence ouverte (Licence Ouverte, ODbL), ou avec l'accord écrit du producteur.</li>
+<li><strong>Un producteur identifié</strong>, administration, agence ou organisme de recherche.</li>
+<li><strong>Un niveau géographique</strong> utile, commune, intercommunalité, département ou région.</li>
+<li><strong>Un accès stable</strong>, une adresse ou une interface qui permet de récupérer la base à chaque mise à jour, sans manipulation à la main.</li>
+<li><strong>Une documentation</strong>, définition des variables, années couvertes, limites connues.</li>
+</ul>
+<h2 id="ce-qu-il-faut-indiquer">Ce qu'il faut indiquer</h2>
+<ol>
+<li>Le nom du jeu de données et le lien vers sa page chez le producteur.</li>
+<li>Le producteur et la licence.</li>
+<li>Le niveau géographique et les années couvertes.</li>
+<li>La question à laquelle la base aiderait à répondre.</li>
+<li>Les limites connues (sous-déclaration, champ incomplet, années manquantes), avec leur source si possible.</li>
+</ol>
+<h2 id="comment-l-envoyer">Comment l'envoyer</h2>
+<p>Par courriel à <a href="mailto:contact@ubicura.fr">contact@ubicura.fr</a>, ou en ouvrant une demande (« issue ») sur le dépôt du code, <a href="https://github.com/UbiCura/ubicura">https://github.com/UbiCura/ubicura</a>.</p>
+<h2 id="comment-une-proposition-est-examinee">Comment une proposition est examinée</h2>
+<ol>
+<li>Vérification de la licence, de l'accès et de la documentation.</li>
+<li>Lecture des fichiers et comparaison avec les valeurs publiées par le producteur.</li>
+<li>Repérage des limites, écrites avec leur source là où la donnée est montrée.</li>
+<li>Intégration, ou réponse motivée si la base n'est pas retenue.</li>
+</ol>
+<p>Seuls des agrégats sont publiés, jamais de données sur des personnes. Aucune donnée n'est aspirée depuis un annuaire ou un site qui ne la publie pas en données ouvertes.</p></div></div>
+
+<footer>
+  Calculé le 11 décembre 2026, répertoire RPPS du 10 décembre 2026. Sources, répertoire RPPS, FINESS, Répertoire opérationnel des ressources, INSEE (dont Sirene), Assurance Maladie, CAF, Santé publique France, DREES, HAS, IGN (voir <a href="methode.html">Méthode, données et limites</a>).
+  Résultats sous Licence Ouverte 2.0, en citant la source et la date de la version, sauf les indicateurs tirés des bases de l&#39;Assurance Maladie (Cnam, data.ameli.fr, cartographie des pathologies, secteurs conventionnels, patients sans médecin traitant) et ce qui en dérive, diffusés sous licence ODbL 1.0 (partage à l&#39;identique). Les fichiers suffixés _odbl et les données intégrées à l&#39;atlas, qui contiennent ces indicateurs, sont sous ODbL. Les rapports et les cartes qui les affichent contiennent des informations issues de cette base sous ODbL.
+  <p class="pied-liens"><a href="atlas.html">Atlas</a> <a href="explorer.html">Explorer</a> <a href="rapports.html">Rapports</a> <a href="zone.html">Autour d’un lieu</a> <a href="methode-fichiers.html">Télécharger les données</a> <a href="methode-citer.html">Citer et réutiliser</a> <a href="donnees-sources.html">Sources des données</a> <a href="journal.html">Journal des mises à jour</a> <a href="a-venir.html">À venir</a> <a href="contribuer.html">Signaler une erreur ou proposer une base</a> <a href="a-propos.html">À propos</a></p>
+</footer>
+</main>
+<script>
+// tableaux plus larges que la colonne de texte, fondu à droite et phrase d'indication tant qu'il reste des colonnes
+(function(){function cadre(t){t.classList.remove("defile");if(t.offsetWidth>t.parentElement.clientWidth+2)t.classList.add("defile")}
+function maj(t){var d=t.scrollWidth>t.clientWidth+2;t.classList.toggle("deborde-d",d&&t.scrollLeft+t.clientWidth<t.scrollWidth-2);
+var n=t.nextElementSibling;if(!(n&&n.classList.contains("indice-defil"))){if(!d)return;n=document.createElement("p");n.className="indice-defil";n.textContent="Faites défiler le tableau vers la droite pour voir les autres colonnes.";t.after(n)}n.hidden=!d}
+// figures, choix de la profession (rapports, 9 octobre 2026)
+document.querySelectorAll("figure.graphique").forEach(function(fig){
+  var leg=fig.querySelector(".leg");
+  fig.querySelectorAll(".choix-variante button").forEach(function(b,i,tous){b.addEventListener("click",function(){
+    var vs=fig.querySelectorAll(".variante");vs.forEach(function(v,j){v.hidden=j!==i});
+    tous.forEach(function(x,j){x.setAttribute("aria-pressed",String(j===i))});
+    var t=vs[i].querySelector("title");if(leg&&t)leg.textContent=t.textContent})})});
+var ts=document.querySelectorAll(".corps table,.methode > table.simple");ts.forEach(function(t){cadre(t);maj(t);t.addEventListener("scroll",function(){maj(t)},{passive:true})});
+function tous(){ts.forEach(function(t){cadre(t);maj(t)})}
+addEventListener("resize",tous);if(document.fonts)document.fonts.ready.then(tous)})();
+</script>
+
+<script src="communs.161ef1aa8b.js"></script>
+
+
+<script src="cesure/hyphen.js" defer></script>
+<script src="cesure/hyphen-fr.js" defer></script>
+<script src="cesure/cesure.js" defer></script>
+<script>(function(){var h=location.hostname,d="ubicura.fr";if(h!==d&&h.slice(-d.length-1)!=="."+d)return;window.goatcounter={no_onload:navigator.doNotTrack==="1"||window.doNotTrack==="1"};var s=document.createElement("script");s.async=true;s.crossOrigin="anonymous";s.dataset.goatcounter="https://ubicura.goatcounter.com/count";s.src="https://gc.zgo.at/count.v5.js";s.integrity="sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ";document.head.appendChild(s)})()</script>
+</body>
+</html>

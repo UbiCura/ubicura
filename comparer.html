@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="fr" data-texte="justifie" data-clair="light" data-racine="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comparer des territoires · Ubi Cura</title>
+<meta name="description" content="Jusqu&#39;à quatre territoires côte à côte, chaque valeur face au repère de son niveau.">
+
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%230E5A5A%22/%3E%3Crect%20x%3D%227%22%20y%3D%2217%22%20width%3D%224.5%22%20height%3D%228%22%20rx%3D%221%22%20fill%3D%22%23B39BCB%22/%3E%3Crect%20x%3D%2213.75%22%20y%3D%2212%22%20width%3D%224.5%22%20height%3D%2213%22%20rx%3D%221%22%20fill%3D%22%23D4C3EA%22/%3E%3Crect%20x%3D%2220.5%22%20y%3D%227%22%20width%3D%224.5%22%20height%3D%2218%22%20rx%3D%221%22%20fill%3D%22%23FFFFFF%22/%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="Ubi Cura">
+<meta property="og:title" content="Comparer des territoires">
+<meta property="og:description" content="Jusqu&#39;à quatre territoires côte à côte, chaque valeur face au repère de son niveau.">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="stylesheet" href="polices/polices.css">
+<link rel="stylesheet" href="style.css?v=983d5040ee">
+<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("fond")||"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}</script>
+<!-- referencement --><link rel="canonical" href="https://ubicura.fr/comparer.html"><meta property="og:url" content="https://ubicura.fr/comparer.html"><meta property="og:image" content="https://ubicura.fr/apercu.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Carte des départements de France, densité de psychiatres comparée à l&#x27;ensemble des départements"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image:alt" content="Carte des départements de France, densité de psychiatres comparée à l&#x27;ensemble des départements">
+</head>
+<body>
+<a class="visuel-cache aller-contenu" href="#contenu">Aller au contenu</a>
+<nav class="site" aria-label="Navigation du site">
+  <div class="in">
+    <a class="marque" href="index.html" title="Offre de soins et santé mentale en France, territoire par territoire">Ubi Cura</a>
+    <button class="chercher" id="bouton-chercher" type="button" aria-expanded="false" aria-controls="panneau-chercher">Chercher</button>
+    <button class="menu" id="bouton-menu" type="button" aria-expanded="false" aria-controls="liens-site">Menu</button>
+    <div class="liens" id="liens-site">
+    
+    
+    
+    <a class="l" href="domaine/offre-de-soins.html">Offre de soins</a>
+    <a class="l" href="domaines.html">Domaines</a>
+    <a class="l" href="territoires/index.html">Territoires</a>
+    <a class="l on" href="comparer.html" aria-current="page">Comparer</a>
+    <a class="l" href="explorer.html">Explorer</a>
+    <a class="l" href="croiser.html">Croiser</a>
+    <a class="l" href="methode.html">Méthode et données</a>
+    
+    <button class="theme" id="bascule-theme" type="button">Fond clair</button>
+    </div>
+    
+    <span class="epingle-nav" id="epingle-nav" hidden></span>
+  </div>
+</nav>
+<div class="panneau-recherche" id="panneau-chercher" role="search" hidden>
+  <label class="visuel-cache" for="q-tete">Chercher un territoire, une commune, un indicateur, une question ou un outil</label>
+  <input id="q-tete" type="search" autocomplete="off" placeholder="Une commune, un territoire, un indicateur, une question">
+  <p class="aide-recherche">Par exemple « psychiatres Rodez », « CMP », « logement », « niveau de vie ».</p>
+  <p class="visuel-cache" id="etat-tete" role="status"></p>
+  <div id="res-tete"></div>
+</div>
+<script>window.UC_AIDE={"html": "<p class=\"aide-numeros\" role=\"note\">Si vous pensez au suicide, ou si un proche vous inquiète, le <a href=\"tel:3114\">3114</a> répond jour et nuit, gratuitement. En cas d’urgence, appelez le <a href=\"tel:15\">15</a> ou le <a href=\"tel:112\">112</a>, ou envoyez un SMS au <a href=\"sms:114\">114</a> si vous ne pouvez pas parler au téléphone.</p>", "ids": ["suicides", "pensees_suicidaires_declarees", "tentative_suicide_vie_declaree", "urgences_gestes_auto_infliges", "hospit_gestes_auto_infliges"]};</script>
+<script src="presentation/chercher.js" defer></script>
+<script>
+// menu « Le projet », ouvert au clic ou au clavier, fermé par Échap ou par un clic ailleurs
+(function(){var b=document.getElementById("bouton-projet"),m=document.getElementById("menu-projet");if(!b||!m)return;
+function ouvrir(o,focus){m.hidden=!o;b.setAttribute("aria-expanded",String(o));if(o&&focus){var a=m.querySelector("a");if(a)a.focus()}}
+b.addEventListener("click",function(){ouvrir(m.hidden,false)});
+b.addEventListener("keydown",function(e){if(e.key==="ArrowDown"){e.preventDefault();ouvrir(true,true)}});
+m.addEventListener("keydown",function(e){var l=[].slice.call(m.querySelectorAll("a")),i=l.indexOf(document.activeElement);
+  if(e.key==="ArrowDown"){e.preventDefault();l[(i+1)%l.length].focus()}else if(e.key==="ArrowUp"){e.preventDefault();l[(i-1+l.length)%l.length].focus()}});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!m.hidden){ouvrir(false);b.focus()}});
+document.addEventListener("click",function(e){if(!m.hidden&&!b.parentNode.contains(e.target))ouvrir(false)})})();
+// téléphone, liens du site repliés derrière « Menu » (audit du 22 octobre 2026) ; sommaire d'une page replié derrière
+// « Sommaire », ouvert au clic, refermé quand on choisit une section
+(function(){var b=document.getElementById("bouton-menu"),n=b&&b.closest("nav.site");if(!b)return;
+b.addEventListener("click",function(){var o=!n.classList.contains("ouvert");n.classList.toggle("ouvert",o);b.setAttribute("aria-expanded",String(o))})})();
+document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("aside.sommaire").forEach(function(a){
+  if(!a.querySelector("ul"))return;var t=document.createElement("button");t.type="button";t.className="bouton-sommaire";
+  t.setAttribute("aria-expanded","false");t.textContent="Sommaire";a.insertBefore(t,a.firstChild);
+  t.addEventListener("click",function(){var o=!a.classList.contains("ouvert");a.classList.toggle("ouvert",o);t.setAttribute("aria-expanded",String(o))});
+  a.addEventListener("click",function(e){if(e.target.closest("a")){a.classList.remove("ouvert");t.setAttribute("aria-expanded","false")}})})});
+(function(){var b=document.getElementById("bascule-theme"),r=document.documentElement;
+function maj(){var c=r.getAttribute("data-theme")!=="dark";b.textContent=c?"Fond sombre":"Fond clair"}
+maj();b.addEventListener("click",function(){var t=r.getAttribute("data-theme")!=="dark"?"dark":(r.getAttribute("data-clair")||"light");r.setAttribute("data-theme",t);
+try{localStorage.setItem("fond",t)}catch(e){}maj();window.dispatchEvent(new Event("theme"))})})();
+</script>
+<main id="contenu" class="comparer" data-citation-page="Pithon L. (2026). Comparer des territoires. Ubi Cura, version du 11 décembre 2026" data-adresse="https://ubicura.fr">
+
+<style>
+main.comparer{max-width:var(--largeur-page)}
+main.comparer [hidden]{display:none!important}
+main.comparer .semblables button{display:inline-block}
+@media (max-width:640px){main.comparer .semblables{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}main.comparer .semblables button{margin:0}}
+main.comparer h1{border:0;padding:0}
+main.comparer .chapeau{}
+main.comparer .cherche{position:relative;max-width:40rem;margin-top:20px}
+main.comparer .cherche label{display:block;font-size:var(--t-note);color:var(--muted);margin-bottom:6px}
+main.comparer .cherche input{width:100%;min-height:48px;padding:0 14px;font:inherit;font-size:var(--t-texte);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:4px}
+main.comparer .suggestions{list-style:none;margin:4px 0 0;padding:4px;position:absolute;left:0;right:0;z-index:20;background:var(--panel);border:1px solid var(--line);border-radius:4px;box-shadow:0 8px 24px rgb(0 0 0 / .25)}
+main.comparer .suggestions li{margin:0}
+main.comparer .suggestions a{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;padding:10px;border-radius:4px;min-height:44px;color:var(--ink);text-decoration:none;text-align:left}
+main.comparer .suggestions a:hover{background:var(--nodata)}
+main.comparer .suggestions span{font-size:var(--t-note);color:var(--muted)}
+main.comparer .cherche-msg{min-height:1.5em;margin:8px 0 0;font-size:var(--t-note);color:var(--muted);text-align:left}
+main.comparer .puces{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 0}
+main.comparer .puce{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 6px 0 12px;border:1px solid var(--line);border-radius:4px;background:var(--panel);font-size:var(--t-note)}
+main.comparer .puce button{background:none;border:0;color:var(--muted);font:inherit;font-size:var(--t-texte);min-width:36px;min-height:36px;cursor:pointer;border-radius:4px}
+main.comparer .puce button:hover{color:var(--ink);background:var(--nodata)}
+main.comparer .semblables{margin:14px 0 0;font-size:var(--t-note);color:var(--muted);text-align:left}
+main.comparer .semblables button{background:none;border:0;border-bottom:1px solid var(--line);color:var(--ink);font:inherit;font-size:var(--t-note);min-height:36px;padding:0 4px;margin:0 4px;cursor:pointer}
+main.comparer .semblables button:hover{border-bottom-color:var(--accent)}
+main.comparer .outils-c{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:20px 0 8px;font-size:var(--t-note)}
+main.comparer .outils-c button{background:none;border:0;border-bottom:1px solid var(--line);color:var(--ink);font:inherit;font-size:var(--t-note);min-height:40px;padding:0 6px;cursor:pointer}
+main.comparer .lien-copie{font-size:var(--t-note);color:var(--muted);overflow-wrap:anywhere}
+main.comparer .defile-comp{overflow-x:auto;border:1px solid var(--line);border-radius:4px;background:var(--panel)}
+main.comparer table.comp{border-collapse:separate;border-spacing:0;min-width:100%;font-size:var(--t-note);margin:0}
+main.comparer table.comp th,main.comparer table.comp td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top;text-align:right;white-space:nowrap}
+main.comparer table.comp th[scope=row]{text-align:left;white-space:normal;min-width:190px;max-width:260px;font-weight:500;font-size:var(--t-note);color:var(--ink);position:sticky;left:0;background:var(--panel);z-index:1;box-shadow:1px 0 0 var(--line)}
+main.comparer table.comp thead th{position:sticky;top:0;background:var(--panel);z-index:2;font-size:var(--t-note);color:var(--ink);font-weight:600;white-space:normal;min-width:130px;vertical-align:bottom}
+main.comparer table.comp thead th:first-child{left:0;z-index:3;text-align:left}
+main.comparer table.comp thead th .niv{display:block;font-weight:400;font-size:var(--t-note);color:var(--muted)}
+main.comparer table.comp thead th a{color:var(--ink)}
+main.comparer table.comp tr.groupe th{position:static;background:var(--bg);font-family:var(--serif);font-size:var(--t-texte);font-weight:500;padding-top:16px;box-shadow:none}
+main.comparer table.comp tr.groupe .g{position:sticky;left:12px}
+main.comparer table.comp td .v{font-variant-numeric:tabular-nums;font-size:var(--t-texte)}
+main.comparer table.comp td .eff,main.comparer table.comp td .rep,main.comparer table.comp .u{display:block;font-size:var(--t-note);color:var(--muted);font-weight:400}
+main.comparer table.comp td .np{font-size:var(--t-note);color:var(--muted);font-style:italic;white-space:normal;display:block;max-width:180px;margin-left:auto}
+main.comparer .sig{color:var(--signal);font-weight:700;margin-left:4px;cursor:help}
+main.comparer .ecart-haut{color:var(--r4)}main.comparer .ecart-bas{color:var(--d1)}
+main.comparer .vide-comp{padding:24px;color:var(--muted);margin:0}
+main.comparer .limite{display:flex;gap:10px;align-items:baseline;font-size:var(--t-note);color:var(--muted);margin:8px 0 0;text-align:left}
+main.comparer .limite b{color:var(--signal);flex:none}
+main.comparer .discret{color:var(--muted);font-size:var(--t-note);text-align:left}
+@media (max-width:640px){main.comparer table.comp th[scope=row]{min-width:132px;max-width:150px;font-size:var(--t-note)}main.comparer table.comp thead th{min-width:112px}main.comparer table.comp th,main.comparer table.comp td{padding:8px}}
+
+/* étape 4, relecture indépendante du 5 novembre 2026 : champ souligné, tableau sans cadre (filet appuyé au-dessus), fonds
+   du fond de page, puces sans boîte ; une colonne seule ne s'étire plus sur toute la largeur */
+main.comparer .cherche input{padding:0 2px;background:transparent;border:0;border-bottom:1px solid var(--line-fort);border-radius:0}
+main.comparer .cherche input:focus{outline:none;border-bottom:2px solid var(--ink)}
+main.comparer .cherche input:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+main.comparer .suggestions{background:var(--bg);border-radius:0;border-top:2px solid var(--ink);box-shadow:none}
+main.comparer .suggestions a{border-radius:0}
+main.comparer .puce{border:0;border-bottom:1px solid var(--ink);border-radius:0;background:none;padding:0 0 0 2px}
+main.comparer .puce button{border-radius:0}
+main.comparer .defile-comp{border:0;border-top:2px solid var(--ink);border-radius:0;background:none}
+main.comparer table.comp{min-width:0;width:auto}
+main.comparer table.comp th[scope=row],main.comparer table.comp thead th{background:var(--bg)}
+/* structure validée le 26 novembre 2026 (prototypes/structure_2026-11-25, planches 4) : colonne « Repère » écrite une
+   fois par ligne, réglette du site où les territoires sont placés sous l'axe, au téléphone une carte par indicateur */
+main.comparer table.comp.cmp2{width:100%}
+main.comparer table.comp.cmp2 td,main.comparer table.comp.cmp2 thead th,main.comparer table.comp.cmp2 td span{white-space:normal}
+main.comparer .cmp2 th.terr{width:200px}main.comparer .cmp2 th.terr .nm{display:block}
+main.comparer table.comp.cmp2 td{max-width:220px;min-width:150px}
+main.comparer table.comp.cmp2.n2 td{min-width:180px}
+main.comparer table.comp.cmp2.mixte td{max-width:none;min-width:270px}
+main.comparer table.comp.cmp2.mixte th[scope=row]{width:22%;min-width:170px}
+main.comparer table.comp.cmp2.mixte .fiche{display:flex;justify-content:flex-end;margin-top:6px}
+main.comparer table.comp.cmp2 td .rg-lab{white-space:nowrap}
+main.comparer table.comp.cmp2.mixte .rg.cmp{flex:0 0 260px;width:260px}
+main.comparer .cmp2 th.rep-col,main.comparer table.comp.cmp2 td.rep-col{width:120px;min-width:110px;color:var(--ink)}
+/* quatre territoires à l'arrivée (maquette du 7 décembre 2026) : la règle générale des cellules (150 px) passait devant
+   celle du repère et le tableau dépassait de 10 px à 1 280 px (contrôle du 8 décembre 2026) */
+main.comparer table.comp.cmp2.n4 td{min-width:130px}
+main.comparer .cmp2 td.rg-col,main.comparer .cmp2 th.rg-col{width:290px;min-width:270px;max-width:none;text-align:left!important}
+main.comparer .cmp2 .rep-v{color:var(--ink)}
+main.comparer .rg.cmp{width:270px;max-width:calc(100% - 14px);margin-top:0}
+.fiche .rg.petite.cmp .rg-hist{top:16px;height:28px}
+/* le trait du repère s'arrête à l'axe ; les marques, une rangée par territoire, et le triangle de la médiane sont
+   placés par presentation/comparer.js (top en ligne), sous l'axe */
+.fiche .rg.petite.cmp .rg-ens{top:16px;height:28px}
+.fiche .rg.petite.cmp .rg-pt{margin-top:0;background:var(--ink)}
+.fiche .rg.petite.cmp .rg-pt.t2{background:var(--halo);border:2px solid var(--ink);border-radius:0;transform:rotate(45deg);width:11px;height:11px;margin-left:-5.5px;box-shadow:none;z-index:5}
+.fiche .rg.petite.cmp .rg-pt.t3{border-radius:0;width:10px;height:10px;margin-left:-5px}
+.fiche .rg.petite.cmp .rg-pt.t4{background:var(--halo);border:2px solid var(--ink)}
+main.comparer i.m{display:inline-block;flex:none;width:10px;height:10px;margin-right:6px;vertical-align:0;background:var(--ink);border-radius:50%;box-sizing:border-box}
+main.comparer i.m.t2{background:transparent;border:2px solid var(--ink);border-radius:0;transform:rotate(45deg);width:9px;height:9px}
+main.comparer i.m.t3{border-radius:0;width:9px;height:9px}
+main.comparer i.m.t4{background:transparent;border:2px solid var(--ink)}
+main.comparer .puce i.m{margin-right:4px}
+main.comparer .leg-pts{display:inline-flex;flex-wrap:wrap;gap:2px 18px;margin-left:18px}
+main.comparer .semblables .critere{display:block;flex-basis:100%;font-size:var(--t-note);color:var(--muted);margin-top:6px;text-align:left;max-width:60rem}
+main.comparer .cartes-tel{display:none}
+main.comparer .leg-rg{display:block;margin-top:2px}
+/* le tableau tient jusqu'à 1 100 px ; en deçà (tablette, ordinateur étroit), une carte par indicateur, comme au téléphone */
+@media (max-width:1100px){main.comparer table.comp.cmp2{display:none}main.comparer .cartes-tel{display:block;max-width:44rem}
+ main.comparer .leg-pts{display:flex;margin:4px 0 0}
+ main.comparer .defile-comp{overflow:visible}
+ main.comparer .carte-g{font-family:var(--serif);font-size:var(--t-texte);font-weight:500;margin:18px 0 4px}
+ main.comparer .carte-i{padding:10px 0 12px;border-bottom:1px solid var(--line)}
+ main.comparer .carte-i .ci-t{margin:0 0 4px;font-weight:500;font-size:var(--t-note);text-align:left}
+ main.comparer .carte-i .ci-t .u{color:var(--muted);font-weight:400}
+ main.comparer .carte-i .rg.cmp{width:auto;max-width:none;margin-right:14px}
+ main.comparer .ci-v{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}
+ main.comparer .ci-m{margin-top:6px}
+ main.comparer .ci-v .v,main.comparer .ci-v1 .v{font-variant-numeric:tabular-nums;font-size:var(--t-texte)}
+ main.comparer .ci-v .eff,main.comparer .ci-v .rep,main.comparer .ci-v .np,main.comparer .ci-v1 .eff,main.comparer .ci-v1 .rep,main.comparer .ci-v1 .np{display:block;font-size:var(--t-note);color:var(--muted);text-align:left;font-style:normal}
+ main.comparer .ci-rep{margin:4px 0 0;font-size:var(--t-note);color:var(--muted);text-align:left!important}}
+main.comparer .exemple{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin:28px 0 8px;font-size:var(--t-note);text-align:left;hyphens:manual;-webkit-hyphens:manual}
+main.comparer .exemple .etiq{font-size:var(--t-note);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line-fort);border-radius:4px;padding:2px 6px}
+main.comparer .synthese{margin:20px 0 8px}
+main.comparer .synthese .titre-fig{font-family:var(--serif);font-size:var(--t-encadre);font-weight:400;margin:0 0 8px;border:0;padding:0}
+main.comparer .synthese .formes{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:var(--t-note);margin:0 0 6px}
+main.comparer .synthese .formes span{display:inline-flex;align-items:center}
+main.comparer .synthese svg text{font-family:var(--sans)}
+main.comparer .synthese .lire-court,main.comparer .synthese .src{font-size:var(--t-note);color:var(--muted);text-align:left;max-width:none;margin:8px 0 0}
+main.comparer .synthese .lire-court{color:var(--ink)}
+</style>
+<header class="tete">
+  <h1>Comparer des territoires</h1>
+  <p class="chapeau">Jusqu’à quatre territoires côte à côte, de niveaux différents. Chaque valeur est suivie du repère de son niveau, l’ensemble des territoires de ce niveau calculé de la même façon, et de sa position parmi eux.</p>
+  <div class="cherche">
+    <label for="q">Ajouter un territoire, par sa commune, son code postal ou son nom</label>
+    <input id="q" type="search" autocomplete="off" placeholder="Commune ou territoire" role="combobox" aria-controls="sugg" aria-autocomplete="list" aria-expanded="false">
+    <ul class="suggestions" id="sugg" role="listbox" hidden></ul>
+    <p class="cherche-msg" id="msg" aria-live="polite"></p>
+  </div>
+  <div class="puces" id="puces"></div>
+  <p class="semblables" id="semblables"></p>
+</header>
+<p class="exemple" id="exempleC" hidden><span class="etiq">À l’arrivée</span><span>Quatre départements voisins s’affichent pour montrer la lecture : celui que montre l’accueil et trois de ses voisins. Ils sont remplacés dès que l’on ajoute un territoire.</span></p>
+<section class="synthese" id="synthese" hidden>
+  <h2 class="titre-fig" id="titreS"></h2>
+  <div class="formes" id="formesS"></div>
+  <div id="figS"></div>
+  <p class="lire-court" id="lireS"></p>
+  <p class="src" id="srcS"></p>
+</section>
+<div class="outils-c">
+  <button type="button" id="copier">Copier le lien de cette comparaison</button>
+  <button type="button" id="csv">Télécharger le tableau, CSV</button>
+  <span class="lien-copie" id="lien" aria-live="polite"></span>
+</div>
+<p class="discret" id="leg-comp" style="margin:0 0 6px"></p>
+<div class="defile-comp" id="defile"></div>
+<div id="notes" style="max-width:55rem;margin-top:10px"></div>
+<p class="comment-lire" style="margin-top:10px;max-width:48rem"><strong>Comment lire.</strong> Repère, l’ensemble des territoires du même niveau calculé comme le territoire : somme des professionnels ou des structures rapportée à la somme des habitants concernés, distance médiane de tous les habitants pour une distance, territoire médian pour un indicateur qui ne s’additionne pas. La position dit la part des territoires du niveau dont la valeur est plus basse. Une valeur n’est en indigo ou en corail que pour l’offre de soins, sous 0,8 fois ou au-dessus de 1,25 fois le repère et au-delà de ce que le hasard explique. Une valeur non publiée dit pourquoi. Mayotte compte dans les repères et les positions des départements, sauf pour les données de l’Assurance Maladie, au régime non comparable, et pour les distances de la population concernée, sans recensement ; ses densités sont surestimées d’environ un quart (population de 2017), et elle est écartée des croisements entre départements. La réglette de chaque ligne montre la répartition des territoires du niveau, le trait du repère et le triangle de la médiane ; chaque territoire comparé y est placé sous l’axe, sur sa rangée. Sur un écran étroit, une carte par indicateur, avec les mêmes éléments.</p>
+<script>window.UC_COMPARER={"profs":["prof:psychologue:all","prof:psychiatre:all","prof:q_psychiatrie_enfant:all","prof:medecin_generaliste:all","prof:infirmier:all"],"exemple":["dep:12","dep:81","dep:48","dep:15"]};</script>
+<script src="presentation/atelier_donnees.js"></script>
+<script src="presentation/chiffres.js"></script>
+<script src="presentation/recherche.js"></script>
+<script src="presentation/comparer.js"></script>
+<script src="presentation/glossaire.js" defer></script>
+
+<footer>
+  Calculé le 11 décembre 2026, répertoire RPPS du 10 décembre 2026. Sources, répertoire RPPS, FINESS, Répertoire opérationnel des ressources, INSEE (dont Sirene), Assurance Maladie, CAF, Santé publique France, DREES, HAS, IGN (voir <a href="methode.html">Méthode, données et limites</a>).
+  Résultats sous Licence Ouverte 2.0, en citant la source et la date de la version, sauf les indicateurs tirés des bases de l&#39;Assurance Maladie (Cnam, data.ameli.fr, cartographie des pathologies, secteurs conventionnels, patients sans médecin traitant) et ce qui en dérive, diffusés sous licence ODbL 1.0 (partage à l&#39;identique). Les fichiers suffixés _odbl et les données intégrées à l&#39;atlas, qui contiennent ces indicateurs, sont sous ODbL. Les rapports et les cartes qui les affichent contiennent des informations issues de cette base sous ODbL.
+  <p class="pied-liens"><a href="atlas.html">Atlas</a> <a href="explorer.html">Explorer</a> <a href="rapports.html">Rapports</a> <a href="zone.html">Autour d’un lieu</a> <a href="methode-fichiers.html">Télécharger les données</a> <a href="methode-citer.html">Citer et réutiliser</a> <a href="donnees-sources.html">Sources des données</a> <a href="journal.html">Journal des mises à jour</a> <a href="a-venir.html">À venir</a> <a href="contribuer.html">Signaler une erreur ou proposer une base</a> <a href="a-propos.html">À propos</a></p>
+</footer>
+</main>
+<script>
+// tableaux plus larges que la colonne de texte, fondu à droite et phrase d'indication tant qu'il reste des colonnes
+(function(){function cadre(t){t.classList.remove("defile");if(t.offsetWidth>t.parentElement.clientWidth+2)t.classList.add("defile")}
+function maj(t){var d=t.scrollWidth>t.clientWidth+2;t.classList.toggle("deborde-d",d&&t.scrollLeft+t.clientWidth<t.scrollWidth-2);
+var n=t.nextElementSibling;if(!(n&&n.classList.contains("indice-defil"))){if(!d)return;n=document.createElement("p");n.className="indice-defil";n.textContent="Faites défiler le tableau vers la droite pour voir les autres colonnes.";t.after(n)}n.hidden=!d}
+// figures, choix de la profession (rapports, 9 octobre 2026)
+document.querySelectorAll("figure.graphique").forEach(function(fig){
+  var leg=fig.querySelector(".leg");
+  fig.querySelectorAll(".choix-variante button").forEach(function(b,i,tous){b.addEventListener("click",function(){
+    var vs=fig.querySelectorAll(".variante");vs.forEach(function(v,j){v.hidden=j!==i});
+    tous.forEach(function(x,j){x.setAttribute("aria-pressed",String(j===i))});
+    var t=vs[i].querySelector("title");if(leg&&t)leg.textContent=t.textContent})})});
+var ts=document.querySelectorAll(".corps table,.methode > table.simple");ts.forEach(function(t){cadre(t);maj(t);t.addEventListener("scroll",function(){maj(t)},{passive:true})});
+function tous(){ts.forEach(function(t){cadre(t);maj(t)})}
+addEventListener("resize",tous);if(document.fonts)document.fonts.ready.then(tous)})();
+</script>
+
+<script src="communs.161ef1aa8b.js"></script>
+
+
+<script src="cesure/hyphen.js" defer></script>
+<script src="cesure/hyphen-fr.js" defer></script>
+<script src="cesure/cesure.js" defer></script>
+<script>(function(){var h=location.hostname,d="ubicura.fr";if(h!==d&&h.slice(-d.length-1)!=="."+d)return;window.goatcounter={no_onload:navigator.doNotTrack==="1"||window.doNotTrack==="1"};var s=document.createElement("script");s.async=true;s.crossOrigin="anonymous";s.dataset.goatcounter="https://ubicura.goatcounter.com/count";s.src="https://gc.zgo.at/count.v5.js";s.integrity="sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ";document.head.appendChild(s)})()</script>
+</body>
+</html>

@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="fr" data-texte="justifie" data-clair="light" data-racine="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Citer et réutiliser · Ubi Cura</title>
+<meta name="description" content="Offre de soins et de santé mentale en France, par territoire, à partir des données publiques.">
+
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%230E5A5A%22/%3E%3Crect%20x%3D%227%22%20y%3D%2217%22%20width%3D%224.5%22%20height%3D%228%22%20rx%3D%221%22%20fill%3D%22%23B39BCB%22/%3E%3Crect%20x%3D%2213.75%22%20y%3D%2212%22%20width%3D%224.5%22%20height%3D%2213%22%20rx%3D%221%22%20fill%3D%22%23D4C3EA%22/%3E%3Crect%20x%3D%2220.5%22%20y%3D%227%22%20width%3D%224.5%22%20height%3D%2218%22%20rx%3D%221%22%20fill%3D%22%23FFFFFF%22/%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="Ubi Cura">
+<meta property="og:title" content="Citer et réutiliser">
+<meta property="og:description" content="Offre de soins et de santé mentale en France, par territoire, à partir des données publiques.">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="stylesheet" href="polices/polices.css">
+<link rel="stylesheet" href="style.css?v=983d5040ee">
+<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("fond")||"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}</script>
+<!-- referencement --><link rel="canonical" href="https://ubicura.fr/methode-citer.html"><meta property="og:url" content="https://ubicura.fr/methode-citer.html"><meta property="og:image" content="https://ubicura.fr/apercu.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Carte des départements de France, densité de psychiatres comparée à l&#x27;ensemble des départements"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image:alt" content="Carte des départements de France, densité de psychiatres comparée à l&#x27;ensemble des départements">
+</head>
+<body>
+<a class="visuel-cache aller-contenu" href="#contenu">Aller au contenu</a>
+<nav class="site" aria-label="Navigation du site">
+  <div class="in">
+    <a class="marque" href="index.html" title="Offre de soins et santé mentale en France, territoire par territoire">Ubi Cura</a>
+    <button class="chercher" id="bouton-chercher" type="button" aria-expanded="false" aria-controls="panneau-chercher">Chercher</button>
+    <button class="menu" id="bouton-menu" type="button" aria-expanded="false" aria-controls="liens-site">Menu</button>
+    <div class="liens" id="liens-site">
+    
+    
+    
+    <a class="l" href="domaine/offre-de-soins.html">Offre de soins</a>
+    <a class="l" href="domaines.html">Domaines</a>
+    <a class="l" href="territoires/index.html">Territoires</a>
+    <a class="l" href="comparer.html">Comparer</a>
+    <a class="l" href="explorer.html">Explorer</a>
+    <a class="l" href="croiser.html">Croiser</a>
+    <a class="l on" href="methode.html" aria-current="page">Méthode et données</a>
+    
+    <button class="theme" id="bascule-theme" type="button">Fond clair</button>
+    </div>
+    
+    <span class="epingle-nav" id="epingle-nav" hidden></span>
+  </div>
+</nav>
+<div class="panneau-recherche" id="panneau-chercher" role="search" hidden>
+  <label class="visuel-cache" for="q-tete">Chercher un territoire, une commune, un indicateur, une question ou un outil</label>
+  <input id="q-tete" type="search" autocomplete="off" placeholder="Une commune, un territoire, un indicateur, une question">
+  <p class="aide-recherche">Par exemple « psychiatres Rodez », « CMP », « logement », « niveau de vie ».</p>
+  <p class="visuel-cache" id="etat-tete" role="status"></p>
+  <div id="res-tete"></div>
+</div>
+<script>window.UC_AIDE={"html": "<p class=\"aide-numeros\" role=\"note\">Si vous pensez au suicide, ou si un proche vous inquiète, le <a href=\"tel:3114\">3114</a> répond jour et nuit, gratuitement. En cas d’urgence, appelez le <a href=\"tel:15\">15</a> ou le <a href=\"tel:112\">112</a>, ou envoyez un SMS au <a href=\"sms:114\">114</a> si vous ne pouvez pas parler au téléphone.</p>", "ids": ["suicides", "pensees_suicidaires_declarees", "tentative_suicide_vie_declaree", "urgences_gestes_auto_infliges", "hospit_gestes_auto_infliges"]};</script>
+<script src="presentation/chercher.js" defer></script>
+<script>
+// menu « Le projet », ouvert au clic ou au clavier, fermé par Échap ou par un clic ailleurs
+(function(){var b=document.getElementById("bouton-projet"),m=document.getElementById("menu-projet");if(!b||!m)return;
+function ouvrir(o,focus){m.hidden=!o;b.setAttribute("aria-expanded",String(o));if(o&&focus){var a=m.querySelector("a");if(a)a.focus()}}
+b.addEventListener("click",function(){ouvrir(m.hidden,false)});
+b.addEventListener("keydown",function(e){if(e.key==="ArrowDown"){e.preventDefault();ouvrir(true,true)}});
+m.addEventListener("keydown",function(e){var l=[].slice.call(m.querySelectorAll("a")),i=l.indexOf(document.activeElement);
+  if(e.key==="ArrowDown"){e.preventDefault();l[(i+1)%l.length].focus()}else if(e.key==="ArrowUp"){e.preventDefault();l[(i-1+l.length)%l.length].focus()}});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!m.hidden){ouvrir(false);b.focus()}});
+document.addEventListener("click",function(e){if(!m.hidden&&!b.parentNode.contains(e.target))ouvrir(false)})})();
+// téléphone, liens du site repliés derrière « Menu » (audit du 22 octobre 2026) ; sommaire d'une page replié derrière
+// « Sommaire », ouvert au clic, refermé quand on choisit une section
+(function(){var b=document.getElementById("bouton-menu"),n=b&&b.closest("nav.site");if(!b)return;
+b.addEventListener("click",function(){var o=!n.classList.contains("ouvert");n.classList.toggle("ouvert",o);b.setAttribute("aria-expanded",String(o))})})();
+document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("aside.sommaire").forEach(function(a){
+  if(!a.querySelector("ul"))return;var t=document.createElement("button");t.type="button";t.className="bouton-sommaire";
+  t.setAttribute("aria-expanded","false");t.textContent="Sommaire";a.insertBefore(t,a.firstChild);
+  t.addEventListener("click",function(){var o=!a.classList.contains("ouvert");a.classList.toggle("ouvert",o);t.setAttribute("aria-expanded",String(o))});
+  a.addEventListener("click",function(e){if(e.target.closest("a")){a.classList.remove("ouvert");t.setAttribute("aria-expanded","false")}})})});
+(function(){var b=document.getElementById("bascule-theme"),r=document.documentElement;
+function maj(){var c=r.getAttribute("data-theme")!=="dark";b.textContent=c?"Fond sombre":"Fond clair"}
+maj();b.addEventListener("click",function(){var t=r.getAttribute("data-theme")!=="dark"?"dark":(r.getAttribute("data-clair")||"light");r.setAttribute("data-theme",t);
+try{localStorage.setItem("fond",t)}catch(e){}maj();window.dispatchEvent(new Event("theme"))})})();
+</script>
+<main id="contenu" class="" data-citation-page="Pithon L. (2026). Citer et réutiliser. Ubi Cura, version du 11 décembre 2026" data-adresse="https://ubicura.fr">
+
+<h1>Citer et réutiliser</h1>
+<p class="chapeau">Les données, les rapports et les figures de ce site se citent, se téléchargent et se réemploient librement, en citant la source et la version. Cette page réunit les citations, les identifiants permanents, la licence de chaque fichier et les versions archivées.</p>
+
+<div class="rapport">
+<aside class="sommaire" aria-label="Sommaire de la méthode">
+<ul>
+<li><a href="methode.html">Vue d&#39;ensemble</a>
+</li>
+<li><a href="methode-etendue.html">Étendue des données</a>
+</li>
+<li><a href="methode-structures.html">Structures de soins</a>
+</li>
+<li><a href="methode-indicateurs.html">Indicateurs du profil des territoires</a>
+</li>
+<li><a href="methode-controles.html">Contrôles et concordance</a>
+</li>
+<li><a href="methode-fichiers.html">Fichiers à télécharger</a>
+</li>
+<li><a href="methode-citer.html" aria-current="page" class="actif">Citer et réutiliser</a>
+<ul><li><a href="#citer">Citer</a></li><li><a href="#identifiants">Identifiants et adresses</a></li><li><a href="#licences">Licences</a></li><li><a href="#editions">Éditions et versions archivées</a></li><li><a href="#reemployer">Télécharger et réemployer</a></li></ul></li>
+</ul>
+</aside>
+<div class="methode">
+
+
+
+
+
+
+
+
+
+
+
+<ul class="citer-cles" aria-label="En bref">
+<li><span class="c-l">Version en ligne</span><span class="c-v">11 décembre 2026</span>
+<span class="c-r">DOI des données <a href="https://doi.org/10.5281/zenodo.25086963">10.5281/zenodo.25086963</a></span></li>
+<li><span class="c-l">Données de la version</span><span class="c-v">145 fichiers</span>
+<span class="c-r">CSV, en une archive zip de 45 Mo</span></li>
+<li><span class="c-l">Versions archivées</span><span class="c-v">22 versions</span>
+<span class="c-r">sur Zenodo depuis le 9 octobre 2026, <a href="#editions">chacune avec ses DOI</a></span></li>
+</ul>
+
+<h2 id="citer">Citer</h2>
+<p>Chaque version des données et des deux rapports nationaux est archivée sur Zenodo avec son propre DOI, qui fige les chiffres cités. Les citations suivantes renvoient à la version du 11 décembre 2026 et à ses DOI.</p>
+<ul class="cit-liste"><li><span class="c-l">Les données</span><p class="cit" id="cit-1">Pithon L. (2026). Offre de soins et santé mentale en France par territoire, données agrégées. Version du 11 décembre 2026. Zenodo. <a href="https://doi.org/10.5281/zenodo.25086963"><span class="nw">https://doi.org/</span><wbr><span class="nw">10.5281/zenodo.25086963</span></a>. Toutes les versions, <a href="https://doi.org/10.5281/zenodo.23264933"><span class="nw">https://doi.org/</span><wbr><span class="nw">10.5281/zenodo.23264933</span></a>.</p>
+<div class="citation-actions"><button type="button" data-copier="cit-1">Copier la citation</button></div></li><li><span class="c-l">Le rapport santé mentale</span><p class="cit" id="cit-2">Pithon L. (2026). L&#39;offre de soins en santé mentale en France, rapport national. Version du 11 décembre 2026. Zenodo. <a href="https://doi.org/10.5281/zenodo.25086964"><span class="nw">https://doi.org/</span><wbr><span class="nw">10.5281/zenodo.25086964</span></a>. Toutes les versions, <a href="https://doi.org/10.5281/zenodo.23265073"><span class="nw">https://doi.org/</span><wbr><span class="nw">10.5281/zenodo.23265073</span></a>.</p>
+<div class="citation-actions"><button type="button" data-copier="cit-2">Copier la citation</button></div></li><li><span class="c-l">Le rapport santé</span><p class="cit" id="cit-3">Pithon L. (2026). L&#39;offre de soins en France, rapport national. Version du 11 décembre 2026. Zenodo. <a href="https://doi.org/10.5281/zenodo.25086967"><span class="nw">https://doi.org/</span><wbr><span class="nw">10.5281/zenodo.25086967</span></a>. Toutes les versions, <a href="https://doi.org/10.5281/zenodo.23265208"><span class="nw">https://doi.org/</span><wbr><span class="nw">10.5281/zenodo.23265208</span></a>.</p>
+<div class="citation-actions"><button type="button" data-copier="cit-3">Copier la citation</button></div></li><li><span class="c-l">Le site</span><p class="cit" id="cit-4">Pithon L. (2026). Offre de soins et santé mentale en France, territoire par territoire. Ubi Cura, version du 11 décembre 2026, ubicura.fr, <span class="nw">doi:<a href="https://doi.org/10.5281/zenodo.25086963">10.5281/zenodo.25086963</a></span>.</p>
+<div class="citation-actions"><button type="button" data-copier="cit-4">Copier la citation</button></div></li></ul>
+<p>La citation du site donne la version plutôt que la date de consultation : la version dit exactement quels chiffres ont été lus, et son DOI les retrouve.</p>
+<h3>Une page, une figure ou un tableau</h3>
+<p>Chaque encadré du site porte un lien « Citer et exporter », qui donne sa citation avec le titre exact, l’unité et la version. Par exemple, pour la carte des psychiatres :</p>
+<p class="citation-exemple">Pithon L. (2026). Psychiatres, pour 10 000 habitants. Ubi Cura, version du 11 décembre 2026, <span class="nw">doi:<a href="https://doi.org/10.5281/zenodo.25086963">10.5281/zenodo.25086963</a></span>.</p>
+<p>La page Zenodo de chaque dépôt donne aussi la citation dans d’autres styles et l’exporte vers les logiciels de bibliographie (BibTeX, CSL, DataCite). Identifiant de l’auteur : <a href="https://orcid.org/0000-0003-2400-368X">ORCID 0000-0003-2400-368X</a>.</p>
+
+<h2 id="identifiants">Identifiants et adresses</h2>
+<div class="doi-grille"><div><h3>Données agrégées</h3><dl><dt>DOI de toutes les versions, mène à la plus récente</dt><dd><a href="https://doi.org/10.5281/zenodo.23264933">10.5281/zenodo.23264933</a></dd>
+<dt>Version du 11 décembre 2026</dt><dd><a href="https://doi.org/10.5281/zenodo.25086963">10.5281/zenodo.25086963</a></dd></dl></div><div><h3>Rapport national santé mentale</h3><dl><dt>DOI de toutes les versions, mène à la plus récente</dt><dd><a href="https://doi.org/10.5281/zenodo.23265073">10.5281/zenodo.23265073</a></dd>
+<dt>Version du 11 décembre 2026</dt><dd><a href="https://doi.org/10.5281/zenodo.25086964">10.5281/zenodo.25086964</a></dd></dl></div><div><h3>Rapport national santé</h3><dl><dt>DOI de toutes les versions, mène à la plus récente</dt><dd><a href="https://doi.org/10.5281/zenodo.23265208">10.5281/zenodo.23265208</a></dd>
+<dt>Version du 11 décembre 2026</dt><dd><a href="https://doi.org/10.5281/zenodo.25086967">10.5281/zenodo.25086967</a></dd></dl></div></div>
+<p>Le DOI d’une version mène toujours aux mêmes fichiers. Le DOI de toutes les versions mène à la plus récente : il convient pour un lien, pas pour citer un chiffre.</p>
+<h3>Adresses du site</h3>
+<ul class="adresses">
+<li>Une fiche de territoire : <a class="adr" href="territoire/dep/69.html"><span class="nw">ubicura.fr/</span><wbr><span class="nw">territoire/</span><wbr><span class="nw">dep/</span><wbr><span class="nw">69</span></a>, avec le code officiel du département, de la région (<span class="adr">reg</span>) ou de l’intercommunalité (<span class="adr">epci</span>, numéro SIREN).</li>
+<li>Une page d’indicateur : <a class="adr" href="indicateur/prof-psychiatre.html"><span class="nw">ubicura.fr/</span><wbr><span class="nw">indicateur/</span><wbr><span class="nw">prof-psychiatre</span></a>.</li>
+<li>Les rapports nationaux de chaque version mise en ligne : <a class="adr" href="rapports/2026-12-11/sante-mentale.pdf"><span class="nw">ubicura.fr/</span><wbr><span class="nw">rapports/</span><wbr><span class="nw">2026-12-11/</span><wbr><span class="nw">sante-mentale.pdf</span></a>. L’adresse reste bonne après les éditions suivantes (25 adresses datées aujourd’hui) : celle d’une version archivée sur Zenodo mène alors au DOI de sa version.</li>
+<li>Les fichiers de données de la version en ligne : <a class="adr" href="methode-fichiers.html"><span class="nw">ubicura.fr/</span><wbr><span class="nw">methode-fichiers</span></a>. Ceux des versions archivées restent sur Zenodo, sous le DOI de chaque version.</li>
+</ul>
+<p>Une intercommunalité issue d’une fusion reçoit un nouveau numéro SIREN, et sa fiche une nouvelle adresse.</p>
+
+<h2 id="licences">Licences</h2>
+<dl class="licences">
+<dt>Les 132 fichiers CSV sans suffixe de l’archive</dt>
+<dd><b><a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence/">Licence Ouverte 2.0</a>.</b> Réutilisation libre, en citant Ubi Cura et la date de la version.</dd>
+<dt>Les 13 fichiers suffixés <span class="adr">_odbl</span> et les données intégrées à l’atlas</dt>
+<dd><b><a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>.</b> Ils contiennent des indicateurs de l’Assurance Maladie ou en dérivent. Une base qui en dérive et qui est diffusée reste sous ODbL, lisible par une machine, avec la mention de l’Assurance Maladie (Cnam).</dd>
+<dt>Les rapports, les figures et les cartes</dt>
+<dd><b>Licence Ouverte 2.0.</b> Ceux qui montrent des indicateurs de l’Assurance Maladie contiennent des informations sous ODbL et le disent dans leurs sources.</dd>
+<dt>L’archive des données sur Zenodo</dt>
+<dd>Zenodo déclare l’archive sous <b>ODbL 1.0</b> parce qu’elle contient les fichiers <span class="adr">_odbl</span> ; son fichier LISEZ-MOI donne la licence de chaque fichier, la même que sur ce site. Les deux rapports y sont déposés sous Licence Ouverte 2.0.</dd>
+<dt>Le code des calculs</dt>
+<dd><b>EUPL 1.2,</b> sur <a href="https://github.com/UbiCura/ubicura">GitHub</a>.</dd>
+</dl>
+<p>Les bases d’origine ont leurs propres licences, détaillées dans <a href="methode.html#licences">Méthode, données et limites</a>.</p>
+
+<h2 id="editions">Éditions et versions archivées</h2>
+<p>Une édition paraît chaque mois, sur ce site et sur Zenodo, avec ses DOI. Une édition corrective paraît dès qu’un chiffre publié est corrigé, sans attendre le mois suivant. Sa description sur Zenodo commence par la liste des corrections et dit si des chiffres changent ; la version qu’elle remplace renvoie vers elle. Chaque correction est aussi notée dans le <a href="journal.html">journal des mises à jour</a>. Le détail des domaines du dossier complet s’affiche dans le navigateur ; les archives du web et les moteurs de recherche en gardent le haut, et toutes les données restent dans l’archive Zenodo de chaque édition.</p>
+
+<h3>Versions archivées</h3>
+<p>Pendant la construction du site, les versions se sont succédé de près. Celles de ce tableau sont archivées sur Zenodo ; sous chaque date, le tableau reprend ce que dit la tête de sa description sur Zenodo, et 13 des 21 versions remplacées y renvoient vers la version qui les corrige. Les rapports des versions parues sur ce site seul, sans archive sur Zenodo, ne sont plus en ligne : ce sont les versions des 12, 21, 23 et 26 octobre 2026, dont l’adresse datée le dit et mène aux rapports actuels.</p>
+
+<table class="simple versions"><colgroup><col class="c-version"><col class="c-donnees"><col class="c-rapports"></colgroup><thead><tr><th>Version</th><th>DOI des données</th><th>DOI des rapports</th></tr></thead><tbody>
+<tr><td class="d">11 décembre 2026 (en ligne)</td><td class="doi" data-l="Données"><a href="https://doi.org/10.5281/zenodo.25086963">10.5281/zenodo.25086963</a></td>
+<td data-l="Rapports"><span class="rap"><a href="https://doi.org/10.5281/zenodo.25086964">santé mentale</a></span><span class="rap"><a href="https://doi.org/10.5281/zenodo.25086967">santé</a></span></td></tr>
+<tr><td class="d">9 décembre 2026</td><td class="doi" data-l="Données"><a href="https://doi.org/10.5281/zenodo.25015466">10.5281/zenodo.25015466</a></td>
+<td data-l="Rapports"><span class="rap"><a href="https://doi.org/10.5281/zenodo.25015467">santé mentale</a></span><span class="rap"><a href="https://doi.org/10.5281/zenodo.25015468">santé</a></span></td></tr>
+<tr><td class="d">8 décembre 2026<span class="suite">corrigée le 9 décembre 2026</span></td><td class="doi" data-l="Données"><a href="https://doi.org/10.5281/zenodo.24983635">10.5281/zenodo.24983635</a></td>
+<td data-l="Rapports"><span class="rap"><a href="https://doi.org/10.5281/zenodo.24983637">santé mentale</a></span><span class="rap"><a href="https://doi.org/10.5281/zenodo.24983638">santé</a></span></td></tr>
+<tr><td class="d">4 décembre 2026</td><td class="doi" data-l="Données"><a href="https://doi.org/10.5281/zenodo.24826841">10.5281/zenodo.24826841</a></td>
+<td data-l="Rapports"><span class="rap"><a href="https://doi.org/10.5281/zenodo.24826842">santé mentale</a></span><span class="rap"><a href="https://doi.org/10.5281/zenodo.24826843">santé</a></span></td></tr>
+<tr><td class="d">27 novembre 2026<span class="suite">corrigée le 4 décembre 2026</span></td><td class="doi" data-l="Données"><a href="https://doi.org/10.5281/zenodo.24597260">10.5281/zenodo.24597260</a></td>
+<td data-l="Rapports"><span class="rap"><a href="https://doi.org/10.5281/zenodo.24597261">santé mentale</a></span><span class="rap"><a href="https://doi.org/10.5281/zenodo.24597262">santé</a></span></td></tr>
+<tr><td class="d">23 novembre 2026</td><td class="doi" data-l="Données"><a href="https://doi.org/10.5281/zenodo.24458612">10.5281/zenodo.24458612</a></td>
+<td data-l="Rapports"><span class="rap"><a href="https://doi.org/10.5281/zenodo.24458613">santé mentale</a></span><span class="rap"><a href="https://doi.org/10.5281/zenodo.24458614">santé</a></span></td></tr>
+</tbody></table>
+<details class="anciennes"><summary>Les 16 versions précédentes, du 9 octobre 2026 au 22 novembre 2026</summary>
+<table class="simple versions"><colgroup><col class="c-version"><col class="c-donnees"><col class="c-rapports"></colgroup><thead><tr><th>Version</th><th>DOI des données</th><th>DOI des rapports</th></tr></thead><tbody>
+<tr><td class="d">22 novembre 2026<span class="suite">corrigée le 23 novembre 2026</span></td><td class="doi" data-l="Données"><a href="https://doi.org/10.5281/zenodo.24420217">10.5281/zenodo.24420217</a></td>
+<td data-l="Rapports"><span class="rap"><a href="https://doi.org/10.5281/zenodo.24420336">santé mentale</a></span><span class="rap"><a href="https://doi.org/10.5281/zenodo.24420344">santé</a></span></td></tr>
+<tr><td class="d">18 novembre 2026<span class="suite">corrigée le 22 novembre 2026</span></td><td class="doi" data-l="Données"><a href="https://doi.org/10.5281/zenodo.24323864">10.5281/zenodo.24323864</a></td>
+<td data-l="Rapports"><span class="rap"><a href="https://doi.org/10.5281/zenodo.24323865">santé mentale</a></span><span class="rap"><a href="https://doi.org/10.5281/zenodo.24323866">santé</a></span></td></tr>
+<tr><td class="d">17 novembre 2026<span class="suite">corrigée le 18 novembre 2026</span></td><td class="doi" data-l="Données"><a href="https://doi.org/10.5281/zenodo.24290937">10.5281/zenodo.24290937</a></td>
+<td data-l="Rapports"><span class="rap"><a href="https://doi.org/10.5281/zenodo.24290938">santé mentale</a></span><span class="rap"><a href="https://doi.org/10.5281/zenodo.24290939">santé</a></span></td></tr>
+<tr><td class="d">13 novembre 2026<span class="suite">corrigée le 17 novembre 2026</span></td><td class="doi" data-l="Données"><a href="https://doi.org/10.5281/zenodo.24202104">10.5281/zenodo.24202104</a></td>
+<td data-l="Rapports"><span class="rap"><a href="https://doi.org/10.5281/zenodo.24202105">santé mentale</a></span><span class="rap"><a href="https://doi.org/10.5281/zenodo.24202108">santé</a></span></td></tr>
+<tr><td class="d">11 novembre 2026</td><td class="doi" data-l="Données"><a href="https://doi.org/10.5281/zenodo.24135843">10.5281/zenodo.24135843</a></td>
+<td data-l="Rapports"><span class="rap"><a href="https://doi.org/10.5281/zenodo.24135846">santé mentale</a></span><span class="rap"><a href="https://doi.org/10.5281/zenodo.24135847">santé</a></span></td></tr>
+<tr><td class="d">9 novembre 2026<span class="suite">précision ajoutée le 10 novembre 2026</span></td><td class="doi" data-l="Données"><a href="https://doi.org/10.5281/zenodo.24084512">10.5281/zenodo.24084512</a></td>
+<td data-l="Rapports"><span class="rap"><a href="https://doi.org/10.5281/zenodo.24084536">santé mentale</a></span><span class="rap"><a href="https://doi.org/10.5281/zenodo.24084540">santé</a></span></td></tr>
+<tr><td class="d">7 novembre 2026<span class="suite">corrigée le 9 novembre 2026</span></td><td class="doi" data-l="Données"><a href="https://doi.org/10.5281/zenodo.24033142">10.5281/zenodo.24033142</a></td>
+<td data-l="Rapports"><span class="rap"><a href="https://doi.org/10.5281/zenodo.24033147">santé mentale</a></span><span class="rap"><a href="https://doi.org/10.5281/zenodo.24033148">santé</a></span></td></tr>
+<tr><td class="d">6 novembre 2026<span class="suite">mise en page corrigée le 7 novembre 2026</span></td><td class="doi" data-l="Données"><a href="https://doi.org/10.5281/zenodo.24022435">10.5281/zenodo.24022435</a></td>
+<td data-l="Rapports"><span class="rap"><a href="https://doi.org/10.5281/zenodo.24022450">santé mentale</a></span><span class="rap"><a href="https://doi.org/10.5281/zenodo.24022455">santé</a></span></td></tr>
+<tr><td class="d">30 octobre 2026, version corrigée</td><td class="doi" data-l="Données"><a href="https://doi.org/10.5281/zenodo.23812351">10.5281/zenodo.23812351</a></td>
+<td data-l="Rapports"><span class="rap"><a href="https://doi.org/10.5281/zenodo.23812368">santé mentale</a></span><span class="rap"><a href="https://doi.org/10.5281/zenodo.23812377">santé</a></span></td></tr>
+<tr><td class="d">30 octobre 2026<span class="suite">corrigée le même jour</span></td><td class="doi" data-l="Données"><a href="https://doi.org/10.5281/zenodo.23803283">10.5281/zenodo.23803283</a></td>
+<td data-l="Rapports"><span class="rap"><a href="https://doi.org/10.5281/zenodo.23803301">santé mentale</a></span><span class="rap"><a href="https://doi.org/10.5281/zenodo.23803304">santé</a></span></td></tr>
+<tr><td class="d">29 octobre 2026<span class="suite">corrigée le 30 octobre 2026</span></td><td class="doi" data-l="Données"><a href="https://doi.org/10.5281/zenodo.23760494">10.5281/zenodo.23760494</a></td>
+<td data-l="Rapports"><span class="rap"><a href="https://doi.org/10.5281/zenodo.23760501">santé mentale</a></span><span class="rap"><a href="https://doi.org/10.5281/zenodo.23760507">santé</a></span></td></tr>
+<tr><td class="d">28 octobre 2026<span class="suite">corrigée le 30 octobre 2026</span></td><td class="doi" data-l="Données"><a href="https://doi.org/10.5281/zenodo.23730950">10.5281/zenodo.23730950</a></td>
+<td data-l="Rapports"><span class="rap"><a href="https://doi.org/10.5281/zenodo.23730953">santé mentale</a></span><span class="rap"><a href="https://doi.org/10.5281/zenodo.23730958">santé</a></span></td></tr>
+<tr><td class="d">22 octobre 2026<span class="suite">corrigée le 30 octobre 2026</span></td><td class="doi" data-l="Données"><a href="https://doi.org/10.5281/zenodo.23573197">10.5281/zenodo.23573197</a></td>
+<td data-l="Rapports"><span class="rap"><a href="https://doi.org/10.5281/zenodo.23573959">santé mentale</a></span><span class="rap"><a href="https://doi.org/10.5281/zenodo.23573961">santé</a></span></td></tr>
+<tr><td class="d">16 octobre 2026<span class="suite">corrigée le 30 octobre 2026</span></td><td class="doi" data-l="Données"><a href="https://doi.org/10.5281/zenodo.23311010">10.5281/zenodo.23311010</a></td>
+<td data-l="Rapports"><span class="rap"><a href="https://doi.org/10.5281/zenodo.23311053">santé mentale</a></span><span class="rap"><a href="https://doi.org/10.5281/zenodo.23311065">santé</a></span></td></tr>
+<tr><td class="d">10 octobre 2026</td><td class="doi" data-l="Données"><a href="https://doi.org/10.5281/zenodo.23285895">10.5281/zenodo.23285895</a></td>
+<td data-l="Rapports"><span class="rap"><a href="https://doi.org/10.5281/zenodo.23285909">santé mentale</a></span><span class="rap"><a href="https://doi.org/10.5281/zenodo.23285910">santé</a></span></td></tr>
+<tr><td class="d">9 octobre 2026</td><td class="doi" data-l="Données"><a href="https://doi.org/10.5281/zenodo.23264934">10.5281/zenodo.23264934</a></td>
+<td data-l="Rapports"><span class="rap"><a href="https://doi.org/10.5281/zenodo.23265074">santé mentale</a></span><span class="rap"><a href="https://doi.org/10.5281/zenodo.23265209">santé</a></span></td></tr>
+</tbody></table>
+</details>
+
+
+<h2 id="reemployer">Télécharger et réemployer</h2>
+<ul class="reemploi">
+<li>Les 145 fichiers CSV de la version en une archive zip (45 Mo), ou fichier par fichier : <a href="methode-fichiers.html">Fichiers à télécharger</a>.</li>
+<li>Des fichiers CSV en UTF-8, séparateur point-virgule et virgule décimale, qui s’ouvrent directement dans un tableur ; les plus gros sont compressés en zip.</li>
+<li>Un <a href="donnees/2026-12-11/dictionnaire.html">dictionnaire des colonnes</a>, qui décrit chaque fichier et chaque colonne.</li>
+<li>Des territoires désignés par leur code officiel, code INSEE de la commune, du département et de la région, numéro SIREN de l’intercommunalité, pour joindre d’autres bases.</li>
+<li>Chaque figure en PNG et en SVG, avec ses données en CSV, et chaque tableau en CSV, depuis « Citer et exporter ».</li>
+<li>Les deux <a href="rapports.html">rapports nationaux</a> en HTML et en PDF.</li>
+<li>Le <a href="https://github.com/UbiCura/ubicura">code des calculs</a>, sous licence EUPL 1.2.</li>
+</ul>
+
+</div>
+</div>
+
+<script>
+// « Copier la citation » (page Citer et réutiliser)
+document.querySelectorAll("[data-copier]").forEach(function(b){b.addEventListener("click",function(){
+var t=document.getElementById(b.dataset.copier).textContent.replace(/\s+/g," ").trim(),a=b.textContent;
+if(!navigator.clipboard){b.textContent="Copie impossible ici";return}
+navigator.clipboard.writeText(t).then(function(){b.textContent="Citation copiée";setTimeout(function(){b.textContent=a},1600)},function(){b.textContent="Copie impossible ici"})})});
+</script>
+
+<footer>
+  Calculé le 11 décembre 2026, répertoire RPPS du 10 décembre 2026. Sources, répertoire RPPS, FINESS, Répertoire opérationnel des ressources, INSEE (dont Sirene), Assurance Maladie, CAF, Santé publique France, DREES, HAS, IGN (voir <a href="methode.html">Méthode, données et limites</a>).
+  Résultats sous Licence Ouverte 2.0, en citant la source et la date de la version, sauf les indicateurs tirés des bases de l&#39;Assurance Maladie (Cnam, data.ameli.fr, cartographie des pathologies, secteurs conventionnels, patients sans médecin traitant) et ce qui en dérive, diffusés sous licence ODbL 1.0 (partage à l&#39;identique). Les fichiers suffixés _odbl et les données intégrées à l&#39;atlas, qui contiennent ces indicateurs, sont sous ODbL. Les rapports et les cartes qui les affichent contiennent des informations issues de cette base sous ODbL.
+  <p class="pied-liens"><a href="atlas.html">Atlas</a> <a href="explorer.html">Explorer</a> <a href="rapports.html">Rapports</a> <a href="zone.html">Autour d’un lieu</a> <a href="methode-fichiers.html">Télécharger les données</a> <a href="methode-citer.html">Citer et réutiliser</a> <a href="donnees-sources.html">Sources des données</a> <a href="journal.html">Journal des mises à jour</a> <a href="a-venir.html">À venir</a> <a href="contribuer.html">Signaler une erreur ou proposer une base</a> <a href="a-propos.html">À propos</a></p>
+</footer>
+</main>
+<script>
+// tableaux plus larges que la colonne de texte, fondu à droite et phrase d'indication tant qu'il reste des colonnes
+(function(){function cadre(t){t.classList.remove("defile");if(t.offsetWidth>t.parentElement.clientWidth+2)t.classList.add("defile")}
+function maj(t){var d=t.scrollWidth>t.clientWidth+2;t.classList.toggle("deborde-d",d&&t.scrollLeft+t.clientWidth<t.scrollWidth-2);
+var n=t.nextElementSibling;if(!(n&&n.classList.contains("indice-defil"))){if(!d)return;n=document.createElement("p");n.className="indice-defil";n.textContent="Faites défiler le tableau vers la droite pour voir les autres colonnes.";t.after(n)}n.hidden=!d}
+// figures, choix de la profession (rapports, 9 octobre 2026)
+document.querySelectorAll("figure.graphique").forEach(function(fig){
+  var leg=fig.querySelector(".leg");
+  fig.querySelectorAll(".choix-variante button").forEach(function(b,i,tous){b.addEventListener("click",function(){
+    var vs=fig.querySelectorAll(".variante");vs.forEach(function(v,j){v.hidden=j!==i});
+    tous.forEach(function(x,j){x.setAttribute("aria-pressed",String(j===i))});
+    var t=vs[i].querySelector("title");if(leg&&t)leg.textContent=t.textContent})})});
+var ts=document.querySelectorAll(".corps table,.methode > table.simple");ts.forEach(function(t){cadre(t);maj(t);t.addEventListener("scroll",function(){maj(t)},{passive:true})});
+function tous(){ts.forEach(function(t){cadre(t);maj(t)})}
+addEventListener("resize",tous);if(document.fonts)document.fonts.ready.then(tous)})();
+</script>
+
+<script src="communs.161ef1aa8b.js"></script>
+
+
+<script src="cesure/hyphen.js" defer></script>
+<script src="cesure/hyphen-fr.js" defer></script>
+<script src="cesure/cesure.js" defer></script>
+<script>(function(){var h=location.hostname,d="ubicura.fr";if(h!==d&&h.slice(-d.length-1)!=="."+d)return;window.goatcounter={no_onload:navigator.doNotTrack==="1"||window.doNotTrack==="1"};var s=document.createElement("script");s.async=true;s.crossOrigin="anonymous";s.dataset.goatcounter="https://ubicura.goatcounter.com/count";s.src="https://gc.zgo.at/count.v5.js";s.integrity="sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ";document.head.appendChild(s)})()</script>
+</body>
+</html>

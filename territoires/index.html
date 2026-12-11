@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="fr" data-texte="justifie" data-clair="light" data-racine="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Territoires, fiches et rapports · Ubi Cura</title>
+<meta name="description" content="Offre de soins et de santé mentale en France, par territoire, à partir des données publiques.">
+
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%230E5A5A%22/%3E%3Crect%20x%3D%227%22%20y%3D%2217%22%20width%3D%224.5%22%20height%3D%228%22%20rx%3D%221%22%20fill%3D%22%23B39BCB%22/%3E%3Crect%20x%3D%2213.75%22%20y%3D%2212%22%20width%3D%224.5%22%20height%3D%2213%22%20rx%3D%221%22%20fill%3D%22%23D4C3EA%22/%3E%3Crect%20x%3D%2220.5%22%20y%3D%227%22%20width%3D%224.5%22%20height%3D%2218%22%20rx%3D%221%22%20fill%3D%22%23FFFFFF%22/%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="Ubi Cura">
+<meta property="og:title" content="Territoires, fiches et rapports">
+<meta property="og:description" content="Offre de soins et de santé mentale en France, par territoire, à partir des données publiques.">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="stylesheet" href="../polices/polices.css">
+<link rel="stylesheet" href="../style.css?v=983d5040ee">
+<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("fond")||"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}</script>
+<!-- referencement --><link rel="canonical" href="https://ubicura.fr/territoires/index.html"><meta property="og:url" content="https://ubicura.fr/territoires/index.html"><meta property="og:image" content="https://ubicura.fr/apercu.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Carte des départements de France, densité de psychiatres comparée à l&#x27;ensemble des départements"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image:alt" content="Carte des départements de France, densité de psychiatres comparée à l&#x27;ensemble des départements">
+</head>
+<body>
+<a class="visuel-cache aller-contenu" href="#contenu">Aller au contenu</a>
+<nav class="site" aria-label="Navigation du site">
+  <div class="in">
+    <a class="marque" href="../index.html" title="Offre de soins et santé mentale en France, territoire par territoire">Ubi Cura</a>
+    <button class="chercher" id="bouton-chercher" type="button" aria-expanded="false" aria-controls="panneau-chercher">Chercher</button>
+    <button class="menu" id="bouton-menu" type="button" aria-expanded="false" aria-controls="liens-site">Menu</button>
+    <div class="liens" id="liens-site">
+    
+    
+    
+    <a class="l" href="../domaine/offre-de-soins.html">Offre de soins</a>
+    <a class="l" href="../domaines.html">Domaines</a>
+    <a class="l on" href="../territoires/index.html" aria-current="page">Territoires</a>
+    <a class="l" href="../comparer.html">Comparer</a>
+    <a class="l" href="../explorer.html">Explorer</a>
+    <a class="l" href="../croiser.html">Croiser</a>
+    <a class="l" href="../methode.html">Méthode et données</a>
+    
+    <button class="theme" id="bascule-theme" type="button">Fond clair</button>
+    </div>
+    
+    <span class="epingle-nav" id="epingle-nav" hidden></span>
+  </div>
+</nav>
+<div class="panneau-recherche" id="panneau-chercher" role="search" hidden>
+  <label class="visuel-cache" for="q-tete">Chercher un territoire, une commune, un indicateur, une question ou un outil</label>
+  <input id="q-tete" type="search" autocomplete="off" placeholder="Une commune, un territoire, un indicateur, une question">
+  <p class="aide-recherche">Par exemple « psychiatres Rodez », « CMP », « logement », « niveau de vie ».</p>
+  <p class="visuel-cache" id="etat-tete" role="status"></p>
+  <div id="res-tete"></div>
+</div>
+<script>window.UC_AIDE={"html": "<p class=\"aide-numeros\" role=\"note\">Si vous pensez au suicide, ou si un proche vous inquiète, le <a href=\"tel:3114\">3114</a> répond jour et nuit, gratuitement. En cas d’urgence, appelez le <a href=\"tel:15\">15</a> ou le <a href=\"tel:112\">112</a>, ou envoyez un SMS au <a href=\"sms:114\">114</a> si vous ne pouvez pas parler au téléphone.</p>", "ids": ["suicides", "pensees_suicidaires_declarees", "tentative_suicide_vie_declaree", "urgences_gestes_auto_infliges", "hospit_gestes_auto_infliges"]};</script>
+<script src="../presentation/chercher.js" defer></script>
+<script>
+// menu « Le projet », ouvert au clic ou au clavier, fermé par Échap ou par un clic ailleurs
+(function(){var b=document.getElementById("bouton-projet"),m=document.getElementById("menu-projet");if(!b||!m)return;
+function ouvrir(o,focus){m.hidden=!o;b.setAttribute("aria-expanded",String(o));if(o&&focus){var a=m.querySelector("a");if(a)a.focus()}}
+b.addEventListener("click",function(){ouvrir(m.hidden,false)});
+b.addEventListener("keydown",function(e){if(e.key==="ArrowDown"){e.preventDefault();ouvrir(true,true)}});
+m.addEventListener("keydown",function(e){var l=[].slice.call(m.querySelectorAll("a")),i=l.indexOf(document.activeElement);
+  if(e.key==="ArrowDown"){e.preventDefault();l[(i+1)%l.length].focus()}else if(e.key==="ArrowUp"){e.preventDefault();l[(i-1+l.length)%l.length].focus()}});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!m.hidden){ouvrir(false);b.focus()}});
+document.addEventListener("click",function(e){if(!m.hidden&&!b.parentNode.contains(e.target))ouvrir(false)})})();
+// téléphone, liens du site repliés derrière « Menu » (audit du 22 octobre 2026) ; sommaire d'une page replié derrière
+// « Sommaire », ouvert au clic, refermé quand on choisit une section
+(function(){var b=document.getElementById("bouton-menu"),n=b&&b.closest("nav.site");if(!b)return;
+b.addEventListener("click",function(){var o=!n.classList.contains("ouvert");n.classList.toggle("ouvert",o);b.setAttribute("aria-expanded",String(o))})})();
+document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("aside.sommaire").forEach(function(a){
+  if(!a.querySelector("ul"))return;var t=document.createElement("button");t.type="button";t.className="bouton-sommaire";
+  t.setAttribute("aria-expanded","false");t.textContent="Sommaire";a.insertBefore(t,a.firstChild);
+  t.addEventListener("click",function(){var o=!a.classList.contains("ouvert");a.classList.toggle("ouvert",o);t.setAttribute("aria-expanded",String(o))});
+  a.addEventListener("click",function(e){if(e.target.closest("a")){a.classList.remove("ouvert");t.setAttribute("aria-expanded","false")}})})});
+(function(){var b=document.getElementById("bascule-theme"),r=document.documentElement;
+function maj(){var c=r.getAttribute("data-theme")!=="dark";b.textContent=c?"Fond sombre":"Fond clair"}
+maj();b.addEventListener("click",function(){var t=r.getAttribute("data-theme")!=="dark"?"dark":(r.getAttribute("data-clair")||"light");r.setAttribute("data-theme",t);
+try{localStorage.setItem("fond",t)}catch(e){}maj();window.dispatchEvent(new Event("theme"))})})();
+</script>
+<main id="contenu" class="accueil-ab" data-citation-page="Pithon L. (2026). Territoires, fiches et rapports. Ubi Cura, version du 11 décembre 2026" data-adresse="https://ubicura.fr">
+
+<style>
+table.pages-terr td.pages-t{display:flex;flex-wrap:wrap;gap:4px 22px}
+table.pages-terr td.pages-t a{white-space:nowrap}
+@media (max-width:640px){table.pages-terr thead{display:none}table.pages-terr tr{display:block;padding:8px 0;border-bottom:1px solid var(--line)}
+ table.pages-terr td{display:block;border:0!important;padding:0!important;text-align:left}
+ table.pages-terr td.pages-t{display:flex;margin-top:4px;gap:4px 18px}
+ table.pages-terr td.pages-t a{min-height:44px;display:inline-flex;align-items:center}}
+</style>
+<section class="hero">
+  <h1>Territoires</h1>
+  <p class="chapo chapeau">Chaque territoire a sa fiche en tableau de bord, imprimable, et chaque région et chaque département ses deux rapports. Pour chaque région et chaque département, l'offre de soins en santé mentale et l'offre de soins générale. Effectifs et densités par profession, répartition dans le territoire, temps de trajet, évolution depuis 2016, indicateurs d’état de santé et de recours aux soins, comparés à la région, à l’ensemble des départements et à des départements de profil comparable. Chaque chiffre renvoie à sa source.</p>
+  <div class="cherche-t">
+    <label class="lib-champ" for="q">Votre commune, pour la fiche de son intercommunalité, ou un département, une région</label>
+    <div class="champ-grand"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="M11 11l4 4"/></svg><input id="q" type="search" autocomplete="off" placeholder="Commune, code postal ou territoire" role="combobox" aria-controls="sugg" aria-autocomplete="list" aria-expanded="false"></div>
+    <ul class="suggestions" id="sugg" role="listbox" hidden></ul>
+    <p class="cherche-msg" id="msg" aria-live="polite"></p>
+  </div>
+</section>
+
+<section class="choisir" aria-label="Choisir sur la carte">
+  <div>
+    <h2>Ou choisir sur la carte</h2>
+    <p class="quoi note">Un clic sur un territoire l’affiche avec le lien vers sa fiche. La carte peut montrer chacun des indicateurs publiés. Au clavier, le champ ci-dessus mène à chaque fiche.</p>
+    <div class="reglages"><div class="chI" style="flex:3 1 240px"><span class="chI-lib" id="lbI">Indicateur de la carte</span><button type="button" id="btI" class="chI-bouton" aria-haspopup="listbox" aria-expanded="false" aria-controls="panI" aria-labelledby="lbI btI"><span id="valI"></span><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="chI-panneau" id="panI" hidden><input id="chI" type="search" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="lstI" aria-label="Chercher un indicateur" autocomplete="off" spellcheck="false" placeholder="Chercher : psychiatres, CMP, revenu…"><p class="chI-n" id="nI" aria-live="polite"></p><ul id="lstI" role="listbox" aria-label="Indicateurs"></ul></div><select id="selI" hidden aria-hidden="true" tabindex="-1"></select></div><label style="flex:1 1 150px">Niveau<select id="selN"><option value="dep">Départements</option><option value="epci">Intercommunalités</option></select></label></div>
+    <div id="carteT" class="carte" data-acc-figure></div><div id="carteTE" class="carte" hidden></div><p class="cle" id="noteN" hidden></p>
+    <div class="leg" id="legA"></div>
+    <p class="lire-court" id="lectA"></p>
+    <div id="srcA"></div><div id="aideA"></div>
+  </div>
+  <div class="choisi" aria-live="polite">
+    <h2>Le territoire choisi</h2>
+    <p class="exemple" id="exempleT"><span class="etiq">Exemple</span><span>Le même département que sur l’accueil, remplacé dès que l’on choisit sur la carte.</span></p>
+    <p class="nomT" id="nomT"></p>
+    <p class="quoiT" id="quoiT"></p>
+    <div id="chiffreT"></div>
+    <div id="essT"></div>
+    <div id="autresT"></div>
+    <div class="boutons"><a class="bouton plein" id="ficheT" href="#toutes">Ouvrir la fiche</a><a class="bouton trait" id="compT" href="../comparer.html">Le comparer à d’autres</a></div>
+  </div>
+</section>
+<nav class="renvois trois" aria-label="Autres façons de choisir">
+  <a href="../zone.html"><span class="r-quoi">Autour d’un lieu</span><span class="r-ou">Les habitants et les structures de soins dans un rayon autour d’une commune, ou sur un périmètre composé commune par commune.</span></a>
+  <a href="../comparer.html"><span class="r-quoi">Comparer</span><span class="r-ou">Comparer deux à quatre territoires.</span></a>
+  <a href="../atlas.html"><span class="r-quoi">L’atlas</span><span class="r-ou">La carte de chaque profession par région, département ou intercommunalité ; pour un territoire choisi sur la carte, ses chiffres, le profil de ses habitants et ses structures de soins, avec le lien vers sa fiche.</span></a>
+</nav>
+
+<section class="garde" id="toutes">
+<h2>Toutes les fiches, région par région</h2>
+<nav class="regions" aria-label="Les régions"><ul><li><a href="#auvergne-rhone-alpes">Auvergne-Rhône-Alpes</a></li><li><a href="#bourgogne-franche-comte">Bourgogne-Franche-Comté</a></li><li><a href="#bretagne">Bretagne</a></li><li><a href="#centre-val-de-loire">Centre-Val de Loire</a></li><li><a href="#corse">Corse</a></li><li><a href="#grand-est">Grand Est</a></li><li><a href="#guadeloupe">Guadeloupe</a></li><li><a href="#guyane">Guyane</a></li><li><a href="#hauts-de-france">Hauts-de-France</a></li><li><a href="#ile-de-france">Île-de-France</a></li><li><a href="#la-reunion">La Réunion</a></li><li><a href="#martinique">Martinique</a></li><li><a href="#mayotte">Mayotte</a></li><li><a href="#normandie">Normandie</a></li><li><a href="#nouvelle-aquitaine">Nouvelle-Aquitaine</a></li><li><a href="#occitanie">Occitanie</a></li><li><a href="#pays-de-la-loire">Pays de la Loire</a></li><li><a href="#provence-alpes-cote-d-azur">Provence-Alpes-Côte d&#39;Azur</a></li></ul></nav>
+<p class="small muted">Calculé le 11 décembre 2026, répertoire RPPS du 10 décembre 2026. Pour les régions d'outre-mer, qui ne comptent qu'un département, le rapport départemental tient lieu de rapport régional. Chaque rapport s'enregistre en PDF.</p>
+
+<p class="small muted">Pour citer un rapport par territoire, indiquez l'auteur, le titre du rapport, sa version et l'adresse de la page. Chaque rapport donne sa citation en tête de page, par exemple :</p>
+<p class="small muted" style="text-align:left">Pithon L. (2026). Offre de soins en santé mentale, Eure. Version du 11 décembre 2026. Ubi Cura, <a href="https://ubicura.fr/territoires/2026-12-11/dep-27-sante-mentale.html">https://ubicura.fr/<wbr>territoires/<wbr>2026-12-11/<wbr>dep-27-sante-mentale.html</a></p>
+
+<h2 id="auvergne-rhone-alpes">Auvergne-Rhône-Alpes</h2>
+<table class="simple pages-terr">
+<thead><tr><th>Territoire</th><th>Pages du territoire</th></tr></thead>
+<tbody>
+<tr><td><strong>Ensemble de la région</strong></td>
+  <td class="pages-t"><a href="../territoire/reg/84.html">Fiche</a><a href="2026-12-11/reg-84-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/reg-84-sante.html">Rapport santé</a></td></tr>
+<tr><td>Ain (01)</td>
+  <td class="pages-t"><a href="../territoire/dep/01.html">Fiche</a><a href="2026-12-11/dep-01-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-01-sante.html">Rapport santé</a></td></tr>
+<tr><td>Allier (03)</td>
+  <td class="pages-t"><a href="../territoire/dep/03.html">Fiche</a><a href="2026-12-11/dep-03-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-03-sante.html">Rapport santé</a></td></tr>
+<tr><td>Ardèche (07)</td>
+  <td class="pages-t"><a href="../territoire/dep/07.html">Fiche</a><a href="2026-12-11/dep-07-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-07-sante.html">Rapport santé</a></td></tr>
+<tr><td>Cantal (15)</td>
+  <td class="pages-t"><a href="../territoire/dep/15.html">Fiche</a><a href="2026-12-11/dep-15-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-15-sante.html">Rapport santé</a></td></tr>
+<tr><td>Drôme (26)</td>
+  <td class="pages-t"><a href="../territoire/dep/26.html">Fiche</a><a href="2026-12-11/dep-26-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-26-sante.html">Rapport santé</a></td></tr>
+<tr><td>Isère (38)</td>
+  <td class="pages-t"><a href="../territoire/dep/38.html">Fiche</a><a href="2026-12-11/dep-38-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-38-sante.html">Rapport santé</a></td></tr>
+<tr><td>Loire (42)</td>
+  <td class="pages-t"><a href="../territoire/dep/42.html">Fiche</a><a href="2026-12-11/dep-42-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-42-sante.html">Rapport santé</a></td></tr>
+<tr><td>Haute-Loire (43)</td>
+  <td class="pages-t"><a href="../territoire/dep/43.html">Fiche</a><a href="2026-12-11/dep-43-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-43-sante.html">Rapport santé</a></td></tr>
+<tr><td>Puy-de-Dôme (63)</td>
+  <td class="pages-t"><a href="../territoire/dep/63.html">Fiche</a><a href="2026-12-11/dep-63-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-63-sante.html">Rapport santé</a></td></tr>
+<tr><td>Rhône (69)</td>
+  <td class="pages-t"><a href="../territoire/dep/69.html">Fiche</a><a href="2026-12-11/dep-69-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-69-sante.html">Rapport santé</a></td></tr>
+<tr><td>Savoie (73)</td>
+  <td class="pages-t"><a href="../territoire/dep/73.html">Fiche</a><a href="2026-12-11/dep-73-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-73-sante.html">Rapport santé</a></td></tr>
+<tr><td>Haute-Savoie (74)</td>
+  <td class="pages-t"><a href="../territoire/dep/74.html">Fiche</a><a href="2026-12-11/dep-74-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-74-sante.html">Rapport santé</a></td></tr>
+
+</tbody>
+</table>
+
+<h2 id="bourgogne-franche-comte">Bourgogne-Franche-Comté</h2>
+<table class="simple pages-terr">
+<thead><tr><th>Territoire</th><th>Pages du territoire</th></tr></thead>
+<tbody>
+<tr><td><strong>Ensemble de la région</strong></td>
+  <td class="pages-t"><a href="../territoire/reg/27.html">Fiche</a><a href="2026-12-11/reg-27-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/reg-27-sante.html">Rapport santé</a></td></tr>
+<tr><td>Côte-d&#39;Or (21)</td>
+  <td class="pages-t"><a href="../territoire/dep/21.html">Fiche</a><a href="2026-12-11/dep-21-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-21-sante.html">Rapport santé</a></td></tr>
+<tr><td>Doubs (25)</td>
+  <td class="pages-t"><a href="../territoire/dep/25.html">Fiche</a><a href="2026-12-11/dep-25-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-25-sante.html">Rapport santé</a></td></tr>
+<tr><td>Jura (39)</td>
+  <td class="pages-t"><a href="../territoire/dep/39.html">Fiche</a><a href="2026-12-11/dep-39-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-39-sante.html">Rapport santé</a></td></tr>
+<tr><td>Nièvre (58)</td>
+  <td class="pages-t"><a href="../territoire/dep/58.html">Fiche</a><a href="2026-12-11/dep-58-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-58-sante.html">Rapport santé</a></td></tr>
+<tr><td>Haute-Saône (70)</td>
+  <td class="pages-t"><a href="../territoire/dep/70.html">Fiche</a><a href="2026-12-11/dep-70-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-70-sante.html">Rapport santé</a></td></tr>
+<tr><td>Saône-et-Loire (71)</td>
+  <td class="pages-t"><a href="../territoire/dep/71.html">Fiche</a><a href="2026-12-11/dep-71-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-71-sante.html">Rapport santé</a></td></tr>
+<tr><td>Yonne (89)</td>
+  <td class="pages-t"><a href="../territoire/dep/89.html">Fiche</a><a href="2026-12-11/dep-89-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-89-sante.html">Rapport santé</a></td></tr>
+<tr><td>Territoire de Belfort (90)</td>
+  <td class="pages-t"><a href="../territoire/dep/90.html">Fiche</a><a href="2026-12-11/dep-90-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-90-sante.html">Rapport santé</a></td></tr>
+
+</tbody>
+</table>
+
+<h2 id="bretagne">Bretagne</h2>
+<table class="simple pages-terr">
+<thead><tr><th>Territoire</th><th>Pages du territoire</th></tr></thead>
+<tbody>
+<tr><td><strong>Ensemble de la région</strong></td>
+  <td class="pages-t"><a href="../territoire/reg/53.html">Fiche</a><a href="2026-12-11/reg-53-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/reg-53-sante.html">Rapport santé</a></td></tr>
+<tr><td>Côtes-d&#39;Armor (22)</td>
+  <td class="pages-t"><a href="../territoire/dep/22.html">Fiche</a><a href="2026-12-11/dep-22-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-22-sante.html">Rapport santé</a></td></tr>
+<tr><td>Finistère (29)</td>
+  <td class="pages-t"><a href="../territoire/dep/29.html">Fiche</a><a href="2026-12-11/dep-29-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-29-sante.html">Rapport santé</a></td></tr>
+<tr><td>Ille-et-Vilaine (35)</td>
+  <td class="pages-t"><a href="../territoire/dep/35.html">Fiche</a><a href="2026-12-11/dep-35-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-35-sante.html">Rapport santé</a></td></tr>
+<tr><td>Morbihan (56)</td>
+  <td class="pages-t"><a href="../territoire/dep/56.html">Fiche</a><a href="2026-12-11/dep-56-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-56-sante.html">Rapport santé</a></td></tr>
+
+</tbody>
+</table>
+
+<h2 id="centre-val-de-loire">Centre-Val de Loire</h2>
+<table class="simple pages-terr">
+<thead><tr><th>Territoire</th><th>Pages du territoire</th></tr></thead>
+<tbody>
+<tr><td><strong>Ensemble de la région</strong></td>
+  <td class="pages-t"><a href="../territoire/reg/24.html">Fiche</a><a href="2026-12-11/reg-24-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/reg-24-sante.html">Rapport santé</a></td></tr>
+<tr><td>Cher (18)</td>
+  <td class="pages-t"><a href="../territoire/dep/18.html">Fiche</a><a href="2026-12-11/dep-18-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-18-sante.html">Rapport santé</a></td></tr>
+<tr><td>Eure-et-Loir (28)</td>
+  <td class="pages-t"><a href="../territoire/dep/28.html">Fiche</a><a href="2026-12-11/dep-28-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-28-sante.html">Rapport santé</a></td></tr>
+<tr><td>Indre (36)</td>
+  <td class="pages-t"><a href="../territoire/dep/36.html">Fiche</a><a href="2026-12-11/dep-36-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-36-sante.html">Rapport santé</a></td></tr>
+<tr><td>Indre-et-Loire (37)</td>
+  <td class="pages-t"><a href="../territoire/dep/37.html">Fiche</a><a href="2026-12-11/dep-37-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-37-sante.html">Rapport santé</a></td></tr>
+<tr><td>Loir-et-Cher (41)</td>
+  <td class="pages-t"><a href="../territoire/dep/41.html">Fiche</a><a href="2026-12-11/dep-41-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-41-sante.html">Rapport santé</a></td></tr>
+<tr><td>Loiret (45)</td>
+  <td class="pages-t"><a href="../territoire/dep/45.html">Fiche</a><a href="2026-12-11/dep-45-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-45-sante.html">Rapport santé</a></td></tr>
+
+</tbody>
+</table>
+
+<h2 id="corse">Corse</h2>
+<table class="simple pages-terr">
+<thead><tr><th>Territoire</th><th>Pages du territoire</th></tr></thead>
+<tbody>
+<tr><td><strong>Ensemble de la région</strong></td>
+  <td class="pages-t"><a href="../territoire/reg/94.html">Fiche</a><a href="2026-12-11/reg-94-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/reg-94-sante.html">Rapport santé</a></td></tr>
+<tr><td>Corse-du-Sud (2A)</td>
+  <td class="pages-t"><a href="../territoire/dep/2A.html">Fiche</a><a href="2026-12-11/dep-2A-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-2A-sante.html">Rapport santé</a></td></tr>
+<tr><td>Haute-Corse (2B)</td>
+  <td class="pages-t"><a href="../territoire/dep/2B.html">Fiche</a><a href="2026-12-11/dep-2B-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-2B-sante.html">Rapport santé</a></td></tr>
+
+</tbody>
+</table>
+
+<h2 id="grand-est">Grand Est</h2>
+<table class="simple pages-terr">
+<thead><tr><th>Territoire</th><th>Pages du territoire</th></tr></thead>
+<tbody>
+<tr><td><strong>Ensemble de la région</strong></td>
+  <td class="pages-t"><a href="../territoire/reg/44.html">Fiche</a><a href="2026-12-11/reg-44-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/reg-44-sante.html">Rapport santé</a></td></tr>
+<tr><td>Ardennes (08)</td>
+  <td class="pages-t"><a href="../territoire/dep/08.html">Fiche</a><a href="2026-12-11/dep-08-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-08-sante.html">Rapport santé</a></td></tr>
+<tr><td>Aube (10)</td>
+  <td class="pages-t"><a href="../territoire/dep/10.html">Fiche</a><a href="2026-12-11/dep-10-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-10-sante.html">Rapport santé</a></td></tr>
+<tr><td>Marne (51)</td>
+  <td class="pages-t"><a href="../territoire/dep/51.html">Fiche</a><a href="2026-12-11/dep-51-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-51-sante.html">Rapport santé</a></td></tr>
+<tr><td>Haute-Marne (52)</td>
+  <td class="pages-t"><a href="../territoire/dep/52.html">Fiche</a><a href="2026-12-11/dep-52-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-52-sante.html">Rapport santé</a></td></tr>
+<tr><td>Meurthe-et-Moselle (54)</td>
+  <td class="pages-t"><a href="../territoire/dep/54.html">Fiche</a><a href="2026-12-11/dep-54-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-54-sante.html">Rapport santé</a></td></tr>
+<tr><td>Meuse (55)</td>
+  <td class="pages-t"><a href="../territoire/dep/55.html">Fiche</a><a href="2026-12-11/dep-55-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-55-sante.html">Rapport santé</a></td></tr>
+<tr><td>Moselle (57)</td>
+  <td class="pages-t"><a href="../territoire/dep/57.html">Fiche</a><a href="2026-12-11/dep-57-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-57-sante.html">Rapport santé</a></td></tr>
+<tr><td>Bas-Rhin (67)</td>
+  <td class="pages-t"><a href="../territoire/dep/67.html">Fiche</a><a href="2026-12-11/dep-67-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-67-sante.html">Rapport santé</a></td></tr>
+<tr><td>Haut-Rhin (68)</td>
+  <td class="pages-t"><a href="../territoire/dep/68.html">Fiche</a><a href="2026-12-11/dep-68-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-68-sante.html">Rapport santé</a></td></tr>
+<tr><td>Vosges (88)</td>
+  <td class="pages-t"><a href="../territoire/dep/88.html">Fiche</a><a href="2026-12-11/dep-88-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-88-sante.html">Rapport santé</a></td></tr>
+
+</tbody>
+</table>
+
+<h2 id="guadeloupe">Guadeloupe</h2>
+<table class="simple pages-terr">
+<thead><tr><th>Territoire</th><th>Pages du territoire</th></tr></thead>
+<tbody>
+
+<tr><td>Guadeloupe (971)</td>
+  <td class="pages-t"><a href="../territoire/dep/971.html">Fiche</a><a href="2026-12-11/dep-971-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-971-sante.html">Rapport santé</a></td></tr>
+
+</tbody>
+</table>
+
+<h2 id="guyane">Guyane</h2>
+<table class="simple pages-terr">
+<thead><tr><th>Territoire</th><th>Pages du territoire</th></tr></thead>
+<tbody>
+
+<tr><td>Guyane (973)</td>
+  <td class="pages-t"><a href="../territoire/dep/973.html">Fiche</a><a href="2026-12-11/dep-973-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-973-sante.html">Rapport santé</a></td></tr>
+
+</tbody>
+</table>
+
+<h2 id="hauts-de-france">Hauts-de-France</h2>
+<table class="simple pages-terr">
+<thead><tr><th>Territoire</th><th>Pages du territoire</th></tr></thead>
+<tbody>
+<tr><td><strong>Ensemble de la région</strong></td>
+  <td class="pages-t"><a href="../territoire/reg/32.html">Fiche</a><a href="2026-12-11/reg-32-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/reg-32-sante.html">Rapport santé</a></td></tr>
+<tr><td>Aisne (02)</td>
+  <td class="pages-t"><a href="../territoire/dep/02.html">Fiche</a><a href="2026-12-11/dep-02-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-02-sante.html">Rapport santé</a></td></tr>
+<tr><td>Nord (59)</td>
+  <td class="pages-t"><a href="../territoire/dep/59.html">Fiche</a><a href="2026-12-11/dep-59-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-59-sante.html">Rapport santé</a></td></tr>
+<tr><td>Oise (60)</td>
+  <td class="pages-t"><a href="../territoire/dep/60.html">Fiche</a><a href="2026-12-11/dep-60-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-60-sante.html">Rapport santé</a></td></tr>
+<tr><td>Pas-de-Calais (62)</td>
+  <td class="pages-t"><a href="../territoire/dep/62.html">Fiche</a><a href="2026-12-11/dep-62-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-62-sante.html">Rapport santé</a></td></tr>
+<tr><td>Somme (80)</td>
+  <td class="pages-t"><a href="../territoire/dep/80.html">Fiche</a><a href="2026-12-11/dep-80-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-80-sante.html">Rapport santé</a></td></tr>
+
+</tbody>
+</table>
+
+<h2 id="ile-de-france">Île-de-France</h2>
+<table class="simple pages-terr">
+<thead><tr><th>Territoire</th><th>Pages du territoire</th></tr></thead>
+<tbody>
+<tr><td><strong>Ensemble de la région</strong></td>
+  <td class="pages-t"><a href="../territoire/reg/11.html">Fiche</a><a href="2026-12-11/reg-11-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/reg-11-sante.html">Rapport santé</a></td></tr>
+<tr><td>Paris (75)</td>
+  <td class="pages-t"><a href="../territoire/dep/75.html">Fiche</a><a href="2026-12-11/dep-75-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-75-sante.html">Rapport santé</a></td></tr>
+<tr><td>Seine-et-Marne (77)</td>
+  <td class="pages-t"><a href="../territoire/dep/77.html">Fiche</a><a href="2026-12-11/dep-77-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-77-sante.html">Rapport santé</a></td></tr>
+<tr><td>Yvelines (78)</td>
+  <td class="pages-t"><a href="../territoire/dep/78.html">Fiche</a><a href="2026-12-11/dep-78-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-78-sante.html">Rapport santé</a></td></tr>
+<tr><td>Essonne (91)</td>
+  <td class="pages-t"><a href="../territoire/dep/91.html">Fiche</a><a href="2026-12-11/dep-91-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-91-sante.html">Rapport santé</a></td></tr>
+<tr><td>Hauts-de-Seine (92)</td>
+  <td class="pages-t"><a href="../territoire/dep/92.html">Fiche</a><a href="2026-12-11/dep-92-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-92-sante.html">Rapport santé</a></td></tr>
+<tr><td>Seine-Saint-Denis (93)</td>
+  <td class="pages-t"><a href="../territoire/dep/93.html">Fiche</a><a href="2026-12-11/dep-93-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-93-sante.html">Rapport santé</a></td></tr>
+<tr><td>Val-de-Marne (94)</td>
+  <td class="pages-t"><a href="../territoire/dep/94.html">Fiche</a><a href="2026-12-11/dep-94-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-94-sante.html">Rapport santé</a></td></tr>
+<tr><td>Val-d&#39;Oise (95)</td>
+  <td class="pages-t"><a href="../territoire/dep/95.html">Fiche</a><a href="2026-12-11/dep-95-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-95-sante.html">Rapport santé</a></td></tr>
+
+</tbody>
+</table>
+
+<h2 id="la-reunion">La Réunion</h2>
+<table class="simple pages-terr">
+<thead><tr><th>Territoire</th><th>Pages du territoire</th></tr></thead>
+<tbody>
+
+<tr><td>La Réunion (974)</td>
+  <td class="pages-t"><a href="../territoire/dep/974.html">Fiche</a><a href="2026-12-11/dep-974-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-974-sante.html">Rapport santé</a></td></tr>
+
+</tbody>
+</table>
+
+<h2 id="martinique">Martinique</h2>
+<table class="simple pages-terr">
+<thead><tr><th>Territoire</th><th>Pages du territoire</th></tr></thead>
+<tbody>
+
+<tr><td>Martinique (972)</td>
+  <td class="pages-t"><a href="../territoire/dep/972.html">Fiche</a><a href="2026-12-11/dep-972-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-972-sante.html">Rapport santé</a></td></tr>
+
+</tbody>
+</table>
+
+<h2 id="mayotte">Mayotte</h2>
+<table class="simple pages-terr">
+<thead><tr><th>Territoire</th><th>Pages du territoire</th></tr></thead>
+<tbody>
+
+<tr><td>Mayotte (976)</td>
+  <td class="pages-t"><a href="../territoire/dep/976.html">Fiche</a><a href="2026-12-11/dep-976-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-976-sante.html">Rapport santé</a></td></tr>
+
+</tbody>
+</table>
+
+<h2 id="normandie">Normandie</h2>
+<table class="simple pages-terr">
+<thead><tr><th>Territoire</th><th>Pages du territoire</th></tr></thead>
+<tbody>
+<tr><td><strong>Ensemble de la région</strong></td>
+  <td class="pages-t"><a href="../territoire/reg/28.html">Fiche</a><a href="2026-12-11/reg-28-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/reg-28-sante.html">Rapport santé</a></td></tr>
+<tr><td>Calvados (14)</td>
+  <td class="pages-t"><a href="../territoire/dep/14.html">Fiche</a><a href="2026-12-11/dep-14-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-14-sante.html">Rapport santé</a></td></tr>
+<tr><td>Eure (27)</td>
+  <td class="pages-t"><a href="../territoire/dep/27.html">Fiche</a><a href="2026-12-11/dep-27-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-27-sante.html">Rapport santé</a></td></tr>
+<tr><td>Manche (50)</td>
+  <td class="pages-t"><a href="../territoire/dep/50.html">Fiche</a><a href="2026-12-11/dep-50-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-50-sante.html">Rapport santé</a></td></tr>
+<tr><td>Orne (61)</td>
+  <td class="pages-t"><a href="../territoire/dep/61.html">Fiche</a><a href="2026-12-11/dep-61-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-61-sante.html">Rapport santé</a></td></tr>
+<tr><td>Seine-Maritime (76)</td>
+  <td class="pages-t"><a href="../territoire/dep/76.html">Fiche</a><a href="2026-12-11/dep-76-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-76-sante.html">Rapport santé</a></td></tr>
+
+</tbody>
+</table>
+
+<h2 id="nouvelle-aquitaine">Nouvelle-Aquitaine</h2>
+<table class="simple pages-terr">
+<thead><tr><th>Territoire</th><th>Pages du territoire</th></tr></thead>
+<tbody>
+<tr><td><strong>Ensemble de la région</strong></td>
+  <td class="pages-t"><a href="../territoire/reg/75.html">Fiche</a><a href="2026-12-11/reg-75-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/reg-75-sante.html">Rapport santé</a></td></tr>
+<tr><td>Charente (16)</td>
+  <td class="pages-t"><a href="../territoire/dep/16.html">Fiche</a><a href="2026-12-11/dep-16-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-16-sante.html">Rapport santé</a></td></tr>
+<tr><td>Charente-Maritime (17)</td>
+  <td class="pages-t"><a href="../territoire/dep/17.html">Fiche</a><a href="2026-12-11/dep-17-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-17-sante.html">Rapport santé</a></td></tr>
+<tr><td>Corrèze (19)</td>
+  <td class="pages-t"><a href="../territoire/dep/19.html">Fiche</a><a href="2026-12-11/dep-19-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-19-sante.html">Rapport santé</a></td></tr>
+<tr><td>Creuse (23)</td>
+  <td class="pages-t"><a href="../territoire/dep/23.html">Fiche</a><a href="2026-12-11/dep-23-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-23-sante.html">Rapport santé</a></td></tr>
+<tr><td>Dordogne (24)</td>
+  <td class="pages-t"><a href="../territoire/dep/24.html">Fiche</a><a href="2026-12-11/dep-24-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-24-sante.html">Rapport santé</a></td></tr>
+<tr><td>Gironde (33)</td>
+  <td class="pages-t"><a href="../territoire/dep/33.html">Fiche</a><a href="2026-12-11/dep-33-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-33-sante.html">Rapport santé</a></td></tr>
+<tr><td>Landes (40)</td>
+  <td class="pages-t"><a href="../territoire/dep/40.html">Fiche</a><a href="2026-12-11/dep-40-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-40-sante.html">Rapport santé</a></td></tr>
+<tr><td>Lot-et-Garonne (47)</td>
+  <td class="pages-t"><a href="../territoire/dep/47.html">Fiche</a><a href="2026-12-11/dep-47-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-47-sante.html">Rapport santé</a></td></tr>
+<tr><td>Pyrénées-Atlantiques (64)</td>
+  <td class="pages-t"><a href="../territoire/dep/64.html">Fiche</a><a href="2026-12-11/dep-64-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-64-sante.html">Rapport santé</a></td></tr>
+<tr><td>Deux-Sèvres (79)</td>
+  <td class="pages-t"><a href="../territoire/dep/79.html">Fiche</a><a href="2026-12-11/dep-79-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-79-sante.html">Rapport santé</a></td></tr>
+<tr><td>Vienne (86)</td>
+  <td class="pages-t"><a href="../territoire/dep/86.html">Fiche</a><a href="2026-12-11/dep-86-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-86-sante.html">Rapport santé</a></td></tr>
+<tr><td>Haute-Vienne (87)</td>
+  <td class="pages-t"><a href="../territoire/dep/87.html">Fiche</a><a href="2026-12-11/dep-87-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-87-sante.html">Rapport santé</a></td></tr>
+
+</tbody>
+</table>
+
+<h2 id="occitanie">Occitanie</h2>
+<table class="simple pages-terr">
+<thead><tr><th>Territoire</th><th>Pages du territoire</th></tr></thead>
+<tbody>
+<tr><td><strong>Ensemble de la région</strong></td>
+  <td class="pages-t"><a href="../territoire/reg/76.html">Fiche</a><a href="2026-12-11/reg-76-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/reg-76-sante.html">Rapport santé</a></td></tr>
+<tr><td>Ariège (09)</td>
+  <td class="pages-t"><a href="../territoire/dep/09.html">Fiche</a><a href="2026-12-11/dep-09-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-09-sante.html">Rapport santé</a></td></tr>
+<tr><td>Aude (11)</td>
+  <td class="pages-t"><a href="../territoire/dep/11.html">Fiche</a><a href="2026-12-11/dep-11-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-11-sante.html">Rapport santé</a></td></tr>
+<tr><td>Aveyron (12)</td>
+  <td class="pages-t"><a href="../territoire/dep/12.html">Fiche</a><a href="2026-12-11/dep-12-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-12-sante.html">Rapport santé</a></td></tr>
+<tr><td>Gard (30)</td>
+  <td class="pages-t"><a href="../territoire/dep/30.html">Fiche</a><a href="2026-12-11/dep-30-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-30-sante.html">Rapport santé</a></td></tr>
+<tr><td>Haute-Garonne (31)</td>
+  <td class="pages-t"><a href="../territoire/dep/31.html">Fiche</a><a href="2026-12-11/dep-31-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-31-sante.html">Rapport santé</a></td></tr>
+<tr><td>Gers (32)</td>
+  <td class="pages-t"><a href="../territoire/dep/32.html">Fiche</a><a href="2026-12-11/dep-32-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-32-sante.html">Rapport santé</a></td></tr>
+<tr><td>Hérault (34)</td>
+  <td class="pages-t"><a href="../territoire/dep/34.html">Fiche</a><a href="2026-12-11/dep-34-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-34-sante.html">Rapport santé</a></td></tr>
+<tr><td>Lot (46)</td>
+  <td class="pages-t"><a href="../territoire/dep/46.html">Fiche</a><a href="2026-12-11/dep-46-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-46-sante.html">Rapport santé</a></td></tr>
+<tr><td>Lozère (48)</td>
+  <td class="pages-t"><a href="../territoire/dep/48.html">Fiche</a><a href="2026-12-11/dep-48-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-48-sante.html">Rapport santé</a></td></tr>
+<tr><td>Hautes-Pyrénées (65)</td>
+  <td class="pages-t"><a href="../territoire/dep/65.html">Fiche</a><a href="2026-12-11/dep-65-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-65-sante.html">Rapport santé</a></td></tr>
+<tr><td>Pyrénées-Orientales (66)</td>
+  <td class="pages-t"><a href="../territoire/dep/66.html">Fiche</a><a href="2026-12-11/dep-66-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-66-sante.html">Rapport santé</a></td></tr>
+<tr><td>Tarn (81)</td>
+  <td class="pages-t"><a href="../territoire/dep/81.html">Fiche</a><a href="2026-12-11/dep-81-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-81-sante.html">Rapport santé</a></td></tr>
+<tr><td>Tarn-et-Garonne (82)</td>
+  <td class="pages-t"><a href="../territoire/dep/82.html">Fiche</a><a href="2026-12-11/dep-82-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-82-sante.html">Rapport santé</a></td></tr>
+
+</tbody>
+</table>
+
+<h2 id="pays-de-la-loire">Pays de la Loire</h2>
+<table class="simple pages-terr">
+<thead><tr><th>Territoire</th><th>Pages du territoire</th></tr></thead>
+<tbody>
+<tr><td><strong>Ensemble de la région</strong></td>
+  <td class="pages-t"><a href="../territoire/reg/52.html">Fiche</a><a href="2026-12-11/reg-52-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/reg-52-sante.html">Rapport santé</a></td></tr>
+<tr><td>Loire-Atlantique (44)</td>
+  <td class="pages-t"><a href="../territoire/dep/44.html">Fiche</a><a href="2026-12-11/dep-44-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-44-sante.html">Rapport santé</a></td></tr>
+<tr><td>Maine-et-Loire (49)</td>
+  <td class="pages-t"><a href="../territoire/dep/49.html">Fiche</a><a href="2026-12-11/dep-49-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-49-sante.html">Rapport santé</a></td></tr>
+<tr><td>Mayenne (53)</td>
+  <td class="pages-t"><a href="../territoire/dep/53.html">Fiche</a><a href="2026-12-11/dep-53-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-53-sante.html">Rapport santé</a></td></tr>
+<tr><td>Sarthe (72)</td>
+  <td class="pages-t"><a href="../territoire/dep/72.html">Fiche</a><a href="2026-12-11/dep-72-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-72-sante.html">Rapport santé</a></td></tr>
+<tr><td>Vendée (85)</td>
+  <td class="pages-t"><a href="../territoire/dep/85.html">Fiche</a><a href="2026-12-11/dep-85-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-85-sante.html">Rapport santé</a></td></tr>
+
+</tbody>
+</table>
+
+<h2 id="provence-alpes-cote-d-azur">Provence-Alpes-Côte d&#39;Azur</h2>
+<table class="simple pages-terr">
+<thead><tr><th>Territoire</th><th>Pages du territoire</th></tr></thead>
+<tbody>
+<tr><td><strong>Ensemble de la région</strong></td>
+  <td class="pages-t"><a href="../territoire/reg/93.html">Fiche</a><a href="2026-12-11/reg-93-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/reg-93-sante.html">Rapport santé</a></td></tr>
+<tr><td>Alpes-de-Haute-Provence (04)</td>
+  <td class="pages-t"><a href="../territoire/dep/04.html">Fiche</a><a href="2026-12-11/dep-04-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-04-sante.html">Rapport santé</a></td></tr>
+<tr><td>Hautes-Alpes (05)</td>
+  <td class="pages-t"><a href="../territoire/dep/05.html">Fiche</a><a href="2026-12-11/dep-05-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-05-sante.html">Rapport santé</a></td></tr>
+<tr><td>Alpes-Maritimes (06)</td>
+  <td class="pages-t"><a href="../territoire/dep/06.html">Fiche</a><a href="2026-12-11/dep-06-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-06-sante.html">Rapport santé</a></td></tr>
+<tr><td>Bouches-du-Rhône (13)</td>
+  <td class="pages-t"><a href="../territoire/dep/13.html">Fiche</a><a href="2026-12-11/dep-13-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-13-sante.html">Rapport santé</a></td></tr>
+<tr><td>Var (83)</td>
+  <td class="pages-t"><a href="../territoire/dep/83.html">Fiche</a><a href="2026-12-11/dep-83-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-83-sante.html">Rapport santé</a></td></tr>
+<tr><td>Vaucluse (84)</td>
+  <td class="pages-t"><a href="../territoire/dep/84.html">Fiche</a><a href="2026-12-11/dep-84-sante-mentale.html">Rapport santé mentale</a><a href="2026-12-11/dep-84-sante.html">Rapport santé</a></td></tr>
+
+</tbody>
+</table>
+
+</section>
+<script src="../presentation/recherche.js"></script>
+<script>Recherche.brancher(document.getElementById("q"), document.getElementById("sugg"), document.getElementById("msg"), "../");</script>
+<script>window.UC_ACCUEIL={base:"../presentation/accueil/",v:"2026-12-11",racine:'../'};</script>
+<script src="../presentation/accueil.js?v=578065fce8"></script>
+<script src="../presentation/territoires.js?v=32cb02623f"></script>
+
+<footer>
+  Calculé le 11 décembre 2026, répertoire RPPS du 10 décembre 2026. Sources, répertoire RPPS, FINESS, Répertoire opérationnel des ressources, INSEE (dont Sirene), Assurance Maladie, CAF, Santé publique France, DREES, HAS, IGN (voir <a href="../methode.html">Méthode, données et limites</a>).
+  Résultats sous Licence Ouverte 2.0, en citant la source et la date de la version, sauf les indicateurs tirés des bases de l&#39;Assurance Maladie (Cnam, data.ameli.fr, cartographie des pathologies, secteurs conventionnels, patients sans médecin traitant) et ce qui en dérive, diffusés sous licence ODbL 1.0 (partage à l&#39;identique). Les fichiers suffixés _odbl et les données intégrées à l&#39;atlas, qui contiennent ces indicateurs, sont sous ODbL. Les rapports et les cartes qui les affichent contiennent des informations issues de cette base sous ODbL.
+  <p class="pied-liens"><a href="../atlas.html">Atlas</a> <a href="../explorer.html">Explorer</a> <a href="../rapports.html">Rapports</a> <a href="../zone.html">Autour d’un lieu</a> <a href="../methode-fichiers.html">Télécharger les données</a> <a href="../methode-citer.html">Citer et réutiliser</a> <a href="../donnees-sources.html">Sources des données</a> <a href="../journal.html">Journal des mises à jour</a> <a href="../a-venir.html">À venir</a> <a href="../contribuer.html">Signaler une erreur ou proposer une base</a> <a href="../a-propos.html">À propos</a></p>
+</footer>
+</main>
+<script>
+// tableaux plus larges que la colonne de texte, fondu à droite et phrase d'indication tant qu'il reste des colonnes
+(function(){function cadre(t){t.classList.remove("defile");if(t.offsetWidth>t.parentElement.clientWidth+2)t.classList.add("defile")}
+function maj(t){var d=t.scrollWidth>t.clientWidth+2;t.classList.toggle("deborde-d",d&&t.scrollLeft+t.clientWidth<t.scrollWidth-2);
+var n=t.nextElementSibling;if(!(n&&n.classList.contains("indice-defil"))){if(!d)return;n=document.createElement("p");n.className="indice-defil";n.textContent="Faites défiler le tableau vers la droite pour voir les autres colonnes.";t.after(n)}n.hidden=!d}
+// figures, choix de la profession (rapports, 9 octobre 2026)
+document.querySelectorAll("figure.graphique").forEach(function(fig){
+  var leg=fig.querySelector(".leg");
+  fig.querySelectorAll(".choix-variante button").forEach(function(b,i,tous){b.addEventListener("click",function(){
+    var vs=fig.querySelectorAll(".variante");vs.forEach(function(v,j){v.hidden=j!==i});
+    tous.forEach(function(x,j){x.setAttribute("aria-pressed",String(j===i))});
+    var t=vs[i].querySelector("title");if(leg&&t)leg.textContent=t.textContent})})});
+var ts=document.querySelectorAll(".corps table,.methode > table.simple");ts.forEach(function(t){cadre(t);maj(t);t.addEventListener("scroll",function(){maj(t)},{passive:true})});
+function tous(){ts.forEach(function(t){cadre(t);maj(t)})}
+addEventListener("resize",tous);if(document.fonts)document.fonts.ready.then(tous)})();
+</script>
+
+<script src="../communs.161ef1aa8b.js"></script>
+
+
+<script src="../cesure/hyphen.js" defer></script>
+<script src="../cesure/hyphen-fr.js" defer></script>
+<script src="../cesure/cesure.js" defer></script>
+<script>(function(){var h=location.hostname,d="ubicura.fr";if(h!==d&&h.slice(-d.length-1)!=="."+d)return;window.goatcounter={no_onload:navigator.doNotTrack==="1"||window.doNotTrack==="1"};var s=document.createElement("script");s.async=true;s.crossOrigin="anonymous";s.dataset.goatcounter="https://ubicura.goatcounter.com/count";s.src="https://gc.zgo.at/count.v5.js";s.integrity="sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ";document.head.appendChild(s)})()</script>
+</body>
+</html>
