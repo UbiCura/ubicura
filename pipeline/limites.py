@@ -50,6 +50,7 @@ NOMS = {"age_drees": "Âge des professionnels", "taux_depassement": "Dépassemen
         "prof:infirmier": "Infirmiers", "prof:psychiatre": "Psychiatres, lieu d'exercice", "prof:pedopsychiatre": "Pédopsychiatres, définition",
         "prof:psychologue": "Psychologues", "route": "Temps de trajet par la route",
         "sae": "Psychiatrie à l'hôpital (SAE)", "ald": "Affections de longue durée",
+        "sae_etp_psychologues": "Psychologues à l'hôpital, déclarations écartées (SAE)",
         "caf": "Allocations de la CAF", "evolution": "Évolution depuis 2016 (séries de la DREES)",
         "mayotte": "Mayotte", "prof:medecin_travail": "Médecins du travail",
         "prof:medecin_sante_publique": "Médecins de santé publique", "prof:orthophoniste": "Orthophonistes, tous les âges",

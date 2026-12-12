@@ -638,10 +638,12 @@ function barresQ2(){
 }
 
 /* ------- 3. trajectoires : explorer.js, trajectoires(), cinq groupes de départements selon le niveau de vie médian ------- */
-// gris d'encre de la palette (décision du 10 décembre 2026, prototypes/retouches_2026-12-10/) : plus de corail ni
-// d'indigo, qui disent ailleurs « sous » et « au-dessus » du repère ; les deux groupes extrêmes en gris foncés, nommés,
-// les trois du milieu en gris clair, d'un trait plus fin
-let QT;const coulT=i=>i===0?'var(--encre4)':i===4?'var(--ink)':'var(--encre2)';
+// palette du site, du corail des plus modestes à l'indigo des plus aisés par le gris du milieu (--k1 à --k5, style.css),
+// chaque courbe nommée à son extrémité, en noms courts au téléphone (décision du 12 décembre 2026, sur captures,
+// prototypes/gris_niveau_vie_2026-12-11/, qui remplace le gris d'encre du 10 décembre, illisible)
+let QT;const K_R={1:'#6B1F02',2:'#B4380A',3:'#ACAEB2',4:'#5D5DBF',5:'#1F1A5A'};
+const coulT=i=>`var(--k${i+1}, ${K_R[i+1]})`;
+const nomCourtT=(i,etroit)=>(etroit?['modestes','2e','milieu','4e','aisés']:[QT.bas,'2e groupe','groupe du milieu','4e groupe',QT.haut])[i];
 const nomG=i=>i===0?QT.bas:i===4?QT.haut:['','deuxième groupe','groupe du milieu','quatrième groupe'][i];
 const nomGL=i=>i===0||i===4?'départements '+nomG(i):nomG(i);
 const SOURCES_T={ADELI:'série tirée du répertoire ADELI, qui s’arrête en 2024 et compte les actifs occupés de moins de 62 ans, avec des effectifs plus élevés que le RPPS pour la même profession'};
@@ -652,7 +654,7 @@ function seriesT(p){return [0,1,2,3,4].map(i=>{const pts=QT.annees.map((a,j)=>({
 function panneauT(el,p){
   if(!el._r){el._r=1;auSuivant(el,()=>panneauT(el,el._p))}el._p=p;
   const W=el.clientWidth;if(!W)return;const S=seriesT(p),A=QT.annees,base=QTM==='base',etroit=W<460;
-  const lab=sr=>{const q=[...sr.pts].reverse().find(q=>q.v!=null);return `${base?e1(q.v):fdE(q.v)}${q.a<A.at(-1)?` (${q.a})`:''}${!etroit&&sr.fort?NBSP+NBSP+sr.nom:''}`};
+  const lab=sr=>{const q=[...sr.pts].reverse().find(q=>q.v!=null);return `${base?e1(q.v):fdE(q.v)}${q.a<A.at(-1)?` (${q.a})`:''}${NBSP+NBSP+nomCourtT(sr.i,etroit)}`};
   const H=etroit?240:280,m={t:10,r:Math.ceil(Math.max(...S.map(sr=>lab(sr).length))*6.9)+28,b:26,l:40};
   const tous=S.flatMap(s=>s.pts.map(q=>q.v)).filter(v=>v!=null),lo=Math.min(...tous),hi=Math.max(...tous),pad=(hi-lo)*.08||1;
   const tk=axeY(base?Math.min(lo-pad,98):0,base?Math.max(hi+pad,102):hi+pad,4),y0=tk[0],y1=tk.at(-1);
@@ -660,7 +662,7 @@ function panneauT(el,p){
   tk.forEach(t=>{s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(t)}" y2="${y(t)}" class="grillef"/><text x="${m.l-6}" y="${y(t)+4}" text-anchor="end" class="tick">${base?e0(t):(y1<5?e1(t):e0(t))}</text>`});
   A.forEach((a,j)=>{if(etroit?j%5===0:j%2===0)s+=`<text x="${x(a)}" y="${H-8}" text-anchor="middle" class="tick">${a}</text>`});
   S.forEach(sr=>{const d=sr.pts.filter(q=>q.v!=null).map((q,j)=>`${j?'L':'M'}${x(q.a).toFixed(1)},${y(q.v).toFixed(1)}`).join('');
-    s+=`<path d="${d}" fill="none" stroke="${sr.couleur}" stroke-width="${sr.fort?2.4:1.2}" stroke-linejoin="round"/>`});
+    s+=`<path d="${d}" fill="none" stroke="${sr.couleur}" stroke-width="${sr.fort?2.4:1.8}" stroke-linejoin="round"/>`});
   const fins=S.map(sr=>{const q=[...sr.pts].reverse().find(q=>q.v!=null);return {sr,y:y(q.v),v:q.v,a:q.a}}).sort((a,b)=>a.y-b.y);
   for(let j=1;j<fins.length;j++)if(fins[j].y-fins[j-1].y<17)fins[j].y=fins[j-1].y+17;
   const fx=Math.max(...fins.map(f=>x(f.a)));

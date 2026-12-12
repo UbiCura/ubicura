@@ -28,7 +28,7 @@ from pathlib import Path
 import markdown
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
-from . import config, dictionnaire, limites, mises_a_jour
+from . import config, dictionnaire, limites, mises_a_jour, suivre
 from .lecture import nombre, date_longue
 from .util import JOURNAL, controles_publics, date_version, lire_meta, log
 
@@ -458,8 +458,10 @@ def en_colonne(page: str) -> str:
     if fin is None:
         return page
     dedans = page[m.end():fin]
-    h = re.match(r'\s*(<h1\b.*?</h1>)\s*(<p class="chapeau[^"]*">.*?</p>)?', dedans, re.S)
-    tete = (h.group(1) + "\n" + (h.group(2) or "")) if h else ""
+    # le paragraphe « Suivre » du Journal reste sous le chapeau, sur toute la largeur (proposition E, 11 décembre 2026)
+    h = re.match(r'\s*(<h1\b.*?</h1>)\s*(<p class="chapeau[^"]*">.*?</p>)?(\s*<div class="suivre-journal"[^>]*>.*?</div>)?',
+                 dedans, re.S)
+    tete = (h.group(1) + "\n" + (h.group(2) or "") + (h.group(3) or "")) if h else ""
     reste = dedans[h.end():] if h else dedans
     lignes = []
 
@@ -936,7 +938,7 @@ def journal_page() -> dict:
         if not (e.get("premiere") or sources or variations or site_):
             continue
         sortie.append(dict(e, date_longue=dl(e["date"]), sources=sources, variations=variations, site=site_,
-                           n_jeux=len(e["etat"])))
+                           n_jeux=len(e["etat"]), ancre=suivre.ancre(e["date"])))
     # regroupement par mois, le plus récent ouvert, les autres repliés
     from .lecture import MOIS
     mois = []
@@ -973,6 +975,9 @@ def _environnement() -> Environment:
     from . import trajets
     env.globals["mention_ign"] = trajets.mention_ign()
     env.filters["liens"] = liens
+    # suivre les mises à jour, flux du journal et Bluesky, au pied de toutes les pages (proposition E, 11 décembre 2026)
+    env.globals.update(suivre_pied=suivre.pied, suivre_decouverte=suivre.decouverte, suivre_journal=suivre.journal,
+                       suivre_citer=suivre.citer)
     # un compte nul s'écrit en mots dans les tableaux (« aucune structure »), jamais « 0 » seul (règle des chiffres ;
     # contrôle étendu à toutes les pages le 13 novembre 2026)
     env.filters["aucun"] = lambda v, mot="aucune": mot if str(v).strip() == "0" else v
@@ -1583,6 +1588,8 @@ def construire_methode(env, commun, dernier, site_data, ddir, pages, fiches_sour
     ctx = dict(commun, racine="", page="journal", titre="Journal des mises à jour")
     (SITE / "journal.html").write_text(rendre(env, "journal.html", ctx, **journal_page()), encoding="utf-8")
     pages.append(SITE / "journal.html")
+    # flux Atom du journal, fabriqué depuis le même résumé (proposition E, 11 décembre 2026)
+    suivre.ecrire_flux(SITE)
 
     ctx = dict(commun, racine="", page="publications", titre="Publications", contact=config.CONTACT,
                noindex=not config.PUBLICATIONS)

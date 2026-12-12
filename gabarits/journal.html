@@ -3,6 +3,7 @@
 <div class="etroit">
 <h1>Journal des mises à jour</h1>
 <p class="chapeau">Les données sont reprises auprès de chaque producteur à chaque mise à jour. Cette page indique ce qui a changé, jeu par jeu, et les nouveautés du site.</p>
+{{ suivre_journal(racine) }}
 
 <h2>État des jeux de données</h2>
 <p>La version du producteur est la date de mise à jour qu'il annonce. Chaque changement de version est signalé dans l'historique plus bas.</p>
@@ -20,7 +21,7 @@
 <details class="journal-mois"{% if loop.first %} open{% endif %}>
 <summary>{{ m.mois|capitalize }}</summary>
 {% for e in m.entrees %}
-<section class="journal-entree">
+<section class="journal-entree" id="{{ e.ancre }}">
 <h3>{{ e.date_longue }}</h3>
 {% if e.premiere %}
 <p>Première mise à jour consignée dans ce journal, avec {{ e.n_jeux }} jeux de données suivis. Les versions de chaque jeu sont dans le tableau précédent.</p>
@@ -55,4 +56,10 @@
 <p>Aucune mise à jour consignée pour l'instant.</p>
 {% endfor %}
 </div>
+<script>
+// une adresse vers un jour (#j-2026-11-28, lien du flux) déplie son mois replié et y descend
+(function(){function viser(){var h=decodeURIComponent((location.hash||"").slice(1));if(!/^j-\d{4}-\d{2}-\d{2}$/.test(h))return;
+var s=document.getElementById(h);if(!s)return;var d=s.closest("details");if(d&&!d.open){d.open=true;s.scrollIntoView()}}
+viser();addEventListener("hashchange",viser)})();
+</script>
 {% endblock %}

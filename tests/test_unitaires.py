@@ -958,6 +958,60 @@ def test_completude_cmp_jugee_sur_les_declarations_a_la_sae():
         assert "pour les CMP pour adultes (" in f.read_text(encoding="utf-8")
 
 
+def test_sae_declarations_aberrantes_ecartees():
+    """Relecture du 11 décembre 2026 : deux établissements déclarent à la SAE 2023 des ETP de psychologues sans rapport
+    avec leurs autres personnels (CH de Digne-les-Bains, 1 973 ETP en psychiatrie de l'enfant pour 32 ETP
+    d'infirmiers ; CH Esquirol de Limoges, 1 277 ETP en milieu pénitentiaire), publiés depuis le 22 novembre (1 181 ETP
+    pour 100 000 habitants dans les Alpes-de-Haute-Provence, France gonflée de 38 %). La règle les écarte d'elle-même,
+    le département n'est pas diffusé, sa région et la France sont calculées sans eux et la limite le dit. Contrôle
+    permanent : aucune valeur départementale d'un indicateur de la SAE au-delà de dix fois la médiane des départements."""
+    import re
+    import pandas as pd
+    from pipeline import config
+    from pipeline.sources import referentiel, sae as sae_src
+    p = pd.read_csv(config.BRUT / "sae" / "psy.csv", sep=";", encoding="latin-1", low_memory=False, dtype={"FI": str})
+    ab = sae_src.declarations_aberrantes(p)
+    if (pd.to_numeric(p["AN"], errors="coerce") == 2023).all():
+        assert set(ab["FI"]) == {"040000911", "870006137"}, ab
+        # la ligne la plus haute après elles (hôpital de jour Grange Batelière, 5,7 fois ses autres personnels) reste
+        assert not len(sae_src.declarations_aberrantes(p[p["FI"] == "750007528"]))
+    ref = referentiel.charger(hors_ligne=True)
+    hop = sae_src.charger(ref, hors_ligne=True)
+    if not hop:
+        raise Ignore("SAE absente")
+    t = hop["table"]
+    psy = t[t["indicateur"] == "sae_etp_psychologues"]
+    deps_ab = {fi[:3] if fi.startswith("97") else fi[:2] for fi in ab["FI"]}
+    dep = psy[psy["niveau"] == "dep"].set_index("code")
+    assert all(pd.isna(dep.at[d, "valeur"]) for d in deps_ab), dep.loc[sorted(deps_ab)]
+    # seules les lignes fautives sont écartées : les autres lignes du même établissement restent comptées
+    tot = pd.to_numeric(p.loc[p["DIS"] == "TOT", "ETP_PSY"], errors="coerce").sum()
+    fr = psy[psy["niveau"] == "FR"].iloc[0]
+    assert abs(fr["nombre"] - (tot - ab["ETP_PSY"].astype(float).sum())) < 0.5, (fr["nombre"], tot)
+    for iid, g in t[t["niveau"] == "dep"].groupby("indicateur"):
+        v = g["valeur"].dropna()
+        assert v.max() <= 10 * v.median(), (iid, g.loc[v.idxmax()].to_dict())
+    L = config.LIMITES.get("sae_etp_psychologues")
+    assert L and set(L["territoires"]) == deps_ab, L
+    assert all(str(r).split()[-1].title()[:5] in L["texte"] for r in ab["RS"]), L
+    assert "sae_etp_psychologues" in config.LIMITES_COURT, "la ligne courte (fiches, atlas, catalogue) le dit aussi"
+    # le département écarté est dit « non diffusé » (la ligne reste sur sa fiche), pas effacé
+    d = next(x for x in hop["defs"] if x["id"] == "sae_etp_psychologues")
+    assert set((d.get("non_publies") or {}).get("dep", {})) == deps_ab, d.get("non_publies")
+    import gzip
+    for code in sorted(deps_ab):
+        g = config.RACINE / "site" / "territoire" / "dep" / f"{code}-domaines.gz"
+        if g.exists():
+            b = gzip.open(g).read().decode("utf-8")
+            m = re.search(r'data-titre="Psychologues en psychiatrie hospitalière[^"]*".{0,1500}?<td class="v">(.*?)</td>', b, re.S)
+            assert m and "non diffusé" in m.group(1), (code, m and m.group(1))
+    # le site construit ne publie plus la valeur aberrante (1 181 ETP pour 100 000 habitants dans le 04)
+    f = config.RACINE / "site" / "indicateur" / "sae-etp-psychologues.html"
+    if f.exists():
+        h = f.read_text(encoding="utf-8")
+        assert not re.search(r"(?<![\d,])1[\s\u202f\u00a0]181(?![\d])", h), "valeur aberrante encore publiée"
+
+
 def test_pmi_sans_nombre_ni_distance_dans_les_fichiers():
     """Décision 2 du 16 novembre 2026 : les PMI sont dites non recensées partout, aucun nombre ni distance. La relecture
     de l'édition corrective (17 novembre 2026) trouvait encore leurs nombres, taux et distances dans les fichiers par
@@ -4556,7 +4610,6 @@ def test_position_dit_son_ensemble():
     import json
     import shutil
     import tempfile
-    from jinja2 import Environment, FileSystemLoader, select_autoescape
     from pipeline import config, fiche_territoire as FT, limites
     from pipeline import site as S
     assert positions_sans_ensemble("<p>plus haut que 71 % des intercommunalités</p>") == []
@@ -4580,7 +4633,8 @@ def test_position_dit_son_ensemble():
         raise Ignore("site_data.json ou site/explorer/fond.js absent")
     sd = json.loads((r / "site_data.json").read_text(encoding="utf-8"))
     limites.completer(sd.get("limites"))
-    env = Environment(loader=FileSystemLoader(str(racine / "gabarits")), autoescape=select_autoescape(["html"]))
+    # l'environnement du site, avec ses filtres et ses variables communes (pied « Suivre les mises à jour », 11 décembre)
+    env = S._environnement()
     with tempfile.TemporaryDirectory() as d:
         site = Path(d)
         (site / "explorer").mkdir()
@@ -11631,7 +11685,7 @@ def test_citer_nombres_et_versions():
     # versions archivées et ce qu'en dit leur description
     hist = json.loads((config.DONNEES / "zenodo_versions.json").read_text(encoding="utf-8"))
     V = citer.versions(hist)
-    if sc["reservee"] and V[0]["iso"] != sc["version"]:
+    if sc["reservee"] and V[0]["doi"] != sc["dois"]:
         # version aux DOI réservés, pas encore publiée sur Zenodo : la page la met en tête (citer.contexte)
         V.insert(0, {"iso": sc["version"], "doi": sc["dois"]})
     assert V[0]["iso"] == sc["version"] and V[0]["doi"] == sc["dois"]
@@ -11737,7 +11791,9 @@ def test_aucun_lien_vers_une_ancre_absente():
                 # « #imprimer » commande l'impression du dossier complet à l'arrivée, ce n'est pas une ancre
                 continue
             # un fichier partagé cité avec son empreinte (« histogrammes.svg?v=2026-12-04#h… », plan du poids du site)
-            cible = Path(posixpath.normpath((p.parent / page.split("?", 1)[0]).as_posix())) if page else p
+            # un lien qui part de la racine (« /journal.html#suivre », page 404 servie à toute adresse) se lit depuis site/
+            base = site if page.startswith("/") else p.parent
+            cible = Path(posixpath.normpath((base / page.split("?", 1)[0].lstrip("/")).as_posix())) if page else p
             I = ancres(cible)
             n += 1
             if I is None or frag not in I:
@@ -15478,28 +15534,29 @@ def test_relecture_independante_du_plan_b():
 
 
 def test_groupes_de_niveau_de_vie_en_gris_d_encre():
-    """Décision du 10 décembre 2026, sur captures (prototypes/retouches_2026-12-10/) : les groupes de niveau de vie de
-    « Évolution depuis 2016 » (accueil) et de « Croiser des trajectoires » (Explorer) sont dans le gris d'encre de la
-    palette, plus en corail ni en indigo, qui disent ailleurs « sous » et « au-dessus » du repère. À l'accueil, les
-    deux groupes extrêmes en gris foncés, les trois du milieu en gris clair, plus fins ; dans Explorer, où le lecteur
-    compose la figure, cinq gris distincts. Ligne des sources sous les tuiles des repères, lue dans le catalogue."""
+    """Groupes de niveau de vie de « Évolution depuis 2016 » (accueil) et de « Croiser des trajectoires » (Explorer).
+    Décision du 12 décembre 2026 (sur captures, prototypes/gris_niveau_vie_2026-12-11/ : « Ça reste illisible,
+    autant remettre la palette du site »), qui remplace le gris d'encre du 10 décembre : la palette du site, du corail
+    (départements les plus modestes) au gris (milieu) puis à l'indigo (les plus aisés), les mêmes couleurs à l'accueil
+    et dans Explorer, déclarées une fois dans style.css avec leur variante pour le fond sombre ; chaque courbe nommée à
+    son extrémité, en noms courts au téléphone. Ligne des sources sous les tuiles des repères, lue dans le catalogue.
+    (Nom du test gardé : la mémoire des verdicts et les comptes rendus y renvoient.)"""
     import json
     import re
     R = Path(__file__).resolve().parents[1] / "gabarits"
     css = (R / "style.css").read_text(encoding="utf-8")
-    racine = re.search(r"\n:root,[^{]*\{[^}]*--encre2:color-mix\(in srgb,var\(--ink\) 38%,var\(--bg\)\)", css)
-    assert racine, "l'échelle du gris d'encre est posée à la racine, pour l'accueil comme pour Explorer"
+    clair = dict(re.findall(r"--k([1-5]):(#[0-9A-Fa-f]{6})", re.search(r"\n:root\{--k1:[^}]+\}", css).group(0)))
+    assert clair == {"1": "#6B1F02", "2": "#B4380A", "3": "#ACAEB2", "4": "#5D5DBF", "5": "#1F1A5A"}, clair
+    assert re.search(r':root\[data-theme="dark"\]\{--k1:#FFD3C4', css), "variante du fond sombre"
     acc = (R / "presentation" / "accueil.js").read_text(encoding="utf-8")
     m = re.search(r"const coulT=([^;]+);", acc)
-    assert m and "--encre4" in m.group(1) and "--encre2" in m.group(1) and "--ink" in m.group(1), m and m.group(1)
-    traj = acc[acc.index("/* ------- 3. trajectoires"):acc.index("/* ------- 4.") if "/* ------- 4." in acc else None]
-    for c in ("#6B1F02", "#B4380A", "#5D5DBF", "#1F1A5A"):
-        assert c not in traj, c
+    assert m and "--k" in m.group(1) and "encre" not in m.group(1), m and m.group(1)
+    # le nom de chaque groupe au bout de sa courbe, pas seulement des deux extrêmes ; court au téléphone
+    assert "sr.fort?NBSP+NBSP+sr.nom" not in acc and "nomCourtT(sr.i,etroit)" in acc
     exp = (R / "explorer.html").read_text(encoding="utf-8")
-    k = dict(re.findall(r"--k([1-5]):([^;}]+)", exp))
-    assert k == {"1": "var(--encre2)", "2": "var(--encre3)", "3": "var(--encre4)", "4": "var(--encre5)", "5": "var(--ink)"}, k
+    assert not re.search(r"--k[1-5]:", exp), "une seule déclaration des couleurs, dans style.css"
     js = (R / "explorer.js").read_text(encoding="utf-8")
-    assert not any(c in js[js.index("const K_REPLI"):js.index("const couleurT")] for c in ("#6B1F02", "#B4380A", "#5D5DBF"))
+    assert "etiquette: nomGroupe(i)" in js, "Explorer nomme aussi les cinq courbes"
     assert "sources-reperes" in acc and "source_courte" in acc and "population" in acc
     # le catalogue porte le nom court de chaque source et, pour un taux que le site calcule, la population de l'INSEE
     from pipeline import affichage as AF
@@ -15519,6 +15576,189 @@ def test_groupes_de_niveau_de_vie_en_gris_d_encre():
     for mod in ("sae", "caf", "complements"):
         src = (Path(__file__).resolve().parents[1] / "pipeline" / "sources" / f"{mod}.py").read_text(encoding="utf-8")
         assert "config.POPULATION_INSEE" in src, mod
+
+# ---------------------------------------------------------------- suivre les mises à jour (proposition E, 11 décembre 2026)
+def _flux_entrees(texte: str):
+    import xml.etree.ElementTree as ET
+    ns = {"a": "http://www.w3.org/2005/Atom"}
+    racine = ET.fromstring(texte.encode("utf-8"))
+    return racine, racine.findall("a:entry", ns), ns
+
+
+def test_flux_journal_atom():
+    """Flux Atom du journal fabriqué depuis contenus/journal_resume.csv : il s'analyse, une entrée par jour du résumé
+    (les 30 plus récents), identifiants tag: uniques et identiques d'une construction à l'autre, titres datés entiers,
+    midi heure de Paris, lien vers l'ancre du jour, Licence Ouverte."""
+    import re
+    from pipeline import suivre
+    texte = suivre.flux()
+    assert texte == suivre.flux(), "deux fabrications du flux diffèrent"
+    racine, entrees, ns = _flux_entrees(texte)
+    assert racine.findtext("a:id", namespaces=ns) == "tag:ubicura.fr,2026:journal"
+    assert racine.findtext("a:rights", namespaces=ns) == "Licence Ouverte 2.0"
+    assert racine.find("a:link[@rel='self']", ns).get("href") == "https://ubicura.fr/journal.xml"
+    jours = list(suivre.jours())[:suivre.ENTREES_MAX]
+    assert len(jours) >= 10 and len(entrees) == len(jours) <= 30, (len(entrees), len(jours))
+    ids = [e.findtext("a:id", namespaces=ns) for e in entrees]
+    assert len(set(ids)) == len(ids), "identifiants en double"
+    assert ids == [f"tag:ubicura.fr,2026:journal/{d}" for d in jours]
+    assert racine.findtext("a:updated", namespaces=ns) == entrees[0].findtext("a:updated", namespaces=ns)
+    for d, e in zip(jours, entrees):
+        titre = e.findtext("a:title", namespaces=ns)
+        assert re.fullmatch(r"Mise à jour du (1er|[12]?\d|3[01]) [a-zéû]+ 20\d\d", titre) and titre == suivre.titre_jour(d), titre
+        assert e.findtext("a:published", namespaces=ns) == e.findtext("a:updated", namespaces=ns) == suivre.horodatage(d)
+        assert e.find("a:link", ns).get("href") == f"https://ubicura.fr/journal.html#j-{d}"
+        c = e.find("a:content", ns)
+        assert c.get("type") == "html" and c.text.startswith("<p>") and len(c.text) > 40, d
+    # titre du premier du mois, heure d'hiver et d'été à Paris
+    assert suivre.titre_jour("2026-11-01") == "Mise à jour du 1er novembre 2026"
+    assert suivre.horodatage("2026-12-11") == "2026-12-11T12:00:00+01:00"
+    assert suivre.horodatage("2027-07-14") == "2027-07-14T12:00:00+02:00"
+
+
+def test_suivre_textes_et_gabarits():
+    """Pied « Suivre les mises à jour » dans le gabarit commun et dans l'atlas, avant la liste des liens ; lien de
+    découverte du flux dans l'en-tête ; textes de la proposition E sans LinkedIn, sans Brevo, sans vocabulaire à éviter,
+    sans rien chargé chez un tiers (Bluesky est un lien, le flux un fichier du site)."""
+    import re
+    from pipeline import config, libelles, suivre
+    R = config.RACINE
+    base = (R / "gabarits" / "base.html").read_text(encoding="utf-8")
+    assert base.index("{{ suivre_pied(racine) }}") < base.index('<p class="pied-liens">')
+    assert base.index("{{ suivre_decouverte(racine) }}") < base.index("</head>")
+    atlas = (R / "atlas" / "atlas_template.html").read_text(encoding="utf-8")
+    assert atlas.index("<!--SUIVRE-->") < atlas.index('<p class="pied-liens">') and atlas.index("<!--DECOUVERTE-->") < atlas.index("</head>")
+    textes = [str(f(r)) for f in (suivre.pied, suivre.journal, suivre.citer, suivre.decouverte) for r in ("", "../")]
+    for t in textes:
+        assert not re.search(r"linkedin|brevo|lettre", t, flags=re.I), t
+        assert not re.search(r"<(script|img|iframe)\b|\bsrc=", t), t
+        assert not libelles.termes_proscrits(re.sub(r"<[^>]+>", " ", t)), t
+        for a in re.findall(r'href="([^"]+)"', t):
+            assert a.startswith(("https://bsky.app/profile/ubicura.fr", "journal.", "../journal.")), a
+    assert 'href="../journal.html#suivre">Flux du journal</a>' in str(suivre.pied("../"))
+    assert 'aria-label="Ubi Cura sur Bluesky"' in str(suivre.pied())
+    j = str(suivre.journal())
+    assert 'id="suivre"' in j and 'data-goatcounter-click="flux-journal"' in j and "data-goatcounter-title=" in j
+    m = (R / "gabarits" / "methode.html").read_text(encoding="utf-8")
+    assert 'journal des mises à jour</a>. {{ suivre_citer() }}' in m
+
+
+def test_suivre_page_journal_rendue():
+    """Page Journal rendue avec les vraies entrées : le paragraphe #suivre reste sous le chapeau, hors de la colonne du
+    sommaire ; chaque jour a son ancre j-AAAA-MM-JJ, et chaque entrée du flux mène à une ancre de la page."""
+    import re
+    from pipeline import site as S, suivre
+    env = S._environnement()
+    h = S.rendre(env, "journal.html", dict(racine="", page="journal", titre="Journal des mises à jour", presentation={}),
+                 **S.journal_page())
+    i, k = h.index('<p class="chapeau">'), h.index('id="suivre"')
+    assert i < k < h.index('<div class="rapport colonne">'), "paragraphe Suivre mal placé"
+    ancres = set(re.findall(r'<section class="journal-entree" id="(j-\d{4}-\d{2}-\d{2})">', h))
+    manquent = [d for d in list(suivre.jours())[:suivre.ENTREES_MAX] if suivre.ancre(d) not in ancres]
+    assert not manquent, manquent
+    assert "closest(\"details\")" in h   # un lien vers un mois replié le déplie
+
+
+def test_suivre_site_construit():
+    """Site construit : bloc « Suivre les mises à jour » et lien de découverte du flux sur toutes les pages qui ont le
+    pied commun (atlas et Explorer compris), journal.xml identique au flux fabriqué, phrase de « Citer et réutiliser ».
+    Les versions archivées des rapports restent telles qu'elles ont été publiées."""
+    import json
+    import re
+    from pipeline import config, suivre
+    site = config.RACINE / "site"
+    sc = config.DONNEES / "site_citation.json"
+    if not ((site / "journal.html").exists() and sc.exists()):
+        raise Ignore("site non construit")
+    version = json.loads(sc.read_text(encoding="utf-8"))["version"]
+    assert (site / "journal.xml").read_text(encoding="utf-8") == suivre.flux()
+    vues, sans = 0, []
+    for p in site.rglob("*.html"):
+        r = p.relative_to(site).as_posix()
+        m = re.match(r"(rapports|territoires)/(\d{4}-\d{2}-\d{2})/", r)
+        if r.split("/")[0].startswith(("prototype", "maquettes", "_maquettes")) or p.name.startswith("_") \
+                or (m and m.group(2) < version):
+            continue
+        s = _lu(p)
+        if '<p class="pied-liens">' not in s:
+            continue
+        vues += 1
+        pied = s.find('<div class="pied-suivre">')
+        if not (0 <= pied < s.index('<p class="pied-liens">') and 'type="application/atom+xml"' in s[:s.find("</head>")]
+                and "journal.html#suivre\">Flux du journal</a>" in s[pied:pied + 400]):
+            sans.append(r)
+    assert vues > 1000 and not sans, (vues, sans[:10])
+    for nom in ("atlas.html", "explorer.html", "index.html", "404.html"):
+        assert '<div class="pied-suivre">' in (site / nom).read_text(encoding="utf-8"), nom
+    j = (site / "journal.html").read_text(encoding="utf-8")
+    assert j.count('id="suivre"') == 1 and 'href="journal.xml"' in j
+    c = (site / "methode-citer.html").read_text(encoding="utf-8")
+    assert 'href="journal.html#suivre">flux du journal</a>' in c
+    assert not re.search(r"linkedin\.com|brevo", j + c, flags=re.I)
+
+
+def test_controle_finition_sans_reseau_exterieur():
+    """Le navigateur sans fenêtre du contrôle de mise en page ne joint que le serveur local de la page. Le 12 décembre
+    2026, quatre tuiles du fond de carte de l'IGN (data.geopf.fr) sont restées en attente 130 s dans ce navigateur : sa
+    durée virtuelle s'arrête pendant un chargement, l'atlas passait de 7 à 135 s et dépassait le délai de 180 s. Un
+    contrôle ne dépend pas d'un service extérieur, et n'envoie aucune visite à GoatCounter."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "outils"))
+    import controle_finition as CF
+    vus = []
+    avant = CF.subprocess.run
+    CF.subprocess.run = lambda args, **k: vus.append(args)
+    try:
+        CF._lancer("navigateur", "http://127.0.0.1:1/page.html", 1280, 900, "--dump-dom")
+    finally:
+        CF.subprocess.run = avant
+    regle = [a for a in vus[0] if a.startswith("--host-resolver-rules=")]
+    assert regle == ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"], regle
+    assert vus[0][-1] == "http://127.0.0.1:1/page.html"
+
+
+def test_zenodo_corrective_du_meme_jour_constatee():
+    """Version corrective publiée le jour même de la version qu'elle corrige (édition du 11 décembre 2026) : après la
+    publication, constater relève ses DOI, oublie les brouillons, et un site déjà construit avec ces DOI réservés peut
+    partir tel quel. Sans cela, pret-site refusait la mise en ligne en croyant Zenodo pas encore publié."""
+    import argparse
+    import json
+    import tempfile
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "outils"))
+    from pipeline import config
+    import zenodo
+    anciens = (config.DONNEES, config.RESULTATS, zenodo.releve_versions, zenodo.connexion, zenodo.etat_depots)
+    try:
+        config.DONNEES = Path(tempfile.mkdtemp(prefix="zenodo_"))
+        config.RESULTATS = Path(tempfile.mkdtemp(prefix="resultats_"))
+        (config.RESULTATS / "2026-12-11").mkdir()
+        anciens_dois = {"donnees": "10.5281/zenodo.1", "sante-mentale": "10.5281/zenodo.2", "sante": "10.5281/zenodo.3"}
+        reserves = {"donnees": "10.5281/zenodo.11", "sante-mentale": "10.5281/zenodo.12", "sante": "10.5281/zenodo.13"}
+        etat = {"version_archivee": "2026-12-11", "en_preparation": "2026-12-11", "remplace": "2026-12-11",
+                "doi_versions": {"2026-12-11": anciens_dois},
+                "brouillons": {c: {"id": 1, "doi": d} for c, d in reserves.items()}}
+        (config.DONNEES / "zenodo.json").write_text(json.dumps(etat), encoding="utf-8")
+        (config.DONNEES / "site_citation.json").write_text(
+            json.dumps({"version": "2026-12-11", "dois": reserves, "reservee": True, "melange": False}), encoding="utf-8")
+        zenodo.releve_versions = lambda discret=False: 0
+        zenodo.connexion = lambda: None
+        zenodo.etat_depots = lambda z: {c: {"derniere": {"id": 2, "metadata": {
+            "version": "2026-12-11 (version corrigée)", "doi": d}}} for c, d in reserves.items()}
+        assert zenodo.cmd_constater(argparse.Namespace()) == 0          # le site construit cite déjà ces DOI
+        e = json.loads((config.DONNEES / "zenodo.json").read_text(encoding="utf-8"))
+        assert e["doi_versions"]["2026-12-11"] == reserves
+        assert "en_preparation" not in e and "brouillons" not in e and not e.get("site_a_refaire")
+        assert zenodo.cmd_pret_site(None) == 0
+        # un site construit avant la réservation (anciens DOI) reste à refaire
+        (config.DONNEES / "zenodo.json").write_text(json.dumps(etat), encoding="utf-8")
+        (config.DONNEES / "site_citation.json").write_text(
+            json.dumps({"version": "2026-12-11", "dois": anciens_dois, "reservee": False, "melange": False}),
+            encoding="utf-8")
+        assert zenodo.cmd_constater(argparse.Namespace()) == 10
+        assert json.loads((config.DONNEES / "zenodo.json").read_text(encoding="utf-8"))["site_a_refaire"]
+        assert zenodo.cmd_pret_site(None) == 1
+    finally:
+        config.DONNEES, config.RESULTATS, zenodo.releve_versions, zenodo.connexion, zenodo.etat_depots = anciens
+
 
 if __name__ == "__main__":
     # la série va jusqu'au bout et liste tous les échecs : arrêtée au premier, elle avait caché onze défauts pendant
@@ -15548,4 +15788,3 @@ if __name__ == "__main__":
     if echecs:
         print(f"{len(echecs)} échec(s) : {', '.join(echecs)}")
         sys.exit(1)
-

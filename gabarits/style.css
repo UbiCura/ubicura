@@ -83,6 +83,11 @@
   --encre1:color-mix(in srgb,var(--ink) 22%,var(--bg));--encre2:color-mix(in srgb,var(--ink) 38%,var(--bg));
   --encre3:color-mix(in srgb,var(--ink) 55%,var(--bg));--encre4:color-mix(in srgb,var(--ink) 72%,var(--bg));
   --encre5:color-mix(in srgb,var(--ink) 88%,var(--bg))}
+/* groupes de niveau de vie (accueil, Explorer), du corail des plus modestes à l'indigo des plus aisés par le gris du
+   milieu (décision du 12 décembre 2026, qui remplace le gris d'encre du 10 décembre) */
+:root{--k1:#6B1F02;--k2:#B4380A;--k3:#ACAEB2;--k4:#5D5DBF;--k5:#1F1A5A}
+:root[data-theme="dark"]{--k1:#FFD3C4;--k2:#F28058;--k3:#6B717B;--k4:#6668C4;--k5:#CCD1FC}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]):not([data-theme="chaud"]){--k1:#FFD3C4;--k2:#F28058;--k3:#6B717B;--k4:#6668C4;--k5:#CCD1FC}}
 
 /* ---------------------------------------------------------------- 2. base */
 *,*::before,*::after{box-sizing:border-box}
@@ -153,6 +158,12 @@ main.fiche,main.accueil,main.domaines,main.planche{max-width:var(--largeur-page)
 footer{border-top:1px solid var(--line);margin-top:var(--e-6);padding-top:var(--e-3);color:var(--muted);font-size:var(--t-note);line-height:1.5}
 footer a{color:var(--muted)}
 .pied-liens{display:flex;flex-wrap:wrap;gap:var(--e-1) var(--e-4);margin:var(--e-2) 0 0}
+/* suivre les mises à jour, flux du journal et Bluesky (proposition E, 11 décembre 2026) */
+.pied-suivre{margin:var(--e-3) 0 var(--e-3)}
+.pied-suivre .titre{display:block;color:var(--ink);font-weight:600;margin:0 0 var(--e-1)}
+.pied-suivre .liens{display:flex;flex-wrap:wrap;gap:var(--e-1) var(--e-4)}
+.suivre-journal{margin:var(--e-3) 0 var(--e-4);padding:var(--e-2) 0 0;border-top:1px solid var(--line)}
+.suivre-journal p{margin:0}
 
 /* ---------------------------------------------------------------- 6. en-tête
    Une barre posée sur le fond, alignée sur le contenu, un filet quand on descend. Les lignes commencent par nav.site :

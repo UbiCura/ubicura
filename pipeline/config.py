@@ -264,6 +264,10 @@ SAE_API = "https://data.drees.solidarites-sante.gouv.fr/api/explore/v2.1/catalog
 SAE_MOTIF = r"sae_(\d{4})_bases_statistiques_formats_sas_csv_7z$"
 GROUPE_HOPITAL_PSY = "Psychiatrie à l'hôpital (SAE)"
 SAE_DEPARTEMENTS_OUTRE_MER = {"9A": "971", "9B": "972", "9C": "973", "9D": "974", "9F": "976"}
+# une ligne de discipline de la SAE dont les ETP de psychologues dépassent 20 fois ceux des infirmiers et des psychiatres
+# salariés de la même ligne, plus un, est une erreur de saisie (relecture du 11 décembre 2026 : 1 973 ETP à Digne pour
+# 32 ETP d'infirmiers, 1 277 à Limoges pour moins d'un) ; la ligne suivante de la SAE 2023 est à 5,7, la médiane à 0,14
+SAE_SEUIL_ETP_PSY = 20
 # identifiant, discipline, variables additionnées, libellé, unité, dénominateur (tous ou moins15), explication
 # population de l'INSEE (référentiel géographique), dénominateur des taux que le site calcule lui-même ; chaque module
 # source qui divise par elle le dit dans la définition de l'indicateur (champ population), que le catalogue reprend

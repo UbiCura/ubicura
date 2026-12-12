@@ -339,8 +339,8 @@ function paires() {
 // ---------------------------------------------------------------- trajectoires
 const ARTICLE = new Proxy({}, {get: (o, k) => (DT.vars[k] || {}).article || "la variable choisie"});   // forme du nom dans une phrase, d'après le catalogue
 const nomT = p => court(DT.profs[p].libelle);
-// repli du gris d'encre sur fond clair (--encre2 à --ink, style.css), si la feuille de style manque
-const K_REPLI = {1: "#A4A6AC", 2: "#7B7E87", 3: "#525661", 4: "#2C303E", 5: "#0F1424"};
+// repli des couleurs des groupes sur fond clair (--k1 à --k5, style.css), si la feuille de style manque
+const K_REPLI = {1: "#6B1F02", 2: "#B4380A", 3: "#ACAEB2", 4: "#5D5DBF", 5: "#1F1A5A"};
 const couleurT = i => { const n = ETAT.tK === 3 ? [1, 3, 5][i] : i + 1; return `var(--k${n}, ${K_REPLI[n]})`; };
 // une couleur par profession dans le mode « une courbe par profession », toujours dans le même ordre, jamais recyclée
 const C_REPLI = ["#B473A4", "#2E672F", "#998E3B", "#3F8C93", "#564D8F", "#8C8270"];
@@ -433,7 +433,7 @@ function trajectoires() {
     grille.style.gridTemplateColumns = ETAT.tProfs.length > 1 ? "1fr 1fr" : "1fr";
     ETAT.tProfs.forEach((p, j) => {
       const series = d3.range(ETAT.tK).map(i => ({nom: nomGroupe(i), couleur: couleurT(i), fort: i === 0 || i === ETAT.tK - 1,
-        etiquette: i === 0 || i === ETAT.tK - 1 ? nomGroupe(i) : "", pts: enBase(A.map(a => ({a, d: densite(p, g, String(i), a)})), base)}));
+        etiquette: nomGroupe(i), pts: enBase(A.map(a => ({a, d: densite(p, g, String(i), a)})), base)}));
       const dp = ETAT.tDep && DT.profs[p].deps[ETAT.tDep];
       if (dp) series.push({nom: NOMS[ETAT.tDep], couleur: "var(--ink, #0F1424)", repere: true, pts: enBase(A.map(a => ({a, e: dp[a] ? dp[a][0] : null, d: dp[a] ? dp[a][0] / dp[a][1] * FAC_T(p) : null})), base)});
       const div = document.createElement("div"); grille.appendChild(div);

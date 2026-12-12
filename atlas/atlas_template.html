@@ -9,6 +9,7 @@
 <meta property="og:title" content="Atlas de l’offre de soins">
 <meta property="og:locale" content="fr_FR">
 <meta name="theme-color" content="#FFFFFF">
+<!--DECOUVERTE-->
 <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("fond")||"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}</script>
 <script>if(new URLSearchParams(location.search).get("vue")==="accueil"&&window.parent!==window)document.documentElement.classList.add("vue-accueil")</script>
 <style>/*POLICES*/</style>
@@ -746,6 +747,10 @@ header.top h1,.bandeau-accueil h1{font-family:var(--serif);font-weight:400;font-
 footer.pied-atlas{max-width:var(--conteneur,1200px);margin:var(--e-6,48px) auto 0;padding:var(--e-4,24px) var(--marge,32px) var(--e-5,32px);border-top:1px solid var(--line);font-size:var(--t-note,.875rem);color:var(--muted)}
 footer.pied-atlas p{margin:0 0 var(--e-2,8px)}footer.pied-atlas a{color:inherit}
 footer.pied-atlas .pied-liens{display:flex;flex-wrap:wrap;gap:var(--e-2,8px) var(--e-4,24px)}
+/* suivre les mises à jour, comme le pied des autres pages (proposition E, 11 décembre 2026) */
+footer.pied-atlas .pied-suivre{margin:var(--e-3,16px) 0 var(--e-3,16px)}
+footer.pied-atlas .pied-suivre .titre{display:block;color:var(--ink);font-weight:600;margin:0 0 var(--e-1,4px)}
+footer.pied-atlas .pied-suivre .liens{display:flex;flex-wrap:wrap;gap:var(--e-1,4px) var(--e-4,24px);margin:0}
 /* vue « accueil » (atlas.html?vue=accueil), dans le cadre de la première page du site : la carte cliquable, l'encadré
    du territoire et celui des structures de soins, sans l'en-tête, les onglets ni les encadrés nationaux (demande de
    l'auteur du 2 novembre 2026) ; marges nulles, la page qui l'accueille porte la grille */
@@ -926,7 +931,7 @@ html.vue-accueil{overflow:hidden}html.vue-accueil body{background:transparent;ma
 </section>
 </div>
 <!-- pied de page commun du site, l'atlas n'en avait pas (audit du 6 novembre 2026) : les mêmes liens que base.html -->
-<footer class="pied-atlas"><p>Sources, répertoire RPPS, FINESS, Répertoire opérationnel des ressources, INSEE, Assurance Maladie, CAF, Santé publique France, DREES, HAS, IGN (voir <a href="methode.html">Méthode, données et limites</a>).</p><p class="pied-liens"><a href="atlas.html">Atlas</a> <a href="explorer.html">Explorer</a> <a href="rapports.html">Rapports</a><!--PUBLICATIONS--> <a href="zone.html">Autour d’un lieu</a> <a href="methode-fichiers.html">Télécharger les données</a> <a href="methode-citer.html">Citer et réutiliser</a> <a href="donnees-sources.html">Sources des données</a> <a href="journal.html">Journal des mises à jour</a> <a href="a-venir.html">À venir</a> <a href="contribuer.html">Proposer une base de données</a> <a href="a-propos.html">À propos</a></p></footer>
+<footer class="pied-atlas"><p>Sources, répertoire RPPS, FINESS, Répertoire opérationnel des ressources, INSEE, Assurance Maladie, CAF, Santé publique France, DREES, HAS, IGN (voir <a href="methode.html">Méthode, données et limites</a>).</p><!--SUIVRE--><p class="pied-liens"><a href="atlas.html">Atlas</a> <a href="explorer.html">Explorer</a> <a href="rapports.html">Rapports</a><!--PUBLICATIONS--> <a href="zone.html">Autour d’un lieu</a> <a href="methode-fichiers.html">Télécharger les données</a> <a href="methode-citer.html">Citer et réutiliser</a> <a href="donnees-sources.html">Sources des données</a> <a href="journal.html">Journal des mises à jour</a> <a href="a-venir.html">À venir</a> <a href="contribuer.html">Proposer une base de données</a> <a href="a-propos.html">À propos</a></p></footer>
 
 <script>/*D3*/</script>
 <script>/*TOPO*/</script>

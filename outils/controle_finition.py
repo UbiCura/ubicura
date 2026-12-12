@@ -125,8 +125,11 @@ def _navigateur() -> str:
 
 
 def _lancer(exe: str, url: str, largeur: int, hauteur: int, *options) -> subprocess.CompletedProcess:
+    # le navigateur ne joint que le serveur local : une tuile du fond de carte de l'IGN restée en attente arrêtait sa
+    # durée virtuelle, et l'atlas passait de 7 à 135 s (12 décembre 2026) ; aucune visite n'est envoyée à GoatCounter
     with tempfile.TemporaryDirectory() as profil:
         return subprocess.run([exe, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run",
+                               "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1",
                                f"--user-data-dir={profil}", f"--window-size={largeur},{hauteur}",
                                "--virtual-time-budget=45000", *options, url],
                               capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=180)

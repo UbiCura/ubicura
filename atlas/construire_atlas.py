@@ -243,6 +243,9 @@ def construire(src: Path, dest: Path, nav: str = "", accueil: str = "", titre: s
     html = html.replace("<!--NAV-->", nav, 1)
     # « Publications » au pied de page dès qu'une publication est recensée (2 décembre 2026, config.PUBLICATIONS)
     html = html.replace("<!--PUBLICATIONS-->", ' <a href="publications.html">Publications</a>' if config.PUBLICATIONS else "", 1)
+    # suivre les mises à jour, flux du journal et Bluesky, comme le pied des autres pages (11 décembre 2026)
+    from pipeline import suivre
+    html = html.replace("<!--SUIVRE-->", str(suivre.pied()), 1).replace("<!--DECOUVERTE-->", str(suivre.decouverte()), 1)
     # première page du site (décision du 28 octobre 2026), l'atlas lui-même avec un bandeau d'accueil à la place
     # de son en-tête, la carte juste en dessous
     if accueil:

@@ -582,6 +582,15 @@ def cmd_constater(args) -> int:
               "changé.")
         return 0
     if v == etat.get("version_archivee", config.VERSION_ZENODO):
+        # version corrective du même jour, maintenant publiée : ses brouillons ne sont plus en attente, et un site
+        # construit avec ses DOI réservés la cite déjà (édition corrective du 11 décembre 2026)
+        if etat.get("en_preparation") == v and etat.get("brouillons") and all(dois.values()) \
+                and {c: b.get("doi") for c, b in etat["brouillons"].items()} == dois:
+            etat.pop("en_preparation", None)
+            etat.pop("brouillons", None)
+            if site_cite(v, dois):
+                etat["site_a_refaire"] = False
+            ecrire_etat(etat)
         # version déjà notée, mais le site n'a peut-être pas encore été refait pour la citer (par exemple quand
         # « publier » l'a notée juste avant la mise à jour)
         if etat.get("site_a_refaire"):

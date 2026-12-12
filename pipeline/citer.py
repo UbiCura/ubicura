@@ -225,9 +225,11 @@ def donnees(site: Path, dernier: Path, fichiers: list[dict], archive: dict, zip_
         except ValueError as e:
             erreur = f"{e}, tableau des versions omis"
             JOURNAL.note("Zenodo, versions archivées", "erreur", erreur)
-    # version citée dont les brouillons sont prêts mais pas encore publiés sur Zenodo : ses DOI réservés en tête
-    if V and iso not in {v["iso"] for v in V}:
-        V.insert(0, {"iso": iso, "corrigee": False, "doi": dois, "suite": "", "renvoi": False,
+    # version citée dont les brouillons sont prêts mais pas encore publiés sur Zenodo : ses DOI réservés en tête. Elle se
+    # reconnaît à ses DOI, pas à sa date : une version corrigée publiée le même jour qu'une autre a la même date
+    # (11 décembre 2026)
+    if V and dois not in [v["doi"] for v in V]:
+        V.insert(0, {"iso": iso, "corrigee": iso in {v["iso"] for v in V}, "doi": dois, "suite": "", "renvoi": False,
                      "licences": V[0]["licences"]})
     premiere_en_ligne = next((v for v in V if v["iso"] == iso), None)
     for v in V:
