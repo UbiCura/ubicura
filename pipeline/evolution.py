@@ -1,7 +1,8 @@
 """Évolution de l'offre sur dix ans, par département et par région, d'après les séries de démographie des
 professionnels de santé de la DREES tirées du RPPS et les estimations de population de l'INSEE.
 
-La DREES compte chaque professionnel une fois, dans le département de son activité principale. Les régions sont donc
+La DREES compte chaque professionnel une fois, dans le département de son activité la plus récente (le RPPS n'a pas de
+notion d'activité principale). Les régions sont donc
 la somme de leurs départements. Seules les séries tirées du RPPS sont retenues (config.EVOLUTION_SERIES), celles du
 répertoire ADELI s'interrompent. La densité d'une année rapporte l'effectif au 1er janvier à la population au 1er
 janvier de la même année."""
@@ -23,6 +24,15 @@ def evolution_densite(n_debut, pop_debut, n_fin, pop_fin):
     if any(v is None or not np.isfinite(v) for v in vals) or pop_debut <= 0 or pop_fin <= 0 or n_debut <= 0:
         return None
     return (n_fin / pop_fin) / (n_debut / pop_debut) - 1
+
+
+def departements_en_baisse(g: pd.DataFrame) -> tuple[int, int]:
+    """Nombre de départements où la densité recule de plus de config.SEUIL_BAISSE_DENSITE, et nombre de départements
+    comptés, hors départements exclus des comparaisons (Mayotte, population de 2017). Seul endroit où se compte « en
+    baisse » (rapports, En bref, contrôles)."""
+    v = g.loc[~g["code"].astype(str).isin(config.DEPARTEMENTS_EXCLUS_CROISEMENTS), "evolution_densite"]
+    v = pd.to_numeric(v, errors="coerce").dropna()
+    return int((v < config.SEUIL_BAISSE_DENSITE).sum()), int(len(v))
 
 
 def calculer(drees: pd.DataFrame | None, pops: pd.DataFrame | None, ref) -> dict:
@@ -69,8 +79,8 @@ def calculer(drees: pd.DataFrame | None, pops: pd.DataFrame | None, ref) -> dict
     for prof, g in resume[resume["niveau"] == "dep"].groupby("prof"):
         fr = resume[(resume["niveau"] == "FR") & (resume["prof"] == prof)]["evolution_densite"]
         JOURNAL.controle(f"Évolution de la densité {int(g['annee_debut'].iloc[0])}-{d1}, {g['libelle'].iloc[0].lower()}",
-                         f"France {fr.iloc[0] * 100:+.1f} %, densité en baisse dans "
-                         f"{(nb := int((g['evolution_densite'] < 0).sum()))} département{'s' if nb > 1 else ''} sur {g['evolution_densite'].notna().sum()}"
+                         f"France {fr.iloc[0] * 100:+.1f} %, densité en baisse de plus de 1 % dans "
+                         f"{(nb := departements_en_baisse(g)[0])} département{'s' if nb > 1 else ''} sur {departements_en_baisse(g)[1]}"
                          if len(fr) and pd.notna(fr.iloc[0]) else "non calculée")
     return {"evolution_offre": t, "evolution_offre_resume": resume, **serie_explorer(drees, pops, ref)}
 

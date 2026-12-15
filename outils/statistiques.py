@@ -33,6 +33,7 @@ import datetime as dt
 import getpass
 import json
 import sys
+import threading
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent.parent
@@ -55,6 +56,40 @@ DEPOTS = {"donnees": ("Données", config.DOI_DONNEES),
           "sante": ("Rapport santé", config.DOI_RAPPORTS["sante"])}
 ENTETES = {"User-Agent": f"{config.NOM_PROJET}, statistiques ({config.ADRESSE_SITE})"}
 BLUESKY_PAGES = 5                             # 100 messages par page, 500 messages au plus
+
+
+_EN_COURS: set = set()
+_VERROU = threading.Lock()   # une photographie à la fois, le fichier du jour n'est écrit que par un fil
+
+
+def en_fond(racine, travail, fin, cle: str = "travail", intervalle: int = 200) -> bool:
+    """Lance travail() hors de la boucle de la fenêtre (appels au réseau, qui la figeaient : Zenodo a mis 74 secondes
+    à répondre le 14 décembre 2026), puis rappelle fin(résultat, erreur) depuis la boucle, seule à toucher la fenêtre.
+    Faux, sans rien lancer, si un travail de même clé tourne encore."""
+    marque = (id(racine), cle)
+    if marque in _EN_COURS:
+        return False
+    _EN_COURS.add(marque)
+    sortie: dict = {}
+
+    def fil():
+        try:
+            sortie["res"] = travail()
+        except Exception as e:   # l'erreur est rendue à fin, dans la boucle de la fenêtre
+            sortie["err"] = e
+
+    t = threading.Thread(target=fil, daemon=True)
+    t.start()
+
+    def guetter():
+        if t.is_alive():
+            racine.after(intervalle, guetter)
+            return
+        _EN_COURS.discard(marque)
+        fin(sortie.get("res"), sortie.get("err"))
+
+    racine.after(intervalle, guetter)
+    return True
 
 
 def maintenant() -> str:
@@ -159,7 +194,13 @@ def fichier(jour: dt.date) -> Path:
 def photographier(forcer: bool = False, sources: dict | None = None) -> dict | None:
     """Photographie du jour, une source en échec n'empêche pas les autres. None si elle existe déjà et qu'aucune source
     n'y est en échec (sans forcer). Une source en échec est relue au passage suivant du même jour, les autres gardées :
-    le 19 novembre 2026, la tâche lancée à l'ouverture de session, avant le réseau, avait figé une photographie vide."""
+    le 19 novembre 2026, la tâche lancée à l'ouverture de session, avant le réseau, avait figé une photographie vide.
+    Une seule à la fois : la relève, l'envoi des messages programmés et le bouton la prennent chacun dans son fil."""
+    with _VERROU:
+        return _photographier(forcer, sources)
+
+
+def _photographier(forcer: bool, sources: dict | None) -> dict | None:
     f = fichier(dt.date.today())
     sources = sources or SOURCES
     photo = {"prise_le": maintenant(), "sources": {}}
@@ -544,15 +585,12 @@ def onglet(onglets, racine, c: dict, police, petite) -> dict:
             fill="x", pady=(16, 0))
 
     def photographier_maintenant():
-        racine.config(cursor="watch")
-        racine.update()
-        try:
-            photographier(forcer=True)
-        except OSError:
-            pass
-        finally:
+        # les quatre sources sont lues hors de la boucle de la fenêtre, qui reste utilisable pendant ce temps
+        def fin(_res, _err):
             racine.config(cursor="")
-        rafraichir()
+            rafraichir()
+        if en_fond(racine, lambda: photographier(forcer=True), fin, cle="photographie"):
+            racine.config(cursor="watch")
 
     rafraichir()
     return {"page": page, "rafraichir": rafraichir}

@@ -30,6 +30,9 @@ EXPLORER = {
     "qTypologie": "Quels profils d’offre distinguent les intercommunalités ?",
     "qPaires": SANS_L_AUTRE,
     "qTraj": "Comment la densité a-t-elle évolué depuis 2016 selon le niveau de vie des départements ?",
+    # fenêtre « Effectifs ou population » (maquette validée le 12 décembre 2026), dans Explorer seulement, sans ligne
+    # dans la table de l'Offre de soins (EXPLORER_SEULEMENT), qui n'a pas été montrée en maquette
+    "qDecomp": "L’évolution de la densité depuis 2016 tient-elle aux professionnels ou aux habitants ?",
     "qAddicto": ADDICTO,
     "qCroisements": PROFIL,
 }
@@ -52,7 +55,10 @@ FAMILLES = {
          "figures": ["escalier_sm"], "autre": None, "reglage": ("explorer", "qInegalites", "iFenEscalier")},
         {"titre": DISTANCE_SM, "intertitre": "Distance aux structures de soins selon le niveau de vie et le type de territoire",
          "figures": ["eloignement_sm"], "autre": ("zone.html", "Autour d’un lieu, les structures de votre zone"),
-         "reglage": ("explorer", "qDistances", None)},
+         "reglage": ("explorer", "qDistances", None),
+         # volet sous la question, avec son titre, son résultat, sa figure et sa lecture (ménages sans voiture, maquette
+         # validée le 12 décembre 2026) : (intertitre de la section du rapport, figures, ancre)
+         "suites": [("Les ménages sans voiture et le temps de route", ["voiture_sm"], "voiture")]},
         {"titre": "Quelle accessibilité, au-delà de la distance ?", "intertitre": "Distance et accessibilité",
          "figures": ["distance_sm"], "autre": None, "reglage": None},
         {"titre": "Quels territoires s’écartent plus que le hasard ?", "intertitre": "Écarts qui dépassent le hasard",
@@ -62,8 +68,21 @@ FAMILLES = {
         {"titre": "L’offre est-elle plus présente là où les indicateurs de santé mentale sont élevés ?",
          "intertitre": "Offre face aux indicateurs de santé mentale", "figures": ["quadrants_sm"],
          "autre": ("croiser.html", "Croiser librement deux indicateurs"), "reglage": _CROISER},
+        # hospitalisations des jeunes pour geste auto-infligé (maquette validée le 13 décembre 2026,
+        # prototypes/gestes_jeunes_2026-12-13/), ancre propre q12 pour ne déplacer aucune adresse déjà citée
+        {"titre": "Les hospitalisations des jeunes pour geste auto-\u2060infligé ont-\u2060elles augmenté partout ?",
+         "intertitre": "Les hospitalisations des jeunes pour geste auto-infligé",
+         "figures": ["jeunes_courbe_sm", "jeunes_carte_sm"], "autre": None, "reglage": None, "ancre": "q12"},
         {"titre": "Qui porte l’offre ?", "intertitre": "Qui porte l'offre", "figures": ["porte_sm"], "autre": None,
          "reglage": None},
+        # psychiatrie à l'hôpital d'après la SAE (maquette validée le 12 décembre 2026, prototypes/sae_2026-12-12/)
+        # ancres propres (q9a, q9b), pour que les adresses déjà citées des questions suivantes (#q10, #q11) ne changent pas
+        {"titre": "Qui porte l’hospitalisation à temps plein ?", "intertitre": "Qui porte l'hospitalisation à temps plein",
+         "figures": ["statut_lits_sm", "carte_prive_lucratif_sm"], "autre": None, "reglage": None, "ancre": "q9a"},
+        {"titre": "Quels soins hors de l’hospitalisation à temps plein ?",
+         "intertitre": "Soins hors de l'hospitalisation à temps plein", "figures": ["formes_sm"],
+         "autre": ("indicateurs.html", "Chaque forme de soins, par département, dans les indicateurs"), "reglage": None,
+         "ancre": "q9b"},
         {"titre": SANS_L_AUTRE, "intertitre": "Quelles professions sont présentes ensemble",
          "figures": ["combinaisons_sm"], "autre": None, "reglage": ("explorer", "qPaires", "paires")},
         {"titre": ADDICTO, "intertitre": "Consommations d'alcool et de tabac, par région", "figures": ["addicto_regions"],
@@ -91,6 +110,30 @@ FAMILLES = {
     ],
 }
 PAGES = {"sm": ("sante-mentale", "Santé mentale"), "sante": ("sante", "Santé")}
+
+# parties numérotées des pages Santé mentale et Santé (lisibilité, point 2, validée le 13 décembre 2026,
+# prototypes/lisibilite_2026-12-12/) : (titre, ancres des questions dans l'ordre de la page). Les ancres ne changent
+# pas ; seul l'ordre de lecture change. Cinq questions au plus par partie : au-delà, une question va sur une page de
+# thème, avec un renvoi depuis la partie (règles du projet, partie 7). Le titre de la partie 04 reprend les mots de la question
+# 8 ; « face aux besoins » présentait des indicateurs comme un besoin de soins (relecture du 13 décembre 2026).
+PARTIES = {
+    "sm": [("Combien, et qui porte l’offre", ["q1", "q2", "q9", "q9a", "q9b"]),
+           ("Distance et accès", ["q4", "q5", "q10"]),
+           ("Écarts entre territoires", ["q3", "q6", "q7"]),
+           ("L’offre et les indicateurs de santé mentale", ["q8", "q12", "q11"])],
+    "sante": [("Combien, et qui porte l’offre", ["q1", "q2", "q8"]),
+              ("Distance et accès", ["q4", "q5"]),
+              ("Écarts entre territoires", ["q3", "q6", "q7"])],
+}
+PARTIE_MAX = 5
+
+
+def parties(fam: str) -> list[dict]:
+    """Parties d'une famille, chacune avec son numéro écrit (« 01 »), son ancre (« partie-1 »), son titre et les indices
+    (à partir de 0, dans FAMILLES) de ses questions, dans l'ordre de la page."""
+    par_ancre = {ancre(fam, k): k for k in range(len(FAMILLES[fam]))}
+    return [{"num": f"{i:02d}", "id": f"partie-{i}", "titre": t, "indices": [par_ancre[a] for a in ids]}
+            for i, (t, ids) in enumerate(PARTIES[fam], 1)]
 # intertitres renommés, avec leur ancien nom, que garde un rapport écrit avant le changement (une mesure n'est jamais
 # présentée comme un besoin de soins, audit du 27 novembre 2026) : la page de domaine retrouve la section sous l'un ou
 # l'autre
@@ -153,27 +196,42 @@ def reglage(q: dict, fam: str | None = None) -> tuple[str, str] | None:
     return f"explorer.html#{ancre}" + (f"?fam={fam}" if fam and fen else ""), "Explorer"
 
 
-def renvois_explorer() -> dict[str, list[tuple[str, int, str]]]:
+def renvois_explorer() -> dict[str, list[tuple[str, int, str, str]]]:
     """Pour chaque question d'Explorer, les questions de famille qui y renvoient pour leurs réglages, dans l'ordre :
-    [(famille, numéro de la question, adresse de sa section depuis la racine)]. Explorer en tire « Résultat publié et
-    méthode »."""
+    [(famille, numéro de la question, adresse de sa section depuis la racine, texte du renvoi)]. Explorer en tire
+    « Résultat publié et méthode » : le nom de la page écrit une fois, puis chaque renvoi nommé par le titre de sa
+    question (lisibilité, point 6, validée le 13 décembre 2026). Le renvoi vers la question qui porte le même titre que
+    le bloc d'Explorer s'écrit « cette question », pour ne pas répéter le titre que le lecteur vient de lire."""
     out: dict[str, list] = {}
+
+    def texte(q: dict, qid: str) -> str:
+        return "cette question" if q["titre"] == EXPLORER.get(qid) else sans_coupure(q["titre"])
     for fam, L in FAMILLES.items():
         for k, q in enumerate(L, 1):
             r = q.get("reglage")
             if r and r[0] == "explorer":
-                out.setdefault(r[1], []).append((fam, k, f"domaine/{PAGES[fam][0]}.html#q{k}"))
+                out.setdefault(r[1], []).append((fam, k, f"domaine/{PAGES[fam][0]}.html#{ancre(fam, k - 1)}",
+                                                 texte(q, r[1])))
     # la question du profil des habitants se règle dans Croiser, mais Explorer la nomme encore et y renvoie
     for fam, L in FAMILLES.items():
         for k, q in enumerate(L, 1):
             if q["titre"] == PROFIL:
-                out.setdefault("qCroisements", []).append((fam, k, f"domaine/{PAGES[fam][0]}.html#q{k}"))
+                out.setdefault("qCroisements", []).append((fam, k, f"domaine/{PAGES[fam][0]}.html#{ancre(fam, k - 1)}",
+                                                           texte(q, "qCroisements")))
     return out
+
+
+def ancre(fam: str, k: int) -> str:
+    """Ancre de la question d'indice k (à partir de 0) d'une famille : la sienne si la table lui en donne une, sinon
+    « q » suivi de son rang parmi les questions sans ancre propre. Une question insérée avec son ancre ne décale pas les
+    adresses déjà citées des suivantes (12 décembre 2026)."""
+    q = FAMILLES[fam][k]
+    return q.get("ancre") or f"q{sum(1 for x in FAMILLES[fam][:k + 1] if not x.get('ancre'))}"
 
 
 def section(fam: str, titre: str) -> str | None:
     """Adresse, depuis la racine, de la section d'une famille qui porte ce titre (premier égal)."""
-    for k, q in enumerate(FAMILLES[fam], 1):
+    for k, q in enumerate(FAMILLES[fam]):
         if q["titre"] == titre:
-            return f"domaine/{PAGES[fam][0]}.html#q{k}"
+            return f"domaine/{PAGES[fam][0]}.html#{ancre(fam, k)}"
     return None

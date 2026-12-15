@@ -25,6 +25,16 @@ FICHIERS = [
      "que les établissements déclarent à la statistique annuelle des établissements de santé (SAE), par discipline. "
      "Département du siège de l'établissement. La file active ambulatoire compte aussi les patients vus hors CMP "
      "(CATTP, consultations, liaison)."),
+    (r"^rpps_equipes_structures\.csv$", lambda m: "Équipes des structures de psychiatrie dans le répertoire RPPS, par "
+     "type de structure, en France et par département : structures où le répertoire permet la mesure (numéro FINESS "
+     "propre, seule sous ce numéro dans sa commune) et, parmi elles, celles qui ont au moins un psychiatre, un "
+     "psychologue ou un infirmier déclaré à leur adresse. Même extraction du répertoire que lieux_soins.csv. Beaucoup "
+     "d'infirmiers salariés ne sont pas encore inscrits au RPPS : leur colonne est sous-estimée."),
+    (r"^rpps_equipes_etablissements\.csv$", lambda m: "Psychiatres salariés que le répertoire RPPS rattache à chaque "
+     "établissement gestionnaire (entité juridique actuelle de FINESS), par le numéro de ses sites, face aux "
+     "psychiatres salariés en temps plein qu'il déclare à la SAE (hors internes, activité de psychiatrie seule, "
+     "milieu pénitentiaire compris). Une ligne France, puis une ligne par établissement. Les deux sources n'ont pas "
+     "la même date, et le répertoire compte aussi les psychiatres qui exercent dans un autre service."),
     (r"^zones_eloignement\.csv$", lambda m: "Zones où l'éloignement des habitants à une structure de soins se concentre, "
      "Moran local des distances médianes par intercommunalité, avec correction de Benjamini-Hochberg."),
     (r"^lieux_soins\.csv$", lambda m: "Structures de soins réunies de FINESS et du Répertoire opérationnel des ressources (ROR), "
@@ -41,6 +51,24 @@ FICHIERS = [
     (r"^temps_route_communes\.csv$", lambda m: "Temps de route en voiture des habitants de chaque commune vers la "
                                                 "structure la plus proche de chaque type, à l'échelle du distancier de "
                                                 "l'INSEE, et avec le moteur prudent de la Géoplateforme de l'IGN. " + mention_ign() + "."),
+    (r"^menages_sans_voiture_temps_route\.csv$", lambda m: "Ménages sans voiture selon le temps de route médian de la "
+                                                          "commune jusqu'à la structure la plus proche, par type de "
+                                                          "structure et tranche de temps : communes rapprochées des temps "
+                                                          "de route, ménages (résidences principales) et ménages sans "
+                                                          "voiture du recensement de 2023 (INSEE, dossier complet), part "
+                                                          "des 80 ans et plus. " + mention_ign() + "."),
+    (r"^gestes_jeunes_france\.csv$", lambda m: "Personnes hospitalisées au moins une fois dans l'année en hôpital "
+                                               "général pour un geste auto-infligé, France, par année depuis 2012 et par "
+                                               "classe d'âge, filles et garçons réunis, et taux pour 100 000 habitants du "
+                                               "même âge (DREES)."),
+    (r"^gestes_jeunes_departements\.csv$", lambda m: "Moins de 18 ans hospitalisés en hôpital général pour un geste "
+                                                     "auto-infligé, par département, en 2019 et la dernière année, taux "
+                                                     "brut pour 100 000 moins de 18 ans, évolution et lecture au regard du "
+                                                     "hasard (Santé publique France, Odissé). Un effectif que Santé "
+                                                     "publique France masque est laissé vide."),
+    (r"^gestes_jeunes_distances\.csv$", lambda m: "Corrélations de rang entre départements du taux de moins de 18 ans "
+                                                  "hospitalisés et des distances médianes aux lieux de soins pour enfants, "
+                                                  "brutes et à densité de population égale, avec la règle de lien du site."),
     (r"^temps_route_territoires\.csv$", lambda m: "Temps de route en voiture des habitants vers la structure la plus "
                                                    "proche de chaque type, par intercommunalité, département, région et "
                                                    "pour la France, aux deux échelles. " + mention_ign() + "."),
@@ -286,7 +314,7 @@ FICHIERS = [
 THEME_REFERENCES = ("Références", "libellés, liste des indicateurs, professions", r"^(libelles|liste_indicateurs|professions)\.")
 THEME_CONTROLES = ("Contrôles, concordances et sensibilité", "ce qui vérifie les chiffres publiés",
                    r"^(concordance|controle|sensibilite|robustesse|relecture|verdicts|sirene_sans|structures_non_retenues|"
-                   r"structures_gardees|etablissements_verifies|comparaison_|declares_|charge_cmp|inscrits_sans|"
+                   r"structures_gardees|etablissements_verifies|comparaison_|declares_|rpps_equipes|charge_cmp|inscrits_sans|"
                    r"lieux_couverture|lieux_references|outre_mer|tests_)")
 THEMES_FICHIERS = [
     ("Professionnels", "effectifs, densités, âge, modes et lieux d’exercice, évolution",
@@ -295,9 +323,11 @@ THEMES_FICHIERS = [
     ("Structures de soins", "lieux où les patients sont reçus, catégories, public, psychiatrie à l’hôpital",
      r"^(lieux_soins|structures_princ|categories|cmp_par|public_cible|psychiatrie_hopital|typologie_lieux|secteurs_psy)"),
     ("Distances et temps d’accès", "distance à vol d’oiseau, temps par la route, accessibilité",
-     r"^(distances|temps_|accessibilite|double_elo|zones_elo|concentration_distance|escalier_distance|ombre)"),
+     r"^(distances|temps_|accessibilite|double_elo|zones_elo|concentration_distance|escalier_distance|ombre|"
+     r"menages_sans_voiture)"),
     ("Profil des habitants", "population, revenus, santé, allocations",
-     r"^(contexte_(com|dep|epci|reg)\.|allocataires|ald_|population_conc|sante_mentale_sante|classes_densite)"),
+     r"^(contexte_(com|dep|epci|reg)\.|allocataires|ald_|population_conc|sante_mentale_sante|classes_densite|"
+     r"gestes_jeunes)"),
     ("Assurance Maladie, sous licence ODbL", "fichiers suffixés _odbl, partage à l’identique", r"_odbl"),
     ("Analyses des rapports, d’Explorer et de Croiser", "inégalités, écarts, typologie, croisements, modèles", r"."),
 ]
@@ -876,6 +906,83 @@ COLONNES_LISTE = {
 }
 
 
+# colonnes des deux fichiers des équipes des structures (maquette validée le 11 décembre 2026)
+COLONNES_EQUIPES = {
+    "niveau": "Niveau : fr pour la France, dep pour un département.",
+    "code": "Code du département, FR pour la France.",
+    "nom": "Nom du territoire.",
+    "type": "Identifiant du type de structure.",
+    "structures": "Structures de ce type recensées (FINESS et ROR réunis).",
+    "mesurables": "Structures où le répertoire permet la mesure : numéro FINESS propre, seule sous ce numéro dans sa "
+                  "commune (colonnes declares_* renseignées dans lieux_soins.csv).",
+    "avec_psychiatre": "Structures mesurables avec au moins un psychiatre déclaré à leur adresse (spécialité ordinale "
+                       "de psychiatrie ou de psychiatrie de l'enfant et de l'adolescent).",
+    "sans_aucun_des_trois": "Structures mesurables sans psychiatre, psychologue ni infirmier déclaré à leur adresse.",
+    "avec_psychologue": "Structures mesurables avec au moins un psychologue déclaré à leur adresse.",
+    "avec_infirmier": "Structures mesurables avec au moins un infirmier déclaré à leur adresse (sous-estimé, inscription "
+                      "incomplète des infirmiers au RPPS).",
+}
+# colonnes du fichier des ménages sans voiture (maquette validée le 12 décembre 2026)
+COLONNES_JEUNES = {
+    "annee": "Année.",
+    "classe_age": "Classe d'âge.",
+    "personnes": "Personnes hospitalisées au moins une fois dans l'année, comptées une fois.",
+    "taux_pour_100000": "Personnes hospitalisées pour 100 000 habitants du même âge.",
+    "jeunes_2019": "Moins de 18 ans hospitalisés en 2019 ; vide quand Santé publique France masque l'effectif (1 à 4).",
+    "taux_2019": "Taux brut pour 100 000 moins de 18 ans en 2019.",
+    "evolution": "Évolution du taux de 2019 à la dernière année, en fraction (0,5 pour une hausse de 50 %) ; vide si non mesurée.",
+    "q_bh": "Probabilité de l'écart au hasard (test binomial), corrigée par Benjamini-Hochberg sur les départements mesurés.",
+    "lecture": "hausse ou baisse au-delà du hasard, gris quand l'écart peut tenir au hasard, nd quand l'évolution ne se mesure pas.",
+    "lab": "Lieu de soins dont la distance médiane est croisée.",
+    "n": "Départements comptés.",
+    "rho": "Corrélation de rang (Spearman).",
+    "q": "Probabilité corrigée par Benjamini-Hochberg sur les cinq distances.",
+    "v": "Lecture selon la règle de lien du site.",
+    "rho_p": "Corrélation de rang à densité de population égale.",
+    "q_p": "Probabilité corrigée, à densité de population égale.",
+    "v_p": "Lecture à densité de population égale.",
+}
+COLONNES_VOITURE = {
+    "type": "Identifiant du type de structure.",
+    "structure": "Type de structure.",
+    "tranche": "Tranche du temps de route médian des habitants de la commune jusqu'à la structure la plus proche ; la "
+               "dernière compte aussi les communes dont plus de la moitié des habitants est au-delà de 45 minutes.",
+    "communes": "Communes de la tranche.",
+    "menages": "Ménages (résidences principales) des communes de la tranche, recensement de 2023.",
+    "menages_sans_voiture": "Ménages qui ne disposent d'aucune voiture.",
+    "part_sans_voiture": "Part des ménages sans voiture, entre 0 et 1.",
+    "part_80_ans_et_plus": "Part des habitants de 80 ans et plus, personnes vivant en établissement comprises, entre 0 et 1.",
+}
+COLONNES_EQUIPES_ETAB = {
+    "niveau": "Niveau : fr pour la ligne France, etablissement pour un établissement gestionnaire.",
+    "ej": "Numéro FINESS de l'entité juridique actuelle de l'établissement, FR pour la France.",
+    "nom": "Raison sociale de l'établissement d'après la SAE.",
+    "annee_sae": "Année de la SAE (ligne France).",
+    "etp_psychiatres": "Psychiatres salariés en équivalents temps plein déclarés à la SAE, ligne totale (psychiatrie "
+                       "générale, infanto-juvénile et en milieu pénitentiaire), hors internes.",
+    "etp_psychiatres_penitentiaire": "Dont psychiatrie en milieu pénitentiaire.",
+    "psychiatres_rpps": "Psychiatres salariés distincts que le répertoire rattache à l'établissement par le numéro d'un "
+                        "de ses sites (FINESS ou SAE) ; ligne France, chaque personne comptée une fois.",
+    "psychiatres_dans_deux_etablissements_ou_plus": "Ligne France : personnes rattachées à deux établissements ou plus.",
+    "personnes_par_temps_plein": "Psychiatres du répertoire rapportés aux temps plein de la SAE ; ligne France, valeur "
+                                 "de l'établissement médian.",
+    "personnes_par_temps_plein_q1": "Ligne France : premier quartile du rapport entre établissements.",
+    "personnes_par_temps_plein_q3": "Ligne France : troisième quartile du rapport entre établissements.",
+    "etablissements": "Ligne France : établissements qui déclarent des psychiatres salariés à la SAE.",
+    "etablissements_sans_psychiatre_rpps": "Ligne France : établissements auxquels le répertoire ne rattache aucun "
+                                           "psychiatre salarié.",
+    "etp_etablissements_sans_psychiatre_rpps": "Ligne France : temps plein que ces établissements déclarent à la SAE.",
+    "activites_site_hospitalier_sae": "Activités de ces psychiatres déclarées sous le numéro d'un site hospitalier "
+                                      "déclaré à la SAE.",
+    "activites_numero_propre_structure": "Activités déclarées sous le numéro propre d'un CMP, d'un CATTP ou d'un "
+                                         "hôpital de jour.",
+    "activites_numero_partage_structure": "Activités déclarées sous un numéro que plusieurs CMP, CATTP ou hôpitaux de "
+                                          "jour partagent dans la même commune.",
+    "activites_autre_site": "Activités déclarées sous un autre numéro.",
+    "dep_siege": "Département du siège de l'établissement d'après la SAE.",
+}
+
+
 def section(p: Path, ctx: dict | None = None) -> list[str]:
     """Lignes du dictionnaire pour un fichier : son titre, sa description et le tableau de ses colonnes."""
     ctx = ctx or {}
@@ -887,6 +994,21 @@ def section(p: Path, ctx: dict | None = None) -> list[str]:
     local = dict(ctx)
     if p.name == "liste_indicateurs.csv":
         local.update(COLONNES_LISTE)
+    if p.name == "rpps_equipes_structures.csv":
+        local.update(COLONNES_EQUIPES)
+    if p.name.startswith("gestes_jeunes_"):
+        local.update(COLONNES_JEUNES)
+        with open(p, encoding="utf-8-sig") as f:
+            for c in f.readline().rstrip("\r\n").split(";"):
+                m = re.fullmatch(r"(jeunes|taux)_(\d{4})", c)
+                if m and c not in local:
+                    local[c] = (f"Moins de 18 ans hospitalisés en {m.group(2)} ; vide quand Santé publique France masque "
+                                "l'effectif (1 à 4)." if m.group(1) == "jeunes" else
+                                f"Taux brut pour 100 000 moins de 18 ans en {m.group(2)}.")
+    if p.name == "menages_sans_voiture_temps_route.csv":
+        local.update(COLONNES_VOITURE)
+    if p.name == "rpps_equipes_etablissements.csv":
+        local.update(COLONNES_EQUIPES_ETAB)
     return _section_suite(p, desc, local)
 
 

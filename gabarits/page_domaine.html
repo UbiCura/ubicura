@@ -47,13 +47,60 @@ main.domaine .bascule{display:flex;gap:4px;margin:16px 0 0}
 main.domaine .bascule a{min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border:1px solid var(--line);border-radius:4px;color:var(--ink);text-decoration:none}
 main.domaine .bascule a[aria-current="page"]{border-color:var(--r4);color:var(--r4);font-weight:600}
 main.domaine .corps-d{display:grid;grid-template-columns:15rem minmax(0,1fr);gap:24px 44px;margin-top:28px;align-items:start}
-main.domaine .sommaire-d{position:sticky;top:14px;font-size:.875rem;text-align:left}
-main.domaine .sommaire-d p{margin:0 0 6px;color:var(--muted)}
-main.domaine .sommaire-d ol{margin:0;padding-left:1.2em}
-main.domaine .sommaire-d li{margin:0 0 6px}
-main.domaine .sommaire-d .autres{display:flex;flex-direction:column;gap:6px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+/* sommaire collé sous l'en-tête, hauteur tenue dans l'écran, question lue marquée d'un filet et en gras, comme le
+   sommaire des rapports ; s'il ne tient pas, seule la partie lue reste dépliée (lisibilité, point 1, 13 décembre 2026) */
+main.domaine .sommaire-d{position:sticky;top:calc(var(--h-entete,64px) + 16px);max-height:calc(100vh - var(--h-entete,64px) - 32px);overflow:auto;scrollbar-gutter:stable;padding-right:10px;font-size:.875rem;text-align:left}
+main.domaine .sommaire-d > p{margin:0 0 6px;color:var(--muted)}
+main.domaine .sommaire-d .partie-s{margin:12px 0 4px;font-size:var(--t-note);font-weight:600;color:var(--ink);letter-spacing:.02em;text-align:left;hyphens:manual}
+main.domaine .sommaire-d .partie-s a{color:inherit;text-decoration:none}
+main.domaine .sommaire-d .partie-s a:hover{text-decoration:underline}
+main.domaine .sommaire-d .partie-s span{color:var(--muted);font-variant-numeric:tabular-nums;margin-right:6px}
+main.domaine .sommaire-d ol.liste-s{list-style:none;padding-left:0;margin:0 0 4px}
+main.domaine .sommaire-d ol.liste-s li{margin:0 0 3px;padding-left:12px;line-height:1.35;border-left:2px solid transparent}
+main.domaine .sommaire-d ol.liste-s li.actif{border-left-color:var(--ink)}
+main.domaine .sommaire-d ol.liste-s li.actif a{color:var(--ink);font-weight:600}
+main.domaine .sommaire-d.replie ol.liste-s:not(.lue){display:none}
+main.domaine .sommaire-d.replie .partie-s:not(.lue){color:var(--muted)}
+main.domaine .sommaire-d .autres{display:flex;flex-direction:column;gap:3px;margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+/* titre de partie, au modèle des parties numérotées de la fiche */
+main.domaine .tete-partie{margin:8px 0 26px;padding:0 0 10px;border-bottom:2px solid var(--ink)}
+main.domaine .tete-partie .num{display:block;font-size:14px;font-weight:600;letter-spacing:.04em;color:var(--muted);font-variant-numeric:tabular-nums;margin-bottom:4px}
+main.domaine .tete-partie h2{font-size:var(--t-section);font-weight:400;margin:0;padding:0;border:0}
 main.domaine article.question{padding:0 0 30px;margin:0 0 30px;border-bottom:1px solid var(--line)}
-main.domaine article.question h2{font-size:var(--t-encadre);margin:0 0 12px;padding:0;border:0}
+main.domaine article.question > h3{font-family:var(--serif);font-weight:400;font-size:var(--t-encadre);line-height:1.15;color:var(--ink);margin:0 0 12px;padding:0;border:0}
+main.domaine p.comment-lire + figure,main.domaine .defile + p.comment-lire{margin-top:10px}
+main.domaine figure + p.comment-lire{margin-bottom:26px}
+/* au téléphone, la barre de la partie lue, collée sous l'en-tête dès que le sommaire est dépassé ; un toucher ouvre le
+   sommaire en plein écran, fenêtre de dialogue avec son bouton « Fermer » */
+main.domaine .barre-s{display:none}
+@media (max-width:900px){
+  main.domaine .barre-s{display:flex;position:sticky;top:var(--h-entete,56px);z-index:30;background:var(--bg);border-bottom:1px solid var(--line);margin:0 calc(-1 * var(--marge,16px));padding:9px var(--marge,16px);font-size:.875rem}
+  main.domaine .barre-s button{font:inherit;background:none;border:0;padding:2px 0;color:var(--ink);cursor:pointer;display:flex;gap:10px;align-items:baseline;width:100%;text-align:left;min-height:28px}
+  main.domaine .barre-s .ou-s{flex:1;white-space:normal;text-decoration:underline;text-decoration-color:var(--line-fort);text-underline-offset:3px}
+  main.domaine .barre-s .chev-s::after{content:"";display:inline-block;width:7px;height:7px;border-right:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink);transform:rotate(45deg) translateY(-3px)}
+  main.domaine .barre-s button[aria-expanded="true"] .chev-s::after{transform:rotate(-135deg)}
+  main.domaine .sommaire-d{max-height:none;overflow:visible}
+  main.domaine .sommaire-d.flottant{position:fixed;left:0;right:0;top:calc(var(--h-entete,56px) + 40px);bottom:0;z-index:40;background:var(--bg);overflow:auto;padding:12px var(--marge,16px) 40px;border-top:1px solid var(--line);display:block}
+  main.domaine .sommaire-d.flottant .fermer-s{display:block;float:right;font:inherit;font-size:.875rem;background:none;border:0;padding:4px 0;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+}
+/* la carte des départements de la question 1 dans un écran, sa légende à côté (lisibilité, point 4) : plancher de
+   685 px de haut, 607 px de large, où les codes des outre-mer (8,3 unités sur 560) font 9 px ; sur un écran bas, la
+   légende peut passer sous l'écran. Sous 1 200 px de fenêtre, la colonne ne tient pas les deux : légende dessous. */
+@media (min-width:1200px){
+  main.domaine figure.carte-domaine .fig-corps:has(.cle-domaine){display:grid;grid-template-columns:auto minmax(200px,1fr);gap:28px;align-items:end}
+  main.domaine figure.carte-domaine .fig-corps .fig-seule > svg{height:clamp(685px,calc(100vh - 230px),720px);width:auto;max-width:100%}
+}
+@media (max-width:1199px){main.domaine figure.carte-domaine .fig-corps:has(.cle-domaine){display:block}main.domaine .cle-domaine{margin-top:12px}}
+main.domaine .cle-domaine .classes-carte{line-height:1.4;text-align:left}
+main.domaine .cle-domaine .classes-carte li{align-items:baseline;margin:0 0 8px}
+main.domaine .cle-domaine .classes-carte i{width:16px;height:13px;border:1px solid var(--line);align-self:center}
+main.domaine .cle-domaine .classes-carte li.signal i{border:0;border-radius:50%;background:var(--signal);color:var(--bg);font:700 var(--t-note)/16px var(--sans);width:16px;height:16px;flex:0 0 16px;text-align:center;font-style:normal}
+/* table des questions de l'offre : un intertitre par partie, qui mène à la partie de sa page */
+main.domaine .famille-q h3.partie-offre{font-family:var(--sans);font-size:var(--t-note);font-weight:600;letter-spacing:.02em;margin:22px 0 0;padding:0 0 6px;border-bottom:2px solid var(--ink)}
+main.domaine .famille-q h3.partie-offre a{color:var(--ink);text-decoration:none}
+main.domaine .famille-q h3.partie-offre a:hover{text-decoration:underline}
+main.domaine .famille-q h3.partie-offre span{color:var(--muted);font-variant-numeric:tabular-nums;margin-right:8px}
+main.domaine .famille-q h3.partie-offre + ol.qr > li:first-child{border-top:0}
 main.domaine article.question > div > p:first-child{font-size:1.0625rem}
 main.domaine .faire-varier{font-size:var(--t-note)}
 main.domaine .sources-note{font-size:var(--t-note);color:var(--muted);max-width:68ch}
@@ -87,7 +134,8 @@ main.domaine ul.inds{list-style:none;padding:0;margin:0;columns:2 22rem;column-g
 main.domaine ul.inds li{break-inside:avoid;margin:0;padding:6px 0;border-bottom:1px solid var(--line);font-size:var(--t-note);text-align:left}
 main.domaine ul.inds .meta{display:block;font-size:var(--t-note);color:var(--muted)}
 main.domaine .sm{display:inline-block;margin-left:6px;padding:0 6px;border:1px solid var(--line);border-radius:4px;font-size:var(--t-note)}
-main.domaine h3.sous{font-size:1.0625rem;margin:22px 0 6px}
+main.domaine h3.sous,main.domaine h4.sous{font-size:1.0625rem;margin:22px 0 6px}
+main.domaine h4.sous{font-family:var(--serif);font-weight:400;line-height:1.3}
 main.domaine section.venir ul{margin:6px 0 0}
 main.domaine .reponse-d{font-family:var(--sans);font-size:var(--t-texte);line-height:1.6;margin:var(--e-3) 0 0;padding-top:var(--e-3);border-top:1px solid var(--line);text-align:justify;hyphens:auto}
 @media (max-width:560px){main.domaine .reponse-d{text-align:left}}
@@ -100,10 +148,12 @@ main.domaine .pros{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:flex-star
 main.domaine .lien-d{font-size:var(--t-note);padding:2px 8px;border-radius:3px;white-space:nowrap;font-variant-numeric:tabular-nums}
 main.domaine .lien-d.pos{background:color-mix(in srgb,var(--d5) 45%,var(--panel))}main.domaine .lien-d.neg{background:color-mix(in srgb,var(--d1) 45%,var(--panel))}
 @media (max-width:640px){main.domaine ul.liens-d li{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:900px){main.domaine .corps-d,main.domaine .phares{grid-template-columns:minmax(0,1fr)}main.domaine .sommaire-d{position:static}}
+@media (max-width:900px){main.domaine .corps-d,main.domaine .phares{grid-template-columns:minmax(0,1fr)}main.domaine .sommaire-d:not(.flottant){position:static}}
 </style>
 <header class="tete">
-  <p class="discret" style="margin:0 0 var(--e-3)"><a href="../domaines.html">Les domaines</a>{% if centre %}, au centre <a href="offre-de-soins.html">l’offre de soins</a>{% endif %}</p>
+  {#- un seul parent (lisibilité, point 6, 13 décembre 2026) : Santé mentale et Santé sous « Offre de soins », la table
+      des questions que le menu allume ; les autres domaines sous « Les domaines » #}
+  <p class="discret" style="margin:0 0 var(--e-3)">{% if centre %}<a href="offre-de-soins.html">Offre de soins</a>{% else %}<a href="../domaines.html">Les domaines</a>{% endif %}</p>
   <h1>{{ titre }}</h1>
   <p class="chapeau">{{ chapeau }}</p>
   {% if centre %}<div class="bascule" role="group" aria-label="Offre de soins"><a href="sante-mentale.html"{% if cle == 'sm' %} aria-current="page"{% endif %}>Santé mentale</a><a href="sante.html"{% if cle == 'sante' %} aria-current="page"{% endif %}>Santé</a></div>{% endif %}
@@ -127,7 +177,10 @@ main.domaine .lien-d.pos{background:color-mix(in srgb,var(--d5) 45%,var(--panel)
     <p class="discret">{{ f.intro }}</p>
     {#- sous chaque question, sa réponse telle qu'en tête de sa page, ligne d'aide comprise ; la figure, la lecture et les
         limites restent sur la page (maquette validée le 7 décembre 2026, point 2 ter) #}
-    <ol class="qr">{% for q in f.questions %}<li><a class="q" href="{{ f.page }}#{{ q.id }}">{{ q.titre }}</a>{% if q.reponse %}<div class="r">{{ q.reponse|safe }}</div>{% else %}<p class="r decrit">{{ reponse_tableau }}</p>{% endif %}{% if q.reglage %}<p class="aussi"><a href="../{{ q.reglage[0] }}">La régler dans {{ q.reglage[1] }}</a></p>{% endif %}</li>{% endfor %}</ol>
+    {#- les mêmes parties que la page, chaque intertitre menant à sa partie (lisibilité, point 2, 13 décembre 2026) #}
+    {% for p in f.parties %}<h3 class="partie-offre"><a href="{{ f.page }}#{{ p.id }}"><span>{{ p.num }}</span>{{ p.titre }}</a></h3>
+    <ol class="qr">{% for q in p.questions %}<li><a class="q" href="{{ f.page }}#{{ q.id }}">{{ q.titre }}</a>{% if q.reponse %}<div class="r">{{ q.reponse|safe }}</div>{% else %}<p class="r decrit">{{ reponse_tableau }}</p>{% endif %}{% if q.reglage %}<p class="aussi"><a href="../{{ q.reglage[0] }}">La régler dans {{ q.reglage[1] }}</a></p>{% endif %}</li>{% endfor %}</ol>
+    {% endfor %}
   </section>
   {% endfor %}
 </div>
@@ -148,24 +201,119 @@ main.domaine .lien-d.pos{background:color-mix(in srgb,var(--d5) 45%,var(--panel)
   {%- endif %}
 </div>
 {% elif centre %}
+{#- parties numérotées, sommaire collé qui marque la question lue, barre du téléphone qui ouvre le sommaire en fenêtre
+    de dialogue (lisibilité, points 1 et 2, validée le 13 décembre 2026, prototypes/lisibilite_2026-12-12/). Les parties
+    sont des titres de niveau 2, les questions de niveau 3, leurs volets de niveau 4 ; les ancres des questions ne
+    changent pas (questions.PARTIES). #}
 <div class="corps-d">
-  <nav class="sommaire-d" aria-label="Questions de la page">
-    <p>Sur cette page</p>
-    <ol>{% for q in questions %}<li><a href="#{{ q.id }}">{{ q.question }}</a></li>{% endfor %}</ol>
+  <nav class="sommaire-d" id="sommaire-d" aria-label="Questions de la page">
+    <button type="button" class="fermer-s" hidden>Fermer</button>
+    <p id="sommaire-d-t">Sur cette page</p>
+    {% for p in parties %}<p class="partie-s" data-partie="{{ p.id }}"><a href="#{{ p.id }}"><span>{{ p.num }}</span>{{ p.titre }}</a></p>
+    <ol class="liste-s" data-partie="{{ p.id }}">{% for q in p.questions %}<li><a href="#{{ q.id }}">{{ q.question }}</a></li>{% endfor %}</ol>
+    {% endfor %}
     <div class="autres">{% if n_ind_sm %}<a href="../indicateurs.html#th={{ 'Santé mentale'|urlencode }}">Les {{ n_ind_sm }} indicateurs de santé mentale</a>{% endif %}<a href="{{ rapport }}">Le rapport national complet</a>{% if venir %}<a href="#venir">Bases à venir</a>{% endif %}<a href="../croiser.html">Croiser librement</a></div>
   </nav>
+  {#- au téléphone, un seul bouton : la partie lue, qui ouvre le sommaire ; « Sur cette page » n'est écrit qu'en tête du
+      sommaire, et dit aux lecteurs d'écran au début du bouton #}
+  <div class="barre-s"><button type="button" aria-expanded="false" aria-controls="sommaire-d"><span class="visuel-cache">Sur cette page, partie lue : </span><span class="ou-s">{% if parties %}{{ parties[0].num }} {{ parties[0].titre }}{% endif %}</span><span class="chev-s" aria-hidden="true"></span></button></div>
   <div data-citation="{{ citation }}">
-    {% for q in questions %}
+    {% for p in parties %}
+    <header class="tete-partie" id="{{ p.id }}"><span class="num">{{ p.num }}</span><h2 id="{{ p.id }}-t">{{ p.titre }}</h2></header>
+    {% for q in p.questions %}
     <article class="question" id="{{ q.id }}" aria-labelledby="{{ q.id }}-t">
-      <h2 id="{{ q.id }}-t">{{ q.question }}</h2>
+      <h3 id="{{ q.id }}-t">{{ q.question }}</h3>
       <div>{{ q.html|safe }}</div>
       {% if q.preuve %}<details class="preuve"><summary>Les chiffres détaillés et la méthode</summary>{{ q.preuve|safe }}</details>{% endif %}
+      {% for s in q.suites %}<section class="volet" id="{{ s.id }}" aria-labelledby="{{ s.id }}-t">
+        <h4 class="sous" id="{{ s.id }}-t">{{ s.titre }}</h4>
+        <div>{{ s.html|safe }}</div>
+        {% if s.preuve %}<details class="preuve"><summary>{{ s.titre }}, les chiffres détaillés</summary>{{ s.preuve|safe }}</details>{% endif %}
+      </section>{% endfor %}
       <p class="liens-q"><a href="{{ q.section }}">La section du rapport</a>{% if q.regler %}<a href="../{{ q.regler[0] }}">La régler dans {{ q.regler[1] }}</a>{% endif %}{% if q.autre %}<a href="../{{ q.autre[0] }}">{{ q.autre[1] }}</a>{% endif %}</p>
     </article>
+    {% endfor %}
     {% endfor %}
     {% if venir %}<section class="venir" id="venir" aria-labelledby="t-venir"><h2 id="t-venir">Bases à venir</h2><ul>{% for v in venir %}<li>{{ v }}</li>{% endfor %}</ul><p class="discret">Chacune ne sera intégrée que si ses données sont ouvertes, documentées et vérifiées. <a href="../a-venir.html">Tout ce qui est prévu</a>.</p></section>{% endif %}
   </div>
 </div>
+<script>
+/* Sommaire de la page (lisibilité, point 1, validée le 13 décembre 2026, prototypes/lisibilite_2026-12-12/maquette.js) :
+   la question lue est la dernière dont le haut a passé le tiers haut de l'écran ; si le sommaire ne tient pas dans
+   l'écran, seule la partie lue reste dépliée ; au téléphone, la barre dit la partie lue et ouvre le sommaire en plein
+   écran, fenêtre de dialogue que « Fermer », Échap ou un choix referment, Tab restant dans la fenêtre. */
+(function () {
+  var nav = document.getElementById("sommaire-d"), corps = nav && nav.parentNode.querySelector("[data-citation]");
+  var barre = nav && nav.parentNode.querySelector(".barre-s");
+  if (!nav || !corps || !barre) return;
+  var ent = document.querySelector("nav.site"), bouton = barre.querySelector("button"), ou = barre.querySelector(".ou-s");
+  var fermer = nav.querySelector(".fermer-s"), titre = document.getElementById("sommaire-d-t");
+  var lis = [].slice.call(nav.querySelectorAll("li")), S = 0;
+  function cible(a) { return (a.getAttribute("href") || "").split("#")[1] || ""; }
+  // le seuil suit la hauteur réelle de l'en-tête et de la barre, et la même valeur règle où une ancre pose son titre
+  function seuil() {
+    var he = ent ? ent.getBoundingClientRect().height : 0, hb = barre.offsetParent ? barre.getBoundingClientRect().height : 0;
+    document.documentElement.style.setProperty("--h-entete", Math.round(he) + "px");
+    document.documentElement.style.scrollPaddingTop = Math.round(he + hb + 16) + "px";
+    return he + hb + 24;
+  }
+  function marquer() {
+    var SL = Math.max(S, innerHeight / 3), cur = null, part = null;
+    var blocs = corps.querySelectorAll("article.question, .tete-partie");
+    for (var i = 0; i < blocs.length; i++) { if (blocs[i].getBoundingClientRect().top > SL) break; cur = blocs[i]; }
+    if (cur) { var e = cur; while (e && !e.classList.contains("tete-partie")) e = e.previousElementSibling; part = e; }
+    if (cur && cur.classList.contains("tete-partie")) cur = cur.nextElementSibling;
+    lis.forEach(function (li) {
+      var a = li.querySelector("a"), on = !!cur && cible(a) === cur.id;
+      li.classList.toggle("actif", on);
+      if (on) a.setAttribute("aria-current", "location"); else a.removeAttribute("aria-current");
+    });
+    var pt = part || corps.querySelector(".tete-partie");
+    nav.classList.remove("replie");
+    nav.classList.toggle("replie", innerWidth > 900 && nav.scrollHeight > nav.clientHeight + 2);
+    [].forEach.call(nav.querySelectorAll("[data-partie]"), function (e) { e.classList.toggle("lue", !!pt && e.dataset.partie === pt.id); });
+    var act = nav.querySelector("li.actif");
+    if (act && innerWidth > 900) {
+      var rn = nav.getBoundingClientRect(), ra = act.getBoundingClientRect();
+      if (ra.top < rn.top + 30 || ra.bottom > rn.bottom - 30) nav.scrollTop += ra.top - rn.top - rn.height / 3;
+    }
+    if (pt) {
+      var txt = pt.querySelector(".num").textContent + " " + pt.querySelector("h2").textContent;
+      if (ou.textContent !== txt) { ou.textContent = txt; S = seuil(); }
+    }
+  }
+  // une cale garde la place du sommaire quand il passe en plein écran : sans elle, la page remonterait de sa hauteur
+  var cale = document.createElement("div");
+  function ouvrir(o) {
+    if (o) { nav.setAttribute("role", "dialog"); nav.setAttribute("aria-modal", "true"); nav.setAttribute("aria-labelledby", titre.id); }
+    else { nav.removeAttribute("role"); nav.removeAttribute("aria-modal"); nav.removeAttribute("aria-labelledby"); }
+    if (o && !cale.isConnected) { cale.style.height = nav.offsetHeight + "px"; nav.parentNode.insertBefore(cale, nav); }
+    if (!o && cale.isConnected) cale.remove();
+    nav.classList.toggle("flottant", o);
+    fermer.hidden = !o;
+    bouton.setAttribute("aria-expanded", String(o));
+    document.documentElement.style.overflow = o ? "hidden" : "";
+    if (o) { var a = nav.querySelector("li.actif a") || nav.querySelector("a"); if (a) a.focus({ preventScroll: true }); }
+  }
+  bouton.addEventListener("click", function () { ouvrir(!nav.classList.contains("flottant")); });
+  fermer.addEventListener("click", function () { ouvrir(false); bouton.focus({ preventScroll: true }); });
+  nav.addEventListener("click", function (e) { if (e.target.closest("a") && nav.classList.contains("flottant")) ouvrir(false); });
+  addEventListener("keydown", function (e) {
+    if (!nav.classList.contains("flottant")) return;
+    if (e.key === "Escape") { ouvrir(false); bouton.focus({ preventScroll: true }); return; }
+    if (e.key === "Tab") {
+      var f = [fermer].concat([].slice.call(nav.querySelectorAll("a"))).filter(function (x) { return x.offsetParent !== null; });
+      var i = f.indexOf(document.activeElement), j = i < 0 ? 0 : (i + (e.shiftKey ? -1 : 1) + f.length) % f.length;
+      e.preventDefault();
+      f[j].focus({ preventScroll: true });
+    }
+  });
+  addEventListener("resize", function () { if (innerWidth > 900 && nav.classList.contains("flottant")) ouvrir(false); S = seuil(); marquer(); });
+  addEventListener("scroll", marquer, { passive: true });
+  S = seuil();
+  marquer();
+})();
+</script>
 {% else %}
 {# gabarit commun des domaines (audit de contrôle du 30 octobre 2026, point I4) #}
 <p class="reponse-d">

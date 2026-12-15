@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 
 from . import affichage as AF, config, limites, regle_lien
+from .evolution import departements_en_baisse
 from .lecture import minuscule, nombre, pct, phrase_correlations
 
 SM, SANTE = config.SANTE_MENTALE, config.SANTE
@@ -64,10 +65,10 @@ def phrase_evolution(C, prof):
     if not isinstance(ev, pd.DataFrame) or ev.empty or prof not in set(ev["prof"]):
         return ""
     fr = ev[(ev["niveau"] == "FR") & (ev["prof"] == prof)].iloc[0]
-    dep = ev[(ev["niveau"] == "dep") & (ev["prof"] == prof)]["evolution_densite"].dropna()
+    nb, n = departements_en_baisse(ev[(ev["niveau"] == "dep") & (ev["prof"] == prof)])
     return (f"D'après les séries de la DREES, de {int(fr['annee_debut'])} à {int(fr['annee_fin'])}, la densité de "
             f"{fr['libelle'].split(',')[0].lower()} {_a_evolue(fr['evolution_densite'])} en France, et elle a "
-            f"baissé dans {int((dep < 0).sum())} départements sur {len(dep)}.")
+            f"baissé de plus de 1 % dans {nb} départements sur {n}.")
 
 
 def evolution(C, famille):
@@ -81,7 +82,9 @@ def evolution(C, famille):
     lignes = []
     for p in profs:
         fr = ev[(ev["niveau"] == "FR") & (ev["prof"] == p)].iloc[0]
-        dep = ev[(ev["niveau"] == "dep") & (ev["prof"] == p)]["evolution_densite"].dropna()
+        gd = ev[(ev["niveau"] == "dep") & (ev["prof"] == p)]
+        nb, n = departements_en_baisse(gd)
+        dep = gd.loc[~gd["code"].astype(str).isin(config.DEPARTEMENTS_EXCLUS_CROISEMENTS), "evolution_densite"].dropna()
         # densités de la DREES (pour 10 000) dans l'unité de la profession sur les pages, pour 100 000 pour une
         # profession rare comme les ophtalmologues (audit du 6 novembre 2026)
         k = C.fac(p) / 1e4 if hasattr(C, "fac") else 1
@@ -89,8 +92,7 @@ def evolution(C, famille):
                        "periode": f"{int(fr['annee_debut'])} à {int(fr['annee_fin'])}",
                        "debut": fr["densite_debut"] * k, "fin": fr["densite_fin"] * k, "evolution": fr["evolution_densite"],
                        "unite": C.unite(p) if hasattr(C, "unite") else "pour 10 000 habitants",
-                       "baisse": f"{int((dep < 0).sum())} sur {len(dep)}", "mediane": dep.median(),
-                       "n_baisse": int((dep < 0).sum()), "n": len(dep)})
+                       "baisse": f"{nb} sur {n}", "mediane": dep.median(), "n_baisse": nb, "n": n})
     T = pd.DataFrame(lignes)
     r = T.iloc[0]
     # deux valeurs qui s'écrivent pareil après arrondi (« de 2,3 à 2,3 (+3,2 %) ») : la phrase dit l'évolution et la
@@ -100,18 +102,18 @@ def evolution(C, famille):
     tete = (f"D'après les séries de la DREES, de {r['periode']}, la densité de {lib} est passée de "
             f"{d0} à {d1} {r['unite']} en France ({_signe(r['evolution'])}). " if d0 != d1 else
             f"D'après les séries de la DREES, de {r['periode']}, la densité de {lib} {_a_evolue(r['evolution'])} en "
-            f"France, et reste de {d1} {r['unite']} à une décimale près. ") +         f"Elle a baissé dans {r['n_baisse']} départements sur {r['n']}."
+            f"France, et reste de {d1} {r['unite']} à une décimale près. ") +         f"Elle a baissé de plus de 1 % dans {r['n_baisse']} départements sur {r['n']}."
     if famille == SANTE:
         bas = T[T["evolution"] < 0]
         tete = (f"D'après les séries de la DREES, entre 2016 et 2026, la densité baisse en France pour {len(bas)} des {len(T)} professions suivies "
                 f"ici, et augmente pour les autres. Pour les médecins généralistes, elle passe de "
                 f"{_dens(T.iloc[0]['debut'])} à {_dens(T.iloc[0]['fin'])} {T.iloc[0]['unite']} "
-                f"({_signe(T.iloc[0]['evolution'])}) et baisse dans {T.iloc[0]['n_baisse']} départements sur "
+                f"({_signe(T.iloc[0]['evolution'])}) et baisse de plus de 1 % dans {T.iloc[0]['n_baisse']} départements sur "
                 f"{T.iloc[0]['n']}.") if T.iloc[0]["libelle"].startswith("Médecins généralistes") else tete
     L = ["### Évolution depuis 2016", "", tete, "",
          _tableau(T, ["libelle", "periode", "debut", "fin", "evolution", "mediane", "baisse"],
                   ["Profession", "Période", "Densité au début (DREES)", "Densité à la fin (DREES)", "Évolution en France",
-                   "Évolution médiane des départements", "Départements en baisse"],
+                   "Évolution médiane des départements", "Départements en baisse de plus de 1 %"],
                   {"debut": _dens, "fin": _dens, "evolution": _signe,
                    "mediane": _signe}), "",
          '<p class="pas-imprime faire-varier"><a href="../../explorer.html#trajectoires?tProfs='
@@ -121,7 +123,9 @@ def evolution(C, famille):
     L += _comment_lire(
         "La densité rapporte le nombre de professionnels au 1er janvier à la population au 1er janvier de la même "
         "année. Une densité peut baisser alors que le nombre de professionnels augmente, si la population augmente "
-        "plus vite.",
+        "plus vite. Un département est compté en baisse quand sa densité recule de plus de 1 %, un écart plus petit "
+        "étant tenu pour une stabilité. Mayotte, dont la population de référence date de 2017, est écartée des "
+        "comptes et de la médiane.",
         "Les psychologues, les orthophonistes et les autres professions inscrites au répertoire ADELI ne figurent "
         "pas ici, leur série change de source en 2024."
         + (" Les masseurs-kinésithérapeutes ne sont suivis que depuis 2017, année de leur inscription au RPPS."
@@ -399,7 +403,7 @@ def indicateurs_entre_eux(C, ctxlab):
          f"Entre départements, {len(nets)} des {len(t)} paires de ces indicateurs sont liées. "
          f"{regle_lien.phrase_seuil()} Le tableau donne les liens les plus forts.", "",
          _tableau(top, ["a", "b", "rho", "ic", "rho_sans_ile_de_france"],
-                  ["Indicateur", "Indicateur", "Corrélation de rang", "Intervalle de confiance à 95 %", "Sans l'Île-de-France"],
+                  ["Premier indicateur", "Second indicateur", "Corrélation de rang", "Intervalle de confiance à 95 %", "Sans l'Île-de-France"],
                   {"rho": lambda v: nombre(v, 2), "rho_sans_ile_de_france": lambda v: nombre(v, 2)}), ""]
     L += _comment_lire(
         "Une corrélation proche de 1 signifie que les deux indicateurs classent les départements de la même façon, "

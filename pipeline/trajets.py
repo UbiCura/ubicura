@@ -38,6 +38,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -54,6 +55,9 @@ URL = "https://data.geopf.fr/navigation/isochrone"
 RESSOURCE = "bdtopo-valhalla"
 SEUILS = (10, 15, 20, 30, 45)                  # minutes, bornes des tranches
 DEBIT = 4.0                                    # requêtes par seconde au plus (limite du service, 5)
+# appels envoyés à la fois : le service répond en 1,4 seconde environ (13 décembre 2026), un seul appel à la fois
+# n'atteindrait pas le débit ; le débit reste borné par Service._attendre
+PARALLELES = 6
 TAUX_ERREURS_MAX = 0.02                        # part des appels en erreur au-delà de laquelle le calcul s'arrête
 APPELS_AVANT_TAUX = 200                        # appels avant de juger ce taux
 TOLERANCE = 0.0005                             # simplification des contours en degrés (environ 50 m)
@@ -79,17 +83,31 @@ class Service:
         self.ouvrir = ouvrir or (lambda url: urllib.request.urlopen(url, timeout=60))
         self.horloge, self.dormir, self.essais = horloge, dormir, essais
         self.prochain = 0.0
-        self.appels = self.refus = self.erreurs = 0
+        self.verrou = threading.Lock()
+        # lents : essais au-delà du délai, repris ensuite ; ils ne comptent comme erreur que si l'isochrone reste
+        # impossible après tous les essais (calcul national du 13 décembre 2026, service lent mais qui répond) ; de même
+        # pour les pannes passagères, réponses 5xx suivies d'un essai réussi (calcul du 14 décembre 2026)
+        self.appels = self.refus = self.erreurs = self.lents = self.pannes = 0
 
     def _attendre(self):
-        t = self.horloge()
-        if t < self.prochain:
-            self.dormir(self.prochain - t)
-        self.prochain = max(t, self.prochain) + self.intervalle
+        # chaque appel réserve son créneau sous le verrou, puis attend hors du verrou
+        with self.verrou:
+            t = self.horloge()
+            depart = max(t, self.prochain)
+            self.prochain = depart + self.intervalle
+            self.appels += 1
+        if depart > t:
+            self.dormir(depart - t)
+
+    def _compter(self, nom):
+        with self.verrou:
+            setattr(self, nom, getattr(self, nom) + 1)
 
     def _erreur(self):
-        self.erreurs += 1
-        if self.appels >= APPELS_AVANT_TAUX and self.erreurs / self.appels > TAUX_ERREURS_MAX:
+        with self.verrou:
+            self.erreurs += 1
+            trop = self.appels >= APPELS_AVANT_TAUX and self.erreurs / self.appels > TAUX_ERREURS_MAX
+        if trop:
             raise TropDErreurs(f"{self.erreurs} appels en erreur sur {self.appels} "
                                f"({self.erreurs / self.appels:.1%}), au-delà de {TAUX_ERREURS_MAX * 100:.0f} %")
 
@@ -97,25 +115,40 @@ class Service:
         q = urllib.parse.urlencode({"resource": RESSOURCE, "profile": "car", "costType": "time", "timeUnit": "minute",
                                     "costValue": minutes, "direction": "arrival", "point": f"{lon:.6f},{lat:.6f}",
                                     "geometryFormat": "geojson"})
+        lent = False
         for k in range(self.essais):
             self._attendre()
-            self.appels += 1
             try:
                 with self.ouvrir(f"{URL}?{q}") as r:
                     return json.loads(r.read())
             except urllib.error.HTTPError as e:
                 if e.code == 429:
-                    self.refus += 1
+                    self._compter("refus")
                     self._erreur()
                     self.dormir(max(float((e.headers or {}).get("Retry-After") or 5) + 1, min(60, 2 ** k)))
                 elif e.code >= 500:
-                    self._erreur()
+                    self._compter("pannes")
+                    lent = True
                     self.dormir(min(60, 2 ** k))
+                    continue
                 else:
                     raise
-            except (urllib.error.URLError, TimeoutError):
-                self._erreur()
+            except TimeoutError:
+                self._compter("lents")
+                lent = True
                 self.dormir(min(60, 2 ** k))
+                continue
+            except urllib.error.URLError as e:
+                if isinstance(e.reason, TimeoutError):
+                    self._compter("lents")
+                    lent = True
+                else:
+                    self._erreur()
+                self.dormir(min(60, 2 ** k))
+                continue
+            lent = False
+        if lent:
+            self._erreur()
         raise RuntimeError(f"isochrone impossible après {self.essais} essais ({lon:.4f}, {lat:.4f}, {minutes} min)")
 
 
@@ -128,17 +161,23 @@ def cle_structure(s) -> str:
     return f"{s['id_structure']}|{float(s['lon']):.5f}|{float(s['lat']):.5f}"
 
 
-def lire_cles(type_lieu: str) -> set:
-    """Clés (structure, seuil) en cache pour un type, sans lire les contours."""
+def _lignes(type_lieu: str):
+    """Lignes lisibles du cache d'un type ; une ligne coupée (calcul arrêté pendant l'écriture) est passée, son
+    isochrone sera redemandée."""
     f = DOSSIER / f"{type_lieu}.jsonl"
     if not f.exists():
-        return set()
-    out = set()
+        return
     for ligne in f.open(encoding="utf-8"):
         if ligne.strip():
-            x = json.loads(ligne)
-            out.add((x["cle"], int(x["seuil"])))
-    return out
+            try:
+                yield json.loads(ligne)
+            except json.JSONDecodeError:
+                log.warning("trajets, %s : ligne du cache illisible passée", type_lieu)
+
+
+def lire_cles(type_lieu: str) -> set:
+    """Clés (structure, seuil) en cache pour un type, sans lire les contours."""
+    return {(x["cle"], int(x["seuil"])) for x in _lignes(type_lieu)}
 
 
 def controle_appels(val: dict) -> str:
@@ -153,14 +192,7 @@ def controle_appels(val: dict) -> str:
 def lire_cache(type_lieu: str) -> dict:
     """{(clé, seuil): (géométrie, version du réseau)} pour un type, depuis donnees/intermediaire/trajets/<type>.jsonl."""
     import shapely
-    f = DOSSIER / f"{type_lieu}.jsonl"
-    out = {}
-    if f.exists():
-        for ligne in f.read_text(encoding="utf-8").splitlines():
-            if ligne.strip():
-                x = json.loads(ligne)
-                out[(x["cle"], int(x["seuil"]))] = (shapely.from_wkt(x["wkt"]), x.get("version", ""))
-    return out
+    return {(x["cle"], int(x["seuil"])): (shapely.from_wkt(x["wkt"]), x.get("version", "")) for x in _lignes(type_lieu)}
 
 
 def isochrones(structures: pd.DataFrame, type_lieu: str, service: Service | None, seuils=SEUILS) -> dict:
@@ -170,17 +202,21 @@ def isochrones(structures: pd.DataFrame, type_lieu: str, service: Service | None
     cache = lire_cache(type_lieu)
     DOSSIER.mkdir(parents=True, exist_ok=True)
     out = {m: [] for m in seuils}
-    manquantes = 0
-    with open(DOSSIER / f"{type_lieu}.jsonl", "a", encoding="utf-8") as f:
-        for _, s in structures.iterrows():
-            cle = cle_structure(s)
-            for m in seuils:
-                if (cle, m) not in cache:
-                    if service is None:
-                        manquantes += 1
-                        continue
+    cles = [(cle_structure(s), float(s["lon"]), float(s["lat"])) for _, s in structures.iterrows()]
+    a_demander = list(dict.fromkeys((cle, lon, lat, m) for cle, lon, lat in cles for m in seuils
+                                   if (cle, m) not in cache))
+    manquantes = len(a_demander) if service is None else 0
+    if service is not None and a_demander:
+        # appels en parallèle (débit borné par le service), réponses écrites par ce seul fil, dès leur arrivée
+        from concurrent.futures import ThreadPoolExecutor, as_completed
+        with open(DOSSIER / f"{type_lieu}.jsonl", "a", encoding="utf-8") as f, \
+                ThreadPoolExecutor(max_workers=PARALLELES) as pool:
+            taches = {pool.submit(service.isochrone, lon, lat, m): (cle, m) for cle, lon, lat, m in a_demander}
+            try:
+                for t in as_completed(taches):
+                    cle, m = taches[t]
                     try:
-                        r = service.isochrone(float(s["lon"]), float(s["lat"]), m)
+                        r = t.result()
                     except RuntimeError as e:
                         # structure laissée sans cette isochrone, comptée (contrôle du journal), reprise au calcul suivant
                         log.warning("trajets, %s : %s", type_lieu, e)
@@ -191,6 +227,14 @@ def isochrones(structures: pd.DataFrame, type_lieu: str, service: Service | None
                     f.write(json.dumps({"cle": cle, "seuil": m, "wkt": g.wkt, "version": r.get("resourceVersion", ""),
                                         "date": datetime.now().isoformat(timespec="seconds")}, ensure_ascii=False) + "\n")
                     f.flush()
+            except BaseException:
+                # TropDErreurs ou arrêt : les appels pas encore partis sont abandonnés, le cache garde ce qui est arrivé
+                for t in taches:
+                    t.cancel()
+                raise
+    for cle, _lon, _lat in cles:
+        for m in seuils:
+            if (cle, m) in cache:
                 out[m].append(cache[(cle, m)][0])
     if manquantes:
         log.warning("trajets, %s : %s isochrones absentes du cache", type_lieu, manquantes)
@@ -255,6 +299,28 @@ def resumer(points: pd.DataFrame, cles: list[str]) -> pd.DataFrame:
 
 
 # ---------------------------------------------------------------- points de départ
+def centres_contour(ref, codes: list[str]) -> dict:
+    """Point intérieur du plus grand morceau du contour de chaque commune demandée (le même que
+    sources/optionnels.py, centres_geo), lu dans les contours gardés, sans appel au réseau."""
+    if not codes:
+        return {}
+    import json as _json
+    from shapely.geometry import shape
+    from .sources import contours
+    voulus, actuels, out = set(codes), set(ref.communes["code"]), {}
+    gj = _json.loads(contours.charger(True, False).read_text(encoding="utf-8"))
+    for f in gj["features"]:
+        c = f["properties"].get("code")
+        c = c if c in actuels else ref.anciens.get(c)
+        if c in voulus:
+            g = shape(f["geometry"])
+            g = g if g.is_valid else g.buffer(0)
+            pt = g.representative_point()
+            if c not in out or g.area > out[c][2]:
+                out[c] = (pt.x, pt.y, g.area)
+    return {c: (x, y) for c, (x, y, _a) in out.items()}
+
+
 def points_habitants(ref, deps: set[str] | None = None) -> pd.DataFrame:
     """Carreaux habités de 200 m (longitude, latitude, habitants, commune), gardés en cache dans
     donnees/intermediaire/trajets/carreaux.parquet, puis le chef-lieu des communes sans carreaux (Guadeloupe, Guyane,
@@ -277,10 +343,18 @@ def points_habitants(ref, deps: set[str] | None = None) -> pd.DataFrame:
     sans = sorted(set(com.index) - set(car["code"]))
     if sans:
         ban = ic.chefs_lieux_ban(ref, sans, hors_ligne=True)
+        # une commune habitée ni dans les carreaux ni dans la Base Adresse Nationale gardée (l'Île-de-Sein et
+        # Castelmoron-d'Albret, relecture du 12 décembre 2026) part du centre de son contour, comme pour les distances
+        # (insee_carreaux.centres_depart) : jamais une commune habitée sans point de départ
+        habitees = [c for c in sans if c not in ban and float(com.at[c, "pop"]) > 0]
+        ban.update(centres_contour(ref, habitees))
         car = pd.concat([car, pd.DataFrame({"lon": [ban[c][0] for c in sans if c in ban],
                                             "lat": [ban[c][1] for c in sans if c in ban],
                                             "pop": [float(com.at[c, "pop"]) for c in sans if c in ban],
                                             "code": [c for c in sans if c in ban]})], ignore_index=True)
+        reste = [c for c in sans if c not in ban and float(com.at[c, "pop"]) > 0]
+        JOURNAL.controle("Temps de route, communes habitées sans point de départ (attendu, aucune)",
+                         ", ".join(reste) if reste else "aucune")
     car["dep"] = car["code"].map(com["dep"])
     car["epci"] = car["code"].map(com["epci"])
     return car[car["dep"].isin(deps)] if deps else car
@@ -477,6 +551,8 @@ def national(appeler=True) -> dict:
     com, terr, versions = calculer(ref, None, TYPES_NATIONAL, service, sortie, niveaux=("FR", "reg", "dep", "epci"))
     val = {"versions_reseau": versions, "appels": service.appels if service else 0,
            "refus_429": service.refus if service else 0, "erreurs": service.erreurs if service else 0,
+           "appels_lents": service.lents if service else 0,
+           "pannes_passageres": service.pannes if service else 0,
            "structures_sans_isochrone": len({k for k in SANS_ISOCHRONE}),
            "isochrones_en_cache": sum(len(lire_cles(t)) for t in {d for tid in TYPES_NATIONAL
                                                                    for d in DESTINATIONS.get(tid, (tid,))}),

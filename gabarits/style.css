@@ -2265,20 +2265,33 @@ p.glossaire{text-align:left!important}
 .catalogue .compte-res{margin:18px 0 6px;font-size:var(--t-note);color:var(--muted);text-align:left}
 .catalogue h2.cat-dom{font-family:var(--serif);font-weight:400;font-size:var(--t-encadre);margin:36px 0 8px}
 .catalogue table.cat-t{width:100%;border-collapse:collapse;font-size:var(--t-note);table-layout:fixed}
-.catalogue table.cat-t col.c-nom{width:30%}.catalogue table.cat-t col.c-def{width:38%}.catalogue table.cat-t col.c-src{width:18%}.catalogue table.cat-t col.c-niv{width:14%}
+.catalogue table.cat-t col.c-nom{width:34%}.catalogue table.cat-t col.c-def{width:42%}.catalogue table.cat-t col.c-src{width:16%}.catalogue table.cat-t col.c-niv{width:8%}
 .catalogue table.cat-t th{text-align:left;font-weight:500;color:var(--muted);padding:8px 12px 8px 0;border-bottom:1px solid var(--line-fort)}
 .catalogue table.cat-t td{padding:9px 12px 9px 0;border-bottom:1px solid var(--line);vertical-align:top;text-align:left;hyphens:none;overflow-wrap:normal}
 .catalogue table.cat-t td.nom{font-size:var(--t-texte)}
 .catalogue .eti{display:block;font-size:var(--t-note);color:var(--chiffre);margin-top:2px}
 .catalogue td.def{color:var(--muted)}
-.catalogue tr.groupe td{font-weight:600;color:var(--ink);padding-top:16px}
-.catalogue tr.groupe td span{font-weight:400;color:var(--muted)}
+/* lisibilité, point 5 (13 décembre 2026) : un intertitre par sous-thème, plus petit que le nom du domaine, avec son
+   nombre ; la définition et la source communes dessous ; les niveaux abrégés, leur clé sous le nom du domaine */
+.catalogue tr.groupe td{padding:22px 0 8px;border-bottom:2px solid var(--ink)}
+.catalogue tr.groupe h3.cat-sous{display:inline;font-family:var(--sans);font-size:var(--t-texte);font-weight:600;color:var(--ink);margin:0;padding:0;border:0}
+.catalogue tr.groupe .n{margin-left:8px;color:var(--muted);font-weight:400;font-variant-numeric:tabular-nums}
+.catalogue tr.groupe .com{display:block;margin-top:4px;font-weight:400;color:var(--muted);max-width:62rem}
+.catalogue table.cat-t td.niv{white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.catalogue table.cat-t td.niv abbr{text-decoration:none;cursor:help}
+.catalogue table.cat-t td.nom .eti{margin-left:10px}
+.catalogue table.cat-t td.nom[colspan] .eti{display:inline}
+.catalogue .cle-niv{font-size:var(--t-note);color:var(--muted);margin:0 0 6px;text-align:left}
+.catalogue .cle-niv b{color:var(--ink);font-weight:600}
+.catalogue .filtres .aide{color:var(--muted)}
 @media (max-width:760px){
  .catalogue .filtres{grid-template-columns:minmax(0,1fr)}
  .catalogue table.cat-t,.catalogue table.cat-t tbody,.catalogue table.cat-t tr,.catalogue table.cat-t td{display:block;width:auto}
  .catalogue table.cat-t thead,.catalogue table.cat-t colgroup{display:none}
  .catalogue table.cat-t tr{padding:10px 0;border-bottom:1px solid var(--line)}
  .catalogue table.cat-t td{border:0;padding:2px 0}
+ .catalogue table.cat-t td.niv::before{content:"Niveaux : ";color:var(--muted);letter-spacing:0}
+ .catalogue table.cat-t td.nom .eti{margin-left:0}
 }
 /* titres de la page Domaines en lien vers la page du domaine (8 novembre 2026) */
 .dom h2 a.vers-dom{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line-fort)}
@@ -2995,3 +3008,56 @@ main:has(> .rapport) > .portes-m{max-width:none}
 .accueil-ab .usage,.accueil-ab .qtexte{container-type:inline-size}
 .accueil-ab :is(.note,.lire-court,.lim,.src,.leg,.aussi,.pages-l p,.ajoutsA p,.exemple){text-align:left!important;hyphens:manual;-webkit-hyphens:manual}
 .accueil-ab .choisir > *{container-type:inline-size}   /* Territoires : le territoire choisi, colonne de 374 px sur ordinateur étroit, aligné à gauche (règle 8) */
+
+/* tableau des soins de psychiatrie hors de l'hospitalisation à temps plein, posé comme une figure (maquette validée le
+   12 décembre 2026, prototypes/sae_2026-12-12/) ; au téléphone, chaque ligne s'empile, le taux suivi de son unité */
+.u-tel{display:none}
+table.formes{width:100%;border-collapse:collapse;margin:0;font-size:var(--t-texte)}
+table.formes th,table.formes td{padding:8px var(--e-3) 8px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:baseline}
+table.formes thead th{font-weight:600;border-bottom-color:var(--line-fort)}
+table.formes td.court{white-space:nowrap;font-variant-numeric:tabular-nums}
+table.formes tr.groupe th{font-weight:600;padding-top:14px;border-bottom:1px solid var(--line-fort)}
+@media (max-width:560px){
+  table.formes thead{display:none}
+  table.formes,table.formes tbody,table.formes tr,table.formes th,table.formes td{display:block;text-align:left}
+  table.formes tr{padding:10px 0;border-bottom:1px solid var(--line)}
+  table.formes tr.groupe{border-bottom:1px solid var(--line-fort)}
+  table.formes td{border:0!important;padding:0!important}
+  table.formes td:first-child{font-weight:600;margin-bottom:4px}
+  table.formes td.court{white-space:normal;text-align:left!important;display:inline;margin-right:16px}
+  table.formes td.court:last-child{display:block;margin:4px 0 0}
+  table.formes td.court::before{content:attr(data-l) " ";color:var(--muted)}
+  .defile:has(table.formes),figure.graphique .fig-corps:has(table.formes){overflow:visible}
+  .u-tel{display:inline;color:var(--muted)}
+}
+
+/* figure montrée sans sa légende, suivie de sa clé en HTML (maquette de la SAE validée le 12 décembre 2026) : barre des
+   statuts avec sa clé sur une ligne, carte avec sa légende à côté sur ordinateur, dessous au téléphone */
+ul.cles-statut{list-style:none;padding:0;margin:12px 0 0;display:flex;flex-wrap:wrap;gap:6px 32px;font-size:var(--t-note);text-align:left}
+ul.cles-statut li{display:flex;align-items:baseline;gap:8px;margin:0}
+ul.cles-statut i{display:inline-block;width:14px;height:14px;align-self:center;flex:none}
+ul.cles-statut b{font-weight:600;font-variant-numeric:tabular-nums}
+ul.cles-statut li.fort > span:first-of-type{font-weight:600}
+figure.avec-cle .fig-corps:has(.cle-carte){display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);column-gap:var(--e-5,40px);align-items:start}
+/* les boutons de zoom au bord droit de la carte, pas sur sa légende (contrôle complet du 14 décembre 2026, carte des
+   jeunes) : un enfant positionné d'une grille se place dans sa case */
+figure.avec-cle .fig-corps:has(.cle-carte) > .zoom-boutons{grid-column:1/2;grid-row:1/2}
+.cle-carte{font-size:var(--t-note)}
+.cle-carte p{text-align:left;margin:12px 0 0}
+ul.classes-carte{list-style:none;padding:0;margin:0}
+ul.classes-carte li{display:flex;align-items:center;gap:10px;margin:0 0 6px}
+ul.classes-carte i{display:inline-block;width:22px;height:14px;flex:none}
+@media (max-width:760px){figure.avec-cle .fig-corps:has(.cle-carte){grid-template-columns:1fr}.cle-carte{margin-top:12px}}
+@media (max-width:560px){ul.cles-statut{flex-direction:column;gap:6px}}
+/* volet sous une question de page de domaine (ménages sans voiture, maquette validée le 12 décembre 2026) */
+.question .volet{margin-top:var(--e-5)}
+.question .volet h3.sous,.question .volet h4.sous{margin-top:0}
+/* « Effectifs ou population » dans Explorer (maquette validée le 12 décembre 2026, prototypes/evolution_densite_2026-12-12/) :
+   zone ombrée du nuage, liste des territoires, ligne d'alerte sous la légende de la courbe */
+:root{--zone:#E3E5EC}:root[data-theme=dark]{--zone:#2A2E3A}
+#dTerr{font:400 var(--t-note) var(--sans);color:var(--ink);background:var(--panel);border:1px solid var(--line-fort);border-radius:8px;height:36px;padding:0 10px;max-width:100%;width:340px}
+#dTerr:focus-visible{outline:2px solid var(--lien);outline-offset:1px}
+#decomposition .alerte{display:block}
+#decomposition .alerte:empty{display:none}
+@media (max-width:640px){#decomposition .clic-nuage{display:none}#dTerr{width:100%}}
+#decomposition .alerte .signal{color:var(--signal);font-weight:700;margin-right:4px}

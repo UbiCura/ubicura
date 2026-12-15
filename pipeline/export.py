@@ -141,8 +141,9 @@ def _r(x, d=2):
 
 
 # résultats des analyses qui servent au rapport et au journal des contrôles sans être des tables à publier
-# (lisa_voisins_sans, un dictionnaire de parts par profession : calcul complet arrêté le 3 décembre 2026)
-SANS_FICHIER = {"lisa_voisins_sans"}
+# (lisa_voisins_sans, un dictionnaire de parts par profession : calcul complet arrêté le 3 décembre 2026), ou qui
+# écrivent eux-mêmes leur fichier (menages_voiture, menages_sans_voiture_temps_route.csv, 14 décembre 2026)
+SANS_FICHIER = {"lisa_voisins_sans", "menages_voiture"}
 
 
 def ecrire_tables(R: dict, out: Path, odbl: set) -> None:
@@ -211,6 +212,9 @@ def ecrire(agg, ref, professions, insee, R, diplomes, jour=None):
     # temps de route vers nos structures, calculés à part (pipeline/trajets.py), recopiés dans la version
     from . import trajets
     trajets.publier(out)
+    # ménages sans voiture selon le temps de route (maquette validée le 12 décembre 2026), pour le rapport et ses figures
+    from . import menages_voiture
+    R["menages_voiture"] = menages_voiture.calculer(out)
     if agg.particulieres:
         cat_lab = config.CATEGORIES_SECTEURS
         x = agg.particulieres["france"]
@@ -271,6 +275,14 @@ def ecrire(agg, ref, professions, insee, R, diplomes, jour=None):
                                for r in ext["reperes"]]), out / "reperes_nationaux_complements.csv")
     ecrire_tables(R, out, odbl)
     _csv(diplomes.dropna(axis=1, how="all") if diplomes is not None else None, out / "diplomes_psychologues.csv")
+    # hospitalisations des jeunes pour geste auto-infligé (maquette validée le 13 décembre 2026), après les distances
+    # et le contexte des départements, qu'elle croise dans la même version
+    from . import gestes_jeunes
+    try:
+        R["gestes_jeunes"] = gestes_jeunes.calculer((insee or {}).get("gestes_jeunes"), ref, out)
+    except Exception as e:  # noqa: BLE001
+        R["gestes_jeunes"] = None
+        JOURNAL.note("Hospitalisations des jeunes pour geste auto-infligé", "erreur", str(e)[:300])
 
     # --- historique (effectifs départementaux datés)
     # la date de l'extraction du RPPS voyage avec le fichier : l'historique ne garde qu'un point par extraction, à
@@ -386,6 +398,18 @@ def _lieux_csv(agg, noms, lab, out: Path, contexte: dict | None = None):
     from . import cles_structures
     t.insert(0, "id_structure", cles_structures.appliquer(t, out.name))
     _csv(t.drop(columns="lieu").sort_values(["type", "dep", "commune", "nom"]), out / "lieux_soins.csv")
+    # équipes des structures dans le répertoire RPPS, par type, en France et par département, et rapprochement des
+    # psychiatres salariés avec la SAE établissement par établissement (validé le 11 décembre 2026)
+    from . import structures_analyses as SA
+    eq = SA.equipes_structures(t)
+    if len(eq):
+        lib_t = {tid: lab for tid, lab, *_ in config.LIEUX_TYPES}
+        _csv(eq.assign(libelle_type=eq["type"].map(lib_t),
+                       nom=[noms["dep"].set_index("code")["nom"].get(c, "") if n_ == "dep" else "France"
+                            for n_, c in zip(eq["niveau"], eq["code"])]), out / "rpps_equipes_structures.csv")
+    ee = L.get("equipes_etablissements")
+    if isinstance(ee, pd.DataFrame) and len(ee):
+        _csv(ee, out / "rpps_equipes_etablissements.csv")
     # établissements Sirene actifs sous une enseigne de CMP sans structure correspondante, à vérifier
     ss = L.get("sirene_seul")
     if isinstance(ss, pd.DataFrame):
@@ -447,8 +471,8 @@ def _lieux_csv(agg, noms, lab, out: Path, contexte: dict | None = None):
         # mêmes taux que le site, chaque type rapporté à son public et retiré là où la SAE montre que les bases en
         # inscrivent moins de la moitié (lieux.taux_publics, audit du 30 octobre 2026 au soir) ; les nombres restent
         taux, retire = lieux_mod.taux_publics(n, base["population"], (contexte or {}).get(niv), L.get("manques_sae"), niv)
-        non_pub = retire.apply(lambda r: ", ".join(types.get(tp, tp) for tp in r.index[r]), axis=1)
-        non_pub = non_pub.where(non_pub == "", lieux_mod.MOTIF_NON_PUBLIE + " : " + non_pub)
+        # raison de chaque taux vide : manques de la SAE, ou part du public inconnue (Mayotte, 14 décembre 2026)
+        non_pub = lieux_mod.raisons_non_publies(n, taux, retire, types)
         w = pd.concat([base, n.add_prefix("n_"), taux.add_prefix("pour_100000_"),
                        non_pub.rename("taux_non_publies")], axis=1)
         # types non recensés (décision du 16 novembre 2026, les PMI) : aucun nombre ni taux, la liste des lieux reste
@@ -1057,7 +1081,7 @@ def _site(agg, ref, professions, insee, R, serie, jour):
         "entonnoir": _entonnoir_site(R),
         # limites connues des données avec leurs sources (5 octobre 2026), affichées là où la donnée est montrée
         "limites": {k: {"risque": L["risque"], "texte": L["texte"], "sources": L["sources"],
-                        "territoires": L.get("territoires", {}), "nom": limites_mod.NOMS.get(k, k),
+                        "territoires": L.get("territoires", {}), "nom": limites_mod.nom(k),
                         "court": config.LIMITES_COURT.get(k, "")}
                     for k, L in config.LIMITES.items()},
         "limites_alias": config.LIMITES_ALIAS,

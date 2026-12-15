@@ -257,17 +257,27 @@ AMELI_PATIENTELE_PROFESSIONS = [
 
 # ---------------------------------------------------------------- DREES, SAE, psychiatrie hospitalière
 # Bases statistiques de la SAE, jeu 708 du portail de la DREES, vérifié le 4 octobre 2026 (Licence Ouverte, une
-# archive 7z par millésime, SAE 2024 publiée le 17 décembre 2025). Variables du bordereau PSY vérifiées dans le
+# archive 7z par millésime, SAE 2024 publiée le 17 décembre 2025, SAE 2025 en ligne le 4 novembre 2026, lue le 12 décembre
+# 2026 : elle n'a plus la colonne CAP_HAD). Variables du bordereau PSY vérifiées dans le
 # dictionnaire officiel (SAE2024_Dictionnaire des variables par bordereaux.xlsx). La discipline TOT est la somme de
 # GEN, INF et PEN, on n'utilise que TOT pour les totaux.
 SAE_API = "https://data.drees.solidarites-sante.gouv.fr/api/explore/v2.1/catalog/datasets/708_bases-statistiques-sae"
-SAE_MOTIF = r"sae_(\d{4})_bases_statistiques_formats_sas_csv_7z$"
+# les archives 2024 et 2025 s'appellent « ..._csv7z », sans le tiret bas (pièces jointes lues le 12 décembre 2026)
+SAE_MOTIF = r"sae_(\d{4})_bases_statistiques_formats_sas_csv_?7z$"
 GROUPE_HOPITAL_PSY = "Psychiatrie à l'hôpital (SAE)"
 SAE_DEPARTEMENTS_OUTRE_MER = {"9A": "971", "9B": "972", "9C": "973", "9D": "974", "9F": "976"}
 # une ligne de discipline de la SAE dont les ETP de psychologues dépassent 20 fois ceux des infirmiers et des psychiatres
 # salariés de la même ligne, plus un, est une erreur de saisie (relecture du 11 décembre 2026 : 1 973 ETP à Digne pour
 # 32 ETP d'infirmiers, 1 277 à Limoges pour moins d'un) ; la ligne suivante de la SAE 2023 est à 5,7, la médiane à 0,14
 SAE_SEUIL_ETP_PSY = 20
+# lits hors du temps plein déclarés sans activité (relecture du 14 décembre 2026 : Paul Guiraud, 31 lits
+# d'appartement thérapeutique pour 10 journées dans l'année). Une ligne occupée à moins de SAE_OCCUPATION_MIN
+# (journées / (lits x 365)) reste comptée, comme la source la déclare, mais un département dont plus de
+# SAE_PART_SANS_ACTIVITE des lits d'une forme viennent de telles lignes porte le signal « ! » et sa limite.
+# Occupation nationale en 2025 : 55 % en accueil familial, 58 % en appartement thérapeutique, 74 % en postcure, 84 % en
+# centre de crise.
+SAE_OCCUPATION_MIN = 0.05
+SAE_PART_SANS_ACTIVITE = 0.30
 # identifiant, discipline, variables additionnées, libellé, unité, dénominateur (tous ou moins15), explication
 # population de l'INSEE (référentiel géographique), dénominateur des taux que le site calcule lui-même ; chaque module
 # source qui divise par elle le dit dans la définition de l'indicateur (champ population), que le catalogue reprend
@@ -275,9 +285,12 @@ SAE_SEUIL_ETP_PSY = 20
 POPULATION_INSEE = "INSEE, population"
 SAE_INDICATEURS = [
     ("sae_lits_psy", "TOT", ["CAP_HTP"], "Lits d'hospitalisation à temps plein en psychiatrie", "pour 100 000 habitants",
-     "tous", "Lits installés au 31 décembre dans les établissements autorisés en psychiatrie, adultes et enfants."),
+     "tous", "Lits installés au 31 décembre dans les établissements autorisés en psychiatrie, adultes et enfants, "
+     "milieu pénitentiaire compris."),
     ("sae_places_jour_psy", "TOT", ["CAP_HDJ", "CAP_HDN"], "Places d'hospitalisation de jour ou de nuit en psychiatrie",
-     "pour 100 000 habitants", "tous", "Places installées au 31 décembre en hôpital de jour ou de nuit."),
+     "pour 100 000 habitants", "tous", "Places installées au 31 décembre en hôpital de jour ou de nuit, adultes et "
+     "enfants, milieu pénitentiaire compris ; le tableau des soins hors du temps plein ne compte que les adultes et "
+     "les enfants."),
     ("sae_cmp", "TOT", ["NB_CMP_SEUL"], "Centres médico-psychologiques (CMP)", "pour 100 000 habitants", "tous",
      "Nombre de CMP déclarés par les établissements, adultes et enfants."),
     ("sae_etp_psychiatres", "TOT", ["ETPSAL_PKT"], "Psychiatres salariés en psychiatrie hospitalière, en temps plein",
@@ -293,6 +306,74 @@ SAE_INDICATEURS = [
      "pour 100 000 moins de 15 ans", "moins15", "Lits et places installés en psychiatrie infanto-juvénile, rapportés aux "
      "moins de 15 ans (le recensement ne publie pas les moins de 18 ans)."),
 ]
+# Soins de psychiatrie hors de l'hospitalisation à temps plein (maquette validée le 12 décembre 2026,
+# prototypes/sae_2026-12-12/) : identifiant, variable, libellé de la ligne du tableau, libellé de l'indicateur, groupe
+# du tableau (ce que la variable compte : lits, places ou actes). Lignes de la psychiatrie générale et de l'enfant et de l'adolescent (GEN et INF) : la ligne
+# du milieu pénitentiaire porte dans la colonne des actes à domicile des actes faits en détention. Libellés et unités du
+# guide de remplissage du bordereau PSY de la DREES (PSY_AR_2024.pdf, lu le 12 décembre 2026,
+# https://www.sae.drees-faq.sante.gouv.fr/sites/sae.drees-faq.sante.gouv.fr/files/2025-01/PSY_AR_2024.pdf) : colonnes A
+# à E des lignes 6 à 9 en lits, G et H en places ; actes en CMP (N), en unité de consultation (O), en CATTP (E), à
+# domicile ou en institution substitutive (F), en établissement social ou médico-social (G), en unité somatique et aux
+# urgences psychiatriques (H), en établissement médico-éducatif, PMI ou milieu scolaire (I). Un département sans
+# déclaration est « non déclaré à la SAE », jamais 0 : la forme peut exister sous un autre nom.
+SAE_DISCIPLINES_FORMES = ("GEN", "INF")
+SAE_FORMES = [
+    ("sae_accueil_familial", "CAP_PFT", "Accueil familial thérapeutique",
+     "Lits d'accueil familial thérapeutique en psychiatrie", "lits"),
+    ("sae_appartements_therapeutiques", "CAP_AAT", "Appartements thérapeutiques",
+     "Lits en appartement thérapeutique, psychiatrie", "lits"),
+    ("sae_postcure", "CAP_ACP", "Centres de postcure", "Lits en centre de postcure psychiatrique", "lits"),
+    ("sae_centres_crise", "CAP_CCU", "Centres de crise", "Lits en centre de crise psychiatrique", "lits"),
+    ("sae_hopital_jour", "CAP_HDJ", "Hospitalisation de jour", "Places d'hôpital de jour en psychiatrie", "places"),
+    ("sae_hopital_nuit", "CAP_HDN", "Hospitalisation de nuit", "Places d'hôpital de nuit en psychiatrie", "places"),
+    ("sae_had_psy", "CAP_HAD", "Hospitalisation à domicile", "Places d'hospitalisation à domicile en psychiatrie",
+     "places"),
+    ("sae_actes_cmp", "ACT_CMP_SEUL", "En centre médico-psychologique (CMP)", "Actes de psychiatrie en CMP", "actes"),
+    ("sae_actes_consultation", "ACT_CONSULT_SEUL", "En unité de consultation",
+     "Actes de psychiatrie en unité de consultation", "actes"),
+    ("sae_actes_cattp", "ACT_CATTP", "En centre d’accueil thérapeutique à temps partiel (CATTP)",
+     "Actes de psychiatrie en CATTP", "actes"),
+    ("sae_actes_domicile", "ACT_AD", "À domicile ou en institution qui en tient lieu",
+     "Actes de psychiatrie à domicile ou en institution qui en tient lieu", "actes"),
+    ("sae_actes_medico_social", "ACT_EMS", "En établissement social ou médico-social",
+     "Actes de psychiatrie en établissement social ou médico-social", "actes"),
+    ("sae_actes_liaison", "ACT_UHS", "Dans les services de soins somatiques et aux urgences",
+     "Actes de psychiatrie dans les services de soins somatiques et aux urgences", "actes"),
+    ("sae_actes_medico_educatif", "ACT_EME", "En établissement médico-éducatif, en PMI ou à l’école",
+     "Actes de psychiatrie en établissement médico-éducatif, en PMI ou à l'école", "actes"),
+]
+# groupes du tableau, dans l'ordre, avec leur unité de taux
+SAE_FORMES_GROUPES = [("lits", "Lits, accueil à temps complet hors de l’hôpital", "pour 100 000 habitants"),
+                      ("places", "Places, hospitalisation à temps partiel", "pour 100 000 habitants"),
+                      ("actes", "Actes, selon le lieu", "pour 1 000 habitants")]
+SAE_NON_DECLARE = "non déclaré à la SAE"
+# part des lits d'hospitalisation à temps plein (ligne totale) dans les établissements privés à but lucratif, statut
+# juridique du fichier d'identification de la SAE (1 public, 2 privé à but lucratif, 3 privé à but non lucratif) ; l'unité
+# ne s'agrège pas (le repère est le département médian), les lits n'étant pas rapportés aux habitants
+SAE_PART_PRIVE_LUCRATIF = "sae_part_prive_lucratif"
+SAE_STATUTS = {"1": "public", "2": "prive_lucratif", "3": "prive_non_lucratif"}
+# classes de la carte de la part du privé à but lucratif, une carte de niveau (indigo), jamais d'écart
+CLASSES_PRIVE_LUCRATIF = [(0, "0 %"), (20, "moins de 20 %"), (35, "20 à 35 %"), (50, "35 à 50 %"),
+                          (float("inf"), "plus de 50 %")]
+# garde-fou des déclarations : une valeur départementale au-delà de dix fois la médiane des départements est à revoir ;
+# trois formes déclarées par peu d'établissements ont un écart vérifié le 12 décembre 2026, établissement par
+# établissement, plafond relevé pour elles seules, sans rien changer aux chiffres
+SAE_ECART_MEDIANE_MAX = 10
+SAE_ECART_MEDIANE_VERIFIE = {
+    "sae_accueil_familial": (40, "colonies familiales du centre hospitalier d'Ainay-le-Château (259 lits en 2025, 285 en "
+                                 "2023) et du CH George Sand de Bourges (159 lits, 179 en 2023), accueil familial "
+                                 "thérapeutique historique ; 31 fois la médiane en 2025"),
+    "sae_actes_medico_social": (15, "CH de Vichy, 22 150 actes en établissement social ou médico-social en 2025 (14 108 en "
+                                    "2023) pour une file active ambulatoire de 2 151 patients ; 14 fois la médiane"),
+    # SAE 2025 vérifiée le 13 décembre 2026 : le Cantal (1 317 actes en 2023) ne déclare plus ces actes, l'Orne est en tête
+    "sae_actes_medico_educatif": (15, "Orne, Centre psychothérapique de l'Orne, 1 044 actes de psychiatrie de l'enfant en "
+                                      "établissement médico-éducatif, PMI ou milieu scolaire en 2025 pour 2 612 enfants "
+                                      "suivis en ambulatoire ; 10,1 fois la médiane (Cantal en 2023, 1 317 actes)"),
+    # SAE 2025, 13 décembre 2026 : mêmes places qu'en 2023 (9,4 fois la médiane), la médiane des départements a baissé
+    "sae_appartements_therapeutiques": (15, "Hautes-Alpes, 22 places au CH Buëch Durance de Laragne (18) et au CH des "
+                                            "Escartons de Briançon (4), occupées 4 449 et 979 journées en 2025, pour un "
+                                            "département de 140 000 habitants ; 10,9 fois la médiane"),
+}
 
 # ---------------------------------------------------------------- DREES, indicateurs sociaux départementaux (ISD)
 # Jeux du portail de la DREES vérifiés le 4 octobre 2026 (Licence Ouverte, mis à jour le 3 septembre 2026), format
@@ -345,6 +426,18 @@ ODISSE = [
      "explication": "Personnes hospitalisées au moins une fois dans l'année pour une tentative de suicide ou une "
                     "automutilation, en hôpital général. Les hospitalisations en établissement psychiatrique ne sont "
                     "pas comptées."},
+    # moins de 18 ans, taux brut (question des jeunes validée le 13 décembre 2026,
+    # prototypes/gestes_jeunes_2026-12-13/) ; un effectif masqué par Santé publique France (2,5 tient lieu de 1 à 4)
+    # ne donne jamais de taux (« masque »)
+    {"dataset": "gestes-auto-infliges-patients-hospitalises-departement", "niveau": "dep", "code": "num_departement",
+     "where": 'classe_d_age="00-17 ans" and sexe="Hommes et Femmes"', "valeur": "taux_brut",
+     "masque": "nombre_de_patients",
+     "id": "hospit_gestes_auto_infliges_moins18", "libelle": "Moins de 18 ans hospitalisés pour geste auto-infligé",
+     "unite": "pour 100 000 moins de 18 ans", "source": ODISSE_SOURCE + ", d'après le PMSI-MCO",
+     "explication": "Personnes de moins de 18 ans hospitalisées au moins une fois dans l'année pour une tentative de "
+                    "suicide ou une automutilation, en hôpital général, rapportées au nombre de moins de 18 ans qui "
+                    "vivent dans le département (taux brut, sans standardisation sur l'âge). Les hospitalisations en "
+                    "établissement psychiatrique ne sont pas comptées."},
     {"dataset": "gestes-auto-infliges-passages-aux-urgences-departement", "niveau": "dep", "code": "new_dpt",
      "where": 'classe_d_age="Tous" and sexe="Hommes et Femmes"', "valeur": "part_activite",
      "id": "urgences_gestes_auto_infliges", "libelle": "Passages aux urgences pour geste auto-infligé",
@@ -542,6 +635,9 @@ INSEE_ESTIMATIONS_API = "https://api.insee.fr/melodi/data/DS_ESTIMATION_POPULATI
 INSEE_ESTIMATIONS_PAGE = "https://catalogue-donnees.insee.fr/fr/catalogue/recherche/DS_ESTIMATION_POPULATION"
 # évolution de l'offre sur dix ans, d'après les séries de la DREES tirées du RPPS (les séries ADELI sont interrompues)
 EVOLUTION_DEBUT, EVOLUTION_FIN = 2016, 2026
+# un département n'est compté « en baisse » que si sa densité recule de plus de 1 % : la Lozère, 13 psychiatres en 2016
+# comme en 2026, l'était pour −0,03 % (relecture de la série Bluesky, 11 décembre 2026)
+SEUIL_BAISSE_DENSITE = -.01
 EVOLUTION_SERIES = [  # motif DREES, spécialité, profession ici, libellé
     (r"^medecins rpps", r"medecine generale", "medecin_generaliste", "Médecins généralistes"),
     (r"^medecins rpps", r"psychiatrie", "psychiatre", "Psychiatres, y compris psychiatres de l'enfant"),
@@ -1384,6 +1480,10 @@ NOM_PAS_HC = (_PAS_HEBERGEMENT + r".*(?:" + NOM_HDJ + "|" + NOM_MOBILE
               + r"|\bcmp\b|centre medico psychologique|pharmacie|pediatrie generale|foyer d accueil medicalise)")
 # unités mère-bébé de psychiatrie dans la catégorie « Unité mère-enfant » du ROR, qui réunit aussi les centres maternels
 NOM_MERE_BEBE_PSY = r"psychiatr|\bpsy\b|perinat|bebe"
+# sous ce nombre de structures mesurables, le tableau « Les équipes des structures dans le répertoire RPPS » de la page
+# méthode écrit « 8 sur 18 » sans part (relecture de la maquette, 11 décembre 2026)
+EQUIPES_PETIT_EFFECTIF = 30
+
 LIEUX_TYPES = [
     # santé mentale
     ("lieu_cmp", "CMP, tous publics", SANTE_MENTALE, G_PSY,
@@ -1681,6 +1781,13 @@ LIMITES = {
         "texte": ("Seuls les séjours en hôpital de médecine, chirurgie et obstétrique sont comptés. Les séjours en "
                   "établissement psychiatrique ne le sont pas."),
         "sources": [SRC_SPF_IDF_2024]},
+    "hospit_gestes_auto_infliges_moins18": {
+        "risque": "champ incomplet",
+        "texte": ("Seuls les séjours en hôpital de médecine, chirurgie et obstétrique sont comptés, pas ceux en "
+                  "établissement psychiatrique, où une partie des jeunes sont hospitalisés. Taux brut des moins de 18 "
+                  "ans : il ne se compare pas au taux de tous les âges, standardisé sur l'âge. Les effectifs de moins "
+                  "de 5 que Santé publique France masque ne donnent pas de taux."),
+        "sources": [SRC_SPF_IDF_2024]},
     "urgences_gestes_auto_infliges": {
         "risque": "sous-déclaration",
         "texte": ("Seuls les services d'urgences générales qui transmettent leurs données sont comptés, et le geste "
@@ -1699,7 +1806,10 @@ LIMITES = {
         "texte": ("À Mayotte, la population de référence est celle du recensement de 2017 (256 518 habitants). Le "
                   "recensement exhaustif mené fin 2025 en compte 323 153 au 1er janvier 2026, soit environ un quart de "
                   "plus. Les densités de Mayotte sont donc surestimées d'autant. Les données de l'Assurance Maladie y "
-                  "sont partielles et celles de la CAF absentes. Mayotte est écartée des croisements entre départements."),
+                  "sont partielles et celles de la CAF absentes. La répartition par âge de la population n'y est pas "
+                  "disponible dans les données de l'INSEE utilisées ici : les structures rapportées aux moins de 15 ans "
+                  "ou aux 80 ans et plus n'y ont pas de taux publié. Mayotte est écartée des croisements entre "
+                  "départements."),
         "sources": [SRC_INSEE_MAYOTTE]},
     "prof:psychiatre": {
         "risque": "lieu déclaré",
@@ -1866,6 +1976,18 @@ LIMITES = {
                   "département de l'établissement, pas à celui des patients."),
         "sources": [SRC_DREES_SAE]},
 }
+# périmètre élargi de la santé mentale, montré sans limite écrite jusqu'au 12 décembre 2026 (relecture de la série
+# Bluesky du 11 décembre) ; le champ est celui de FINESS_SANTE_MENTALE
+_ELARGI_TEXTE = ("Salariés d'un établissement de catégorie psychiatrique ou médico-psychologique dans FINESS, rattachés "
+                 "au département de l'établissement. Les services de psychiatrie des hôpitaux généraux ne sont pas "
+                 "repérables et restent hors champ, comme l'exercice libéral. Ce périmètre se lit à côté des effectifs "
+                 "des professions, il ne s'y ajoute pas.")
+LIMITES["perimetre_elargi"] = {"risque": "champ limité", "texte": _ELARGI_TEXTE, "sources": [SRC_RPPS, SRC_FINESS]}
+LIMITES["prof:" + PREFIXE_ELARGI + "infirmier"] = {
+    "risque": "champ limité",
+    "texte": _ELARGI_TEXTE + (" Beaucoup d'infirmiers salariés ne sont pas encore inscrits au RPPS malgré l'obligation : "
+                              "leur nombre est sous-estimé."),
+    "sources": [SRC_RPPS, SRC_FINESS, SRC_DREES_INFIRMIERES]}
 LIMITES["ald"] = {
     "risque": "reconnaissance administrative",
     "texte": ("Une affection de longue durée est reconnue à la demande du médecin, après accord du service médical de "
@@ -1883,18 +2005,27 @@ LIMITES["caf"] = {
     "territoires": {"976": "Mayotte n'apparaît pas dans ces données de la CAF."}}
 LIMITES["evolution"] = {
     "risque": "champ différent",
+    # lieu de l'activité la plus récente : le RPPS n'a pas de notion d'activité principale ; extraction de 2024 au 30
+    # septembre, reconstituée au 1er janvier (feuille « Lisez-moi » des classeurs de la DREES publiés le 2 juillet 2026)
     "texte": ("L'évolution vient des séries de la DREES, qui comptent chaque professionnel une seule fois, dans le "
-              "département de son activité principale, alors que les autres chiffres de ce site comptent une personne "
-              "dans chaque territoire où elle exerce. Les populations des trois dernières années sont provisoires."),
+              "département de son activité la plus récente, alors que les autres chiffres de ce site comptent une "
+              "personne dans chaque territoire où elle exerce. En 2024, la DREES a reconstitué la situation au "
+              "1er janvier à partir d'une extraction du répertoire de septembre. Les populations des trois dernières "
+              "années sont provisoires."),
     "sources": [("DREES, la démographie des professionnels de santé", DREES_DEMOGRAPHIE_PAGE),
                 ("INSEE, estimations localisées de population", INSEE_ESTIMATIONS_PAGE)]}
 # Phrase courte de chaque limite, montrée seule sous la figure de l'atlas, le texte entier s'ouvrant au clic (chantier
 # d'organisation de l'atlas, 22 octobre 2026). Sans phrase courte, la première phrase du texte sert. Chaque phrase
 # résume le texte de la limite sans rien y ajouter.
 LIMITES_COURT = {
-    "mayotte": ("À Mayotte, les densités sont surestimées d'environ un quart (population de 2017) et Mayotte est écartée "
-                "des croisements entre départements."),
+    "mayotte": ("À Mayotte, les densités sont surestimées d'environ un quart (population de 2017), les structures pour "
+                "enfants ou pour personnes âgées n'ont pas de taux (répartition par âge non disponible) et Mayotte est "
+                "écartée des croisements entre départements."),
     "prof:psychiatre": "Un territoire sans psychiatre déclaré peut accueillir des consultations de psychiatrie, dans les CMP.",
+    "perimetre_elargi": ("Établissements psychiatriques de FINESS seulement : les services de psychiatrie des hôpitaux "
+                         "généraux et l'exercice libéral sont hors champ."),
+    "prof:esm_infirmier": ("Établissements psychiatriques de FINESS seulement, hors services de psychiatrie des hôpitaux "
+                           "généraux, et infirmiers salariés pas tous inscrits au RPPS."),
     "prof:psychologue": ("Les psychologues sont inscrits au RPPS depuis la reprise d'ADELI, leur nombre diffère des "
                          "séries de la DREES, sur un champ différent."),
     "lieux": "Ni FINESS ni le ROR ne sont complets, certaines structures manquent aux deux bases ou y sont mal classées.",
@@ -1909,7 +2040,7 @@ LIMITES_COURT = {
     "ald": "Les ALD comptent les personnes dont la maladie a été reconnue, pas toutes les personnes malades.",
     "caf": "Les allocations versées par la MSA ne sont pas comptées, ce qui sous-estime ces chiffres surtout en zone rurale.",
     "evolution": ("Les séries de la DREES comptent chaque professionnel une seule fois, dans le département de son "
-                  "activité principale."),
+                  "activité la plus récente."),
     # phrases courtes montrées sous la ligne de la fiche d'un territoire (inventaire des limites, 31 octobre 2026)
     "prof:pedopsychiatre": ("La pédopsychiatrie déclarée ne concerne qu'une partie des médecins qui soignent des enfants, "
                             "la plupart sont psychiatres, qualifiés pour l'enfant par une autre voie."),
@@ -1917,6 +2048,8 @@ LIMITES_COURT = {
                  "conclusions d'autopsie ne remontent pas."),
     "hospit_gestes_auto_infliges": ("Séjours en hôpital de médecine, chirurgie et obstétrique seulement, pas en "
                                     "établissement psychiatrique."),
+    "hospit_gestes_auto_infliges_moins18": ("Hôpital général seulement, pas la psychiatrie ; taux brut, qui ne se compare "
+                                            "pas au taux de tous les âges, standardisé sur l'âge."),
     "urgences_gestes_auto_infliges": ("Seules les urgences qui transmettent leurs données sont comptées, et le geste n'est "
                                       "pas toujours identifié à l'accueil, d'où une sous-estimation probable."),
     "prof:orthophoniste": ("Les orthophonistes soignent tous les âges, pas seulement des enfants, la densité est "
@@ -1929,7 +2062,7 @@ LIMITES_COURT = {
 # âge des professionnels (DREES) et dépassements réellement facturés (Assurance Maladie), 28 octobre 2026
 LIMITES["age_drees"] = {
     "risque": "définition différente",
-    "texte": ("La DREES compte chaque professionnel une fois, dans le département de son activité principale, au "
+    "texte": ("La DREES compte chaque professionnel une fois, dans le département de son activité la plus récente, au "
               "1er janvier, ce qui diffère des comptages par lieu d'exercice du reste du site. Les séries des "
               "professions longtemps inscrites au répertoire Adeli (psychologues, orthophonistes, psychomotriciens, "
               "ergothérapeutes et autres) ne comptent que les actifs de moins de 62 ans, leur âge n'est donc pas "
@@ -1942,7 +2075,7 @@ LIMITES["taux_depassement"] = {
               "ne compte aucun libéral de secteur 2."),
     "sources": [("Assurance Maladie, professionnels de santé libéraux, montants des honoraires par territoire",
                  "https://data.ameli.fr/explore/dataset/honoraires/")]}
-LIMITES_COURT["age_drees"] = ("Âge d'après la DREES, au lieu d'activité principale, psychologues et autres professions "
+LIMITES_COURT["age_drees"] = ("Âge d'après la DREES, au lieu de l'activité la plus récente, psychologues et autres professions "
                               "d'Adeli absents.")
 LIMITES_COURT["taux_depassement"] = "Libéraux de secteur 2 seulement, taux non publié sous secret statistique."
 LIMITES["file_active"] = {
@@ -1968,11 +2101,16 @@ for _k, _c in {"episode_depressif_declare": _BAROMETRE_COURT[:-1] + ", série 20
                "entretien_postnatal_precoce": "Recours aux soins et non besoin, publié depuis 2023, non calculé pour Mayotte."}.items():
     if _k in LIMITES:
         LIMITES_COURT[_k] = LIMITES[_k]["court"] = _c
-LIMITES_ALIAS = {"route:psychiatrie_ambulatoire": "route_psychiatrie_ambulatoire",
+LIMITES_ALIAS = {"route:psychiatrie_ambulatoire": "route_psychiatrie_ambulatoire", "prof:" + PREFIXE_ELARGI: "perimetre_elargi",
                  "sae_": "sae", "ald_": "ald", "caf_": "caf", "evol:": "evolution", "lieu_": "lieux", "lieux:": "lieux",
                  "age60_": "age_drees", "taux_depassement_": "taux_depassement",
                  "file_active_": "file_active", "patients_mt_": "file_active"}
 
+# Les trois listes qui suivent diffèrent à dessein (grille des statistiques du 12 décembre 2026, partie 3.2) : la loi
+# inverse et ses cartes ne retiennent pas les passages aux urgences pour geste auto-infligé, sous-estimés là où les
+# urgences ne transmettent pas leurs données et faussés en Provence-Alpes-Côte d'Azur et en Corse de 2022 à 2024
+# (config.LIMITES) ; la concordance entre indicateurs de besoin ne retient pas les ALD pour troubles psychiatriques,
+# qui suivent l'accès aux soins autant que le besoin ; les croisements entre indicateurs, descriptifs, prennent tout.
 LOI_INVERSE_BESOINS = ["suicides", "hospit_gestes_auto_infliges", "pec_troubles_psy"]
 LOI_INVERSE_PROFESSIONS = ["psychiatre", "psychologue", "q_psychiatrie_enfant", "medecin_generaliste"]
 # Concordance entre indicateurs de besoin en santé mentale (départements)

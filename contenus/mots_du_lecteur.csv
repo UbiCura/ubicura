@@ -26,6 +26,7 @@ suicides;suicide | décès par suicide | mortalité par suicide;aucun mot qui d�
 pensees_suicidaires_declarees;suicide | idées suicidaires | idées noires;mesure déclarée, par région
 tentative_suicide_vie_declaree;suicide | tentative de suicide;mesure déclarée, par région
 hospit_gestes_auto_infliges;suicide | tentative de suicide | geste auto-infligé | se faire du mal;
+hospit_gestes_auto_infliges_moins18;suicide | tentative de suicide | geste auto-infligé | jeunes | adolescents | enfants;moins de 18 ans, par département
 urgences_gestes_auto_infliges;suicide | tentative de suicide | geste auto-infligé;
 page:domaine/sante-mentale.html;psy | santé mentale | psychiatrie | troubles psychiques;
 prof:psychiatre;psy | psychiatrie;

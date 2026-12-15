@@ -6,6 +6,7 @@ resultats/AAAA-MM-JJ/graphiques/ et insérées dans les pages du site à la plac
 from __future__ import annotations
 
 import math
+import re
 from html import escape
 
 import numpy as np
@@ -938,6 +939,353 @@ def combinaisons_carte(agg, ref):
                                           "médecin généraliste, psychologue et psychiatre", couleurs=couleurs, legende_fn=leg)
 
 
+# Psychiatrie à l'hôpital, statut des lits et soins hors du temps plein (maquette validée le 12 décembre 2026,
+# prototypes/sae_2026-12-12/). Public en --r3 comme l'hôpital public de « Qui porte l'offre ? », privé à but lucratif le
+# plus foncé, comme les départements où il pèse le plus sur la carte.
+STATUTS_LITS = [("public", "Public", "var(--r3, #3A3392)"),
+                ("prive_non_lucratif", "Privé à but non lucratif", "var(--r1, #5D5DBF)"),
+                ("prive_lucratif", "Privé à but lucratif", "var(--r5, #1F1A5A)")]
+COULEURS_PRIVE_LUCRATIF = ["var(--nodata, #EEF0F4)", "var(--r0, #797DCD)", "var(--r2, #4B46AE)", "var(--r3, #3A3392)",
+                           "var(--r5, #1F1A5A)"]
+
+
+def _pct_fig(v, d=1) -> str:
+    return f"{nombre(v, d)} %"
+
+
+def _statut_france(sae):
+    st = (sae or {}).get("statut_lits")
+    if not isinstance(st, pd.DataFrame) or st.empty or not float(st.to_numpy().sum()):
+        return None
+    tot = float(st.to_numpy().sum())
+    return [(cle, lab, c, float(st[cle].sum()), 100 * float(st[cle].sum()) / tot) for cle, lab, c in STATUTS_LITS]
+
+
+def statut_lits(sae, avec_legende=True) -> str | None:
+    """Barre des lits de psychiatrie à temps plein de la France selon le statut de l'établissement. À l'écran, la clé
+    est en HTML (cle_statut_lits, maquette validée), la barre seule ; la figure exportée porte sa clé (avec_legende)."""
+    S = _statut_france(sae)
+    if not S:
+        return None
+    f = Figure(640, 34, (0, 0, 0, 0))
+    x, fs = 0.0, f.fs("texte")
+    for _cle, lab, c, v, pc in S:
+        w = pc / 100 * 640
+        f.ajout(f'<rect x="{x:.1f}" y="4" width="{w:.1f}" height="26" fill="{c}"><title>{escape(lab)}, '
+                f'{nombre(v)} lits, {_pct_fig(pc)}</title></rect>')
+        x += w
+    if avec_legende:
+        y = 30 + fs * 1.9
+        for _cle, lab, c, v, pc in S:
+            f.ajout(f'<rect x="0" y="{y - fs * .8:.1f}" width="{fs * 1.1:.1f}" height="{fs * .9:.1f}" fill="{c}"/>'
+                    f'<text x="{fs * 1.7:.1f}" y="{y:.1f}" font-size="{fs}" fill="{ENCRE}">{escape(lab)} '
+                    f'<tspan font-weight="600">{_pct_fig(pc)}</tspan> <tspan fill="{DISCRET}">{nombre(v)} lits</tspan></text>')
+            y += fs * 1.6
+        f.h = round(y - fs * .6 + 4)
+    return f.svg("Lits de psychiatrie à temps plein selon le statut de l'établissement, France entière")
+
+
+def cle_statut_lits(sae) -> str | None:
+    """Clé de la barre des statuts, en HTML, sur une ligne à l'écran et empilée au téléphone (style.css, cles-statut)."""
+    S = _statut_france(sae)
+    if not S:
+        return None
+    return ('<ul class="cles-statut">' + "".join(
+        f'<li{" class=\"fort\"" if cle == "prive_lucratif" else ""}><i style="background:{c}"></i>'
+        f'<span>{escape(lab)}</span> <b>{_pct_fig(pc)}</b> <span class="muted">{nombre(v)}\u202flits</span></li>'
+        for cle, lab, c, v, pc in S) + "</ul>")
+
+
+def classe_prive_lucratif(v) -> int | None:
+    """Indice de la classe de la carte (config.CLASSES_PRIVE_LUCRATIF), 0 pour aucun lit privé à but lucratif."""
+    if v is None or not math.isfinite(v):
+        return None
+    if v == 0:
+        return 0
+    return next(k for k, (borne, _l) in enumerate(config.CLASSES_PRIVE_LUCRATIF) if k and v < borne)
+
+
+def _part_prive_lucratif(sae) -> pd.Series | None:
+    t = (sae or {}).get("table")
+    if not isinstance(t, pd.DataFrame):
+        return None
+    v = t[(t["niveau"] == "dep") & (t["indicateur"] == config.SAE_PART_PRIVE_LUCRATIF)].set_index("code")["valeur"]
+    return v if len(v.dropna()) else None
+
+
+def _effectifs_classes(v: pd.Series) -> list[int]:
+    n = [0] * len(config.CLASSES_PRIVE_LUCRATIF)
+    for x in v:
+        k = classe_prive_lucratif(x)
+        if k is not None:
+            n[k] += 1
+    return n
+
+
+def carte_prive_lucratif(sae, ref, avec_legende=True) -> str | None:
+    """Carte de niveau des départements, part des lits à temps plein dans le privé à but lucratif, en classes. À
+    l'écran, la légende est en HTML à côté de la carte (cle_prive_lucratif) ; la carte exportée porte la sienne."""
+    from . import cartes
+    st = (sae or {}).get("statut_lits")
+    v = _part_prive_lucratif(sae)
+    if v is None or not isinstance(st, pd.DataFrame):
+        return None
+    try:
+        f = cartes.fonds(ref)
+    except Exception:  # noqa: BLE001
+        f = None
+    if not f:
+        return None
+    couleurs, infos = {}, {}
+    noms = ref.deps.set_index("code")["nom"].to_dict()
+    for code, x in v.items():
+        k = classe_prive_lucratif(x)
+        if k is None:
+            continue
+        couleurs[code] = COULEURS_PRIVE_LUCRATIF[k]
+        tot = float(st.loc[code].sum()) if code in st.index else 0
+        infos[code] = (f"{noms.get(code, code)}, {_pct_fig(x, 0 if x == 0 else 1)} des lits à temps plein dans le privé "
+                       f"à but lucratif ({nombre(st.at[code, 'prive_lucratif'])} sur {nombre(tot)})")
+    n = _effectifs_classes(v)
+
+    def leg(el, x, y, largeur):
+        fs = taille_role("petit", 560)
+        return legende(el, x, y + fs, [("carre", COULEURS_PRIVE_LUCRATIF[k], f"{lab} ({n[k]})")
+                                       for k, (_b, lab) in enumerate(config.CLASSES_PRIVE_LUCRATIF)],
+                       largeur, fs) - fs * .4
+    return cartes.carte_france(f["atlas_dep"], {}, "Part des lits de psychiatrie à temps plein dans le privé à but "
+                               "lucratif, par département", couleurs=couleurs, legende_fn=leg if avec_legende else None,
+                               legende=avec_legende, infos=infos, sans_signal=True)
+
+
+def cle_prive_lucratif(sae) -> str | None:
+    """Légende de la carte, en HTML à côté d'elle (sous elle au téléphone), avec le nombre de départements de chaque
+    classe et leur répartition hors Mayotte, comme sur la maquette validée."""
+    v = _part_prive_lucratif(sae)
+    if v is None:
+        return None
+    n = _effectifs_classes(v)
+    rep = repartition_hors_mayotte(v)
+    return ('<div class="cle-carte"><ul class="classes-carte">' + "".join(
+        f'<li><i style="background:{COULEURS_PRIVE_LUCRATIF[k]}"></i>{escape(lab).replace(" %", "\u202f%")} '
+        f'<span class="muted">({n[k]})</span></li>' for k, (_b, lab) in enumerate(config.CLASSES_PRIVE_LUCRATIF))
+        + f'</ul><p>Répartition des départements, hors Mayotte\u00a0: la part est sous {_pct_fig(rep.median())} dans '
+          f'la moitié d’entre eux et dépasse {_pct_fig(rep.quantile(.75))} dans un quart.</p></div>')
+
+
+# hospitalisations des jeunes pour geste auto-infligé (maquette validée le 13 décembre 2026,
+# prototypes/gestes_jeunes_2026-12-13/) : hausse en indigo, baisse en corail, hasard en gris, non diffusé hachuré
+JEUNES_TEINTES = {"hausse": "var(--d6, #3B32A8)", "baisse": "var(--d1, #B4380A)", "gris": "var(--d3, #ACAEB2)",
+                  "nd": "url(#hachure-jeunes)"}
+JEUNES_HACHURE = ('<defs><pattern id="hachure-jeunes" width="5" height="5" patternUnits="userSpaceOnUse" '
+                  'patternTransform="rotate(45)"><rect width="5" height="5" fill="var(--nodata, #EEF0F4)"/>'
+                  '<line x1="0" y1="0" x2="0" y2="5" stroke="var(--muted, #5B6275)" stroke-width="1.1"/></pattern></defs>')
+
+
+def courbe_jeunes(C) -> str | None:
+    """Taux pour 100 000 par classe d'âge, de 2012 à la dernière année (DREES) ; les 6 à 17 ans en couleur, les autres
+    en encre discrète, valeur et nom au bout de chaque courbe, une infobulle par année sur la courbe des jeunes."""
+    from . import gestes_jeunes as GJ
+    if not C:
+        return None
+    S = C["serie"]
+    jeunes = GJ.CLASSES[0][2]
+    annees = [a for a, _, _ in S[jeunes]]
+    hi = math.ceil(max(v for l in S for _, v, _ in S[l]) / 50) * 50
+    fs = taille_role("texte", 640)
+    etiq = {l: (nombre(S[l][-1][1]), l) for l in S}
+    dr = max(120, max(len(v) + 2 + len(l) for v, l in etiq.values()) * fs * CHASSE + 12)
+    f = Figure(640, 300, (44, round(dr), 30, 40))
+    f.echelles(annees[0], annees[-1], 0, hi)
+    for v in range(0, hi + 1, 50):
+        f.ligne(f.g, f.Y(v), f.w - f.d, f.Y(v), DISCRET if v == 0 else LIGNE, .8 if v == 0 else .6)
+        f.texte(f.g - 6, f.Y(v) + 4, nombre(v), "end")
+    for a in annees:
+        if a in (annees[0], annees[-1]) or (a - annees[0]) % 3 == 0 and annees[-1] - a >= 2:
+            f.texte(f.X(a), f.h - f.b + 20, str(a), "start" if a == annees[0] else "end" if a == annees[-1] else "middle")
+    f.texte(f.g, f.hh - 12, "Pour 100 000 habitants de chaque âge")
+    for l in reversed(list(S)):
+        f.chemin([(a, v) for a, v, _ in S[l]], JEUNES_TEINTES["hausse"] if l == jeunes else DISCRET,
+                 2.6 if l == jeunes else 1.2)
+    # étiquettes au bout des courbes, écartées pour ne jamais se toucher
+    haut, bas, ecart = f.hh, f.h - f.b - 2, fs + 3
+    bouts = sorted([[f.Y(S[l][-1][1]), l] for l in S])
+    for i in range(1, len(bouts)):
+        bouts[i][0] = max(bouts[i][0], bouts[i - 1][0] + ecart)
+    bouts[-1][0] = min(bouts[-1][0], bas)
+    for i in range(len(bouts) - 2, -1, -1):
+        bouts[i][0] = min(bouts[i][0], bouts[i + 1][0] - ecart)
+    bouts[0][0] = max(bouts[0][0], haut)
+    for y, l in bouts:
+        v, nm = etiq[l]
+        c = JEUNES_TEINTES["hausse"] if l == jeunes else DISCRET
+        f.ajout(f'<text x="{f.w - f.d + 8:.1f}" y="{y + 4:.1f}" font-size="{fs}" fill="{c}"'
+                + (' font-weight="600"' if l == jeunes else "") + f'><tspan font-weight="700">{v}</tspan> {escape(nm)}</text>')
+    for a, v, n in S[jeunes]:
+        f.ajout(f'<circle cx="{f.X(a):.1f}" cy="{f.Y(v):.1f}" r="7" fill="transparent"><title>{a}, de 6 à 17 ans : '
+                f'{nombre(n)} personnes hospitalisées, {nombre(v)} pour 100 000</title></circle>')
+    return f.svg(f"Personnes hospitalisées en hôpital général pour un geste auto-infligé, pour 100 000 habitants de "
+                 f"chaque âge, par classe d'âge, de {annees[0]} à {annees[-1]}, France (DREES)")
+
+
+def _jeunes_cles(C) -> list[tuple[str, str, int]]:
+    from . import gestes_jeunes as GJ
+    n = C["dep"]["sens"].value_counts()
+    items = [("hausse", "en hausse, au-delà du hasard"), ("gris", "écart qui peut tenir au hasard"),
+             ("baisse", "en baisse, au-delà du hasard"),
+             ("nd", f"non diffusé : moins de {GJ.SEUIL} jeunes en {GJ.A0}, ou effectif masqué")]
+    return [(k, t, int(n.get(k, 0))) for k, t in items if n.get(k, 0) or k == "baisse"]
+
+
+def carte_jeunes(C, ref, avec_legende=True) -> str | None:
+    """Évolution, par département, du taux de moins de 18 ans hospitalisés (Santé publique France). À l'écran la
+    légende est en HTML à côté de la carte (cle_jeunes) ; la carte exportée porte la sienne."""
+    from . import cartes
+    from . import gestes_jeunes as GJ
+    if not C:
+        return None
+    geoms = cartes.fonds(ref)["dep"]
+    dep, a1 = C["dep"], C["a1"]
+    couleurs, infos = {}, {}
+    for code in geoms:
+        if code not in dep.index:
+            couleurs[code], infos[code] = JEUNES_TEINTES["nd"], f"{cartes.nom(code)} : non mesuré"
+            continue
+        r = dep.loc[code]
+        couleurs[code] = JEUNES_TEINTES[r["sens"]]
+        if r["sens"] == "nd":
+            pourquoi = ("effectif masqué par Santé publique France" if r["masque"]
+                        else f"moins de {GJ.SEUIL} jeunes hospitalisés en {GJ.A0}")
+            infos[code] = f"{r['nom']} : non diffusé, {pourquoi}"
+        else:
+            infos[code] = (f"{r['nom']} : {nombre(r['t0'])} pour 100 000 en {GJ.A0} ({nombre(r['n0'])} jeunes), "
+                           f"{nombre(r['t1'])} en {a1} ({nombre(r['n1'])}), évolution {GJ.signe(r['evol'])}"
+                           + ("" if r["sens"] != "gris" else ", écart qui peut tenir au hasard"))
+
+    def leg(el, x, y, largeur):
+        fs = taille_role("petit", 560)
+        return legende(el, x, y + fs, [("carre", JEUNES_TEINTES[k], f"{t} ({n})") for k, t, n in _jeunes_cles(C)],
+                       largeur, fs) - fs * .4
+    svg = cartes.carte_france(geoms, {}, f"Évolution de {GJ.A0} à {a1} du taux de moins de 18 ans hospitalisés en "
+                              f"hôpital général pour un geste auto-infligé, par département (Santé publique France)",
+                              largeur=560, legende=avec_legende, legende_fn=leg if avec_legende else None,
+                              couleurs=couleurs, infos=infos, sans_signal=True)
+    # deux variantes de la carte (avec et sans légende) sont posées dans la même page : un identifiant de motif par
+    # variante, pour qu'il reste unique dans le document (relecture du 14 décembre 2026)
+    svg = re.sub(r"(<svg[^>]*>)", lambda m: m.group(1) + JEUNES_HACHURE, svg, count=1)
+    return svg.replace("hachure-jeunes", "hachure-jeunes-" + ("l" if avec_legende else "c"))
+
+
+def cle_jeunes(C) -> str | None:
+    """Légende de la carte des jeunes, en HTML à côté d'elle, avec le nombre de départements de chaque classe."""
+    if not C:
+        return None
+    style = {"hausse": f"background:{JEUNES_TEINTES['hausse']}",
+             "gris": f"background:{JEUNES_TEINTES['gris']};box-shadow:inset 0 0 0 1px var(--muted)",
+             "baisse": f"background:{JEUNES_TEINTES['baisse']}",
+             "nd": "background:repeating-linear-gradient(45deg,var(--nodata) 0 3px,var(--muted) 3px 4px)"}
+    return ('<div class="cle-carte"><ul class="cles-statut">' + "".join(
+        f'<li><i style="{style[k]}"></i><span>{escape(t)} <span class="muted">({n})</span></span></li>'
+        for k, t, n in _jeunes_cles(C)) + "</ul></div>")
+
+
+def repartition_hors_mayotte(v: pd.Series) -> pd.Series:
+    """Valeurs des départements pour les quartiles d'un tableau, sans les départements exclus des croisements."""
+    return v.drop(index=list(config.DEPARTEMENTS_EXCLUS_CROISEMENTS), errors="ignore").dropna()
+
+
+def lignes_formes(sae) -> list[dict]:
+    """Lignes du tableau des soins hors de l'hospitalisation à temps plein, France entière : nombre, taux, départements
+    qui en déclarent sur ceux du référentiel, et quartiles des départements qui en déclarent (hors Mayotte)."""
+    t = (sae or {}).get("table")
+    if not isinstance(t, pd.DataFrame):
+        return []
+    out = []
+    for iid, col, ligne, _lab, groupe in config.SAE_FORMES:
+        x = t[t["indicateur"] == iid]
+        fr, dep = x[x["niveau"] == "FR"], x[x["niveau"] == "dep"].set_index("code")["valeur"]
+        if fr.empty:
+            continue
+        q = repartition_hors_mayotte(dep)
+        out.append({"id": iid, "col": col, "ligne": ligne, "groupe": groupe, "france": float(fr["nombre"].iloc[0]),
+                    "taux": float(fr["valeur"].iloc[0]), "declarent": int(dep.notna().sum()), "sur": int(len(dep)),
+                    "q1": float(q.quantile(.25)), "q3": float(q.quantile(.75))})
+    return out
+
+
+def tableau_formes(sae) -> str | None:
+    """Tableau des soins hors de l'hospitalisation à temps plein, en HTML, posé comme une figure (md_html le reconnaît
+    à son extension .html) : trois groupes, lits, places et actes, chacun avec son unité de taux. Au téléphone, chaque
+    ligne s'empile, le taux suivi de son unité (style.css, table.formes)."""
+    L = lignes_formes(sae)
+    if not L:
+        return None
+    rangs = []
+    for groupe, titre, unite in config.SAE_FORMES_GROUPES:
+        lg = [r for r in L if r["groupe"] == groupe]
+        if not lg:
+            continue
+        u = unite.replace("100 000", "100 000").replace("1 000", "1 000")
+        rangs.append(f'<tr class="groupe"><th colspan="4" scope="colgroup">{escape(titre)}, {u}</th></tr>')
+        for r in lg:
+            rangs.append(
+                f'<tr><td>{escape(r["ligne"])}</td><td class="court" data-l="France">{nombre(r["france"])}</td>'
+                f'<td class="court" data-l="Taux">{nombre(r["taux"], 1)}<span class="u-tel"> {u.replace("habitants", "hab.")}</span></td>'
+                f'<td class="court" data-l="Départements">{r["declarent"]} sur {r["sur"]} <span class="muted">· la moitié entre '
+                f'{nombre(r["q1"], 1)} et {nombre(r["q3"], 1)}</span></td></tr>')
+    titre = "Soins de psychiatrie hors de l’hospitalisation à temps plein, France entière"
+    return (f'<div class="tableau-figure" data-titre="{escape(titre)}"><table class="formes">'
+            '<thead><tr><th scope="col">Forme de soins</th><th scope="col">France</th><th scope="col">Taux</th>'
+            '<th scope="col">Départements qui en déclarent</th></tr></thead><tbody>' + "".join(rangs)
+            + "</tbody></table></div>")
+
+
+def voiture(M: dict | None, tid: str) -> str | None:
+    """Part des ménages sans voiture selon le temps de route médian de la commune jusqu'à la structure la plus proche
+    (maquette validée le 12 décembre 2026) : cinq barres sur une largeur étroite, libellés au-dessus des barres, lisible
+    au téléphone sans agrandir."""
+    import re as _re
+    from . import menages_voiture as MV
+    if not M or tid not in M.get("types", {}):
+        return None
+    T, fr = M["types"][tid], M["france"]
+    ref = fr["sans"] / fr["men"]
+    L = T["lignes"]
+    pct = lambda v, d=1: _nombre_brut(100 * v, d) + "\u202f%"  # noqa: E731
+    pas = 54
+    f = Figure(460, 34 + pas * len(L) + 24, (8, 52, 34, 24))
+    vmax = max(.3, max(l["part"] for l in L) + .02)
+    f.echelles(0, vmax, 0, 1)
+    fs = f.fs("texte")
+
+    def deux(x, y, corps, attr=""):
+        """Le texte deux fois : d'abord son halo de la couleur du fond, puis le texte, pour que le halo d'un mot ne
+        ronge jamais la lettre qui le précède (« moins, » devenait « moin, »)."""
+        h = _re.sub(r'fill="[^"]*"', 'fill="var(--bg, #fff)"', corps)
+        f.ajout(f'<text x="{x:.1f}" y="{y:.1f}" font-size="{fs}" {attr} fill="var(--bg, #fff)" stroke="var(--bg, #fff)" '
+                f'stroke-width="4" stroke-linejoin="round" aria-hidden="true">{h}</text>')
+        f.ajout(f'<text x="{x:.1f}" y="{y:.1f}" font-size="{fs}" {attr} fill="{ENCRE}">{corps}</text>')
+    for v in (0, .1, .2, .3):
+        if v <= vmax:
+            f.ligne(f.X(v), f.hh - 6, f.X(v), f.h - f.b, DISCRET if v == 0 else LIGNE, .8 if v == 0 else .6)
+            f.texte(f.X(v), f.h - f.b + 16, pct(v, 0), "start" if v == 0 else "middle")
+    # trait de l'ensemble, continu, sous les étiquettes qui portent un halo du fond
+    x = f.X(ref)
+    f.ligne(x, f.hh - 6, x, f.h - f.b, ENCRE, 1.2, "4 3")
+    deux(x, f.hh - 12, f"Ensemble des communes, {pct(ref)}", 'text-anchor="middle"')
+    for i, l in enumerate(L):
+        y = f.hh + pas * i
+        etiq = f"{MV.gros(l['sans'])}{' de' if l['sans'] >= 1e6 else ''} ménages sans voiture"
+        deux(f.X(0), y + 14, f'{escape(l["tranche"])}<tspan fill="{DISCRET}">, {etiq}</tspan>')
+        f.ajout(f'<rect x="{f.X(0):.1f}" y="{y + 22:.1f}" width="{f.X(l["part"]) - f.X(0):.1f}" height="20" '
+                f'fill="var(--r3, #3A3392)"><title>{escape(l["tranche"])} : {_nombre_brut(l["communes"])} communes, '
+                f'{MV.gros(l["men"])}{" de" if l["men"] >= 1e6 else ""} ménages, dont {MV.gros(l["sans"])} sans voiture ({pct(l["part"])}) ; 80 ans et '
+                f'plus, {pct(l["p80"])} des habitants</title></rect>')
+        deux(f.X(l["part"]) + 6, y + 37, pct(l["part"]), 'font-weight="600"')
+    return f.svg(f"Part des ménages sans voiture selon le temps de route médian de la commune {T['jusqua']}, "
+                 f"recensement de {MV.ANNEE} (INSEE)")
+
+
 def ecrire(out, agg, ref, professions, contexte, R):
     """Écrit les figures dans out/graphiques/ et renvoie la liste des noms produits."""
     from . import indicateurs
@@ -1001,6 +1349,18 @@ def ecrire(out, agg, ref, professions, contexte, R):
             court = lib.replace("Centres médico-psychologiques (CMP)", "CMP").split(",")[0]
             figures[f"eloignement_{cle}" if tid == types[0] else f"eloignement_{cle}__{tid}"] = marquer(svg, court)
     figures.update(cartes_nationales(agg, ref, lab, R))
+    # ménages sans voiture et temps de route, une variante par type de structure (maquette du 12 décembre 2026)
+    from . import menages_voiture as MV
+    for i, (tid, court, _de, _j) in enumerate(MV.TYPES):
+        try:
+            svg = voiture(R.get("menages_voiture"), tid)
+        except Exception as e:  # noqa: BLE001
+            log.warning("figure voiture_sm pour %s impossible (%s)", tid, e)
+            svg = None
+        if svg:
+            figures["voiture_sm" if i == 0 else f"voiture_sm__{tid}"] = marquer(svg, court)
+        elif i == 0:
+            break
     ctx = contexte["contexte"] if contexte else None
     variantes("bivariee_sm", lambda q: bivariee(ref, ctx, agg, lab, ctxlab, q), ["psychiatre", "psychologue"], "psychiatre")
     variantes("gwr_sm", lambda q: gwr_carte(ref, R, lab, q), ["psychologue", "psychiatre"], "psychologue")
@@ -1008,9 +1368,39 @@ def ecrire(out, agg, ref, professions, contexte, R):
         figures["combinaisons_sm"] = combinaisons_carte(agg, ref)
     except Exception as e:  # noqa: BLE001
         log.warning("figure combinaisons_sm impossible (%s)", e)
+    # psychiatrie à l'hôpital, statut des lits et soins hors du temps plein (maquette validée le 12 décembre 2026)
+    sae = (contexte or {}).get("sae")
+    # à l'écran la figure sans sa légende, suivie de sa clé en HTML (nom.cle.html) ; à l'export, la figure entière
+    # (export/nom.svg, repris par « Citer et exporter »), maquette validée le 12 décembre 2026
+    jeunes = (R or {}).get("gestes_jeunes")
+    try:
+        figures["jeunes_courbe_sm"] = courbe_jeunes(jeunes)
+    except Exception as e:  # noqa: BLE001
+        log.warning("figure jeunes_courbe_sm impossible (%s)", e)
+    for nom, fn, cle in (("statut_lits_sm", lambda lg: statut_lits(sae, lg), lambda: cle_statut_lits(sae)),
+                         ("carte_prive_lucratif_sm", lambda lg: carte_prive_lucratif(sae, ref, lg), lambda: cle_prive_lucratif(sae)),
+                         ("jeunes_carte_sm", lambda lg: carte_jeunes(jeunes, ref, lg), lambda: cle_jeunes(jeunes))):
+        try:
+            figures[nom], entiere, html = fn(False), fn(True), cle()
+        except Exception as e:  # noqa: BLE001
+            log.warning("figure %s impossible (%s)", nom, e)
+            continue
+        if figures[nom] and entiere and html:
+            (dossier / "export").mkdir(exist_ok=True)
+            (dossier / "export" / f"{nom}.svg").write_text(entiere, encoding="utf-8")
+            (dossier / f"{nom}.cle.html").write_text(html, encoding="utf-8")
     faites = []
     for nom, svg in figures.items():
         if svg:
             (dossier / f"{nom}.svg").write_text(svg, encoding="utf-8")
             faites.append(nom)
+    # un tableau posé comme une figure s'écrit en HTML (md_html le reprend sous son titre, avec « Citer et exporter »)
+    try:
+        tab = tableau_formes(sae)
+    except Exception as e:  # noqa: BLE001
+        log.warning("tableau formes_sm impossible (%s)", e)
+        tab = None
+    if tab:
+        (dossier / "formes_sm.html").write_text(tab, encoding="utf-8")
+        faites.append("formes_sm")
     return faites

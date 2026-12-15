@@ -62,7 +62,9 @@ VOCABULAIRE_A_EVITER = [
     # « indicateurs de besoin » sur Territoires et Télécharger) : on dit ce qu'elle mesure, état de santé ou recours aux
     # soins. Les phrases qui disent que l'on ne mesure pas le besoin restent permises.
     (r"\bindicateurs? (de|du|des) besoins?\b|\b(le|les) besoins? mesures?\b|\bapproches? du besoin\b"
-     r"|\b(offre|densite) (face (au|aux)|et) (le |les )?besoins?\b|\bmesure(nt)? un besoin ou un recours\b",
+     r"|\b(offre|densite) (face (au|aux)|et) (le |les )?besoins?\b|\bmesure(nt)? un besoin ou un recours\b"
+     # « face aux besoins », seul, dans un titre (relecture du 13 décembre 2026, partie 4 de la page Santé mentale)
+     r"|\bface (au|aux) besoins?\b",
      "mesure présentée comme un besoin de soins, dire ce qu'elle mesure (état de santé, recours aux soins)"),
 ]
 

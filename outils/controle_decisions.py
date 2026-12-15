@@ -54,6 +54,19 @@ MENU_ATTENDU = {"comparer.html": "Comparer", "croiser.html": "Croiser", "liens.h
                 "atlas.html": "Territoires", "territoires/index.html": "Territoires", "a-venir.html": "Méthode et données",
                 "journal.html": "Méthode et données", "publications.html": "Méthode et données"}
 ESP = "[\\s  ]"
+
+
+def nombre_coupe(a: str, b: str) -> bool:
+    """Deux lignes de suite d'un PDF : la première finit par un groupe de chiffres et la suivante commence par trois
+    chiffres, comme un nombre coupé entre ses groupes (« 81 » / « 914 »). Une liste de codes (« 95 / 971 972 973 ») n'en
+    est pas un, ni deux lignes faites chacune d'un seul nombre, graduations d'un axe vertical (« 50 » / « 100 »,
+    contrôle complet du 14 décembre 2026)."""
+    a, b = a.strip(), b.strip()
+    if re.fullmatch(r"\d+", a) and re.fullmatch(r"\d+", b):
+        return False
+    return bool(re.search(r"(?<![\d,])\d{1,3}$", a) and re.match(r"\d{3}\b", b) and not re.match(r"\d{3} \d{3}\b", b))
+
+
 defauts: dict[str, list] = collections.OrderedDict()
 # chronométrage de chaque contrôle (point 2, 6 décembre 2026) : posé par controler(), absent quand un test importe le module
 CHRONO = None
@@ -328,6 +341,7 @@ CONTROLES_PAR_PAGE = (
     "Temps de route publiés jamais dits « à venir »",
     "Titre d'onglet des intercommunalités avec leur département",
     "Noms des fichiers à télécharger jamais coupés",
+    "Aucun tableau avec deux colonnes au même titre",
     "Aucun groupe de mots répété deux fois de suite",
     "« 1er », jamais « 1e »",
     "Mention de l'IGN des temps de route avec le service et le millésime du réseau",
@@ -618,6 +632,21 @@ def verdicts_page(p: Path, s: str, ctx: dict) -> dict[str, list]:
         if "<wbr" in x:
             pose("Noms des fichiers à télécharger jamais coupés", (r, str(x.count("<wbr"))))
 
+    # deux colonnes d'un même tableau au même titre (« Hospitalisation complète en psychiatrie » deux fois, sans le
+    # public, relecture du 11 décembre 2026)
+    for tete in re.findall(r"<thead\b[^>]*>(.*?)</thead>", s, flags=re.S):
+        for ligne in re.findall(r"<tr\b[^>]*>(.*?)</tr>", tete, flags=re.S):
+            titres_col = [texte(x).strip() for x in re.findall(r"<th\b[^>]*>(.*?)</th>", ligne, flags=re.S)]
+            # un titre répété est permis quand il qualifie chaque fois une colonne différente qui le précède
+            # (« Psychologues, Pour 10 000 habitants, Psychiatres, Pour 10 000 habitants »)
+            def qualifie(x):
+                pos = [i for i, y in enumerate(titres_col) if y == x]
+                avant = [titres_col[i - 1] for i in pos if i > 0]
+                return len(avant) == len(pos) and len(set(avant)) == len(avant) and x not in avant
+            doubles = sorted({x for x in titres_col if x and titres_col.count(x) > 1 and not qualifie(x)})
+            if doubles:
+                pose("Aucun tableau avec deux colonnes au même titre", (r, doubles[0][:60]))
+
     # un groupe de mots répété aussitôt après une virgule (audit du 13 novembre 2026, R5), dans les paragraphes
     for par in re.findall(r"<p\b[^>]*>(.*?)</p>", s, flags=re.S):
         x = html.unescape(re.sub(r"<[^>]+>", "", par))
@@ -870,6 +899,7 @@ def controler(memoire: bool = False) -> int:
     note_page("Temps de route publiés jamais dits « à venir »")
     note_page("Titre d'onglet des intercommunalités avec leur département")
     note_page("Noms des fichiers à télécharger jamais coupés")
+    note_page("Aucun tableau avec deux colonnes au même titre")
     note_page("Aucun groupe de mots répété deux fois de suite")
     note_page("« 1er », jamais « 1e »")
     note_page("Mention de l'IGN des temps de route avec le service et le millésime du réseau")
@@ -924,9 +954,7 @@ def controler(memoire: bool = False) -> int:
             for i, pg in enumerate(PdfReader(str(f)).pages, 1):
                 lignes = (pg.extract_text() or "").splitlines()
                 for a, b in zip(lignes, lignes[1:]):
-                    # une liste de codes (« 95 / 971 972 973 ») n'est pas un nombre coupé
-                    if (re.search(r"(?<![\d,])\d{1,3}$", a.strip()) and re.match(r"\d{3}\b", b.strip())
-                            and not re.match(r"\d{3} \d{3}\b", b.strip())):
+                    if nombre_coupe(a, b):
                         pdf.append((f"{f.name} p. {i}", f"{a.strip()[-30:]} / {b.strip()[:20]}"))
     except ImportError:
         pdf.append(("pypdf", "absent, contrôle des PDF non fait"))
@@ -945,9 +973,11 @@ def controler(memoire: bool = False) -> int:
     #     son échec n'était qu'un avertissement du journal et le site retire en silence un emplacement vide)
     perdues = []
     faites = {p.stem for p in (R / "graphiques").glob("*.svg")}
+    # un tableau-figure s'écrit en HTML (formes_sm, 13 décembre 2026) : annoncé, il existe s'il a son fichier
+    tableaux = {p.stem for p in (R / "graphiques").glob("*.html")}
     for md in sorted(R.glob("rapport*.md")):
         for nom in re.findall(r"<!--GRAPHIQUE (\S+)-->", md.read_text(encoding="utf-8")):
-            if nom not in faites:
+            if nom not in faites | tableaux:
                 perdues.append((md.name, nom, "annoncée, absente"))
     avant = [p for p in sorted((RACINE / "resultats").glob("20*")) if p.name < date and (p / "graphiques").is_dir()
              and any((p / "graphiques").glob("*.svg"))]
@@ -990,8 +1020,10 @@ def controler(memoire: bool = False) -> int:
             cible = (SITE / "domaine" / f"{page}.html")
             cs = cible.read_text(encoding="utf-8") if cible.exists() else ""
             for k, _q in enumerate(L, 1):
-                if f'href="{page}.html#q{k}"' not in so or f'id="q{k}"' not in cs:
-                    lieux.append(("domaine/offre-de-soins.html", f"{page}, question {k} sans lien ou sans section"))
+                # l'ancre de chaque question (questions.ancre) : q9a, q9b et q12 ne décalent pas les autres
+                a = QQ.ancre(fam, k - 1)
+                if f'href="{page}.html#{a}"' not in so or f'id="{a}"' not in cs:
+                    lieux.append(("domaine/offre-de-soins.html", f"{page}, question {a} sans lien ou sans section"))
     acc = SITE / "index.html"
     if acc in sources:
         q = re.search(r'<ul class="questions">(.*?)</ul>', sources[acc], flags=re.S)

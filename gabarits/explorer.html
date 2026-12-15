@@ -32,7 +32,11 @@
 .renvois-q .sep{color:var(--muted)}
 /* au téléphone, un renvoi par ligne, tous au même bord, cible de 44 px (deux seuls sur leur ligne puis deux par
    ligne, audit du 27 novembre 2026) */
-@media (max-width:700px){.renvois-q{display:flex;flex-direction:column;align-items:flex-start}.renvois-q .lib{display:block}.renvois-q .sep{display:none}.renvois-q a{display:inline-flex;align-items:center;min-height:44px}}
+.renvois-q .groupe-r{display:block}
+.renvois-q .page-r{color:var(--muted);margin-right:2px}
+/* au téléphone, un renvoi par ligne, assez haut pour le doigt ; le titre d'une question passe à la ligne au lieu de
+   déborder de l'écran (lisibilité, point 6, 13 décembre 2026) */
+@media (max-width:700px){.renvois-q{display:flex;flex-direction:column;align-items:flex-start}.renvois-q .lib{display:block}.renvois-q .sep{display:none}.renvois-q .page-r{display:block;margin-top:6px}.renvois-q a{display:flex;align-items:center;min-height:44px;white-space:normal;text-align:left;line-height:1.4}}
 .vers-atlas-l{margin:0 0 18px;font-size:var(--t-note);text-align:right}
 @media (max-width:700px){.reglages-page{gap:6px 20px}.reglages-page .q-reglages .fin{margin-left:0}}
 /* sommaire des questions sur plusieurs colonnes, chaque question avec ses fenêtres, sans rogner leur largeur */
@@ -222,7 +226,9 @@ td i.pastille{display:inline-block;width:10px;height:10px;border-radius:2px;marg
 {# « Résultat publié et méthode » sous chaque question qui a sa section dans une page de famille, chaque renvoi en toutes
    lettres et cliquable (structure du site validée le 26 novembre 2026, planche_1_explorer_*), lus dans la table unique
    des questions (pipeline/questions.py, renvois_explorer) #}
-{% macro renvoi(q) %}{% set r = renvois.get(q, []) %}{% if r %}<p class="renvois-q"><span class="lib">Résultat publié et méthode&nbsp;:</span> {% for fam, k, url in r %}<a href="{{ racine }}{{ url }}">{{ "Santé mentale" if fam == "sm" else "Santé" }}, question&nbsp;{{ k }}</a>{% if not loop.last %}<span class="sep" aria-hidden="true"> · </span>{% endif %}{% endfor %}</p>{% endif %}{% endmacro %}
+{#- « Résultat publié et méthode » : le nom de la page une fois, puis les titres de ses questions, celle du bloc écrite
+    « cette question » (lisibilité, point 6, validée le 13 décembre 2026 ; textes dans questions.renvois_explorer) #}
+{% macro renvoi(q) %}{% set r = renvois.get(q, []) %}{% if r %}<p class="renvois-q"><span class="lib">Résultat publié et méthode&nbsp;:</span>{% for fam, nom in [("sm", "Santé mentale"), ("sante", "Santé")] %}{% set g = r|selectattr("0", "equalto", fam)|list %}{% if g %} <span class="groupe-r"><span class="page-r">{{ nom }}&nbsp;:</span> {% for _f, k, url, texte in g %}<a href="{{ racine }}{{ url }}">{{ texte }}</a>{% if not loop.last %}<span class="sep" aria-hidden="true"> · </span>{% endif %}{% endfor %}</span>{% endif %}{% endfor %}</p>{% endif %}{% endmacro %}
 <div class="explorer" data-citation="{{ citation }}">
 <div class="tete">
 <h1>Explorer les données</h1>
@@ -238,6 +244,7 @@ td i.pastille{display:inline-block;width:10px;height:10px;border-radius:2px;marg
   <div class="grp"><p class="q">{{ qx.qTypologie }}</p><ul><li><a href="#tyFenProfils">Profils d'offre des intercommunalités</a></li><li><a href="#tyFenAcp">Ce qui distingue les intercommunalités</a></li></ul></div>
   <div class="grp"><p class="q">{{ qx.qPaires }}</p><ul><li><a href="#paires">Une profession sans l'autre</a></li></ul></div>
   <div class="grp"><p class="q">{{ qx.qTraj }}</p><ul><li><a href="#trajectoires">Croiser des trajectoires</a></li></ul></div>
+  <div class="grp"><p class="q">{{ qx.qDecomp }}</p><ul><li><a href="#decomposition">Effectifs ou population</a></li></ul></div>
   <div class="grp"><p class="q">{{ qx.qAddicto }}</p><ul><li><a href="#adFenConso">Consommations et décès attribuables, par région</a></li><li><a href="#adFenOffre">L'offre en addictologie en France</a></li></ul></div>
   <div class="grp"><p class="q">{{ qx.qCroisements }}</p><ul><li><a href="#cxCroiser">Réglages dans Croiser</a></li></ul></div>
 </nav>
@@ -437,6 +444,29 @@ td i.pastille{display:inline-block;width:10px;height:10px;border-radius:2px;marg
 </article>
 </section>
 
+<!-- ============================================================ effectifs ou population (maquette validée le 12 décembre 2026,
+     prototypes/evolution_densite_2026-12-12/ ; textes et nuage préparés par pipeline/decomposition.py, courbe dessinée par
+     explorer_evolution.js) -->
+<section class="question" aria-labelledby="qDecomp">
+<h2 class="q-titre" id="qDecomp">{{ qx.qDecomp }}</h2>
+{{ renvoi("qDecomp") }}
+<article class="fenetre repliable outil" id="decomposition" aria-labelledby="dH">
+  <div class="fen-tete"><span class="pastilles"></span><div class="fen-titre"><h3 id="dH">Effectifs ou population : d’où vient l’évolution de la densité</h3><p class="fen-resume"></p></div>
+    <div class="fen-outils"></div></div>
+  <div class="fen-corps">
+    <div class="fen-lire"><p class="comment-lire" id="dLire"></p></div>
+    <p class="resultat" id="dResultat"></p>
+    <div class="reglages"><span class="lib">Profession</span><div class="choix" id="dProf"></div></div>
+    <figure class="graphique avec-cle" id="figDecomp"><figcaption class="small muted"><span class="leg" id="dLeg"></span>.</figcaption><div class="fig-corps" id="dNuage"></div></figure>
+    <div class="reglages"><label class="lib" for="dTerr">Territoire</label><div class="choix"><select id="dTerr"></select>
+      <span class="small muted clic-nuage">ou un clic sur un point du nuage</span></div></div>
+    <figure class="graphique" id="figCourbe"><figcaption class="small muted" aria-live="polite"><span class="leg" id="dLegC"></span>.<span class="alerte" id="dAlerte"></span></figcaption><div class="fig-corps" id="dCourbe"></div></figure>
+    <p class="note" id="dDensite"></p>
+    <p class="a-savoir" id="dSavoir"></p>
+  </div>
+</article>
+</section>
+
 <!-- ============================================================ addictologie, reprise de l'atlas (choix du 29 octobre 2026) -->
 <section class="question" id="qAddicto" aria-labelledby="qAddictoT">
 <h2 class="q-titre" id="qAddictoT">{{ qx.qAddicto }}</h2>
@@ -490,5 +520,5 @@ td i.pastille{display:inline-block;width:10px;height:10px;border-radius:2px;marg
 </section>
 </div>
 <div class="bulle-x" id="bulle" role="status"></div>
-{% for s in ["d3.min.js", "topojson-client.min.js", "fond.js", "donnees.js", "donnees_outils.js", "explorer.js", "explorer_inegalites.js", "explorer_typologie.js", "explorer_addicto.js"] %}<script src="{{ racine }}explorer/{{ s }}?v={{ version_explorer }}"></script>
+{% for s in ["d3.min.js", "topojson-client.min.js", "fond.js", "donnees.js", "donnees_outils.js", "explorer.js", "explorer_inegalites.js", "explorer_typologie.js", "explorer_addicto.js", "donnees_evolution.js", "explorer_evolution.js"] %}<script src="{{ racine }}explorer/{{ s }}?v={{ version_explorer }}"></script>
 {% endfor %}{% endblock %}

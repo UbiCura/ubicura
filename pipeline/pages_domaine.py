@@ -69,6 +69,17 @@ def decouper_savoir(bloc: str) -> list[str]:
     return out or [bloc]
 
 
+# ligne posée par le rapport devant un paragraphe à garder visible sur la page de domaine (rapport.visible)
+MARQUE_VISIBLE = "<!--VISIBLE-->"
+# ligne posée par le rapport devant la phrase de tête d'une section qui s'ouvre sur un tableau (rapport.MARQUE_TETE) :
+# la phrase devient le résultat, le tableau qui la suit reste visible sous elle (lisibilité, point 3, 13 décembre 2026)
+MARQUE_TETE = "<!--TETE-->"
+# « Comment lire. », ou « Comment lire le tableau. » quand une section explique plusieurs éléments, chacun sous le sien
+# (lisibilité, point 3, validée le 13 décembre 2026)
+RX_LIRE = re.compile(r"\*\*Comment lire[^*]*\.\*\*")
+RX_LIRE_HTML = re.compile(r"<p><strong>(Comment lire [^<]*\.)</strong>")
+
+
 def morceaux(lignes: list[str], figures: list[str]) -> dict:
     """Le résultat (premier paragraphe), les figures retenues, le lien « Faire varier », le « Comment lire » et le reste,
     replié sous la figure. Les « À savoir » restent visibles, ce sont les limites. Les autres figures de la section ne
@@ -80,20 +91,44 @@ def morceaux(lignes: list[str], figures: list[str]) -> dict:
             cur = []
         elif l.strip() or cur:
             cur.append(l)
-    resultat, varier, lire, savoir, reste, vu_figure = None, [], None, [], [], False
+    resultat, varier, lire, savoir, reste, vu_figure, tableau, tete = None, [], None, [], [], False, None, False
+    # chaque « Comment lire » sous ce qu'il explique (lisibilité, point 3, et question des jeunes, validées le
+    # 13 décembre 2026) : sous la figure retenue ou le tableau de tête qui le précède ; le paragraphe qui suit une
+    # ligne <!--VISIBLE--> reste visible, sous les figures, au lieu d'aller dans les chiffres repliés
+    lires, sous, visibles, dernier, marque = [], {}, [], None, False
     for b in blocs:
         b0 = b.lstrip()
+        if b0.strip() == MARQUE_VISIBLE:
+            marque = True
+            continue
+        if marque:
+            visibles.append(b0)
+            marque = False
+            continue
         m = re.match(r"<!--GRAPHIQUE (\S+)-->", b0)
         if m:
             vu_figure = True
+            dernier = m.group(1) if m.group(1) in figures else None
             continue
-        # une section qui s'ouvre sur un tableau (effectifs des professions) le garde comme résultat
+        # une section qui s'ouvre sur un tableau (effectifs des professions) le garde comme résultat ; précédé de sa
+        # phrase de tête (lisibilité, point 3, 13 décembre 2026), il reste visible sous elle, avec sa lecture
+        if b0.strip() == MARQUE_TETE:
+            tete = True
+            continue
         if resultat is None and not vu_figure and b0.startswith("|"):
             resultat = b0
+            dernier = "<tableau>"
+            continue
+        if tete and resultat is not None and tableau is None and not vu_figure and b0.startswith("|"):
+            tableau = b0
+            dernier = "<tableau>"
             continue
         if "faire-varier" in b0:
             varier.append(b0)
-        elif b0.startswith("**Comment lire.**"):
+        elif RX_LIRE.match(b0):
+            lires.append(b0)
+            if dernier and dernier not in sous:
+                sous[dernier] = b0
             lire = lire or b0
         elif b0.startswith("**À savoir.**"):
             savoir.append(b0)
@@ -101,8 +136,17 @@ def morceaux(lignes: list[str], figures: list[str]) -> dict:
             resultat = b0
         else:
             reste.append(b0)
-    return {"resultat": resultat or "", "figures": [f for f in figures if any(f"GRAPHIQUE {f}-->" in x for x in lignes)],
-            "varier": varier, "lire": lire, "savoir": [x for b in savoir for x in decouper_savoir(b)], "reste": reste}
+    retenues = [f for f in figures if any(f"GRAPHIQUE {f}-->" in x for x in lignes)]
+    m = {"resultat": resultat or "", "figures": retenues, "varier": varier, "lire": lire, "tableau": tableau,
+         "savoir": [x for b in savoir for x in decouper_savoir(b)], "reste": reste, "visibles": visibles}
+    # plusieurs « Comment lire » : la tête de la question les place chacun sous son élément, aucun n'est replié
+    if len(lires) > 1 or visibles or tableau:
+        haut = [m["resultat"]] + ([tableau] if tableau else []) + ([sous["<tableau>"]] if "<tableau>" in sous else [])
+        for f in retenues:
+            haut += [f"<!--GRAPHIQUE {f}-->"] + ([sous[f]] if f in sous else [])
+        haut += varier + [x for x in lires if x not in sous.values()] + visibles + m["savoir"]
+        m["haut"] = haut
+    return m
 
 
 def liens_du_domaine(L: dict, dom: str) -> dict:
@@ -137,10 +181,52 @@ def liens_du_domaine(L: dict, dom: str) -> dict:
             "aide": any(aide.de_la_famille(o["l"].get("id")) for o in sortie)}
 
 
+def carte_un_ecran(html: str) -> str:
+    """La carte des départements de la question 1 (carte_dep_sm, carte_dep_sante) dans un écran, sa légende à côté en
+    texte courant sur ordinateur, dessous au téléphone (lisibilité, point 4, validée le 13 décembre 2026). Le dessin
+    n'est pas changé : la carte montrée s'arrête au-dessus de sa légende dessinée, reprise en HTML, mot pour mot et
+    couleur pour couleur ; la figure entière, légende comprise, reste dans un modèle (template.export-figure) que « Citer
+    et exporter » exporte en PNG et en SVG (gabarits/figures.js). Les autres pages qui reprennent cette carte (accueil,
+    rapports) gardent le dessin entier."""
+    def une(m):
+        fig = m.group(0)
+        if "avec-cle" in fig:
+            return fig
+        sv = re.search(r"<svg\b.*?</svg>", fig, flags=re.S)
+        vb = sv and re.search(r'viewBox="0 0 (\d+(?:\.\d+)?) (\d+(?:\.\d+)?)"', sv.group(0))
+        if not vb:
+            return fig
+        svg = sv.group(0)
+        cases = [(float(y), c) for y, c in re.findall(r'<rect x="8" y="([\d.]+)" width="14" height="12" fill="([^"]+)"', svg)]
+        if len(cases) < 3:
+            return fig
+        textes = [(float(y), re.sub(r"<[^>]+>", "", t)) for y, t in
+                  re.findall(r'<text x="28" y="([\d.]+)"[^>]*>(.*?)</text>', svg, flags=re.S)]
+
+        def lab(y):
+            return next((t for yy, t in textes if abs(yy - y) < 12), "")
+        y0 = min(y for y, _c in cases)
+        lignes = [f'<li><i style="background:{c}"></i>{lab(y + 10)}</li>' for y, c in cases]
+        # le signal « ! » de la légende (sous le premier carré), pas celui posé sur le territoire
+        for cy in re.findall(r'<circle cx="[\d.]+" cy="([\d.]+)" r="5.5"', svg):
+            if float(cy) > y0:
+                lignes.append(f'<li class="signal"><i aria-hidden="true">!</i>{lab(float(cy) + 4)}</li>')
+        cle = '<div class="cle-carte cle-domaine"><ul class="classes-carte">' + "".join(lignes) + "</ul></div>"
+        ecran = svg.replace(vb.group(0), f'viewBox="0 0 {vb.group(1)} {y0 - 4:g}" preserveAspectRatio="xMidYMin meet"', 1)
+        corps = (f'<div class="fig-seule">{ecran}</div>{cle}<template class="export-figure">{svg}</template>')
+        fig = fig.replace(svg, corps, 1)
+        return fig.replace('<figure class="graphique', '<figure class="graphique avec-cle carte-domaine', 1)
+    return re.sub(r'<figure class="graphique[^"]*"[^>]*data-donnees-nom="effectifs_dep_all\.csv"[^>]*>.*?</figure>', une,
+                  html, flags=re.S)
+
+
 def _rendre(md_html, texte: str, graphiques: Path, donnees: dict, aide: bool = True) -> str:
     """Markdown du rapport en HTML, figures comprises, chaque tableau dans un cadre qui défile sur téléphone."""
     html = md_html(texte, graphiques, donnees=donnees)[1]
     html = re.sub(r"(<table.*?</table>)", r'<div class="defile">\1</div>', html, flags=re.S)
+    # « Comment lire le tableau. » en encadré, comme « Comment lire. » (site.md_html ne connaît que ce dernier)
+    html = RX_LIRE_HTML.sub(r'<p class="comment-lire"><strong>\1</strong>', html)
+    html = carte_un_ecran(html)
     # la ligne des numéros d'aide après le premier bloc qui montre un chiffre du suicide (2 décembre 2026, pipeline/aide.py)
     from . import aide as AIDE
     return AIDE.poser_dans_rapport(html) if aide else html
@@ -160,7 +246,7 @@ def construire(env, commun: dict, A: dict, sd: dict, dernier: Path, site: Path, 
     from .page_indicateurs import donnees as catalogue_page
     CAT = catalogue_page(sd, dernier, A, fiches)
     n_ind_sm = sum("Santé mentale" in e["themes"] for e in CAT)
-    par_famille = {}
+    par_famille, par_parties = {}, {}
     for cle, (nom_page, titre, rapport, page_rapport, chapeau) in PAGES_CENTRE.items():
         f = dernier / rapport
         if not f.exists():
@@ -173,8 +259,8 @@ def construire(env, commun: dict, A: dict, sd: dict, dernier: Path, site: Path, 
             if intertitre is None:
                 continue
             m = morceaux(secs[intertitre], figs)
-            haut = "\n\n".join([m["resultat"]] + [f"<!--GRAPHIQUE {x}-->" for x in m["figures"]] + m["varier"]
-                               + ([m["lire"]] if m["lire"] else []) + m["savoir"])
+            haut = "\n\n".join(m.get("haut") or ([m["resultat"]] + [f"<!--GRAPHIQUE {x}-->" for x in m["figures"]]
+                                                   + m["varier"] + ([m["lire"]] if m["lire"] else []) + m["savoir"]))
             html = _rendre(md_html, haut, graphiques, donnees)
             # une seule ligne d'aide par question : la preuve repliée n'en reçoit que si le haut n'en a pas
             preuve = (_rendre(md_html, "\n\n".join(m["reste"]), graphiques, donnees, aide='class="aide-numeros"' not in html)
@@ -190,13 +276,37 @@ def construire(env, commun: dict, A: dict, sd: dict, dernier: Path, site: Path, 
             question = re.sub(r"-(?!⁠)(?=(?:t-)?(?:ils?|elles?|on)\b|t-)", "-⁠", question)
             # renvoi vers l'outil où la question se règle (table unique des questions, 26 novembre 2026), quand la
             # section du rapport n'a pas déjà son lien « Faire varier cette figure » vers Explorer
+            # volets sous la question (questions.FAMILLES, « suites »), chacun avec son titre, son résultat, ses figures,
+            # son « Comment lire », ses limites et ses chiffres repliés
+            suites = []
+            for (s_inter, s_figs, s_id) in QQ.FAMILLES[cle][k].get("suites", []):
+                if s_inter not in secs:
+                    continue
+                ms = morceaux(secs[s_inter], s_figs)
+                s_haut = "\n\n".join(ms.get("haut") or ([ms["resultat"]] + [f"<!--GRAPHIQUE {x}-->" for x in ms["figures"]]
+                                                         + ([ms["lire"]] if ms["lire"] else []) + ms["savoir"]))
+                s_html = _rendre(md_html, s_haut, graphiques, donnees, aide=False)
+                s_preuve = _rendre(md_html, "\n\n".join(ms["reste"]), graphiques, donnees, aide=False) if ms["reste"] else ""
+                suites.append({"id": s_id, "titre": s_inter, "html": s_html.replace('href="../../', 'href="../'),
+                               "preuve": s_preuve.replace('href="../../', 'href="../')})
             rg = QQ.reglage(QQ.FAMILLES[cle][k], cle)
             regler = rg if rg and rg[1] == "Explorer" and "explorer.html" not in html else None
-            qs.append({"id": f"q{k + 1}", "question": question, "html": html, "preuve": preuve, "autre": autre,
+            qs.append({"k": k, "id": QQ.ancre(cle, k), "question": question, "html": html, "preuve": preuve, "autre": autre,
+                       "suites": suites,
                        "reponse": reponse,
                        "regler": regler, "reglage": rg, "titre": QQ.FAMILLES[cle][k]["titre"],
                        "section": f"../rapports/{dernier.name}/{page_rapport}.html#{_ancre(intertitre, '-')}"})
         par_famille[cle] = qs
+        # parties numérotées (lisibilité, point 2, validée le 13 décembre 2026, questions.PARTIES) : chaque question
+        # dans sa partie, dans l'ordre de la partie ; une question qu'aucune partie ne nomme va dans la dernière, pour
+        # que rien ne se perde (un test vérifie que les parties couvrent toutes les questions)
+        par_k = {q["k"]: q for q in qs}
+        parts = [dict(p, questions=[par_k[i] for i in p["indices"] if i in par_k]) for p in QQ.parties(cle)]
+        parts = [p for p in parts if p["questions"]]
+        places = {q["k"] for p in parts for q in p["questions"]}
+        if parts:
+            parts[-1]["questions"] += [q for q in qs if q["k"] not in places]
+        par_parties[cle] = parts
         # bases à venir de l'offre (et du recours pour la santé mentale), rangées selon qu'elles parlent de santé mentale
         sm_mot = re.compile(r"psy|mentale|secteur|suicid|addict", re.I)
         venir = [n for d, ns in D.bases_a_venir(registre).items() for n in ns
@@ -204,7 +314,7 @@ def construire(env, commun: dict, A: dict, sd: dict, dernier: Path, site: Path, 
         cit = f"{commun['citation_auteur']} ({commun['annee_version']}). {titre}, questions et figures. Ubi Cura, version du {commun['date_longue']}" + (f", doi:{doi}" if doi else "")
         html = env.get_template("page_domaine.html").render(dict(
             commun, racine="../", page="offre_famille", titre=titre, classe_main="domaine", centre=True, cle=cle, chapeau=chapeau,
-            questions=qs, venir=venir, citation=cit, rapport=f"../rapports/{dernier.name}/{page_rapport}.html",
+            questions=qs, parties=parts, venir=venir, citation=cit, rapport=f"../rapports/{dernier.name}/{page_rapport}.html",
             n_ind_sm=n_ind_sm if cle == "sm" else None,
             description=f"{titre}, les questions principales, chacune avec son résultat, sa figure et sa méthode."))
         (dossier / f"{nom_page}.html").write_text(insecables(html), encoding="utf-8")
@@ -222,13 +332,18 @@ def construire(env, commun: dict, A: dict, sd: dict, dernier: Path, site: Path, 
     # table des questions des deux familles, chacune vers sa section, avec l'outil où elle se règle, et les questions
     # d'Explorer seulement (structure du site validée le 26 novembre 2026, planche_1_offre_de_soins)
     intro = {"sm": "Psychologues, psychiatres, psychothérapeutes, CMP, CATTP, hôpitaux de jour et structures "
-                   "d’addictologie. {n} questions, chacune avec sa figure, sa lecture, sa méthode et la section du rapport.",
+                   "d’addictologie. {n} questions en {p} parties, chacune avec sa figure, sa lecture, sa méthode et la "
+                   "section du rapport.",
              "sante": "Médecins généralistes et spécialistes, infirmiers, autres professions de santé, urgences, "
-                      "maternités, maisons et centres de santé. {n} questions, sur le même modèle."}
+                      "maternités, maisons et centres de santé. {n} questions en {p} parties, sur le même modèle."}
+
+    def ligne(q):
+        return {"id": q["id"], "titre": QQ.sans_coupure(q["titre"]), "reglage": q["reglage"], "reponse": q["reponse"]}
+    # la table reprend les parties des deux pages, chaque intertitre menant à sa partie (lisibilité, point 2)
     familles = [{"cle": cle, "titre": PAGES_CENTRE[cle][1], "page": f"{PAGES_CENTRE[cle][0]}.html",
-                 "intro": intro[cle].format(n=len(qs)),
-                 "questions": [{"id": q["id"], "titre": QQ.sans_coupure(q["titre"]), "reglage": q["reglage"],
-                                "reponse": q["reponse"]} for q in qs]}
+                 "intro": intro[cle].format(n=len(qs), p=D.en_mots(len(par_parties[cle]))),
+                 "questions": [ligne(q) for q in qs],
+                 "parties": [dict(p, questions=[ligne(q) for q in p["questions"]]) for p in par_parties[cle]]}
                 for cle, qs in par_famille.items() if qs]
     seules = [{"id": qid, "titre": QQ.EXPLORER[qid]} for qid in QQ.EXPLORER_SEULEMENT]
     from .portail import chiffres_nationaux
@@ -338,8 +453,8 @@ def construire_themes(env, commun: dict, sd: dict, dernier: Path, site: Path, A:
             secs, page_rapport = textes[cle]
             figs = next((q[2] for q in QUESTIONS[cle] if q[1] == intertitre), [])
             m = morceaux(secs[intertitre], figs)
-            haut = "\n\n".join([m["resultat"]] + [f"<!--GRAPHIQUE {x}-->" for x in m["figures"]] + m["varier"]
-                               + ([m["lire"]] if m["lire"] else []) + m["savoir"])
+            haut = "\n\n".join(m.get("haut") or ([m["resultat"]] + [f"<!--GRAPHIQUE {x}-->" for x in m["figures"]]
+                                                   + m["varier"] + ([m["lire"]] if m["lire"] else []) + m["savoir"]))
             html = _rendre(md_html, haut, graphiques, donnees).replace('href="../../', 'href="../')
             question = re.sub(r"-(?!\u2060)(?=(?:t-)?(?:ils?|elles?|on)|t-)", "-\u2060", question)
             qs.append({"id": f"q{k + 1}", "question": question, "html": html,

@@ -118,7 +118,7 @@ def bandes(ctx: dict) -> list[dict]:
                  "peut baisser alors que le nombre de professionnels augmente, si la population augmente plus vite. Ces "
                  "densités peuvent différer de celles du tableau, qui comptent une personne dans chaque territoire où elle "
                  "exerce ; les séries de la DREES comptent chaque professionnel une seule fois, dans le département de son "
-                 "activité principale, et les populations des trois dernières années sont provisoires. Les psychologues, les "
+                 "activité la plus récente, et les populations des trois dernières années sont provisoires. Les psychologues, les "
                  "infirmiers et les autres professions du répertoire ADELI ne figurent pas dans ces séries, qui changent de "
                  "source en 2024.")
     src_evol = "DREES, démographie des professionnels de santé ; INSEE, estimations de population. Licence Ouverte 2.0."

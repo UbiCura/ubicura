@@ -243,7 +243,8 @@ def _csv(dernier: Path, lv: str, code: str, ident: str, c: dict, T: AF.Affichage
                        f"taux_non_publies), à refaire par la prochaine exécution")
         elif (t is None) != (c["v"] is None) or (t is not None and AF.nombre(t) != c["v_txt"]):
             out.append(f"CSV {lieu} : taux « {l.get(f'pour_100000_{typ}')} » au lieu de « {c['v_txt'] or c['statut_txt']} »")
-        elif c["statut"] == "non_publie" and not l.get("taux_non_publies"):
+        elif c["statut"] == "non_publie" and _libelle_lieu(typ) not in (l.get("taux_non_publies") or ""):
+            # le type lui-même, avec sa raison, et non une raison donnée pour un autre type (Mayotte, 14 décembre 2026)
             out.append(f"CSV {lieu} : statut « non publié » absent de taux_non_publies")
     elif ident.startswith("dist_"):
         # lignes rangées une fois par (code, type), la première gardée, comme la recherche ligne à ligne d'avant
@@ -278,6 +279,11 @@ def _csv(dernier: Path, lv: str, code: str, ident: str, c: dict, T: AF.Affichage
 # taux_non_publies, tout écart de taux avec les pages bloque
 ATTENDU_AVANT_EXECUTION = "fichier écrit avant la règle commune des taux"
 _CACHE: dict = {}
+
+
+def _libelle_lieu(typ: str) -> str:
+    from . import config
+    return {t[0]: t[1] for t in config.LIEUX_TYPES}.get(typ, typ)
 
 
 def _lire_csv_cache(f: Path) -> dict:

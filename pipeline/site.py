@@ -52,7 +52,9 @@ RAPPORTS = {"sante-mentale": ("rapport_sante_mentale.md", "Rapport santé mental
 
 # ---------------------------------------------------------------- Markdown vers HTML
 # données de chaque figure, par début de nom de figure (fichier CSV de la version, lien sous la figure)
-DONNEES_FIGURES = [("addicto_regions", "sante_mentale_sante_publique_france.csv"), ("lorenz_", "lorenz.csv"), ("effet_ville_", "correlations_contexte.csv"),
+DONNEES_FIGURES = [("jeunes_courbe_sm", "gestes_jeunes_france.csv"), ("jeunes_carte_sm", "gestes_jeunes_departements.csv"),
+                   ("statut_lits_sm", "psychiatrie_hopital.csv"), ("carte_prive_lucratif_sm", "psychiatrie_hopital.csv"),
+                   ("formes_sm", "psychiatrie_hopital.csv"), ("addicto_regions", "sante_mentale_sante_publique_france.csv"), ("lorenz_", "lorenz.csv"), ("effet_ville_", "correlations_contexte.csv"),
                    ("escalier_", "escalier_social.csv"), ("entonnoir_", "entonnoir.csv"), ("porte_", "porte_offre.csv"),
                    ("distance_", "accessibilite_communes.csv"), ("parcours_", "parcours_activites.csv"),
                    ("quadrants_", "quadrants.csv"), ("bivariee_", "contexte_dep.csv"), ("gwr_", "gwr_coefficients.csv"),
@@ -60,7 +62,7 @@ DONNEES_FIGURES = [("addicto_regions", "sante_mentale_sante_publique_france.csv"
                    ("multiples_", "effectifs_dep_all.csv"), ("unites_", "temps_acces.csv"),
                    ("_position", "effectifs_dep_all.csv"), ("_carte", "effectifs_epci_all.csv"),
                    ("_trajet", "temps_acces_communes.csv"), ("_unites", "temps_acces.csv"),
-                   ("eloignement_", "escalier_distance_lieux.csv"), ("_distlieux", "distances_lieux_communes.csv"),
+                   ("eloignement_", "escalier_distance_lieux.csv"), ("voiture_", "menages_sans_voiture_temps_route.csv"), ("_distlieux", "distances_lieux_communes.csv"),
                    ("_sm_secteurs", "secteurs_psychiatrie.csv")]
 # figures où l'on zoome et où l'on clique sur un point ou une zone pour lire son nom
 ZOOMABLES = ("entonnoir_", "quadrants_", "carte_dep_", "multiples_", "bivariee_", "gwr_", "_carte", "_trajet",
@@ -94,13 +96,20 @@ def md_html(texte: str, graphiques: Path | None, imprimer=False, donnees: dict |
     def figure(m):
         nom = m.group(1)
         f = graphiques / f"{nom}.svg" if graphiques else None
+        # un tableau posé comme une figure (graphiques.tableau_formes, 12 décembre 2026) : fichier HTML, titre dans
+        # data-titre, même cadre, même titre et même « Citer et exporter » que les figures
+        if f is not None and not f.exists() and (graphiques / f"{nom}.html").exists():
+            f = graphiques / f"{nom}.html"
         if not f or not f.exists():
             return ""
         svg = f.read_text(encoding="utf-8")
-        legende = re.search(r"<title>(.*?)</title>", svg)
+        legende = (re.search(r'data-titre="(.*?)"', svg) if f.suffix == ".html" else
+                   re.search(r"<title>(.*?)</title>", svg))
         # autres professions de la même figure, proposées par des boutons (pas à l'impression)
         from .graphiques import VARIANTES
-        ordre = [q for l in VARIANTES.values() for q in l] + ["q_psychiatrie_enfant"]
+        from .menages_voiture import TYPES as TYPES_VOITURE
+        # professions, puis structures dans l'ordre des boutons validé (ménages sans voiture, 12 décembre 2026)
+        ordre = [q for l in VARIANTES.values() for q in l] + ["q_psychiatrie_enfant"] + [t[0] for t in TYPES_VOITURE]
         variantes = [] if imprimer else sorted(
             graphiques.glob(f"{nom}__*.svg"),
             key=lambda v: ordre.index(v.stem.split("__", 1)[1]) if v.stem.split("__", 1)[1] in ordre else 99)
@@ -108,7 +117,8 @@ def md_html(texte: str, graphiques: Path | None, imprimer=False, donnees: dict |
         if variantes:
             svgs = [svg] + [v.read_text(encoding="utf-8") for v in variantes]
             noms = [(re.search(r'data-variante="([^"]*)"', x) or [None, f"Choix {i + 1}"])[1] for i, x in enumerate(svgs)]
-            choix = ('<div class="choix-variante" role="group" aria-label="Profession affichée">'
+            quoi = "Structure affichée" if variantes[0].stem.split("__", 1)[1].startswith("lieu_") else "Profession affichée"
+            choix = (f'<div class="choix-variante" role="group" aria-label="{quoi}">'
                      + "".join(f'<button type="button" aria-pressed="{"true" if i == 0 else "false"}">{n}</button>'
                                for i, n in enumerate(noms)) + "</div>")
             contenu = "".join(f'<div class="variante"{"" if i == 0 else " hidden"}>{x}</div>' for i, x in enumerate(svgs))
@@ -125,15 +135,25 @@ def md_html(texte: str, graphiques: Path | None, imprimer=False, donnees: dict |
             if src is not None and src.exists():
                 fichier = csv + (".zip" if src.stat().st_size > 2_000_000 else "")
                 attr = f' data-donnees="{donnees["prefixe"]}{fichier}" data-donnees-nom="{fichier}"'
+        # clé en HTML après la figure, et figure entière (avec sa légende) pour « Citer et exporter » (gabarits/figures.js),
+        # quand la figure est montrée sans sa légende (maquette de la SAE validée le 12 décembre 2026)
+        cle, entiere = f.with_name(f"{nom}.cle.html"), f.parent / "export" / f"{nom}.svg"
+        avec_cle = f.suffix == ".svg" and not variantes and cle.exists()
+        if avec_cle:
+            contenu = (f'<div class="fig-seule">{contenu}</div>{cle.read_text(encoding="utf-8")}'
+                       + (f'<template class="export-figure">{entiere.read_text(encoding="utf-8")}</template>'
+                          if entiere.exists() and not imprimer else ""))
         # titre au-dessus de la figure, comme dans l'atlas, puis la figure elle-même
-        return (f'<figure class="graphique{" zoomable" if zoom else ""}{" portrait" if portrait else ""}"{attr}>'
+        return (f'<figure class="graphique{" zoomable" if zoom else ""}{" portrait" if portrait else ""}'
+                f'{" avec-cle" if avec_cle else ""}"{attr}>'
                 # titre sans numéro, comme les tableaux (22 octobre et 1er novembre 2026)
                 + (f'<figcaption class="small muted"><span class="leg">'
                    f'{legende.group(1)}</span>.</figcaption>' if legende else "")
                 + f'<div class="fig-corps">{choix}{contenu}</div></figure>')
     corps = re.sub(r"<!--GRAPHIQUE (\S+)-->", figure, corps)
     # les paragraphes « Comment lire » en encadré, comme dans l'atlas
-    corps = corps.replace("<p><strong>Comment lire.</strong>", '<p class="comment-lire"><strong>Comment lire.</strong>')
+    # « Comment lire le tableau. », « … la carte. », « … les courbes. » aussi (lisibilité, point 3, 13 décembre 2026)
+    corps = re.sub(r"<p>(?=<strong>Comment lire(?: (?:le|la|les) [^<.]{1,30})?\.</strong>)", '<p class="comment-lire">', corps)
     corps = corps.replace("<p><strong>À savoir.</strong>", '<p class="a-savoir"><strong>À savoir.</strong>')
     # paragraphes de références (« Sources, … », « Source, … ») : bibliographie, jamais justifiée, comme les citations
     # (règle 8, 7 novembre 2026)
@@ -324,7 +344,11 @@ def _confirmation(dossier, lire, nb):
     if "confirmation" not in x:
         return None
     from .confirmation import NIVEAUX
-    court = {"lieu_hdj_psy_adultes": "Hôpitaux de jour, adultes", "lieu_hdj_psy_enfants": "Hôpitaux de jour, enfants"}
+    # le libellé court ne garde que ce qui précède la virgule : les types dont seul le public les distingue ont le leur
+    # (deux colonnes « Hospitalisation complète en psychiatrie », relecture du 11 décembre 2026)
+    court = {"lieu_hdj_psy_adultes": "Hôpitaux de jour, adultes", "lieu_hdj_psy_enfants": "Hôpitaux de jour, enfants",
+             "lieu_hc_psy_adultes": "Hospitalisation complète en psychiatrie, adultes",
+             "lieu_hc_psy_enfants": "Hospitalisation complète en psychiatrie, enfants"}
     lib = {t[0]: court.get(t[0], t[1].split(",")[0]) for t in config.LIEUX_TYPES}
     from .confirmation import TYPES_ETABLIS
     types = [t for t in TYPES_ETABLIS if x.loc[x["type"] == t, "confirmation"].notna().any()]
@@ -938,7 +962,8 @@ def journal_page() -> dict:
         if not (e.get("premiere") or sources or variations or site_):
             continue
         sortie.append(dict(e, date_longue=dl(e["date"]), sources=sources, variations=variations, site=site_,
-                           n_jeux=len(e["etat"]), ancre=suivre.ancre(e["date"])))
+                           n_jeux=len(e["etat"]), ancre=suivre.ancre(e["date"]),
+                           aide=suivre.sensible(" ".join(site_))))
     # regroupement par mois, le plus récent ouvert, les autres repliés
     from .lecture import MOIS
     mois = []
@@ -1161,7 +1186,7 @@ def reprendre_limites(site_data: dict) -> None:
     from . import limites as _lim
     for k, L in config.LIMITES.items():
         e = site_data.setdefault("limites", {}).setdefault(k, {})
-        e.update(risque=L["risque"], sources=L["sources"], nom=_lim.NOMS.get(k, k))
+        e.update(risque=L["risque"], sources=L["sources"], nom=_lim.nom(k))
         if not (k in _lim.CALCULEES and e.get("texte")):
             e.update(texte=L["texte"], court=config.LIMITES_COURT.get(k, ""))
     # limites calculées à l'exécution (spécialités surtout salariées), reprises pour la page méthode
@@ -2063,6 +2088,49 @@ def logiciels() -> dict:
     return {"python": sys.version.split()[0], "bibliotheques": libs, "graine": config.GRAINE}
 
 
+def _equipes_methode(dossier, lire, nb, pc) -> dict | None:
+    """Sous-partie « Les équipes des structures dans le répertoire RPPS » de la page méthode des structures (maquette
+    validée le 11 décembre 2026), lue dans rpps_equipes_structures.csv et rpps_equipes_etablissements.csv,
+    écrits sur la même extraction du répertoire."""
+    fs, fe = dossier / "rpps_equipes_structures.csv", dossier / "rpps_equipes_etablissements.csv"
+    if not fs.exists() or not fe.exists():
+        return None
+    types = [r for r in lire(fs) if r["niveau"] == "fr"]
+    fr = next((r for r in lire(fe) if r["niveau"] == "fr"), None)
+    cmp_a = next((r for r in types if r["type"] == "lieu_cmp_adultes"), None)
+    if not types or fr is None or cmp_a is None:
+        return None
+    f = lambda v: float(str(v).replace(",", "."))  # noqa: E731
+
+    def part(n, m):
+        return pc(f(n) / f(m)) if f(m) else ""
+
+    def cellule(n, m):
+        return (f"{nb(n)} sur {nb(m)}" if f(m) < config.EQUIPES_PETIT_EFFECTIF
+                else f"{nb(n)}\u00a0({part(n, m)})")
+    lignes = [{"libelle": r["libelle_type"], "mesurables": f"{nb(r['mesurables'])} sur {nb(r['structures'])}",
+               "cellules": [cellule(r[k], r["mesurables"]) for k in ("avec_psychiatre", "sans_aucun_des_trois",
+                                                                       "avec_psychologue", "avec_infirmier")]}
+              for r in types]
+    n_act = sum(f(fr[k]) for k in fr if k.startswith("activites_"))
+    virg = lambda v: f"{f(v):.2f}".rstrip("0").rstrip(".").replace(".", ",")  # noqa: E731
+    return {"lignes": lignes, "petit": config.EQUIPES_PETIT_EFFECTIF, "src_inf": config.SRC_DREES_INFIRMIERES,
+            "cmp_mesurables": nb(cmp_a["mesurables"]), "cmp_structures": nb(cmp_a["structures"]),
+            "cmp_psy": nb(cmp_a["avec_psychiatre"]), "cmp_psy_part": part(cmp_a["avec_psychiatre"], cmp_a["mesurables"]),
+            "cmp_aucun": nb(cmp_a["sans_aucun_des_trois"]),
+            "cmp_aucun_part": part(cmp_a["sans_aucun_des_trois"], cmp_a["mesurables"]),
+            "annee_sae": str(fr.get("annee_sae", "")).split(".")[0], "etablissements": nb(fr["etablissements"]),
+            "etp": nb(fr["etp_psychiatres"]), "etp_pen": nb(fr["etp_psychiatres_penitentiaire"]),
+            "etp_sans_pen": nb(f(fr["etp_psychiatres"]) - f(fr["etp_psychiatres_penitentiaire"])),
+            "personnes": nb(fr["psychiatres_rpps"]), "deux": nb(fr["psychiatres_dans_deux_etablissements_ou_plus"]),
+            "mediane": virg(fr["personnes_par_temps_plein"]), "q1": virg(fr["personnes_par_temps_plein_q1"]),
+            "q3": virg(fr["personnes_par_temps_plein_q3"]),
+            "sans": nb(fr["etablissements_sans_psychiatre_rpps"]),
+            "sans_etp": nb(fr["etp_etablissements_sans_psychiatre_rpps"]),
+            "part_site": pc(f(fr["activites_site_hospitalier_sae"]) / n_act) if n_act else "",
+            "part_propre": pc(f(fr["activites_numero_propre_structure"]) / n_act) if n_act else ""}
+
+
 def _lieux_methode(dossier):
     """Tableaux de la page méthode sur les structures de soins, couverture et provenance de chaque type, confrontation aux
     chiffres publiés."""
@@ -2147,7 +2215,8 @@ def _lieux_methode(dossier):
               for _, r in verifications_lieux.charger().iterrows()]
     return {"couverture": couverture, "references": refs, "sae": sae, "sae_resume": sae_resume, "etab": etab,
             "etab_resume": etab_resume, "verifs": verifs, "relecture": relecture,
-            "liste_verifiee": _liste_verifiee(dossier, lire, nb), "confirmation": _confirmation(dossier, lire, nb)}
+            "liste_verifiee": _liste_verifiee(dossier, lire, nb), "confirmation": _confirmation(dossier, lire, nb),
+            "equipes": _equipes_methode(dossier, lire, nb, pc)}
 
 
 def _concordance(dossier):

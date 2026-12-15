@@ -10,6 +10,9 @@
   var LIGNES = [
     ["Santé mentale", [["prof:psychologue:all", "Psychologues", "pour 10 000 habitants"], ["prof:psychiatre:all", "Psychiatres", "pour 10 000 habitants"], ["prof:q_psychiatrie_enfant:all", "Psychiatres qualifiés pour l'enfant et l'adolescent (toutes voies)", "pour 10 000 habitants"],
       ["lieux_lieu_cmp_adultes", "CMP pour adultes", "pour 100 000 habitants"], ["lieux_lieu_cmp_enfants", "CMP pour enfants", "pour 100 000 moins de 15 ans"], ["lieux_lieu_cattp", "CATTP", "pour 100 000 habitants"], ["lieux_lieu_cmpp", "CMPP", "pour 100 000 moins de 15 ans"], ["lieux_lieu_csapa", "CSAPA", "pour 100 000 habitants"],
+      // deux tuiles de l'accueil qui manquaient ici (grille des statistiques du 12 décembre 2026, partie 3.2) ; libellé et
+      // unité repris du catalogue
+      ["sae_lits_psy", "Lits d'hospitalisation à temps plein en psychiatrie", "pour 100 000 habitants"], ["ald_23", "Affection de longue durée, troubles psychiatriques", "pour 100 000 habitants"],
       ["dist_lieu_cmp_adultes", "Distance au CMP pour adultes", "km, médiane des habitants"]]],
     ["Offre de soins en santé", [["prof:medecin_generaliste:all", "Médecins généralistes", "pour 10 000 habitants"], ["prof:infirmier:all", "Infirmiers", "pour 10 000 habitants"], ["prof:masseur_kinesitherapeute:all", "Masseurs-kinésithérapeutes", "pour 10 000 habitants"], ["prof:sage_femme:all", "Sages-femmes", "pour 10 000 habitants"], ["dist_lieu_urgences", "Distance au service d'urgences", "km, médiane des habitants"]]],
     ["Revenus, emploi et pauvreté", [["revenu_median", "Niveau de vie médian", "euros par an"], ["taux_pauvrete", "Taux de pauvreté", "%"], ["taux_chomage", "Taux de chômage des 15-64 ans", "%"]]],

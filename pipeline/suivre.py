@@ -9,6 +9,8 @@ le flux est un fichier du site, Bluesky un simple lien.
 from __future__ import annotations
 
 import csv
+import re
+import shutil
 from collections import OrderedDict
 from datetime import datetime
 from pathlib import Path
@@ -17,7 +19,7 @@ from zoneinfo import ZoneInfo
 
 from markupsafe import Markup
 
-from . import config
+from . import aide, config
 
 FLUX = "journal.xml"
 SUIVRE = "journal.html#suivre"
@@ -87,6 +89,89 @@ def jours(f_resume: Path | None = None) -> "OrderedDict[str, list[str]]":
     return out
 
 
+# ---------------------------------------------------------------- flux enrichi
+# Flux validé le 14 décembre 2026 (prototypes/flux_2026-12-14/) : un jour de contenus/journal_flux.csv a un titre qui
+# dit ce qui change, une accroche, ses figures titrées et sourcées, ses nouveautés en liste avec un lien vers leur page,
+# ses fichiers de données et la ligne des numéros d'aide près du suicide et des gestes auto-infligés. Les figures d'un
+# jour sont figées dans contenus/journal_flux/<jour>/ et servies par le site dans flux/<jour>/.
+F_ENRICHI = "journal_flux.csv"
+DOSSIER_FIGURES = "flux"
+
+
+def enrichies(f_flux: Path | None = None) -> dict:
+    """{jour: {titre, etiquettes, accroche, figures, parties, donnees}}, dans l'ordre du fichier pour un jour ; les
+    parties gardent l'ordre de leur première ligne."""
+    f_flux = f_flux or config.RACINE / "contenus" / F_ENRICHI
+    out: dict = {}
+    if not f_flux.exists():
+        return out
+    with open(f_flux, encoding="utf-8-sig") as f:
+        for r in csv.DictReader(f, delimiter=";"):
+            x = out.setdefault(r["date"], {"titre": "", "etiquettes": [], "accroche": "", "figures": [],
+                                           "parties": {}, "donnees": []})
+            ty, texte, lien, lib = r["type"], r["texte"].strip(), (r["lien"] or "").strip(), (r["libelle"] or "").strip()
+            if ty == "titre":
+                x["titre"] = texte
+            elif ty == "etiquette":
+                x["etiquettes"].append(texte)
+            elif ty == "accroche":
+                x["accroche"] = texte
+            elif ty == "figure":
+                x["figures"].append({"titre": texte, "fichier": lien, "legende": lib})
+            elif ty == "item":
+                x["parties"].setdefault(r["partie"].strip(), []).append({"texte": texte, "lien": lien, "mot": lib})
+            elif ty == "donnees":
+                x["donnees"].append({"nom": texte, "lien": lien})
+            else:
+                raise ValueError(f"{f_flux.name} : type de ligne inconnu « {ty} » ({r['date']})")
+    return out
+
+
+def sensible(texte: str) -> bool:
+    """Un texte parle-t-il du suicide ou des gestes auto-infligés ? La ligne des numéros d'aide le suit alors."""
+    return bool(aide.LIBELLES.search(texte) or re.search(r"suicid|auto-.?inflig", texte, re.I))
+
+
+def _corps_enrichi(jour: str, x: dict) -> str:
+    """Corps HTML d'une entrée enrichie. La ligne des numéros d'aide suit la première figure ou la première partie qui
+    parle du suicide ou des gestes auto-infligés (relecture du 14 décembre 2026 : jamais loin de la donnée)."""
+    adr = config.ADRESSE_SITE.rstrip("/")
+    h = escape
+    aide_posee = False
+
+    def aide_apres(texte: str) -> str:
+        nonlocal aide_posee
+        if aide_posee or not sensible(texte):
+            return ""
+        aide_posee = True
+        return aide.html()
+
+    corps = f"<p><strong>{h(x['accroche'])}</strong></p>"
+    for f in x["figures"]:
+        src = f"{adr}/{DOSSIER_FIGURES}/{jour}/{f['fichier']}"
+        corps += (f"<p><strong>{h(f['titre'])}</strong></p>"
+                  f'<p><img src="{src}" width="600" alt="{h(f["titre"], {chr(34): "&quot;"})}"/></p>'
+                  f"<p><small>{h(f['legende'])}</small></p>") + aide_apres(f["titre"] + " " + f["legende"])
+    for nom, items in x["parties"].items():
+        lis = "".join(f"<li>{h(i['texte'])}"
+                      + (f' <a href="{adr}/{i["lien"]}">{h(i["mot"] or "Voir")}</a>' if i["lien"] else "")
+                      + "</li>" for i in items)
+        corps += f"<h3>{h(nom)}</h3><ul>{lis}</ul>" + aide_apres(" ".join(i["texte"] for i in items))
+    corps += aide_apres(x["accroche"])
+    if x["donnees"]:
+        corps += ("<p><small>Données de la version (CSV) : "
+                  + " · ".join(f'<a href="{adr}/{d["lien"]}">{h(d["nom"])}</a>' for d in x["donnees"])
+                  + "</small></p>")
+    corps += (f'<p><a href="{adr}/journal.html#{ancre(jour)}">Lire sur le site</a> · '
+              f'<a href="{adr}/methode.html">Méthode et sources</a></p>')
+    return corps
+
+
+def titre_entree(jour: str) -> str:
+    """Titre de l'entrée d'un jour : celui du flux enrichi s'il existe, sinon « Mise à jour du … »."""
+    return enrichies().get(jour, {}).get("titre") or titre_jour(jour)
+
+
 def flux(f_resume: Path | None = None) -> str:
     """Flux Atom du journal : une entrée par jour, au plus ENTREES_MAX, identifiants tag: qui ne changent jamais ;
     le même résumé produit toujours le même fichier, octet pour octet."""
@@ -94,15 +179,20 @@ def flux(f_resume: Path | None = None) -> str:
     adr = config.ADRESSE_SITE.rstrip("/")
     entrees = []
     js = jours(f_resume)
+    enr = enrichies()
     for d, textes in list(js.items())[:ENTREES_MAX]:
-        corps = "".join(f"<p>{liens(x)}</p>" for x in textes)
+        x = enr.get(d)
+        corps = (_corps_enrichi(d, x) if x else
+                 "".join(f"<p>{liens(t)}</p>" for t in textes) + (aide.html() if sensible(" ".join(textes)) else ""))
+        cats = "".join(f'    <category term="{escape(e, {chr(34): "&quot;"})}"/>\n' for e in (x or {}).get("etiquettes", []))
         entrees.append(
             "  <entry>\n"
             f"    <id>tag:ubicura.fr,2026:journal/{d}</id>\n"
-            f"    <title>{escape(titre_jour(d))}</title>\n"
+            f"    <title>{escape((x or {}).get('titre') or titre_jour(d))}</title>\n"
             f"    <published>{horodatage(d)}</published>\n"
             f"    <updated>{horodatage(d)}</updated>\n"
             f'    <link rel="alternate" type="text/html" href="{adr}/journal.html#{ancre(d)}"/>\n'
+            + cats +
             f'    <content type="html">{escape(corps)}</content>\n'
             "  </entry>")
     maj = horodatage(next(iter(js))) if js else horodatage("2026-10-08")
@@ -119,7 +209,10 @@ def flux(f_resume: Path | None = None) -> str:
 
 
 def ecrire_flux(site: Path) -> Path:
-    """Écrit journal.xml à la racine du site (fins de ligne Unix)."""
+    """Écrit journal.xml à la racine du site (fins de ligne Unix), avec les figures du flux enrichi (flux/<jour>/)."""
+    src = config.RACINE / "contenus" / "journal_flux"
+    if src.is_dir():
+        shutil.copytree(src, site / DOSSIER_FIGURES, dirs_exist_ok=True)
     dest = site / FLUX
     dest.write_bytes(flux().encode("utf-8"))
     return dest

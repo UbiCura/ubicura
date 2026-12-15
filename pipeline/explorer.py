@@ -239,6 +239,16 @@ def ecrire(dossier: Path, site: Path, site_data: dict) -> bool:
     (out / "donnees.js").write_text(f"const DC={js(paires)};\nconst DT={js(traj)};\nconst NOMS={js(noms)};\n",
                                     encoding="utf-8")
     (out / "fond.js").write_text("window.TOPO=" + cartes.FOND_ATLAS.read_text(encoding="utf-8") + ";", encoding="utf-8")
+    # « Effectifs ou population » (maquette validée le 12 décembre 2026) : textes, nuage et séries préparés par
+    # pipeline/decomposition.py, courbe dessinée par explorer_evolution.js
+    from . import decomposition
+    dd = decomposition.donnees(dossier, {u["c"]: u["nm"] for u in site_data["niveaux"]["dep"]["units"]})
+    (out / "donnees_evolution.js").write_text(f"const DD={js(dd)};\n", encoding="utf-8")
+    shutil.copyfile(config.RACINE / "gabarits" / "explorer_evolution.js", out / "explorer_evolution.js")
+    JOURNAL.controle("Explorer, effectifs ou population",
+                     f"{len(dd['par'])} professions, " + "; ".join(
+                         f"{v['lab']} {sum(1 for s in v['sens'].values() if s == 'baisse') - (v['sens'].get('FR') == 'baisse')} "
+                         f"départements en baisse" for v in dd["par"].values()) if dd else "non écrite, evolution_offre.csv absent")
     sys_atlas = config.RACINE / "atlas"
     from importlib import util as iu
     spec = iu.spec_from_file_location("construire_atlas", sys_atlas / "construire_atlas.py")

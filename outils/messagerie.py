@@ -866,14 +866,17 @@ def cmd_boite(args) -> int:
                              + (f", dernière relève le {der}" if der else ", aucune relève encore"))
 
     def relever_maintenant():
-        racine.config(cursor="watch")
-        racine.update()
-        code = cmd_relever(None)
-        racine.config(cursor="")
-        rafraichir_recus()
-        if code == 20:
-            messagebox.showerror("Relève impossible", "La boîte n'a pas pu être relevée. Voir le tutoriel 09.",
-                                 parent=racine)
+        # relève, photographie des statistiques et veille hors de la boucle de la fenêtre, qui se figeait le temps
+        # des appels au réseau (Windows l'a déclarée bloquée le 15 décembre 2026) ; une relève en cours n'est pas relancée
+        def fin(code, err):
+            racine.config(cursor="")
+            rafraichir_recus()
+            stats["rafraichir"]()
+            if code == 20 or err is not None:
+                messagebox.showerror("Relève impossible", "La boîte n'a pas pu être relevée. Voir le tutoriel 09.",
+                                     parent=racine)
+        if statistiques.en_fond(racine, lambda: cmd_relever(None), fin, cle="releve"):
+            racine.config(cursor="watch")
 
     ttk.Button(entete, text="Relever maintenant", command=relever_maintenant).place(relx=1.0, y=4, anchor="ne")
 
@@ -891,9 +894,13 @@ def cmd_boite(args) -> int:
         if any(du(b) for b in brouillons()) or any(du(m) for m in reseaux.messages()):
             garder_modifications()
             res["garder"]()
-            cmd_envoyer_programmes(None)
-            rafraichir_brouillons(liste_b.selection()[0] if liste_b.selection() else None)
-            res["rafraichir"]()
+
+            def fin(_code, _err):
+                rafraichir_brouillons(liste_b.selection()[0] if liste_b.selection() else None)
+                res["rafraichir"]()
+            # envoi et photographie du jour hors de la boucle de la fenêtre, qui se figeait le temps des appels au
+            # réseau (14 décembre 2026) ; un envoi encore en cours n'est pas relancé
+            statistiques.en_fond(racine, lambda: cmd_envoyer_programmes(None), fin, cle="envois")
         racine.after(60_000, envois_programmes)
 
     racine.after(60_000, envois_programmes)

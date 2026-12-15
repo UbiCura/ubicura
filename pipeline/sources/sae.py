@@ -61,6 +61,9 @@ def _telecharger(hors_ligne, rafraichir):
         with py7zr.SevenZipFile(tmp) as z:
             noms = z.getnames()
             cibles = {n for n in noms if re.search(rf"/(PSY|ID)_{annee}r?\.csv$", n, re.I)}
+            # sans le bordereau de psychiatrie, l'ancien psy.csv resterait sous le nouveau millésime (12 décembre 2026)
+            if not any(re.search(r"/PSY_", n, re.I) for n in cibles):
+                raise IOError(f"bordereau PSY_{annee} introuvable dans l'archive SAE {annee}")
             z.extract(path=DOSSIER / "tmp", targets=list(cibles))
         for n in cibles:
             dest = psy if re.search(r"/PSY_", n, re.I) else ident
@@ -117,6 +120,64 @@ def _limite_aberrantes(ab: pd.DataFrame, dep_fi: pd.Series, noms_dep: pd.Series)
 LIMITE_SAE = config.LIMITES["sae"]["texte"]
 
 
+def _dep_fi(ident: pd.DataFrame) -> pd.Series:
+    """Département de chaque établissement géographique (FI) du fichier d'identification ; la SAE code les départements
+    d'outre-mer 9A à 9F."""
+    i = ident.rename(columns=str.lower)
+    return i.drop_duplicates("fi").set_index("fi")["dep"].str.strip().replace(config.SAE_DEPARTEMENTS_OUTRE_MER)
+
+
+def departement_des_lignes(p: pd.DataFrame, ident: pd.DataFrame) -> pd.Series:
+    """Département de chaque ligne du bordereau de psychiatrie."""
+    return p["FI"].map(_dep_fi(ident))
+
+
+def capacites_sans_activite(p: pd.DataFrame) -> pd.DataFrame:
+    """Pour chaque forme de lits hors du temps plein (config.SAE_FORMES, groupe « lits ») et chaque département : les
+    lits déclarés, ceux des lignes occupées à moins de config.SAE_OCCUPATION_MIN (journées de la même forme rapportées
+    aux lits x 365, journées absentes comptées 0) et leur part. Lignes adultes et enfants (SAE_DISCIPLINES_FORMES)."""
+    q = p[p["DIS"].isin(config.SAE_DISCIPLINES_FORMES)]
+    out = []
+    for iid, col, _l, _lab, groupe in config.SAE_FORMES:
+        jou = col.replace("CAP_", "JOU_")
+        if groupe != "lits" or col not in q or jou not in q:
+            continue
+        c = pd.to_numeric(q[col], errors="coerce")
+        j = pd.to_numeric(q[jou], errors="coerce").fillna(0)
+        m = c > 0
+        sans = m & (j < config.SAE_OCCUPATION_MIN * c * 365)
+        d = pd.DataFrame({"dep": q["dep"], "lits": c.where(m, 0), "sans": c.where(sans, 0)})[m]
+        g = d.groupby("dep")[["lits", "sans"]].sum()
+        out.append(pd.DataFrame({"indicateur": iid, "dep": g.index, "lits": g["lits"].to_numpy(),
+                                 "lits_sans_activite": g["sans"].to_numpy(),
+                                 "part": (g["sans"] / g["lits"]).to_numpy()}))
+    return (pd.concat(out, ignore_index=True) if out else
+            pd.DataFrame(columns=["indicateur", "dep", "lits", "lits_sans_activite", "part"]))
+
+
+def limites_sans_activite(s: pd.DataFrame) -> dict:
+    """Limites des formes de lits dont des départements dépassent config.SAE_PART_SANS_ACTIVITE : {indicateur: limite},
+    le signal « ! » posé sur ces départements, aucun lit retiré."""
+    pc = lambda x: f"{x:.0%}".replace("%", "\u202f%")  # noqa: E731
+    out = {}
+    for iid, g in s[s["part"] > config.SAE_PART_SANS_ACTIVITE].groupby("indicateur"):
+        def nb(v):
+            return f"{v:,.0f}".replace(",", "\u202f")
+        terr = {r.dep: (f"Dans ce département, {nb(r.lits_sans_activite)} des {nb(r.lits)} lits déclarés le sont par des "
+                        "établissements qui n'y comptent presque aucune journée dans l'année (occupation de moins de "
+                        f"{pc(config.SAE_OCCUPATION_MIN)}) ; la source ne dit pas s'il s'agit d'une erreur de saisie, et "
+                        "ces lits restent comptés.")
+                for r in g.itertuples()}
+        out[iid] = {"risque": "capacité sans activité",
+                    "texte": (LIMITE_SAE + " Certains établissements déclarent des lits sans presque aucune journée dans "
+                              f"l'année (occupation de moins de {pc(config.SAE_OCCUPATION_MIN)}). Ils restent comptés, "
+                              "comme la source les déclare ; un département dont plus de "
+                              f"{pc(config.SAE_PART_SANS_ACTIVITE)} des lits viennent de tels établissements porte le "
+                              "signal « ! »."),
+                    "sources": config.LIMITES["sae"]["sources"], "territoires": terr}
+    return out
+
+
 def charger(ref, ctx_dep=None, hors_ligne=False, rafraichir=False):
     """Renvoie {"contexte": {"dep", "reg"}, "defs": [...], "table": DataFrame, "annee"} ou None."""
     try:
@@ -127,9 +188,8 @@ def charger(ref, ctx_dep=None, hors_ligne=False, rafraichir=False):
         JOURNAL.note("DREES, SAE psychiatrie", "erreur", str(e)[:300])
         return None
     i.columns = [c.lower() for c in i.columns]
-    # la SAE code les départements d'outre-mer 9A à 9F
-    dep_fi = i.drop_duplicates("fi").set_index("fi")["dep"].str.strip().replace(config.SAE_DEPARTEMENTS_OUTRE_MER)
-    p["dep"] = p["FI"].map(dep_fi)
+    dep_fi = _dep_fi(i)
+    p["dep"] = departement_des_lignes(p, i)
     # déclarations de psychologues aberrantes : seule la ligne fautive est écartée, et sa valeur retirée du total de
     # l'établissement (le total est la somme des disciplines) ; les autres lignes du même établissement restent comptées.
     # Le département n'est pas diffusé pour cet indicateur (relecture du 11 décembre 2026)
@@ -187,6 +247,8 @@ def charger(ref, ctx_dep=None, hors_ligne=False, rafraichir=False):
                      "source": SOURCE, "famille": config.SANTE_MENTALE, "licence": "Licence Ouverte 2.0",
                      "population": config.POPULATION_INSEE,
                      "niveau_origine": "dep", "annee": meta.get("annee"), "groupe": config.GROUPE_HOPITAL_PSY})
+    # soins hors de l'hospitalisation à temps plein et statut des lits (maquette validée le 12 décembre 2026)
+    statut = _formes_et_statut(p, i, pop_dep, pop_reg, dep_reg, meta, ctx, defs, lignes)
     try:
         from email.utils import parsedate_to_datetime
         maj = parsedate_to_datetime(meta.get("maj_source", "")).date().isoformat()
@@ -232,16 +294,133 @@ def charger(ref, ctx_dep=None, hors_ligne=False, rafraichir=False):
     q["CAP_HTP"] = pd.to_numeric(q["CAP_HTP"], errors="coerce")
     htp_sites = {d: set(q.loc[(q["DIS"] == d) & (q["CAP_HTP"] > 0), "FI"].astype(str).str.strip().str.zfill(9))
                  for d in ("GEN", "INF")}
+    # psychiatres salariés en temps plein par établissement géographique, ligne totale (somme exacte des disciplines
+    # GEN, INF et PEN) et milieu pénitentiaire, pour les rapprocher du répertoire RPPS établissement par établissement
+    # (structures_analyses.equipes_etablissements, maquette validée le 11 décembre 2026)
+    e = p[p["DIS"].isin(["TOT", "PEN"])].copy()
+    e["ETPSAL_PKT"] = pd.to_numeric(e["ETPSAL_PKT"], errors="coerce")
+    e["FI"] = e["FI"].astype(str).str.strip().str.zfill(9)
+    etp_fi = e.pivot_table(index="FI", columns="DIS", values="ETPSAL_PKT", aggfunc="sum").reindex(columns=["TOT", "PEN"])
+    etp_fi.columns = ["etp_psychiatres", "etp_psychiatres_penitentiaire"]
+    une_e = e.drop_duplicates("FI").set_index("FI")
+    etp_fi["ej_sae"] = une_e["FI_EJ"].astype(str).str.strip().str.zfill(9).reindex(etp_fi.index)
+    etp_fi["nom_sae"] = une_e["RS"].reindex(etp_fi.index) if "RS" in une_e else None
+    etp_fi["dep_siege"] = une_e["dep"].reindex(etp_fi.index)
+    # le même champ que les indicateurs : les établissements d'un territoire hors du référentiel (Saint-Pierre-et-
+    # Miquelon, code 9E de la SAE) ne sont comptés ni ici ni dans psychiatrie_hopital.csv (relecture du 14 décembre 2026)
+    hors = ~etp_fi["dep_siege"].isin(ref.deps["code"])
+    JOURNAL.controle("SAE, établissements de psychiatrie hors du référentiel des départements, écartés des équipes comme "
+                     "des indicateurs", f"{int(hors.sum())} ({', '.join(sorted(set(etp_fi.loc[hors, 'dep_siege'].astype(str)))) or 'aucun'})")
+    etp_fi = etp_fi[~hors]
+    etp_fi.index.name = "fi"
     table = pd.concat(lignes, ignore_index=True)
     # garde-fou : une valeur départementale au-delà de dix fois la médiane des départements signale une déclaration
-    # à revoir (la plus haute, après correction, est à 3,9 fois ; relecture du 11 décembre 2026)
-    td = table[table["niveau"] == "dep"].dropna(subset=["valeur"])
+    # à revoir (la plus haute, après correction, est à 3,9 fois ; relecture du 11 décembre 2026). Trois formes de soins
+    # déclarées par peu d'établissements ont un plafond relevé, leur écart vérifié établissement par établissement
+    # (config.SAE_ECART_MEDIANE_VERIFIE, 12 décembre 2026) ; la part du privé lucratif, souvent nulle, n'a pas de médiane
+    # qui s'y prête
+    td = table[(table["niveau"] == "dep") & (table["indicateur"] != config.SAE_PART_PRIVE_LUCRATIF)].dropna(subset=["valeur"])
     rapport = td.groupby("indicateur")["valeur"].agg(lambda v: v.max() / v.median() if v.median() else float("nan"))
+    plafond = pd.Series({iid: plafond_ecart(iid) for iid in rapport.index})
+    depasse = rapport[rapport > plafond]
     noms = {d["id"]: d["libelle"] for d in defs}
-    JOURNAL.controle("SAE, plus haute valeur départementale rapportée à la médiane des départements (au plus 10)",
-                     f"{rapport.max():.1f} fois ({noms.get(rapport.idxmax(), 'indicateur de la SAE').split(',')[0].lower()})"
-                     + ("" if rapport.max() <= 10 else " : à revoir"))
+    JOURNAL.controle("SAE, plus haute valeur départementale rapportée à la médiane des départements (au plus "
+                     f"{config.SAE_ECART_MEDIANE_MAX}, plafond vérifié pour {len(config.SAE_ECART_MEDIANE_VERIFIE)} formes)",
+                     (f"à revoir : {', '.join(noms.get(x, x).lower() for x in depasse.index)}" if len(depasse) else
+                      f"{(rapport / plafond).max():.0%} du plafond au plus "
+                      f"({noms.get((rapport / plafond).idxmax(), 'indicateur de la SAE').split(',')[0].lower()})"))
     return {"contexte": {niv: pd.DataFrame(v) for niv, v in ctx.items()}, "defs": defs,
             "table": table, "annee": meta.get("annee"), "cmp_disciplines": cmp_dis, "cattp_disciplines": cattp_dis, "charge_disciplines": charge,
             "etablissements": ej, "hdj_sites": hdj_sites,
-            "htp_sites": htp_sites}
+            "htp_sites": htp_sites, "etp_psychiatres_sites": etp_fi, "statut_lits": statut}
+
+
+def plafond_ecart(iid: str) -> float:
+    """Plafond du garde-fou des déclarations pour un indicateur de la SAE, en fois la médiane des départements."""
+    return (config.SAE_ECART_MEDIANE_VERIFIE.get(iid) or (config.SAE_ECART_MEDIANE_MAX,))[0]
+
+
+def _formes_et_statut(p, ident, pop_dep, pop_reg, dep_reg, meta, ctx, defs, lignes) -> pd.DataFrame:
+    """Soins de psychiatrie hors de l'hospitalisation à temps plein (config.SAE_FORMES, lignes adultes et enfants) et
+    part des lits à temps plein dans le privé à but lucratif. Ajoute leurs valeurs, leurs lignes et leurs définitions,
+    et renvoie les lits à temps plein par statut et par département. Un département sans déclaration d'une forme n'a
+    pas de valeur et sa raison est écrite (« non déclaré à la SAE »), jamais un 0."""
+    annee = meta.get("annee", "")
+    q = p[p["DIS"].isin(config.SAE_DISCIPLINES_FORMES)].copy()
+    unites = {g: u for g, _l, u in config.SAE_FORMES_GROUPES}
+    expl_groupe = {
+        "lits": "Lits installés au 31 décembre, en psychiatrie des adultes et de l'enfant et de l'adolescent.",
+        "places": "Places installées au 31 décembre, en psychiatrie des adultes et de l'enfant et de l'adolescent.",
+        "actes": "Actes de psychiatrie des adultes et de l'enfant et de l'adolescent déclarés dans l'année. Un acte "
+                 "n'est pas un patient."}
+    noms_formes = {iid: lab for iid, _c, _l, lab, _g in config.SAE_FORMES}
+    for iid, col, _ligne, lab, groupe in config.SAE_FORMES:
+        # une colonne absente d'un millésime (CAP_HAD n'est plus dans la SAE 2025) : la forme est écartée et notée,
+        # jamais montrée à 0 (12 décembre 2026)
+        if col not in q.columns:
+            JOURNAL.note("DREES, SAE psychiatrie", "ignoré",
+                         f"« {lab} » ne sont plus dans le bordereau de psychiatrie de la SAE {annee}, non calculées pour ce "
+                         "millésime")
+            continue
+        q[col] = pd.to_numeric(q[col], errors="coerce")
+        somme = q.groupby("dep")[col].sum(min_count=1).reindex(pop_dep.index)
+        somme = somme.where(somme > 0)
+        fac = 1e3 if "1 000" in unites[groupe] else 1e5
+        v_dep = somme / pop_dep * fac
+        s_reg = somme.groupby(dep_reg).sum(min_count=1)
+        s_reg = s_reg.where(s_reg > 0).reindex(pop_reg.index)
+        v_reg = s_reg / pop_reg * fac
+        ctx["dep"][iid], ctx["reg"][iid] = v_dep, v_reg
+        for niv, v, n in [("dep", v_dep, somme), ("reg", v_reg, s_reg)]:
+            lignes.append(pd.DataFrame({"niveau": niv, "code": v.index, "indicateur": iid, "valeur": v.to_numpy(),
+                                        "nombre": n.reindex(v.index).to_numpy()}))
+        lignes.append(pd.DataFrame({"niveau": ["FR"], "code": ["FR"], "indicateur": [iid],
+                                    "valeur": [somme.sum() / pop_dep.sum() * fac], "nombre": [somme.sum()]}))
+        non = {niv: {c: config.SAE_NON_DECLARE for c in v.index[v.isna()]} for niv, v in (("dep", v_dep), ("reg", v_reg))}
+        defs.append({"non_publies": {k: x for k, x in non.items() if x}, "id": iid, "libelle": lab,
+                     "unite": unites[groupe], "explication": expl_groupe[groupe] + f" Année {annee}.",
+                     "source": SOURCE, "famille": config.SANTE_MENTALE, "licence": "Licence Ouverte 2.0",
+                     "population": config.POPULATION_INSEE, "niveau_origine": "dep", "annee": annee,
+                     "groupe": config.GROUPE_HOPITAL_PSY})
+    # lits déclarés sans activité : comptés, signalés (relecture du 14 décembre 2026)
+    sa = capacites_sans_activite(p)
+    for iid, lim in limites_sans_activite(sa).items():
+        config.LIMITES[iid] = dict(lim, nom=f"{noms_formes.get(iid, iid)}, lits sans activité (SAE)")
+        config.LIMITES_COURT[iid] = ("Des lits sont déclarés sans presque aucune journée dans l'année ; ils restent "
+                                     "comptés, et le département concerné porte le signal « ! ».")
+    sig = sa[sa["part"] > config.SAE_PART_SANS_ACTIVITE]
+    pc = lambda x: f"{x:.0%}".replace("%", " %")  # noqa: E731
+    JOURNAL.controle(f"SAE, départements dont plus de {pc(config.SAE_PART_SANS_ACTIVITE)} des lits d'une forme viennent "
+                     f"de lignes occupées à moins de {pc(config.SAE_OCCUPATION_MIN)} (comptés, signalés)",
+                     f"{len(sig)} : " + ", ".join(f"{noms_formes.get(r.indicateur, r.indicateur).lower()} {r.dep}"
+                                                   for r in sig.itertuples()) if len(sig) else "aucun")
+    JOURNAL.controle("SAE, actes en détention (ligne du milieu pénitentiaire) écartés des actes à domicile",
+                     f"{pd.to_numeric(p.loc[p['DIS'] == 'PEN', 'ACT_AD'], errors='coerce').sum():,.0f}".replace(",", " "))
+    # lits à temps plein selon le statut juridique de l'établissement (ligne totale)
+    stjr = ident.drop_duplicates("fi").set_index("fi")["stjr"].str.strip()
+    t = p[p["DIS"] == "TOT"].copy()
+    t["CAP_HTP"] = pd.to_numeric(t["CAP_HTP"], errors="coerce")
+    t["statut"] = t["FI"].map(stjr).map(config.SAE_STATUTS)
+    JOURNAL.controle("SAE, lits à temps plein dont le statut de l'établissement est connu",
+                     f"{t.loc[t['statut'].notna(), 'CAP_HTP'].sum() / t['CAP_HTP'].sum():.1%}")
+    st = (t.groupby(["dep", "statut"])["CAP_HTP"].sum().unstack(fill_value=0)
+          .reindex(index=pop_dep.index, columns=list(config.SAE_STATUTS.values()), fill_value=0))
+    iid = config.SAE_PART_PRIVE_LUCRATIF
+    for niv, s in (("dep", st), ("reg", st.groupby(dep_reg).sum().reindex(pop_reg.index, fill_value=0))):
+        tot = s.sum(axis=1)
+        v = (s["prive_lucratif"] / tot.where(tot > 0) * 100)
+        ctx[niv][iid] = v
+        lignes.append(pd.DataFrame({"niveau": niv, "code": v.index, "indicateur": iid, "valeur": v.to_numpy(),
+                                    "nombre": s["prive_lucratif"].where(tot > 0).to_numpy()}))
+    lignes.append(pd.DataFrame({"niveau": ["FR"], "code": ["FR"], "indicateur": [iid],
+                                "valeur": [st["prive_lucratif"].sum() / st.to_numpy().sum() * 100],
+                                "nombre": [st["prive_lucratif"].sum()]}))
+    defs.append({"id": iid, "libelle": "Part des lits de psychiatrie à temps plein dans le privé à but lucratif",
+                 "unite": "% des lits à temps plein",
+                 "explication": "Lits d'hospitalisation à temps plein en psychiatrie (adultes, enfants et adolescents, "
+                                "milieu pénitentiaire) des établissements privés à but lucratif, rapportés à tous les lits "
+                                "à temps plein du territoire. Une clinique accueille aussi des patients d'autres "
+                                f"départements. Année {annee}.",
+                 "source": SOURCE, "famille": config.SANTE_MENTALE, "licence": "Licence Ouverte 2.0",
+                 "niveau_origine": "dep", "annee": annee, "groupe": config.GROUPE_HOPITAL_PSY})
+    return st

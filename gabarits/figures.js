@@ -99,13 +99,16 @@
         var texte=base.replace(/\s*$/,"")+(/[.]$/.test(base.trim())?" ":". ")+ref+".";
         var nom=(ref.normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9]+/g,"_").replace(/^_|_$/g,"").slice(0,80)||"figure").toLowerCase();
         boite.innerHTML='<p></p><div class="citation-actions"><button type="button" data-a="cit">Copier la citation</button></div>'
-          +'<ul class="exports"><li><span class="nom"><span class="genre">Image</span> de la figure</span><span class="citation-actions"><button type="button" data-a="img">Copier l&#39;image</button><button type="button" data-a="png">PNG</button><button type="button" data-a="svg">SVG</button></span></li>'
+          +'<ul class="exports">'
+          // un tableau posé comme une figure n'a pas d'image à exporter, seulement ses données (12 décembre 2026)
+          +(f.querySelector("svg")?'<li><span class="nom"><span class="genre">Image</span> de la figure</span><span class="citation-actions"><button type="button" data-a="img">Copier l&#39;image</button><button type="button" data-a="png">PNG</button><button type="button" data-a="svg">SVG</button></span></li>':'')
           +(f.dataset.donnees?'<li><span class="nom"><span class="genre">Données</span> de la figure, '+f.dataset.donneesNom+'</span><span class="citation-actions"><a class="bouton" download href="'+f.dataset.donnees+'">CSV</a></span></li>':'')
           +'</ul><p class="small muted">Chaque fichier porte la citation du rapport, merci de la joindre à toute reprise.</p>';
         boite.querySelector("p").textContent=texte;
         boite.querySelectorAll("button").forEach(function(b){b.onclick=function(){var a=b.dataset.a;
           if(a==="cit"){navigator.clipboard.writeText(texte).then(function(){b.textContent="Citation copiée"},function(){b.textContent="Copie impossible ici"});return}
-          var src=f.querySelector(".variante:not([hidden]) svg")||f.querySelector("svg");if(!src)return;
+          // figure montrée sans sa légende, suivie d'une clé en HTML : l'export prend la figure entière (12 décembre 2026)
+          var ent=f.querySelector("template.export-figure"),src=(ent&&ent.content.querySelector("svg"))||f.querySelector(".variante:not([hidden]) svg")||f.querySelector("svg");if(!src)return;
           chargerFormes(src).then(function(){var svg=imageCitee(src,texte);
           if(a==="svg"){enregistrer(new Blob([svg],{type:"image/svg+xml"}),nom+".svg");b.textContent="Enregistré";return}
           var img=new Image(),url=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml"}));
@@ -427,6 +430,8 @@
     tete.appendChild(p);tete.appendChild(fe);
     var c=s.cloneNode(true);c.removeAttribute("width");c.removeAttribute("height");c.style.width=w+"px";c.style.height="auto";
     var corps=document.createElement("div");corps.className="fig-plein-corps";corps.appendChild(c);
+    // clé en HTML qui suit la figure (cles-statut, cle-carte, 12 décembre 2026) : copiée sous la figure agrandie
+    var fig=s.closest("figure"),cle=fig&&fig.querySelector(".cles-statut,.cle-carte");if(cle)corps.appendChild(cle.cloneNode(true));
     d.appendChild(tete);d.appendChild(corps);document.body.appendChild(d);document.documentElement.classList.add("fig-plein-ouvert");
     function esc(e){if(e.key==="Escape")fermer()}
     function fermer(){d.remove();document.documentElement.classList.remove("fig-plein-ouvert");document.removeEventListener("keydown",esc);bouton.focus()}
@@ -441,7 +446,11 @@
       var cap=h.querySelector(":scope > figcaption");
       var titre=cap?cap.textContent.replace(/\s+/g," ").trim():(s.getAttribute("aria-label")||"");
       var b=document.createElement("button");b.type="button";b.className="fig-agrandir";b.textContent="Agrandir la figure";
-      b.onclick=function(){ouvrir(h.querySelector(".variante:not([hidden]) svg")||s,titre,b)};
+      // la figure et sa légende sont relues à l'ouverture : une figure redessinée sur place (territoire choisi,
+      // 12 décembre 2026) s'ouvre telle qu'elle est montrée, pas telle qu'elle était au chargement
+      b.onclick=function(){var c=h.querySelector(":scope > figcaption"),
+        cur=h.querySelector(".variante:not([hidden]) svg")||(s.isConnected?s:h.querySelector(".fig-corps svg"))||s;
+        ouvrir(cur,c?c.textContent.replace(/\s+/g," ").trim():titre,b)};
       if(cap)cap.after(b);else h.insertBefore(b,h.firstChild)})}
   var minuterie=null;function plusTard(){clearTimeout(minuterie);minuterie=setTimeout(preparer,400)}
   if(document.readyState==="complete")plusTard();else addEventListener("load",plusTard);

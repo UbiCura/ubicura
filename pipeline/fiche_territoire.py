@@ -18,6 +18,7 @@ from pathlib import Path
 
 from . import affichage as AF, config, domaines as D, libelles as L
 from . import fourchette as FP
+from . import lieux as LX
 from .affichage import FINE, decimales, nombre, par_habitants
 
 NIVEAUX = ("reg", "dep", "epci")
@@ -60,9 +61,12 @@ def _types_par_public() -> set:
     chaque structure y compte une fois (relecture du 21 novembre 2026, « 109 des 156 » comptait deux fois les CMP)."""
     from . import config
     return {t[0] for t in config.LIEUX_TYPES if t[4].get("parent")}
+# « Moins de 18 ans hospitalisés » sous la ligne de tous les âges (maquette validée le 13 décembre 2026,
+# prototypes/gestes_jeunes_2026-12-13/), avec son évolution en précision (gestes_jeunes.precision_dossier)
 RECOURS_DEP = [("suicides", "Décès par suicide"), ("hospit_gestes_auto_infliges", "Hospitalisations pour geste auto-infligé"),
+               ("hospit_gestes_auto_infliges_moins18", "Moins de 18 ans hospitalisés"),
                ("ald_23", "Affection de longue durée, troubles psychiatriques")]
-DEJA_EN_TETE = ({"suicides", "hospit_gestes_auto_infliges", "ald_23"} | {"dist_" + t for t, _ in DIST_SM + DIST_SANTE}
+DEJA_EN_TETE = ({"suicides", "hospit_gestes_auto_infliges", "hospit_gestes_auto_infliges_moins18", "ald_23"} | {"dist_" + t for t, _ in DIST_SM + DIST_SANTE}
                 | {"distp_" + t for t, _ in DIST_SM + DIST_SANTE})
 
 
@@ -483,6 +487,11 @@ def fiche(dn: Donnees, lv: str, code: str, version: str) -> dict:
         f["recours_niveau"] = (dn.noms[lv_r][code_r], NIV_PLURIEL[lv_r])
         f["sm_recours"] = [_ligne(lib, dn.contexte(lv_r, code_r, i, "dep" if lv == "epci" else None), couleur=False,
                                   limite=_limite_recours(dn, i, lv_r, code_r), ident=i, T=dn.T) for i, lib in RECOURS_DEP]
+        if lv_r == "dep":
+            from . import gestes_jeunes as GJ
+            for l in f["sm_recours"]:
+                if l.get("id") == "hospit_gestes_auto_infliges_moins18":
+                    l["precision"] = GJ.precision_dossier(dn._csv(GJ.FICHIER_DEPARTEMENTS), code_r)
     else:
         f["sm_recours"] = []
     # structures de soins psychiques
@@ -494,6 +503,10 @@ def fiche(dn: Donnees, lv: str, code: str, version: str) -> dict:
         unite = (dn.ctx.get("lieux_" + t, (None, {}))[1].get("unite") or "").replace(" hab.", " habitants")
         st = {"id": "lieux_" + t, "lib": lib, "n": n, "conf": conf, "taux": taux, "enfants": t in TYPES_ENFANTS, "unite": unite,
               "limite": dn.limite("manque_sae", lv, code) if t in ("lieu_cmp_adultes", "lieu_cmp_enfants") and sans and n else None}
+        # à Mayotte, une structure rapportée à un public d'un âge n'a pas de taux (répartition par âge inconnue) : sa
+        # ligne « non publié » porte la limite de Mayotte et son « ! » (contrôle complet du 15 décembre 2026)
+        if not st["limite"] and sans and (dep == "976" or (lv, code) == ("reg", "06")) and LX.public_du_type(t):
+            st["limite"] = dn.limite("mayotte", lv, code)
         # ligne type du tableau des structures : taux pour le public, nombre et confirmation en clair, réglette
         st["ligne"] = _ligne(lib, taux, ident="lieux_" + t, T=dn.T, limite=st["limite"])
         if not st["ligne"]["txt"] and not st["ligne"]["statut"] and n:

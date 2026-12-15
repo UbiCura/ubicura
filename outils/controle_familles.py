@@ -279,8 +279,15 @@ def odisse(R: Path):
             codes, _inc = _od.codes_regions_par_nom(b[code], _ref.charger(True))
             b = b[codes.notna()].assign(**{code: codes[codes.notna()]})
         r = pd.to_numeric(b.set_index(code)[val].str.replace(",", "."), errors="coerce")
+        # effectif masqué par Santé publique France (2,5 tient lieu de 1 à 4, toute somme qui en contient finit en ,5) :
+        # aucun taux publié, règle de la source écrite dans config.ODISSE (« masque », 13 décembre 2026)
+        masque = next((i.get("masque") for i in config.ODISSE if i.get("id") == iid), None)
+        attendus = None
+        if masque and masque in b.columns:
+            n = pd.to_numeric(b.set_index(code)[masque].str.replace(",", "."), errors="coerce")
+            attendus = n.index[n.isna() | ((n % 1).round(2) == .5)]
         comparer(f"Santé publique France, {iid}, {'départements' if niv == 'dep' else 'régions'}", pub[iid],
-                 r.reindex(pub.index), .051)
+                 r.reindex(pub.index), .051, vides_attendus=attendus)
 
 
 # ------------------------------------------------------------------ 7. inégalités entre territoires, formules refaites

@@ -98,12 +98,15 @@ def test_questions_un_seul_titre_et_un_seul_lieu():
     mène à une ancre qui existe dans Explorer ; les questions qui se règlent sont celles de la planche (santé mentale 1,
     3, 4, 6, 10 et 11 dans Explorer, 7 et 8 dans Croiser ; santé 1, 3, 4 et 6 dans Explorer, 7 dans Croiser)."""
     from pipeline import pages_domaine as PD, questions as QQ, themes as TH
-    outil = {fam: {k: (QQ.reglage(q, fam) or (None, None))[1] for k, q in enumerate(L, 1)} for fam, L in QQ.FAMILLES.items()}
-    assert [k for k, o in outil["sm"].items() if o == "Explorer"] == [1, 3, 4, 6, 10, 11]
-    assert [k for k, o in outil["sm"].items() if o == "Croiser"] == [7, 8]
-    assert [k for k, o in outil["sante"].items() if o == "Explorer"] == [1, 3, 4, 6]
-    assert [k for k, o in outil["sante"].items() if o == "Croiser"] == [7]
-    assert [q[0].replace("⁠", "") for q in PD.QUESTIONS["sm"]] == [q["titre"] for q in QQ.FAMILLES["sm"]]
+    # par l'ancre de chaque question (questions.ancre) : une question insérée avec son ancre propre (q9a, q9b, q12) ne
+    # décale pas les autres (13 décembre 2026)
+    outil = {fam: {QQ.ancre(fam, k): (QQ.reglage(q, fam) or (None, None))[1] for k, q in enumerate(L)}
+             for fam, L in QQ.FAMILLES.items()}
+    assert [a for a, o in outil["sm"].items() if o == "Explorer"] == ["q1", "q3", "q4", "q6", "q10", "q11"]
+    assert [a for a, o in outil["sm"].items() if o == "Croiser"] == ["q7", "q8"]
+    assert [a for a, o in outil["sante"].items() if o == "Explorer"] == ["q1", "q3", "q4", "q6"]
+    assert [a for a, o in outil["sante"].items() if o == "Croiser"] == ["q7"]
+    assert [q[0].replace("⁠", "") for q in PD.QUESTIONS["sm"]] == [q["titre"].replace("⁠", "") for q in QQ.FAMILLES["sm"]]
     anciens = ("moins bien dotés", "vit-on", "L'addictologie, de l'offre", "L’addictologie, de l’offre")
     for th in TH.THEMES:
         assert not any(a in t for _u, t in th.get("explorer", []) for a in anciens), th["id"]
@@ -136,14 +139,15 @@ def test_offre_de_soins_table_des_questions():
         page = QQ.PAGES[fam][0]
         cible = (SITE / "domaine" / f"{page}.html").read_text(encoding="utf-8")
         for k, q in enumerate(L, 1):
+            a = QQ.ancre(fam, k - 1)
             # maquette du 7 décembre 2026 (Offre de soins) : la question, sa réponse dessous, puis son réglage sur sa
             # propre ligne, jusqu'à la question suivante
-            m = re.search(rf'<li><a class="q" href="{page}\.html#q{k}">([^<]+)</a>(.*?)(?=<li><a class="q" |</ol>)', h,
+            m = re.search(rf'<li><a class="q" href="{page}\.html#{a}">([^<]+)</a>(.*?)(?=<li><a class="q" |</ol>)', h,
                           flags=re.S)
             assert m, (fam, k)
             lu = re.sub("[  ]", " ", _html.unescape(m.group(1)).replace("⁠", ""))
-            assert lu == q["titre"], (fam, k, lu)
-            assert f'id="q{k}"' in cible
+            assert lu == q["titre"].replace("⁠", ""), (fam, k, lu)
+            assert f'id="{a}"' in cible
             g = re.search(r'<p class="aussi"><a href="\.\./([^"]+)">La régler dans (\w+)</a></p>', m.group(2))
             r = QQ.reglage(q, fam)
             assert (g.group(2) if g else None) == (r[1] if r else None), (fam, k)

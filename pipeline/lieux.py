@@ -2635,6 +2635,22 @@ def taux_publics(c: pd.DataFrame, pop: pd.Series, cn: pd.DataFrame | None, mq: p
     return t, retire
 
 
+MOTIF_PUBLIC_INCONNU = "non publié, répartition par âge de la population inconnue"
+
+
+def raisons_non_publies(c: pd.DataFrame, taux: pd.DataFrame, retire: pd.DataFrame, lab: dict) -> pd.Series:
+    """Raison de chaque taux vide d'un type compté dans le territoire (aucune structure comprise), pour la colonne taux_non_publies des fichiers
+    lieux_soins_<niveau>.csv : les manques de la SAE (retire), ou la part du public inconnue (structures rapportées aux
+    moins de 15 ans ou aux 80 ans et plus là où la répartition par âge manque, Mayotte, 14 décembre 2026)."""
+    def raison(code):
+        sae = [lab.get(tp, tp) for tp in taux.columns if bool(retire.at[code, tp])]
+        age = [lab.get(tp, tp) for tp in taux.columns if not bool(retire.at[code, tp]) and pd.isna(taux.at[code, tp])
+               and tp in c.columns and pd.notna(c.at[code, tp])]
+        return "; ".join(([MOTIF_NON_PUBLIE + " : " + ", ".join(sae)] if sae else [])
+                         + ([MOTIF_PUBLIC_INCONNU + " : " + ", ".join(age)] if age else []))
+    return pd.Series([raison(code) for code in taux.index], index=taux.index, dtype=object)
+
+
 def indicateurs(L: dict, ref, ctx: dict | None = None) -> dict | None:
     from .lecture import minuscule
     """Structures pour 100 000 habitants et distance médiane des habitants à la structure la plus proche, par intercommunalité,

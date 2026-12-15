@@ -52,7 +52,7 @@ def _telecharger(ind, hors_ligne, rafraichir):
         return dest
     meta = get_json(config.ODISSE_API + ind["dataset"])
     maj = (meta.get("metas", {}).get("default", {}) or {}).get("modified", "")
-    cols = ["annee", ind["code"], ind["valeur"]] + [ind[k] for k in ("ic_bas", "ic_haut") if ind.get(k)]
+    cols = ["annee", ind["code"], ind["valeur"]] + [ind[k] for k in ("ic_bas", "ic_haut", "masque") if ind.get(k)]
     url = (config.ODISSE_API + ind["dataset"] + "/exports/csv?delimiter=%3B&select=" + quote(",".join(cols))
            + "&where=" + quote(ind["where"]))
     ancien = lire_meta(dest).get("maj_source")
@@ -73,6 +73,10 @@ def charger(hors_ligne=False, rafraichir=False, ref=None):
             df["_annee"] = df["annee"].str[:4]
             df["_v"] = pd.to_numeric(df[ind["valeur"]].str.replace(",", "."), errors="coerce")
             df = df[df["_v"].notna()]
+            if ind.get("masque"):
+                # effectif masqué (2,5 tient lieu de 1 à 4) : pas de taux publié pour ce territoire (13 décembre 2026)
+                n = pd.to_numeric(df[ind["masque"]].str.replace(",", "."), errors="coerce")
+                df = df[n.notna() & ((n % 1).round(2) != .5)]
             annee = df["_annee"].max()
             d = df[df["_annee"] == annee].copy()
             if ind.get("code_par_nom"):

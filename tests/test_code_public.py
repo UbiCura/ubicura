@@ -11,13 +11,16 @@ from pipeline import config
 
 def test_code_public_sans_mention_interdite():
     """Même analyse que la préparation du code public (mention de l'assistant, adresse personnelle, identifiant RPPS,
-    chemin interdit), sur les fichiers suivis tels qu'ils sont sur le disque, commit ou non."""
+    chemin interdit), sur les fichiers suivis ou nouveaux tels qu'ils sont sur le disque, commit ou non."""
     R = config.RACINE
     spec = importlib.util.spec_from_file_location("pcp", R / "outils" / "preparer_code_public.py")
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
     regles = m.INTERDITS_TEXTE + m.motifs_prives()
-    suivis = subprocess.run(["git", "ls-files"], cwd=R, capture_output=True, text=True, check=True).stdout.split("\n")
+    # fichiers suivis et nouveaux fichiers pas encore ajoutés (hors .gitignore) : un module créé dans la semaine et commité
+    # juste avant l'envoi échappait au contrôle complet et arrêtait la publication (15 décembre 2026)
+    suivis = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard"], cwd=R, capture_output=True,
+                            text=True, check=True).stdout.split("\n")
     pb = []
     for f in suivis:
         if not f or not (f in m.DOCS_PUBLICS or not m.EXCLUS.match(f)):

@@ -17,7 +17,7 @@ import re
 
 # les indicateurs de la famille : décès par suicide, pensées et tentatives déclarées, gestes auto-infligés
 FAMILLE = ("suicides", "pensees_suicidaires_declarees", "tentative_suicide_vie_declaree",
-           "urgences_gestes_auto_infliges", "hospit_gestes_auto_infliges")
+           "urgences_gestes_auto_infliges", "hospit_gestes_auto_infliges", "hospit_gestes_auto_infliges_moins18")
 
 PHRASE_3114 = ("Si vous pensez au suicide, ou si un proche vous inquiète, le {3114} répond jour et nuit, gratuitement.")
 PHRASE_URGENCE = ("En cas d’urgence, appelez le {15} ou le {112}, ou envoyez un SMS au {114} si vous ne pouvez pas "

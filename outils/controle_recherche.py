@@ -51,7 +51,9 @@ REQUETES = [
     ("médecins Lyon", "prof:medecin_generaliste", "com", "69123"),
     ("logement Rennes", "aucune", None, None),
     ("emploi Lyon", "aucune", None, None),
-    ("places de jour Mayotte", "sae_places_jour_psy", "dep", "976"),
+    # depuis la SAE 2025 (13 décembre 2026), « Places d'hôpital de jour en psychiatrie » répond mot pour mot, avant
+    # les places de jour ou de nuit réunies
+    ("places de jour Mayotte", "sae_hopital_jour", "dep", "976"),
     ("psychiatres guadeloupe", "prof:psychiatre", "dep", "971"),
     ("psychologues dans l'Aveyron", "prof:psychologue", "dep", "12"),
     ("CMP Aveyron", "lieux_lieu_cmp_adultes", "dep", "12"),

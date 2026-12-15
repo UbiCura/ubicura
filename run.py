@@ -18,7 +18,7 @@ import numpy as np
 
 from pipeline import analyses, build, concordance, config, evolution, export, lieux, mises_a_jour, site
 from pipeline.sources import (acces_route, ameli, ameli_acces, ameli_ald, apl, caf, drees_demographie, drees_isd, sae, complements,
-                              has_certification, has_essms, sirene, finess, insee, insee_estimations, odisse, optionnels,
+                              has_certification, has_essms, sirene, finess, insee, gestes_jeunes, insee_estimations, odisse, optionnels,
                               referentiel, ror, rpps)
 from pipeline.util import JOURNAL, detecter_separateur, premiere_ligne
 
@@ -121,6 +121,7 @@ def executer(args):
     am = ameli.charger(ref, hl, rf)
     chrono.tour("Assurance Maladie")
     spf = odisse.charger(hl, rf, ref)
+    jeunes = gestes_jeunes.charger(hl, rf)
     chrono.tour("Santé publique France")
     acc = ameli_acces.charger(ref, hl, rf)
     chrono.tour("Assurance Maladie, accès aux soins")
@@ -144,7 +145,7 @@ def executer(args):
             indicateurs += src["defs"]
     contexte = {"contexte": ctx, "millesimes": ins["millesimes"] if ins else {}, "indicateurs": indicateurs,
                 "ameli": am, "odisse": spf, "ameli_acces": acc, "drees_isd": isd, "sae": hop, "ald": ald, "caf": allo,
-                "age": age, "complements": extras} if (ins or indicateurs) else None
+                "age": age, "complements": extras, "gestes_jeunes": jeunes} if (ins or indicateurs) else None
     # temps de trajet par la route (INSEE) et accessibilité officielle (DREES), pour situer nos distances
     externes = {"acces_route": acces_route.charger(ref, hl, rf), "apl": apl.charger(ref, hl, rf)}
     if contexte:
@@ -202,6 +203,13 @@ def executer(args):
                                            voisins, hop, np.random.default_rng(config.GRAINE))
         lieux_res["concordance_sae"] = lieux.concordance_sae(lieux_res, hop, ref)
         lieux_res["concordance_etablissements"] = lieux.concordance_etablissements(lieux_res, hop, fin)
+        # psychiatres salariés du répertoire rapprochés de la SAE établissement par établissement, sur la même
+        # extraction que les colonnes declares_* (validé le 11 décembre 2026)
+        try:
+            lieux_res["equipes_etablissements"] = structures_analyses.equipes_etablissements(lieux_res, act, hop, fin)
+        except Exception as e:  # noqa: BLE001
+            logging.exception("équipes des établissements")
+            JOURNAL.note("Structures de soins, équipes des établissements", "erreur", str(e)[:300])
         from pipeline import confirmation
         lieux_res["lieux"] = confirmation.confirmer_par_sae(lieux_res["lieux"], lieux_res["concordance_etablissements"],
                                                             hop)

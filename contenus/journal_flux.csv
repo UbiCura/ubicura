@@ -1,0 +1,38 @@
+date;type;partie;texte;lien;libelle
+2026-12-14;titre;;Jeunes hospitalisés pour geste auto-infligé, psychiatrie à l’hôpital en 2025;;
+2026-12-14;etiquette;;Nouveautés;;
+2026-12-14;etiquette;;Données mises à jour;;
+2026-12-14;accroche;;Une nouvelle question sur les jeunes hospitalisés pour geste auto-infligé, et la psychiatrie à l’hôpital d’après la statistique des établissements de 2025.;;
+2026-12-14;figure;;Personnes hospitalisées pour geste auto-infligé, selon l’âge, de 2012 à 2025;jeunes_courbe_sm.svg;Pour 100 000 habitants de chaque âge, hospitalisations en hôpital général, France. Source : DREES.
+2026-12-14;figure;;Part des ménages sans voiture selon le temps de route jusqu’au CMP pour adultes le plus proche;voiture_sm.svg;Communes regroupées selon leur temps de route médian jusqu’au CMP pour adultes. La ligne pointillée marque l’ensemble des communes (18,8 %). Source : INSEE, recensement de 2023.
+2026-12-14;item;Nouveautés;Chez les moins de 18 ans, le taux d’hospitalisation pour geste auto-infligé a augmenté au-delà du hasard dans 77 des 85 départements où il se mesure, et n’a baissé au-delà du hasard dans aucun.;domaine/sante-mentale.html#q12;Voir la question
+2026-12-14;item;Nouveautés;Les ménages sans voiture, selon le temps de route jusqu’aux structures de soins.;domaine/sante-mentale.html#voiture;Voir la figure
+2026-12-14;item;Nouveautés;Dans Explorer, ce que l’évolution de la densité doit au nombre de professionnels et au nombre d’habitants.;explorer.html#qDecomp;Ouvrir dans Explorer
+2026-12-14;item;Nouveautés;Qui porte l’hospitalisation à temps plein en psychiatrie, et les soins hors du temps plein.;domaine/sante-mentale.html#q9a;Voir les questions
+2026-12-14;item;Nouveautés;Comparer montre aussi les lits de psychiatrie et les affections de longue durée pour troubles psychiatriques.;comparer.html;Comparer
+2026-12-14;item;Nouveautés;La page Santé mentale est rangée en quatre parties numérotées, avec un sommaire qui suit la lecture, et la page Santé en trois.;domaine/sante-mentale.html;Santé mentale
+2026-12-14;item;Données mises à jour;Statistique des établissements de santé 2025 : les psychologues en psychiatrie hospitalière sont, pour la France, 13,5 équivalents temps plein pour 100 000 habitants (12,9 avec le millésime 2023), et deux départements sont de nouveau diffusés.;;
+2026-12-14;item;Données mises à jour;Les séries de la DREES comptent chaque professionnel dans le département de son activité la plus récente.;;
+2026-12-14;item;Données mises à jour;Temps de route recalculés : 9,2 % des habitants sont à plus de 30 minutes d’une maternité (9,4 % auparavant).;zone.html;Autour d’un lieu
+2026-12-14;item;Précision;À Mayotte, les structures pour enfants ou pour personnes âgées n’ont pas de taux, faute de répartition de la population par âge, et la fiche le dit.;;
+2026-12-14;donnees;;gestes_jeunes_departements.csv;donnees/2026-12-14/gestes_jeunes_departements.csv;
+2026-12-14;donnees;;menages_sans_voiture_temps_route.csv;donnees/2026-12-14/menages_sans_voiture_temps_route.csv;
+2026-12-11;titre;;Fourchettes à 95 % sur les fiches, correction des psychologues hospitaliers;;
+2026-12-11;etiquette;;Nouveautés;;
+2026-12-11;etiquette;;Correction;;
+2026-12-11;etiquette;;Données mises à jour;;
+2026-12-11;accroche;;Les fiches donnent la fourchette à 95 % du nombre de professionnels, et une correction porte sur les psychologues en psychiatrie hospitalière.;;
+2026-12-11;item;Nouveautés;Sur les fiches, le nombre de professionnels porte sa fourchette à 95 %, à partir de 5 inscrits, et la phrase sous chaque chiffre clé ne dit plus que l’écart à l’ensemble des territoires.;territoires/index.html;Les territoires
+2026-12-11;item;Nouveautés;Dans Explorer, l’escalier du niveau de vie montre la dispersion selon les territoires.;explorer.html#qInegalites;Ouvrir dans Explorer
+2026-12-11;item;Nouveautés;Dans Croiser, le nuage de points porte une courbe lissée et nomme les territoires extrêmes.;croiser.html;Croiser
+2026-12-11;item;Nouveautés;Les groupes de la typologie des intercommunalités sont nommés par leur écart (« environ 7 fois moins dotés que toutes les intercommunalités réunies »).;explorer.html#qTypologie;Ouvrir dans Explorer
+2026-12-11;item;Nouveautés;Les groupes de niveau de vie sont dessinés du corail des plus modestes à l’indigo des plus aisés, chaque courbe nommée à son extrémité.;;
+2026-12-11;item;Nouveautés;Au pied de chaque page, le flux du journal et Bluesky permettent de suivre les mises à jour.;journal.html#suivre;Suivre
+2026-12-11;item;Correction;Deux hôpitaux avaient déclaré à la statistique des établissements (SAE 2023) des effectifs de psychologues sans rapport avec leurs autres personnels, sans doute une erreur de saisie. Ces deux déclarations sont écartées : les psychologues en psychiatrie hospitalière passent, pour la France, de 17,7 à 12,9 équivalents temps plein pour 100 000 habitants.;;
+2026-12-11;item;Données mises à jour;Extraction du répertoire RPPS du 10 décembre 2026.;;
+2026-12-08;titre;;Un nouvel accueil, et la palette indigo et corail;;
+2026-12-08;etiquette;;Nouveautés;;
+2026-12-08;accroche;;L’accueil change, et les cartes passent à la palette indigo et corail. Les chiffres ne changent pas.;;
+2026-12-08;item;Nouveautés;Une recherche, puis quatre manières de lire les mêmes données : la carte d’un indicateur, la place d’un territoire parmi les autres, deux indicateurs croisés, des territoires comparés.;index.html;L’accueil
+2026-12-08;item;Nouveautés;Les pages Territoires, Comparer, Offre de soins et Méthode s’ouvrent sur le même modèle.;;
+2026-12-08;item;Nouveautés;Indigo au-dessus de l’ensemble des territoires, corail en dessous, gris au milieu.;;

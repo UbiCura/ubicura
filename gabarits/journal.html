@@ -45,6 +45,7 @@
 {% if e.site %}
 <h4>Nouveautés et corrections</h4>
 <ul>{% for l in e.site %}<li>{{ l|liens }}</li>{% endfor %}</ul>
+{% if e.aide %}{{ aide_html|safe }}{% endif %}
 {% endif %}
 {% if e.indisponibles %}
 <p class="small">Sources indisponibles lors de cette mise à jour, {{ e.indisponibles|join(", ") }}. Le détail est sur la page <a href="{{ racine }}methode.html">Méthode, données et limites</a>.</p>

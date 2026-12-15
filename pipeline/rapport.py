@@ -99,12 +99,14 @@ def _tableau(df, colonnes, entetes, fmt=None, vide="", zero=None):
     return "\n".join(l)
 
 
-def _comment_lire(*phrases):
-    """Paragraphe « Comment lire », suivi des limites connues des données dans un paragraphe « À savoir » à part."""
+def _comment_lire(*phrases, titre: str = "Comment lire."):
+    """Paragraphe « Comment lire », suivi des limites connues des données dans un paragraphe « À savoir » à part. Le
+    titre peut nommer l'élément expliqué (« Comment lire le tableau. »), quand une section en explique plusieurs, chacun
+    sous le sien (lisibilité, point 3, validée le 13 décembre 2026)."""
     phrases = [p.strip() for p in phrases if p and p.strip()]
     lire = [p for p in phrases if not p.startswith(limites.A_SAVOIR)]
     savoir = [p[len(limites.A_SAVOIR):] for p in phrases if p.startswith(limites.A_SAVOIR)]
-    L = ["**Comment lire.** " + " ".join(lire), ""] if lire else []
+    L = [f"**{titre}** " + " ".join(lire), ""] if lire else []
     return L + (["**À savoir.** " + " ".join(savoir), ""] if savoir else [])
 
 
@@ -348,6 +350,31 @@ def _indice(v) -> str:
 
 
 # ---------------------------------------------------------------- sections
+def phrase_tete_professions(C: Contexte, t: pd.DataFrame) -> str:
+    """Phrase de tête de la question « Combien de professionnels, et où exercent-ils ? » (lisibilité, point 3, validée
+    le 13 décembre 2026) : la profession la plus nombreuse, avec son effectif et sa densité, puis la plus inégalement
+    répartie entre intercommunalités, avec son indice de Gini et la part des habitants dont l'intercommunalité n'en
+    compte aucun. Chaque chiffre est lu dans les lignes du tableau qu'elle précède, écrit comme lui ; aucun nom de
+    territoire (registre, règle 13)."""
+    t = t.dropna(subset=["effectif", "gini"])
+    if t.empty:
+        return ""
+    r = t.sort_values("effectif", ascending=False).iloc[0]
+    g = t.sort_values(["gini", "effectif"], ascending=[False, False]).iloc[0]
+    # l'unité écrite comme l'en-tête du tableau (entete_densite), « 10 000 » tenu par l'espace fine insécable
+    unite = C.unite(r["prof"]).replace(" 000", f"{AF.FINE}000")
+    s = (f"En France, les {pluriel(r['libelle'])} sont les plus nombreux : {nombre(r['effectif'])}, soit "
+         f"{C.dens_txt(r['prof'], r['densite'])} {unite}.")
+    if g["prof"] == r["prof"]:
+        return s + f" Ils sont aussi les plus inégalement répartis entre intercommunalités (indice de Gini {nombre(g['gini'], 2)})."
+    s += (f" Les {pluriel(g['libelle'])} sont les plus inégalement répartis entre intercommunalités (indice de Gini "
+          f"{nombre(g['gini'], 2)})")
+    sans = g.get("sans")
+    if sans is not None and np.isfinite(sans) and sans > 0:
+        s += f" : {pct(sans)} des habitants vivent dans une intercommunalité qui n'en compte aucun"
+    return s + "."
+
+
 def _panorama(C: Contexte, famille):
     L = []
     profs = [p for p in C.ids(famille) if p in C.ineg.index]
@@ -373,15 +400,16 @@ def _panorama(C: Contexte, famille):
     t["libelle_u"] = [C.lib_u(p, lib) for p, lib in zip(t["prof"], t["libelle"])]
     t["densite_u"] = [C.dens_txt(p, v) for p, v in zip(t["prof"], t["densite"])]
     titre = "Les professions de santé mentale" if famille == SM else "Les professions de santé"
-    L += [f"### {titre}", "",
+    # le résultat en une phrase, avant le tableau, tirée des mêmes lignes que lui (lisibilité, point 3, validée le
+    # 13 décembre 2026) ; chaque « Comment lire » sous l'élément qu'il explique : le tableau, la carte, les courbes
+    from .pages_domaine import MARQUE_TETE
+    tete = phrase_tete_professions(C, t)
+    L += [f"### {titre}", ""] + ([MARQUE_TETE, "", tete, ""] if tete else []) + [
           _tableau(t, ["libelle_u", "effectif", "densite_u", "un_pour", "gini", "sans"],
                    ["Profession", "Effectif en France", entete_densite(C, t["prof"]), "Soit un pour", "Inégalité (Gini)",
                     "Habitants sans ce professionnel dans leur intercommunalité"],
                    {"effectif": nombre, "gini": lambda v: nombre(v, 2), "sans": pct}, zero={"sans": "aucun habitant"}), ""]
     cle = "sm" if famille == SM else "sante"
-    L += graphique(f"carte_dep_{cle}") + graphique(f"tuiles_dep_{cle}") + graphique(f"multiples_{cle}")
-    L += graphique("lorenz_" + cle)
-    L += faire_varier("iFenConcentration", famille, "pour une autre profession, par département ou par mode d'exercice")
     if len(t):
         r = t.iloc[0]
         L += _comment_lire(
@@ -393,12 +421,27 @@ def _panorama(C: Contexte, famille):
             f"répartition des {pluriel(r['libelle'])} est {phrase_gini(r['gini'])}.",
             "La dernière colonne donne la part des habitants dont l'intercommunalité ne compte aucun professionnel "
             "de la catégorie. Cela ne veut pas dire qu'ils n'y ont pas accès, le plus proche peut exercer juste à "
-            "côté.",
+            "côté.", titre="Comment lire le tableau.")
+    L += graphique(f"carte_dep_{cle}")
+    if len(t):
+        L += _comment_lire(
             "Sur les cartes, un département reste en gris quand sa densité est entre 0,8 et 1,25 fois l'ensemble des "
             "départements, ou quand l'écart peut tenir au hasard : moins de 5 professionnels, ou un effectif que le "
             "hasard donnerait encore 95 fois sur 100 avec la densité de l'ensemble, comme sur les fiches. "
             "Un rond ocre marqué « ! » signale une donnée fragile, sans changer la couleur du "
-            "territoire.", limites.phrase_md(["mayotte"] + (["prof:pedopsychiatre"] if famille == SM else [])))
+            "territoire.", limites.phrase_md(["mayotte"] + (["prof:pedopsychiatre"] if famille == SM else [])),
+            titre="Comment lire la carte.")
+    L += graphique(f"tuiles_dep_{cle}") + graphique(f"multiples_{cle}")
+    L += graphique("lorenz_" + cle)
+    if len(t):
+        # la lecture des courbes décrit le calcul d'analyses.lorenz : intercommunalités rangées par densité
+        # croissante, parts cumulées des habitants en abscisse et des professionnels en ordonnée
+        L += _comment_lire(
+            "Chaque courbe range les intercommunalités de la moins dotée à la mieux dotée et cumule leurs parts "
+            "d'habitants et de professionnels : plus elle s'éloigne de la diagonale « répartition égale », plus la "
+            "répartition est inégale. L'indice de Gini, écrit à côté de chaque courbe et défini sous le tableau, "
+            "mesure cet écart.", titre="Comment lire les courbes.")
+    L += faire_varier("iFenConcentration", famille, "pour une autre profession, par département ou par mode d'exercice")
     if famille == SM:
         L += _qualifications(C) + _elargi(C)
     if specialites:
@@ -1653,8 +1696,105 @@ def _lieux(C: Contexte, famille):
         + _phrase_relecture(L) + _phrase_confirmation(L) + _phrase_sae(L, famille))
     L_ += _eloignement(C, L, famille)
     if famille == SM:
+        L_ += _menages_voiture(C)
         L_ += _complements_cmp(C, L)
     return L_
+
+
+INTERTITRE_VOITURE = "Les ménages sans voiture et le temps de route"
+
+
+def _menages_voiture(C):
+    """Ménages sans voiture selon le temps de route jusqu'aux structures (maquette validée le 12 décembre 2026),
+    repris sous la question des distances de la page Santé mentale (questions.FAMILLES, « suite »)."""
+    from . import menages_voiture as MV
+    M = C.R.get("menages_voiture")
+    if not M or MV.TYPES[0][0] not in M["types"]:
+        return []
+    T = MV.textes(M)
+    fr = M["france"]
+    plus = []
+    for t in M["types"].values():
+        lo = t["loin"]
+        plus += [f"**{t['lab']}.** {nombre(lo['communes'])} communes où plus de la moitié des habitants sont à plus de "
+                 f"30 minutes : {nombre(round(lo['sans'], -1))} ménages sans voiture, {pct(lo['sans'] / lo['men'])} de "
+                 f"leurs ménages ({pct(lo['hors_guyane'])} hors Guyane), et {pct(lo['p80'])} d'habitants de 80 ans et "
+                 f"plus, contre {pct(fr['p80'])} dans l'ensemble des communes.",
+                 _tableau(pd.DataFrame(t["lignes"]), ["tranche", "communes", "men", "sans", "part", "p80"],
+                          ["Temps de route médian de la commune", "Communes", "Ménages", "Ménages sans voiture",
+                           "Part sans voiture", "Part des 80 ans et plus"],
+                          {"communes": nombre, "men": lambda v: nombre(round(v)), "sans": lambda v: nombre(round(v)),
+                           "part": pct, "p80": pct})]
+    plus.append(f"Valeurs pour chaque type dans {MV.FICHIER}.")
+    return (["### " + INTERTITRE_VOITURE, "", T["resultat"], ""] + graphique("voiture_sm")
+            + _comment_lire(T["lire"], limites.A_SAVOIR + T["savoir"]) + _plus_loin(plus))
+
+
+INTERTITRE_JEUNES = "Les hospitalisations des jeunes pour geste auto-infligé"
+
+
+def _gestes_jeunes(C):
+    """Les hospitalisations des jeunes pour geste auto-infligé (maquette validée le 13 décembre 2026,
+    prototypes/gestes_jeunes_2026-12-13/), question #q12 de la page Santé mentale. Chaque « Comment lire » suit sa
+    figure ; les phrases sur les distances et le repère de la psychiatrie restent visibles sur la page (MARQUE_VISIBLE),
+    les tableaux vont dans les chiffres repliés."""
+    from . import gestes_jeunes as GJ
+    from . import regle_lien as RL
+    from .pages_domaine import MARQUE_VISIBLE
+    from .sources.gestes_jeunes import PAGES, SOURCE_DREES, SOURCE_ODISSE
+    J = C.R.get("gestes_jeunes")
+    if not J:
+        return []
+    T = GJ.textes(J)
+    a1, dep, cr = J["a1"], J["dep"], J["cr"]
+    sens = {"hausse": "hausse au-delà du hasard", "baisse": "baisse au-delà du hasard", "gris": "peut tenir au hasard"}
+
+    # Mayotte : un taux très bas, hors mesure, ne reste pas seul (relecture du 14 décembre 2026)
+    may = dep.loc[dep.index == "976"] if "976" in dep.index else dep.iloc[0:0]
+
+    def lecture(r):
+        if r.name == "976":
+            return "non mesurée, taux très bas, voir sous le tableau"
+        if r["sens"] != "nd":
+            return sens[r["sens"]]
+        return "non mesurée, effectif masqué" if r["masque"] else f"non mesurée, moins de {GJ.SEUIL} jeunes en {GJ.A0}"
+
+    def valeur(n, t):
+        return "masqué" if GJ.cinq(pd.Series([n])).iloc[0] else nombre(t, 1)
+
+    d = dep.sort_values("nom", key=lambda s: s.str.normalize("NFD"))
+    d = pd.DataFrame({"nom": d["nom"],
+                      "v0": [nombre(r.t0, 1) if r.sens != "nd" else (valeur(r.n0, r.t0) if r.n0 >= GJ.SEUIL or valeur(r.n0, r.t0) == "masqué"
+                                                                     else f"moins de {GJ.SEUIL} jeunes")
+                             for r in d.itertuples()],
+                      "v1": [valeur(r.n1, r.t1) for r in d.itertuples()],
+                      "ev": [GJ.signe(r.evol) if r.sens != "nd" else "non mesurée" for r in d.itertuples()],
+                      "lec": [lecture(r) for _, r in d.iterrows()]})
+    t_dep = _tableau(d, ["nom", "v0", "v1", "ev", "lec"],
+                     ["Département", f"{GJ.A0}, pour 100 000", f"{a1}, pour 100 000", "Évolution", "Lecture"])
+    c = pd.DataFrame({"lab": cr["lab"], "n": cr["n"], "rho": cr["rho"].map(GJ.rho_txt), "v": cr["v"],
+                      "rho_p": cr["rho_p"].map(GJ.rho_txt), "v_p": cr["v_p"]})
+    t_cr = _tableau(c, ["lab", "n", "rho", "v", "rho_p", "v_p"],
+                    ["Distance médiane au lieu le plus proche", "Départements", "Corrélation de rang", "Lecture",
+                     "À densité de population égale", "Lecture"], {"n": nombre})
+    note = (f"{RL.phrase_seuil()} La correction porte sur les {GJ.NOMBRES[len(cr)]} distances, fixées avant le calcul ; "
+            "les maisons des adolescents n’en font pas partie, leur recensement étant incomplet. Mayotte n’est pas "
+            "comprise dans les croisements entre départements. Avec la densité de population seule, la corrélation est "
+            f"de {GJ.rho_txt(J['rho_dens'][0])}.")
+    if len(may) and pd.notna(may["t1"].iloc[0]) and not GJ.cinq(may["n1"]).iloc[0]:
+        note += (f" À Mayotte, le taux de {a1} repose sur {nombre(may['n1'].iloc[0])} jeunes hospitalisés, très en dessous "
+                 "des autres départements ; la source n’en donne pas la raison, la population de Mayotte est estimée "
+                 "(voir ses limites) et son évolution n’est pas mesurée.")
+    sources = (f"Sources, [{SOURCE_DREES}]({PAGES['drees']}), [{SOURCE_ODISSE}]({PAGES['odisse']}), "
+               f"[DREES, Études et résultats n°{GJ.NB}1300]({PAGES['er1300']}), distances calculées par le site. "
+               f"Valeurs dans {GJ.FICHIER_FRANCE}, {GJ.FICHIER_DEPARTEMENTS} et {GJ.FICHIER_DISTANCES}.")
+    return (["#### " + INTERTITRE_JEUNES, "", T["resultat"], ""]
+            + graphique("jeunes_courbe_sm") + ["**Comment lire.** " + T["lire_c"], ""]
+            + graphique("jeunes_carte_sm") + ["**Comment lire.** " + T["lire_m"], ""]
+            + [MARQUE_VISIBLE, "", T["distance"], "", MARQUE_VISIBLE, "", T["repere"], ""]
+            + ["**À savoir.** " + T["savoir"], ""]
+            + _plus_loin(["**Évolution par département, par ordre alphabétique.**", t_dep,
+                          "**Taux des moins de 18 ans et distances, toutes les corrélations.**", t_cr, note, sources]))
 
 
 def _complements_cmp(C, L):
@@ -1977,7 +2117,9 @@ def _hopital(C: Contexte):
     if not sae:
         return []
     t = sae["table"]
-    defs = {d["id"]: d for d in sae["defs"]}
+    # les indicateurs de la SAE de ce tableau ; les formes de soins et le statut des lits ont leurs sections
+    # (_statut_lits, _hors_temps_plein, 12 décembre 2026)
+    defs = {d["id"]: d for d in sae["defs"] if d["id"] in {i[0] for i in config.SAE_INDICATEURS}}
     lignes = []
     for iid, d in defs.items():
         fr = t[(t["niveau"] == "FR") & (t["indicateur"] == iid)]
@@ -2102,6 +2244,90 @@ def _porte(C: Contexte, famille):
     L += _plus_loin(["Secteurs d'activité du RPPS regroupés en grands secteurs (libéral, hôpital public, établissement privé, "
                      "médico-social, centre de santé), par "
                      "intercommunalité, classes de densité de population retenues ici. Détails dans porte_offre.csv."])
+    return L
+
+
+def _statut_lits(C: Contexte):
+    """Qui porte l'hospitalisation à temps plein : lits de psychiatrie selon le statut de l'établissement, et part du
+    privé à but lucratif par département (maquette validée le 12 décembre 2026, prototypes/sae_2026-12-12/)."""
+    from .graphiques import STATUTS_LITS
+    sae = C.externes.get("sae")
+    st = (sae or {}).get("statut_lits")
+    if not isinstance(st, pd.DataFrame) or st.empty:
+        return []
+    t = sae["table"]
+    v = t[(t["niveau"] == "dep") & (t["indicateur"] == config.SAE_PART_PRIVE_LUCRATIF)].set_index("code")["valeur"]
+    tot = float(st.to_numpy().sum())
+    part = lambda x: f"{nombre(x, 1)} %"  # noqa: E731
+    fr = {k: float(st[k].sum()) for k in st.columns}
+    an = sae.get("annee", "")
+    L = ["### Qui porte l'hospitalisation à temps plein", "",
+         f"{part(100 * fr['prive_lucratif'] / tot)} des lits d'hospitalisation à temps plein en psychiatrie sont dans "
+         f"des établissements privés à but lucratif. Dans {int((v == 0).sum())} départements"
+         + (", Mayotte comprise," if v.get("976") == 0 else ",") + " aucun lit ne l'est ; "
+         f"dans {int((v > 50).sum())}, plus de la moitié.", ""]
+    L += graphique("statut_lits_sm") + graphique("carte_prive_lucratif_sm")
+    L += _comment_lire(
+        f"Lits d'hospitalisation à temps plein en psychiatrie déclarés à la statistique annuelle des établissements de "
+        f"santé (SAE, {an}), en psychiatrie des adultes, des enfants et adolescents et en milieu pénitentiaire, selon le "
+        "statut juridique de l'établissement. Une clinique accueille aussi des patients d'autres départements. Les "
+        "cliniques privées n'ont en général ni secteur ni centre médico-psychologique : la part dit qui porte "
+        "l'hospitalisation, pas l'offre de soins dans son ensemble. La carte donne un niveau, pas un écart.")
+    lignes = pd.DataFrame([{"statut": lab, "lits": fr[k], "part": 100 * fr[k] / tot}
+                           for k, lab, _c in STATUTS_LITS])
+    L += [_tableau(lignes, ["statut", "lits", "part"], ["Statut de l'établissement", "Lits à temps plein", "Part"],
+                   {"lits": nombre, "part": part}), ""]
+    L += _plus_loin([f"Source, DREES, Statistique annuelle des établissements de santé {an}, bordereau psychiatrie, "
+                     "lits d'hospitalisation à temps plein des lignes « total », statut juridique "
+                     "du fichier d'identification (public, privé à but lucratif, privé à but non lucratif). Licence "
+                     "Ouverte. Valeurs par département dans psychiatrie_hopital.csv (indicateur "
+                     f"{config.SAE_PART_PRIVE_LUCRATIF})."])
+    return L
+
+
+def note_had(an, present: bool) -> str:
+    """Note sur l'hospitalisation à domicile en psychiatrie, sortie du bordereau de la SAE à partir de 2024."""
+    if present:
+        return (f"À partir de la statistique de 2024, l'hospitalisation à domicile n'a plus de colonne dans ce "
+                f"bordereau : sa ligne s'arrêtera à {an}.")
+    return ("L'hospitalisation à domicile en psychiatrie n'est plus dans ce bordereau depuis la statistique de 2024, "
+            "d'après le guide de remplissage de la DREES : elle n'est pas montrée ici.")
+
+
+def _hors_temps_plein(C: Contexte):
+    """Soins de psychiatrie hors de l'hospitalisation à temps plein, France entière (maquette validée le
+    12 décembre 2026) : lits d'accueil, places et actes selon le lieu, tableau posé comme une figure."""
+    from .graphiques import lignes_formes
+    sae = C.externes.get("sae")
+    L0 = {r["id"]: r for r in lignes_formes(sae)}
+    if not L0:
+        return []
+    an = sae.get("annee", "")
+    cmp_, had, ex = L0.get("sae_actes_cmp"), L0.get("sae_had_psy"), next(iter(L0.values()))
+    tete = []
+    if cmp_:
+        tete.append(f"{nombre(cmp_['france'] / 1e6, 1)} millions d'actes de psychiatrie sont déclarés en centre "
+                    f"médico-psychologique, dans {cmp_['declarent']} départements sur {cmp_['sur']}")
+    if had:
+        tete.append(f"l'hospitalisation à domicile ne l'est que dans {had['declarent']}")
+    L = ["### Soins hors de l'hospitalisation à temps plein", "",
+         f"En {an}, " + " ; ".join(tete) + ".", ""]
+    L += graphique("formes_sm")
+    q1, q3 = nombre(ex["q1"], 1), nombre(ex["q3"], 1)
+    L += _comment_lire(
+        f"Lits, places et actes déclarés par les établissements à la statistique annuelle des établissements de santé "
+        f"(SAE, {an}), en psychiatrie des adultes et des enfants et adolescents, rapportés aux habitants du département "
+        f"de l'établissement. « La moitié entre {q1} et {q3} » : parmi les départements qui en déclarent, un quart est "
+        f"sous {q1} et un quart au-dessus de {q3}. Un département qui n'en déclare pas peut offrir ces soins sous une "
+        "autre forme. Un acte n'est pas un patient, et les formes ne s'additionnent pas.")
+    L += _plus_loin([f"Source, DREES, Statistique annuelle des établissements de santé {an}, bordereau psychiatrie, "
+                     "lignes de la psychiatrie générale et de la psychiatrie de l'enfant et de l'adolescent ; libellés "
+                     "et unités du guide de remplissage de la DREES. Licence Ouverte. Les actes « à domicile » "
+                     "comprennent les institutions qui en tiennent lieu, appartements protégés et familles d'accueil non "
+                     "sanitaires compris. Les actes aux urgences sont comptés avec la liaison dans les services de soins "
+                     "somatiques. Les actes de la ligne du milieu pénitentiaire, faits en détention, sont écartés. Les "
+                     "quartiles sont calculés sans Mayotte. " + note_had(an, bool(had)) + " Valeurs par "
+                     "département dans psychiatrie_hopital.csv, un indicateur par forme de soins."])
     return L
 
 
@@ -2420,7 +2646,7 @@ def _concordance(C: Contexte, ctxlab):
          f"absolue), et la médiane des corrélations vaut {nombre(t['rho'].median(), 2)}. Les indicateurs ne désignent "
          f"donc pas tous les mêmes départements, d'où l'intérêt de les lire côte à côte plutôt que d'en retenir un seul.",
          "",
-         _tableau(t, ["a", "b", "rho", "departements"], ["Indicateur", "Indicateur", "Corrélation de rang", "Départements"],
+         _tableau(t, ["a", "b", "rho", "departements"], ["Premier indicateur", "Second indicateur", "Corrélation de rang", "Départements"],
                   {"rho": lambda v: nombre(v, 2), "departements": nombre}), ""]
     L += _comment_lire("Une corrélation proche de 1 signifie que les deux indicateurs classent les départements de la "
                        "même façon, proche de 0 qu'ils n'ont pas de lien. Des indicateurs qui divergent mesurent des "
@@ -3186,6 +3412,7 @@ def ecrire(out, agg, ref, professions, insee, R, jour):
                  + [f"- {p}" for p in _en_bref_sm(C, ctxlab)] + [""]
                  + _groupe("L'offre de soins en santé mentale", intro_offre, _panorama(C, SM), rapport_bases.evolution(C, SM), _age(C, SM),
                            _hopital(C), _lieux(C, SM), _public_cible(C, SM), _modes(C, SM), _porte(C, SM),
+                           _statut_lits(C), _hors_temps_plein(C),
                            _exercice(C, SM),
                            cles=_cles(_cle_effectif(C, "psychologue"), _cle_effectif(C, "psychiatre"),
                                       _cle_structures(C, "lieu_cmp", "centres médico-psychologiques (CMP)"),
@@ -3198,7 +3425,8 @@ def ecrire(out, agg, ref, professions, insee, R, jour):
                            _vulnerabilite(C, ctxlab), _revenu(C, SM), rapport_bases.gwr_section(C), _retrait(C, SM),
                            cles=_cles(*(_cle_retrait(C, p) for p in CLES_RETRAIT[SM])))
                  + _recours(C, insee, ctxlab) + rapport_bases.ald(C, SM) + _besoins_spf(C, insee) + _enfance_handicap(C, SM)
-                 + rapport_bases.allocations(C, SM) + _quadrants(C, ctxlab) + rapport_bases.offre_besoin_carte(C, insee, ctxlab)
+                 + rapport_bases.allocations(C, SM) + _quadrants(C, ctxlab) + _gestes_jeunes(C)
+                 + rapport_bases.offre_besoin_carte(C, insee, ctxlab)
                  + _loi_inverse(C, ctxlab) + rapport_bases.indicateurs_entre_eux(C, ctxlab) + _croisements(C, ctxlab, SM)
                  + _groupe("Addictologie", "L'offre de soins en addictologie, le recours aux soins et les consommations, "
                            "réunis au même endroit.", _addictologie(C, insee, ctxlab), cles=_cles_addicto(C))

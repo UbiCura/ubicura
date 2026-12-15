@@ -24,9 +24,11 @@
   <div class="choix" aria-labelledby="f-th"><button type="button" data-g="th" data-v="" aria-pressed="true">Tous</button>{% for t in themes %}{% if t.a_venir %}<button type="button" disabled title="Aucune base intégrée pour l’instant">{{ t.nom }}, à venir</button>{% else %}<button type="button" data-g="th" data-v="{{ t.nom }}" aria-pressed="false">{{ t.nom }}</button>{% endif %}{% endfor %}</div>
   <span class="lib" id="f-niv">Niveau</span>
   <div class="choix" aria-labelledby="f-niv"><button type="button" data-g="niv" data-v="" aria-pressed="true">Tous</button>{% for v, l in [('France', 'France'), ('région', 'Région'), ('département', 'Département'), ('intercommunalité', 'Intercommunalité')] %}<button type="button" data-g="niv" data-v="{{ v }}" aria-pressed="false">{{ l }}</button>{% endfor %}</div>
+  {#- les sous-thèmes du domaine choisi, écrits par presentation/catalogue.js (lisibilité, point 5, 13 décembre 2026) ;
+      ils remplacent la ligne « Sous-thème : … · retirer » des portes d'entrée #}
+  <span class="lib" id="f-sous">Sous-thème</span>
+  <div class="choix" id="choix-sous" aria-labelledby="f-sous"><span class="aide">Choisissez un domaine pour voir ses sous-thèmes.</span></div>
 </div></details>
-{#- le sous-thème passé par un compteur (portes d'entrée, étape 5, maquette du 13 novembre 2026) #}
-<p class="compte-res" id="cat-sous" hidden>Sous-thème : <b></b> · <button type="button" class="lien-a">retirer</button></p>
 <p class="compte-res" id="cat-n" aria-live="polite" tabindex="-1"></p>
 <div id="cat-corps"><p class="discret">Chargement du catalogue…</p></div>
 <noscript><p>La recherche demande JavaScript. Tous les indicateurs sont aussi listés par domaine sur la page <a href="domaines.html">Domaines</a>.</p></noscript>

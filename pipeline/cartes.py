@@ -590,14 +590,16 @@ OUTRE_MER = ["971", "972", "973", "974", "976"]
 
 
 def carte_france(geoms: dict, rapports: dict, titre: str, largeur=560, legende=True, couleurs=None,
-                 legende_fn=None, suicide=False, reduction=1.0, gris=None) -> str:
+                 legende_fn=None, suicide=False, reduction=1.0, gris=None, infos=None, sans_signal=False) -> str:
     """Carte classique des départements, Hexagone et Corse, avec l'outre-mer en médaillons sous la carte. gris, les
-    départements dont l'écart peut tenir au hasard (au_hasard), laissés en gris ; None, sans cette règle."""
+    départements dont l'écart peut tenir au hasard (au_hasard), laissés en gris ; None, sans cette règle. infos, le
+    texte de l'infobulle de chaque département, à la place de l'indice d'une carte d'écart (carte de niveau).
+    sans_signal, sans le signal de Mayotte, qui porte sur ses densités : une part n'est pas une densité."""
     metro = {k: g for k, g in geoms.items() if k not in OUTRE_MER and g is not None}
     if not metro:
         return ""
     el, marques = [], []
-    sig = signaux(geoms, suicide)
+    sig = {} if sans_signal else signaux(geoms, suicide)
     groupes: dict = {}   # (libellé du signal, médaillon) -> géométries et projection, un contour et un symbole par groupe
 
     def dessine(gs, x0, y0, w, h):
@@ -610,8 +612,9 @@ def carte_france(geoms: dict, rapports: dict, titre: str, largeur=560, legende=T
                  else CLASSES[classe(rapports.get(code), code in (gris or ()))][1])
             d = _trace_relatif(_anneaux(g), lambda x, y: (x0 + (x - bx0) * k * s, y0 + (by1 - y) * s))
             r_ = rapports.get(code) if rapports else None
-            info = nom(code) + (f", indice {nombre(r_ * 100)} (ensemble = 100)" if r_ is not None and
-                                isinstance(r_, (int, float)) and math.isfinite(r_) else "")
+            info = (infos or {}).get(code) or nom(code) + (
+                f", indice {nombre(r_ * 100)} (ensemble = 100)" if r_ is not None and isinstance(r_, (int, float))
+                and math.isfinite(r_) else "")
             el.append(f'<path data-code="{escape(code)}" d="{d}" fill="{c}" fill-rule="evenodd" stroke="var(--contour, #FFFFFF)" '
                       f'stroke-width=".6"><title>{escape(info)}</title></path>')
             if code in sig:

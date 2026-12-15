@@ -10,6 +10,8 @@ pour servir aussi aux structures vérifiées plus tard.
    les établissements déclarent, par département et discipline, une seule source pour le numérateur et le dénominateur.
 4. Zones d'éloignement contiguës. Moran local des distances médianes par intercommunalité, correction de
    Benjamini-Hochberg (types du registre portant « zones »).
+5. Les psychiatres salariés du répertoire RPPS rapprochés, établissement par établissement, des temps plein déclarés à
+   la SAE (maquette « Les équipes des structures dans le répertoire RPPS », validée le 11 décembre 2026).
 """
 from __future__ import annotations
 
@@ -17,7 +19,7 @@ import numpy as np
 import pandas as pd
 
 from . import config, lieux_profil
-from .util import JOURNAL, log
+from .util import JOURNAL, entier_fr, log
 
 # niveaux de confirmation indépendants de FINESS et du ROR (pipeline/confirmation.py). « examinee » (vérification à la
 # main sans source officielle) n'en fait pas partie, par prudence.
@@ -219,6 +221,132 @@ def zones_eloignement(ctx_epci: pd.DataFrame | None, voisins: dict | None, rng=N
                                f"intercommunalités, Moran global {g['moran_global'].iloc[0]:.2f}".replace(".", ",")
                                for t, g in z.groupby("type_structure")))
     return z
+
+
+# types dont un numéro FINESS propre désigne une consultation ou un soin de jour, pour dire sous quel numéro les
+# psychiatres salariés sont déclarés
+TYPES_AMBULATOIRES = ("lieu_cmp", "lieu_cmp_adultes", "lieu_cmp_enfants", "lieu_cattp", "lieu_hdj_psy_adultes",
+                      "lieu_hdj_psy_enfants")
+PSYCHIATRES = ("psychiatre", "pedopsychiatre")
+LIEUX_ACTIVITE = {"site_hospitalier_sae": "sous le numéro d'un site hospitalier déclaré à la SAE",
+                  "numero_propre_structure": "sous le numéro propre d'un CMP, d'un CATTP ou d'un hôpital de jour",
+                  "numero_partage_structure": "sous un numéro que plusieurs CMP, CATTP ou hôpitaux de jour partagent",
+                  "autre_site": "sous un autre numéro"}
+
+
+# types montrés dans le tableau de la page méthode, dans cet ordre
+TYPES_EQUIPES = ("lieu_cmp_adultes", "lieu_cmp_enfants", "lieu_cattp", "lieu_hdj_psy_adultes", "lieu_hdj_psy_enfants",
+                 "lieu_hc_psy_adultes", "lieu_hc_psy_enfants")
+
+
+def equipes_structures(lieux_soins: pd.DataFrame) -> pd.DataFrame:
+    """Par type de structure, en France et par département : structures recensées, structures où le répertoire permet
+    la mesure (numéro FINESS propre, seule sous ce numéro dans sa commune, colonnes declares_* renseignées), et parmi
+    elles celles qui ont au moins un psychiatre (spécialité ordinale de psychiatrie ou de pédopsychiatrie), un
+    psychologue, un infirmier déclaré à leur adresse, ou aucun des trois. Lit lieux_soins.csv tel qu'il est écrit."""
+    t = lieux_soins[lieux_soins["type"].isin(TYPES_EQUIPES)]
+    num = {c: pd.to_numeric(t[c], errors="coerce") if c in t else pd.Series(np.nan, index=t.index)
+           for c in ("declares_psychiatre", "declares_pedopsychiatre", "declares_psychologue", "declares_infirmier")}
+    mes = num["declares_psychiatre"].notna()
+    psy = (num["declares_psychiatre"].fillna(0) + num["declares_pedopsychiatre"].fillna(0)) > 0
+    pso, inf = num["declares_psychologue"].fillna(0) > 0, num["declares_infirmier"].fillna(0) > 0
+    d = pd.DataFrame({"type": t["type"], "dep": t["dep"].astype(str), "mesurable": mes, "psy": mes & psy,
+                      "pso": mes & pso, "inf": mes & inf, "aucun": mes & ~psy & ~pso & ~inf})
+    lignes = []
+    for niv, g in (("fr", d.assign(code="FR")), ("dep", d.assign(code=d["dep"]))):
+        s = g.groupby(["code", "type"]).agg(structures=("mesurable", "size"), mesurables=("mesurable", "sum"),
+                                            avec_psychiatre=("psy", "sum"), sans_aucun_des_trois=("aucun", "sum"),
+                                            avec_psychologue=("pso", "sum"), avec_infirmier=("inf", "sum"))
+        lignes.append(s.reset_index().assign(niveau=niv))
+    out = pd.concat(lignes, ignore_index=True)
+    out["ordre"] = out["type"].map({k: i for i, k in enumerate(TYPES_EQUIPES)})
+    out = out.sort_values(["niveau", "code", "ordre"], key=lambda c: c.map({"fr": 0, "dep": 1}) if c.name == "niveau"
+                          else c).drop(columns="ordre")
+    cols = ["niveau", "code", "type", "structures", "mesurables", "avec_psychiatre", "sans_aucun_des_trois",
+            "avec_psychologue", "avec_infirmier"]
+    out = out[cols].reset_index(drop=True)
+    fr = out[(out["niveau"] == "fr") & (out["type"] == "lieu_cmp_adultes")]
+    if len(fr):
+        r = fr.iloc[0]
+        JOURNAL.controle("Équipes des structures dans le répertoire RPPS, CMP pour adultes",
+                         f"{entier_fr(r.mesurables)} mesurables sur {entier_fr(r.structures)}, "
+                         f"{entier_fr(r.avec_psychiatre)} avec au moins un psychiatre déclaré, "
+                         f"{entier_fr(r.sans_aucun_des_trois)} sans psychiatre, psychologue ni infirmier déclaré")
+    return out
+
+
+def equipes_etablissements(L: dict, act: pd.DataFrame | None, sae: dict | None,
+                           fin: pd.DataFrame | None) -> pd.DataFrame | None:
+    """Psychiatres salariés que le répertoire RPPS rattache à chaque établissement gestionnaire (entité juridique
+    actuelle de FINESS), face aux psychiatres salariés en temps plein qu'il déclare à la SAE (ligne totale, hors
+    internes). Une personne est rattachée à l'établissement quand son activité salariée est déclarée sous le numéro
+    d'un site de cet établissement dans FINESS ou d'un site qu'il déclare à la SAE. Personnes distinctes par
+    établissement ; la ligne « fr » compte chaque personne une fois. Les colonnes activites_* disent sous quel numéro
+    les activités sont déclarées. La même extraction du répertoire sert aux colonnes declares_* des structures."""
+    if act is None or not sae or not isinstance(sae.get("etp_psychiatres_sites"), pd.DataFrame):
+        return None
+    s = sae["etp_psychiatres_sites"].copy()
+    ej_fin = pd.Series(dtype=str)
+    if fin is not None and {"nofinesset", "nofinessej"} <= set(fin.columns):
+        ej_fin = fin.drop_duplicates("nofinesset").set_index("nofinesset")["nofinessej"]
+    # chaque site de la SAE ramené à son entité juridique actuelle dans FINESS, celle de la SAE sinon (fusions)
+    s["ej"] = pd.Series(s.index.map(ej_fin), index=s.index).fillna(s["ej_sae"]) if len(ej_fin) else s["ej_sae"]
+    etp = s.groupby("ej")[["etp_psychiatres", "etp_psychiatres_penitentiaire"]].sum(min_count=1)
+    etp = etp[etp["etp_psychiatres"] > 0]
+    site_ej = s.loc[s["ej"].isin(etp.index), "ej"]
+    a = act[act["prof"].astype(str).isin(PSYCHIATRES) & (act["mode"].astype(str) == "sal")]
+    a = a[["id", "finess"]].assign(finess=a["finess"].astype(str).str.strip())
+    ej_a = a["finess"].map(ej_fin) if len(ej_fin) else pd.Series(np.nan, index=a.index)
+    ej_a = ej_a.where(ej_a.isin(etp.index), a["finess"].map(site_ej))
+    a = a.assign(ej=ej_a)[ej_a.notna()].drop_duplicates(["id", "finess", "ej"])
+    lx = L.get("lieux") if L else None
+    pros = L.get("pros") if L else None
+    propres, partages = set(), set()
+    if isinstance(lx, pd.DataFrame) and "finess" in lx:
+        amb = lx[lx["type"].isin(TYPES_AMBULATOIRES) & lx["finess"].notna()]
+        part = (amb["lieu"].map(pros["partage_par"]) if isinstance(pros, pd.DataFrame) and "partage_par" in pros
+                else pd.Series(1, index=amb.index)).fillna(1)
+        propres = set(amb.loc[part == 1, "finess"].astype(str))
+        partages = set(amb.loc[part > 1, "finess"].astype(str)) - propres
+    sites_sae = set(s.index)
+    a["lieu_activite"] = np.select([a["finess"].isin(propres), a["finess"].isin(sites_sae), a["finess"].isin(partages)],
+                                   ["numero_propre_structure", "site_hospitalier_sae", "numero_partage_structure"],
+                                   "autre_site")
+    t = etp.join(a.groupby("ej")["id"].nunique().rename("psychiatres_rpps"), how="left")
+    t["psychiatres_rpps"] = t["psychiatres_rpps"].fillna(0).astype(int)
+    lieux_act = a.groupby(["ej", "lieu_activite"]).size().unstack(fill_value=0).reindex(columns=list(LIEUX_ACTIVITE),
+                                                                                         fill_value=0)
+    t = t.join(lieux_act.add_prefix("activites_"), how="left").fillna({f"activites_{k}": 0 for k in LIEUX_ACTIVITE})
+    t["personnes_par_temps_plein"] = t["psychiatres_rpps"] / t["etp_psychiatres"]
+    t["nom"] = s.groupby("ej")["nom_sae"].first().reindex(t.index)
+    t["dep_siege"] = s.groupby("ej")["dep_siege"].first().reindex(t.index)
+    t.index.name = "ej"
+    t = t.reset_index().assign(niveau="etablissement")
+    deux = int((a.groupby("id")["ej"].nunique() > 1).sum())
+    fr = {"niveau": "fr", "ej": "FR", "nom": "France", "annee_sae": sae.get("annee"),
+          "etp_psychiatres": t["etp_psychiatres"].sum(),
+          "etp_psychiatres_penitentiaire": t["etp_psychiatres_penitentiaire"].sum(),
+          "psychiatres_rpps": int(a["id"].nunique()), "psychiatres_dans_deux_etablissements_ou_plus": deux,
+          "personnes_par_temps_plein": t["personnes_par_temps_plein"].median(),
+          "personnes_par_temps_plein_q1": t["personnes_par_temps_plein"].quantile(.25),
+          "personnes_par_temps_plein_q3": t["personnes_par_temps_plein"].quantile(.75),
+          "etablissements": len(t), "etablissements_sans_psychiatre_rpps": int((t["psychiatres_rpps"] == 0).sum()),
+          "etp_etablissements_sans_psychiatre_rpps": t.loc[t["psychiatres_rpps"] == 0, "etp_psychiatres"].sum(),
+          **{f"activites_{k}": int(t[f"activites_{k}"].sum()) for k in LIEUX_ACTIVITE}}
+    out = pd.concat([pd.DataFrame([fr]), t], ignore_index=True)
+    for c in ["psychiatres_rpps", "psychiatres_dans_deux_etablissements_ou_plus", "etablissements",
+              "etablissements_sans_psychiatre_rpps"] + [f"activites_{k}" for k in LIEUX_ACTIVITE]:
+        out[c] = out[c].round().astype("Int64")
+    n_act = sum(fr[f"activites_{k}"] for k in LIEUX_ACTIVITE)
+    JOURNAL.controle("Psychiatres salariés du répertoire rapprochés des temps plein déclarés à la SAE, établissement par "
+                     "établissement",
+                     f"{entier_fr(len(t))} établissements, {entier_fr(round(fr['etp_psychiatres']))} temps plein, "
+                     f"{entier_fr(fr['psychiatres_rpps'])} personnes distinctes ({entier_fr(deux)} dans deux "
+                     f"établissements ou plus), {str(round(fr['personnes_par_temps_plein'], 2)).replace('.', ',')} personne par temps plein pour "
+                     f"l'établissement médian, {fr['etablissements_sans_psychiatre_rpps']} établissements sans psychiatre "
+                     "rattaché ; activités " + ", ".join(f"{round(100 * fr[f'activites_{k}'] / n_act)} % {v}"
+                                                       for k, v in LIEUX_ACTIVITE.items() if n_act))
+    return out
 
 
 def appliquer_tout(L: dict, ref, centres, ctx: dict | None, voisins, sae, rng) -> None:

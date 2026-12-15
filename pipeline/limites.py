@@ -46,8 +46,10 @@ def phrase_md(identifiants, code: str | None = None) -> str:
 # nom lisible de chaque limite, pour la page méthode
 NOMS = {"age_drees": "Âge des professionnels", "taux_depassement": "Dépassements d'honoraires facturés",
         "suicides": "Décès par suicide", "hospit_gestes_auto_infliges": "Hospitalisations pour geste auto-infligé",
+        "hospit_gestes_auto_infliges_moins18": "Hospitalisations pour geste auto-infligé, moins de 18 ans",
         "urgences_gestes_auto_infliges": "Passages aux urgences pour geste auto-infligé",
-        "prof:infirmier": "Infirmiers", "prof:psychiatre": "Psychiatres, lieu d'exercice", "prof:pedopsychiatre": "Pédopsychiatres, définition",
+        "prof:infirmier": "Infirmiers", "perimetre_elargi": "Santé mentale, périmètre élargi",
+        "prof:esm_infirmier": "Infirmiers des établissements psychiatriques (périmètre élargi)", "prof:psychiatre": "Psychiatres, lieu d'exercice", "prof:pedopsychiatre": "Pédopsychiatres, définition",
         "prof:psychologue": "Psychologues", "route": "Temps de trajet par la route",
         "sae": "Psychiatrie à l'hôpital (SAE)", "ald": "Affections de longue durée",
         "sae_etp_psychologues": "Psychologues à l'hôpital, déclarations écartées (SAE)",
@@ -137,12 +139,17 @@ def completer(extra: dict | None) -> None:
                 config.LIMITES_COURT[k] = extra[k]["court"]
     for k, L in (extra or {}).items():
         if k not in config.LIMITES:
-            config.LIMITES[k] = {c: L[c] for c in ("risque", "texte", "sources") if c in L} | (
+            config.LIMITES[k] = {c: L[c] for c in ("risque", "texte", "sources", "nom") if c in L and L[c] != k} | (
                 {"territoires": L["territoires"]} if L.get("territoires") else {})
-            NOMS.setdefault(k, L.get("nom") or k)
+
+
+def nom(k: str) -> str:
+    """Nom lisible d'une limite : celui de NOMS, sinon celui qu'elle porte (limites posées à l'exécution, lits sans
+    activité de la SAE, 15 décembre 2026), sinon sa clé."""
+    return NOMS.get(k) or (config.LIMITES.get(k) or {}).get("nom") or k
 
 
 def tableau() -> list[dict]:
     """Une ligne par limite, pour la page méthode."""
-    return [{"cle": NOMS.get(k, k), "risque": L["risque"], "texte": L["texte"],
+    return [{"cle": nom(k), "risque": L["risque"], "texte": L["texte"],
              "sources": [{"titre": t, "url": u} for t, u in L["sources"]]} for k, L in config.LIMITES.items()]

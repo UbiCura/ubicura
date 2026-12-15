@@ -30,7 +30,7 @@ import pandas as pd
 RACINE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RACINE))
 
-from pipeline import regle_lien  # noqa: E402
+from pipeline import config, regle_lien  # noqa: E402
 from pipeline.lecture import nombre, pct, un_pour  # noqa: E402
 
 RAPPORTS = {"sm": "rapport_sante_mentale.md", "s": "rapport_sante.md"}
@@ -226,14 +226,19 @@ def evolution(V, C):
     """Évolution de la densité de psychiatres depuis 2016, en France et départements en baisse."""
     e = V.csv("evolution_offre_resume")
     fr = e[(e["niveau"] == "FR") & (e["prof"] == "psychiatre")].iloc[0]
-    dep = e[(e["niveau"] == "dep") & (e["prof"] == "psychiatre")]["evolution_densite"].dropna()
+    g = e[(e["niveau"] == "dep") & (e["prof"] == "psychiatre")]
+    dep = g.set_index("code")["evolution_densite"].dropna() if "code" in g.columns else g["evolution_densite"].dropna()
+    # règle du 11 décembre 2026, écrite ici sans reprendre le code : en baisse au-delà de 1 %
+    # (config.SEUIL_BAISSE_DENSITE), hors départements écartés des croisements (Mayotte)
+    dep = dep[~dep.index.astype(str).isin(config.DEPARTEMENTS_EXCLUS_CROISEMENTS)]
     s = phrase(V, "sm", r"^- D'après les séries de la DREES, de \d+ à \d+, la densité de psychiatres")
     if s:
         ev = fr["evolution_densite"]
         C.egal("SM, En bref, évolution", f"{'a augmenté' if ev > 0 else 'a baissé'} de {f(abs(ev) * 100, 1)} %", s,
                "évolution en France")
-        C.egal("SM, En bref, évolution", f"baissé dans {f((dep < 0).sum())} départements sur {f(len(dep))}", s,
-               "départements en baisse")
+        C.egal("SM, En bref, évolution",
+               f"baissé de plus de 1 % dans {f((dep < config.SEUIL_BAISSE_DENSITE).sum())} départements sur {f(len(dep))}",
+               s, "départements en baisse")
 
 
 def _corr(V, niv, prof, var, fichier="correlations_contexte"):

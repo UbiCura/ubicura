@@ -268,6 +268,11 @@
     const ts = [...svg.querySelectorAll("text")].filter(t => t.textContent.trim()).map(t => ({ t, r: t.getBoundingClientRect() })).filter(o => o.r.width > 0);
     for (let i = 0; i < ts.length; i++) for (let j = i + 1; j < ts.length; j++) {
       const a = ts[i].r, b = ts[j].r;
+      // un libellé et son halo (copie aria-hidden de la couleur du fond, dessinée dessous au même point, figure des
+      // ménages sans voiture) ne sont qu'un texte (contrôle complet du 14 décembre 2026)
+      const halo = (ts[i].t.getAttribute("aria-hidden") === "true") !== (ts[j].t.getAttribute("aria-hidden") === "true")
+        && ts[i].t.textContent === ts[j].t.textContent && Math.abs(a.left - b.left) < .5 && Math.abs(a.top - b.top) < .5;
+      if (halo) continue;
       const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left), oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
       if (ox > 0 && oy > 1)
         sortie.defauts.push("figure, chevauchement « " + ts[i].t.textContent.trim().slice(0, 25) + " » / « " + ts[j].t.textContent.trim().slice(0, 25) + " »");
@@ -636,6 +641,10 @@
     document.querySelectorAll("body *").forEach(el => {
       if (el.closest("svg,script,style,template,noscript,pre#controle-finition,input,select,textarea") || !getComputedStyle(el).display.startsWith("inline")) return;
       if (!/^\s*\d/.test(el.textContent) || !vis(el) || cache(el)) return;
+      // un intitulé écrit devant la valeur par le style (« Taux » des cellules au téléphone, data-l::before) la sépare
+      // du chiffre qui précède (contrôle complet du 14 décembre 2026, tableau des soins hors du temps plein)
+      const avant = getComputedStyle(el, "::before").content;
+      if (avant && !["none", "normal", '""', "''"].includes(avant)) return;
       const blk = bloc(el.parentElement || el), tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       tw.currentNode = el;
       let t = tw.previousNode();

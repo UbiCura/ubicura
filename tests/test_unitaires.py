@@ -984,14 +984,28 @@ def test_sae_declarations_aberrantes_ecartees():
     deps_ab = {fi[:3] if fi.startswith("97") else fi[:2] for fi in ab["FI"]}
     dep = psy[psy["niveau"] == "dep"].set_index("code")
     assert all(pd.isna(dep.at[d, "valeur"]) for d in deps_ab), dep.loc[sorted(deps_ab)]
-    # seules les lignes fautives sont écartées : les autres lignes du même établissement restent comptées
-    tot = pd.to_numeric(p.loc[p["DIS"] == "TOT", "ETP_PSY"], errors="coerce").sum()
+    # seules les lignes fautives sont écartées : les autres lignes du même établissement restent comptées ; la France
+    # est la somme des départements du référentiel (la SAE 2025 compte le CH François Dunan de Saint-Pierre-et-Miquelon,
+    # collectivité hors du référentiel, 2 ETP)
+    ident = pd.read_csv(config.BRUT / "sae" / "id.csv", sep=";", encoding="latin-1", low_memory=False, dtype=str)
+    ident.columns = [c.lower() for c in ident.columns]
+    dep_fi = ident.drop_duplicates("fi").set_index("fi")["dep"].str.strip().replace(config.SAE_DEPARTEMENTS_OUTRE_MER)
+    dans_ref = p["FI"].map(dep_fi).isin(set(ref.deps["code"]))
+    tot = pd.to_numeric(p.loc[(p["DIS"] == "TOT") & dans_ref, "ETP_PSY"], errors="coerce").sum()
     fr = psy[psy["niveau"] == "FR"].iloc[0]
     assert abs(fr["nombre"] - (tot - ab["ETP_PSY"].astype(float).sum())) < 0.5, (fr["nombre"], tot)
-    for iid, g in t[t["niveau"] == "dep"].groupby("indicateur"):
+    # plafond relevé pour trois formes seulement, leur écart vérifié établissement par établissement (12 décembre 2026)
+    assert set(config.SAE_ECART_MEDIANE_VERIFIE) <= {f[0] for f in config.SAE_FORMES}
+    assert all(len(r) > 40 for _x, r in config.SAE_ECART_MEDIANE_VERIFIE.values()), "chaque plafond dit sa raison"
+    for iid, g in t[(t["niveau"] == "dep") & (t["indicateur"] != config.SAE_PART_PRIVE_LUCRATIF)].groupby("indicateur"):
         v = g["valeur"].dropna()
-        assert v.max() <= 10 * v.median(), (iid, g.loc[v.idxmax()].to_dict())
+        assert v.max() <= sae_src.plafond_ecart(iid) * v.median(), (iid, g.loc[v.idxmax()].to_dict())
     L = config.LIMITES.get("sae_etp_psychologues")
+    if not len(ab):
+        # SAE 2025 : Digne (37 ETP) et Limoges (42 ETP) déclarent des psychologues en rapport avec leurs autres
+        # personnels, rien n'est écarté et aucune limite n'est écrite
+        assert not L or not L.get("territoires"), L
+        return
     assert L and set(L["territoires"]) == deps_ab, L
     assert all(str(r).split()[-1].title()[:5] in L["texte"] for r in ab["RS"]), L
     assert "sae_etp_psychologues" in config.LIMITES_COURT, "la ligne courte (fiches, atlas, catalogue) le dit aussi"
@@ -2464,12 +2478,19 @@ def test_trajets_service_debit_et_reprise():
         assert False
     except RuntimeError:
         pass
-    assert s.erreurs == 6 and [d for d in attentes if d > 0.25] == [1, 2, 4, 8, 16, 32]
-    try:
-        s.isochrone(2.0, 47.0, 15)
-        assert False
-    except trajets.TropDErreurs:
-        assert s.erreurs == 7
+    # une isochrone refusée six fois compte une erreur (les six réponses 503 sont des pannes, 14 décembre 2026)
+    assert s.erreurs == 1 and s.pannes == 6 and [d for d in attentes if d > 0.25] == [1, 2, 4, 8, 16, 32]
+    echecs = 1
+    while True:
+        try:
+            s.isochrone(2.0, 47.0, 15)
+            assert False
+        except trajets.TropDErreurs:
+            break
+        except RuntimeError:
+            echecs += 1
+    # 7 erreurs sur 342 appels (2,05 %) : le service en panne arrête le calcul à la septième isochrone refusée
+    assert echecs == 6 and s.erreurs == 7, (echecs, s.erreurs, s.appels)
     assert "7 en erreur" in trajets.controle_appels({"appels": s.appels, "erreurs": s.erreurs})
 
 
@@ -3793,7 +3814,8 @@ def test_manques_sae():
     # « À savoir » presque identiques s'empilaient dans la fiche de Limoges Métropole, remarque du 30 octobre 2026)
     assert list(sortie["limites"]) == ["manque_sae"] and sortie["limites"]["manque_sae"]["court"]
     terr = sortie["limites"]["manque_sae"]["territoires"]
-    assert "75" not in terr and "les CATTP (6 déclarés, aucun inscrit)" in terr["87"]
+    # nombre déclaré lu dans la SAE en cache (6 en 2023, 9 en 2025)
+    assert "75" not in terr and f"les CATTP ({int(dep.at['87', 'declarees'])} déclarés, aucun inscrit)" in terr["87"]
     # régions sous « reg: », la Guyane (région 03) ne se confond pas avec l'Allier (département 03)
     assert "reg:03" in terr and "CATTP" in terr["reg:03"] and "03" not in terr
     t68 = terr["68"]
@@ -4677,16 +4699,14 @@ def test_etat_des_taches():
     import etat_taches as E
     lignes = E.etats()
     assert [l["tache"] for l in lignes] == ["Relève du courrier", "Statistiques", "Veille des bases",
-                                            "Mémoire du RPPS", "Archive mensuelle du RPPS", "Place sur le disque"]
+                                            "Mémoire du RPPS", "Archive hebdomadaire du RPPS", "Place sur le disque"]
     assert all(l["etat"] in ("bien", "à regarder", "en panne") and l["detail"] for l in lignes)
     assert E._etat("rpps", None) == "en panne" and E._etat("rpps", 3) == "bien"
     assert E._etat("rpps", 10) == "à regarder" and E._etat("rpps", 20) == "en panne"
-    # l'archive du mois précédent reste juste tant que le RPPS du mois n'a pas été lu (1er décembre 2026)
-    arch = next(l for l in lignes if l["tache"] == "Archive mensuelle du RPPS")
+    # une archive par semaine (12 décembre 2026) : mêmes délais que les photographies
+    arch = next(l for l in lignes if l["tache"] == "Archive hebdomadaire du RPPS")
     if arch["quand"] is not None:
-        aujourdhui = dt.date.today()
-        ecart = (aujourdhui.year - arch["quand"].year) * 12 + aujourdhui.month - arch["quand"].month
-        assert (arch["etat"] == "bien") == (ecart <= 1), arch
+        assert arch["etat"] == E._etat("rpps", (dt.datetime.now() - arch["quand"]).total_seconds() / 86400), arch
 
 
 def test_ponctuation_des_liens_caches_a_l_impression():
@@ -5126,8 +5146,9 @@ def test_lieux_soins_csv_memes_taux_que_le_site():
                 if f"lieux_{tp}" in cn:
                     ok = np.isclose(v[f"pour_100000_{tp}"], cn[f"lieux_{tp}"].reindex(v.index), rtol=1e-4, equal_nan=True)
                     assert ok.all(), f"{niv}, {tp} : le fichier publié diffère du site en {(~ok).sum()} territoires"
-            vide = v["taux_non_publies"].fillna("").astype(str) != ""
-            assert set(v.index[vide]) == set(mq["code"]), f"{niv} : colonne taux_non_publies incomplète"
+            # raison de la SAE seulement (la part du public inconnue, à Mayotte, a sa propre raison, 14 décembre 2026)
+            sae = v["taux_non_publies"].fillna("").astype(str).str.contains(lieux.MOTIF_NON_PUBLIE, regex=False)
+            assert set(v.index[sae]) == set(mq["code"]), f"{niv} : colonne taux_non_publies incomplète"
 
 
 def test_sans_caractere_de_controle():
@@ -7045,6 +7066,101 @@ def test_reseaux_suivre():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def test_fenetre_appels_reseau_en_fond():
+    """La fenêtre du courrier se figeait sur « Photographier maintenant » (14 décembre 2026 : Zenodo a mis 74 secondes
+    à répondre une erreur 500) et à chaque envoi programmé : un travail qui attend le réseau tourne hors de la boucle
+    de la fenêtre, qui reprend la main tout de suite ; la suite (rafraîchir) est rappelée par la boucle, avec le
+    résultat ou l'erreur, et un second lancement pendant le premier est refusé."""
+    import time as _t
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    from outils import statistiques as s
+
+    class Racine:
+        def __init__(self):
+            self.rappels = []
+
+        def after(self, ms, f):
+            self.rappels.append(f)
+
+    def pomper(r, fini, limite=5.0):
+        t0 = _t.monotonic()
+        while not fini() and _t.monotonic() - t0 < limite:
+            while r.rappels:
+                r.rappels.pop(0)()
+            _t.sleep(0.02)
+
+    r, recu = Racine(), []
+    t0 = _t.monotonic()
+    assert s.en_fond(r, lambda: (_t.sleep(0.3), 42)[1], lambda res, err: recu.append((res, err))) is True
+    assert _t.monotonic() - t0 < 0.1 and recu == []
+    # second lancement pendant le premier, refusé
+    assert s.en_fond(r, lambda: 1, lambda res, err: recu.append("second")) is False
+    pomper(r, lambda: recu)
+    assert recu == [(42, None)], recu
+    recu.clear()
+
+    def panne():
+        raise RuntimeError("code 500")
+
+    assert s.en_fond(r, panne, lambda res, err: recu.append((res, str(err)))) is True
+    pomper(r, lambda: recu)
+    assert recu == [(None, "code 500")], recu
+
+
+def test_fenetre_releve_hors_de_la_boucle():
+    """La fenêtre du courrier s'est encore figée le 15 décembre 2026 (Windows l'a déclarée bloquée à 10 h 38) :
+    « Relever maintenant » lisait la boîte puis prenait la photographie des statistiques dans la boucle de la fenêtre.
+    Dans la fenêtre, la relève, l'envoi des messages programmés et la photographie ne s'appellent que par en_fond."""
+    import inspect
+    import re as _re
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    from outils import messagerie, statistiques
+    for module, fonction in ((messagerie, messagerie.cmd_boite), (statistiques, statistiques.onglet)):
+        for ligne in inspect.getsource(fonction).splitlines():
+            if _re.search(r"\b(cmd_relever|cmd_envoyer_programmes|photographier|photographier_du_jour)\(", ligne) \
+                    and not ligne.lstrip().startswith(("def ", "#")):
+                assert "en_fond(" in ligne, f"{module.__name__} : appel au réseau dans la boucle de la fenêtre, {ligne.strip()}"
+
+
+def test_photographies_simultanees_une_a_la_fois():
+    """La relève, l'envoi des messages programmés et le bouton peuvent prendre la photographie du jour en même temps,
+    chacun dans son fil : elles passent l'une après l'autre, et le fichier du jour reste lisible."""
+    import json as _json
+    import shutil
+    import tempfile
+    import threading
+    import time as _t
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    from outils import statistiques as s
+    avant = s.DOSSIER
+    tmp = Path(tempfile.mkdtemp(prefix="stats_"))
+    en_meme_temps = {"n": 0, "max": 0}
+    verrou = threading.Lock()
+
+    def lente():
+        with verrou:
+            en_meme_temps["n"] += 1
+            en_meme_temps["max"] = max(en_meme_temps["max"], en_meme_temps["n"])
+        _t.sleep(0.2)
+        with verrou:
+            en_meme_temps["n"] -= 1
+        return {"valeur": 1}
+    try:
+        s.DOSSIER = tmp
+        fils = [threading.Thread(target=s.photographier, kwargs={"forcer": True, "sources": {"bluesky": lente}})
+                for _ in range(3)]
+        for f in fils:
+            f.start()
+        for f in fils:
+            f.join()
+        assert en_meme_temps["max"] == 1, en_meme_temps
+        import datetime as dt
+        assert _json.loads(s.fichier(dt.date.today()).read_text(encoding="utf-8"))["sources"]["bluesky"]["ok"]
+    finally:
+        s.DOSSIER = avant
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def test_statistiques_photographie():
     """Onglet « Statistiques » (demande du 29 octobre 2026), photographie du jour sur les vraies sources
     publiques, dans un dossier temporaire. Une seule par jour sans forcer, une source en échec n'arrête pas les autres,
@@ -7597,7 +7713,9 @@ def test_pages_domaine_questions_dans_les_rapports():
             assert intertitre in secs, (rapport, intertitre)
             m = P.morceaux(secs[intertitre], figs)
             assert m["resultat"].strip(), (rapport, intertitre)
-            assert m["figures"] and all((r / "graphiques" / f"{x}.svg").exists() for x in m["figures"]), (rapport, intertitre)
+            # une figure est un SVG, ou un tableau-figure écrit en HTML (formes_sm, 13 décembre 2026)
+            assert m["figures"] and all((r / "graphiques" / f"{x}.svg").exists() or (r / "graphiques" / f"{x}.html").exists()
+                                        for x in m["figures"]), (rapport, intertitre)
             assert all(b.startswith(("**À savoir", '<div class="sources-note"')) for b in m["savoir"])
             assert not any(b.startswith("**À savoir.**") for b in m["reste"])
 
@@ -11433,6 +11551,20 @@ def test_etendue_des_donnees_chiffres():
               f"Le résultat de {n_ctrl} contrôles de cohérence"):
         assert p in t, p
         verifie.append(p)
+    # psychiatres salariés du répertoire rapprochés des temps plein de la SAE (équipes des structures, 12 décembre
+    # 2026), recalculés sur le fichier publié des établissements
+    eq = lire("rpps_equipes_etablissements.csv")
+    if eq:
+        fr_eq = next(r for r in eq if r["niveau"] == "fr")
+        et_eq = [r for r in eq if r["niveau"] == "etablissement"]
+        nb = lambda v: f"{round(f(v)):,}".replace(",", " ")  # noqa: E731
+        ratio = med([f(r["psychiatres_rpps"]) / f(r["etp_psychiatres"]) for r in et_eq])
+        p = (f"temps plein que {len(et_eq)} établissements déclarent à la SAE ")
+        assert p in t, p
+        q = (f" : {nb(fr_eq['psychiatres_rpps'])} personnes pour {nb(fr_eq['etp_psychiatres'])} temps plein, "
+             f"{ratio:.2f} personne par temps plein pour l’établissement médian").replace(".", ",")
+        assert q in t, q
+        verifie += [p, q]
 
     # les données annoncées, celles de la page À venir
     av = (site / "a-venir.html").read_text(encoding="utf-8")
@@ -12548,8 +12680,8 @@ def test_explorer_renvois_et_fenetre_partie_dans_croiser():
     for q in QQ.EXPLORER:
         assert ex.count("{{ qx.%s }}" % q) >= 2 and f'{{{{ renvoi("{q}") }}}}' in ex, q
     r = QQ.renvois_explorer()
-    assert [(f, k) for f, k, _u in r["qInegalites"]] == [("sm", 1), ("sm", 3), ("sm", 6), ("sante", 1), ("sante", 3), ("sante", 6)]
-    assert [(f, k) for f, k, _u in r["qCroisements"]] == [("sm", 7), ("sante", 7)]
+    assert [(f, k) for f, k, _u, _t in r["qInegalites"]] == [("sm", 1), ("sm", 3), ("sm", 6), ("sante", 1), ("sante", 3), ("sante", 6)]
+    assert [(f, k) for f, k, _u, _t in r["qCroisements"]] == [("sm", 7), ("sante", 7)]
     assert "qTypologie" not in r and "qTraj" not in r
     assert ex.count("Voir cette profession sur la carte de l'atlas") == 2 and 'id="cxVersAtlas"' in ex
     assert 'id="cxFenNuage"' not in ex and "data-moteur" not in ex and 'id="cxCroiser"' in ex and 'location.replace("{{ racine }}croiser.html#' in ex
@@ -12561,7 +12693,8 @@ def test_explorer_renvois_et_fenetre_partie_dans_croiser():
     if page.exists() and 'id="cxCroiser"' in page.read_text(encoding="utf-8"):
         h = page.read_text(encoding="utf-8")
         assert "{{" not in h and len(re.findall(r'<p class="renvois-q">', h)) == 5
-        assert 'href="domaine/sante-mentale.html#q1">Santé mentale, question&nbsp;1</a>' in h
+        # renvois nommés par le titre de leur question (lisibilité, point 6, 13 décembre 2026)
+        assert 'href="domaine/sante-mentale.html#q1">Combien de professionnels' in h and "question&nbsp;1</a>" not in h
 
 
 def test_groupe_repete_pas_dans_un_nom_compose():
@@ -12730,9 +12863,13 @@ def test_croiser_sur_la_grille_commune_et_renvois_d_explorer():
         for m in re.finditer(r"(?<![\w.-])main(?:\.[\w-]+)*\{[^}]*?max-width:(\d+)px", f.read_text(encoding="utf-8")):
             assert int(m.group(1)) <= 1264, (f.name, m.group(0))
     ex = (g / "explorer.html").read_text(encoding="utf-8")
-    assert ("@media (max-width:700px){.renvois-q{display:flex;flex-direction:column;align-items:flex-start}"
-            ".renvois-q .lib{display:block}.renvois-q .sep{display:none}.renvois-q a{display:inline-flex;align-items:center;"
-            "min-height:44px}}") in ex
+    # renvois nommés par leur titre depuis la lisibilité (13 décembre 2026) : la règle du téléphone garde un renvoi par
+    # ligne au même bord et la cible de 44 px
+    tel = re.search(r"@media \(max-width:700px\)\{(\.renvois-q\{.*?)\}\}", ex)
+    assert tel, "règle des renvois au téléphone absente"
+    for r in (".renvois-q{display:flex;flex-direction:column;align-items:flex-start}", ".renvois-q .lib{display:block}",
+              ".renvois-q .sep{display:none}", "min-height:44px"):
+        assert r in tel.group(1), r
     cf = (config.RACINE / "outils" / "controle_finition.js").read_text(encoding="utf-8")
     assert "contenu plus large que la grille commune" in cf and "renvois mal répartis au téléphone" in cf
 
@@ -14477,7 +14614,7 @@ def test_offre_reponse_identique_a_la_page_de_domaine():
     from pipeline import questions as QQ
     dom = config.RACINE / "site" / "domaine"
     t = (dom / "offre-de-soins.html").read_text(encoding="utf-8")
-    items = re.findall(r'<li><a class="q" href="([\w-]+\.html)#(q\d+)">.*?</a>(.*?)</li>', t, re.S)
+    items = re.findall(r'<li><a class="q" href="([\w-]+\.html)#(q\d+[ab]?)">.*?</a>(.*?)</li>', t, re.S)
     assert len(items) >= 15, len(items)
     pages = {}
     decrits = 0
@@ -14489,12 +14626,14 @@ def test_offre_reponse_identique_a_la_page_de_domaine():
         if m:
             rep = m.group(1)
             assert rep and rep in art, (page, qid)
-            assert ("aide-numeros" in rep) == bool(re.search(r"suicid", re.sub(r'<p class="aide-numeros".*?</p>', "", rep), re.I)), (page, qid)
+            assert ("aide-numeros" in rep) == bool(re.search(r"suicid|auto-.?inflig", re.sub(r'<p class="aide-numeros".*?</p>', "", rep), re.I)), (page, qid)
         else:
             assert f'<p class="r decrit">{QQ.REPONSE_TABLEAU}</p>' in reste, (page, qid)
             assert "<table" in art, (page, qid)
             decrits += 1
-    assert decrits == 2
+    # depuis la lisibilité (13 décembre 2026), la question 1 a sa phrase de tête calculée : plus aucune réponse n'est
+    # un tableau décrit (test_phrase_tete_q1_egale_tableau)
+    assert decrits == 0
 
 
 def test_methode_quatre_entrees():
@@ -14516,6 +14655,75 @@ def test_methode_quatre_entrees():
               "methode-fichiers.html", "methode-citer.html"):
         assert f'href="{p}"' in t, p
         assert 'class="portes-m"' not in (site / p).read_text(encoding="utf-8"), p
+
+
+def test_equipes_structures():
+    """Équipes des structures dans le répertoire RPPS (validé le 11 décembre 2026), sur la liste des structures
+    en cache : une structure est mesurable quand ses colonnes declares_* sont renseignées ; les comptes ne dépassent
+    jamais les structures mesurables, ni celles-ci les structures recensées ; les départements refont la France ; le
+    fichier publié est celui que la fonction recalcule (un seul endroit pour ces chiffres)."""
+    import pandas as pd
+    from pipeline import structures_analyses as SA
+    d = _dernier_resultats()
+    l = _csv(d, "lieux_soins.csv", dtype=str)
+    e = SA.equipes_structures(l)
+    fr = e[e["niveau"] == "fr"].set_index("type")
+    assert list(fr.index) == list(SA.TYPES_EQUIPES)
+    cmp_a = l[l["type"] == "lieu_cmp_adultes"]
+    assert fr.at["lieu_cmp_adultes", "structures"] == len(cmp_a)
+    assert fr.at["lieu_cmp_adultes", "mesurables"] == pd.to_numeric(cmp_a["declares_psychiatre"], errors="coerce").notna().sum()
+    for c in ("avec_psychiatre", "sans_aucun_des_trois", "avec_psychologue", "avec_infirmier"):
+        assert (e[c] <= e["mesurables"]).all(), c
+    assert (e["mesurables"] <= e["structures"]).all()
+    # une structure sans aucun des trois n'en a aucun : les deux comptes ne se recouvrent pas
+    assert (e["avec_psychiatre"] + e["sans_aucun_des_trois"] <= e["mesurables"]).all()
+    dep = e[e["niveau"] == "dep"].groupby("type")[["structures", "mesurables", "avec_psychiatre"]].sum()
+    assert (dep.reindex(fr.index) == fr[["structures", "mesurables", "avec_psychiatre"]]).all().all()
+    pub = _csv(d, "rpps_equipes_structures.csv", dtype={"code": str})
+    if pub is None:
+        raise Ignore("rpps_equipes_structures.csv absent, écrit par la prochaine exécution complète")
+    cols = ["niveau", "code", "type", "structures", "mesurables", "avec_psychiatre", "sans_aucun_des_trois",
+            "avec_psychologue", "avec_infirmier"]
+    assert pub[cols].reset_index(drop=True).equals(e[cols].astype({"code": str}).reset_index(drop=True))
+
+
+def test_equipes_etablissements_et_pages():
+    """Psychiatres salariés rapprochés de la SAE établissement par établissement : la ligne France refait la somme des
+    temps plein et des activités, chaque personne n'y compte qu'une fois (au plus la somme des établissements, au moins
+    le plus grand), le rapport de chaque établissement est celui de ses deux colonnes ; la page méthode des structures
+    et la page Étendue donnent les mêmes chiffres que le fichier."""
+    import re
+    from pipeline import config
+    d = _dernier_resultats()
+    e = _csv(d, "rpps_equipes_etablissements.csv", dtype={"ej": str})
+    s = _csv(d, "rpps_equipes_structures.csv", dtype={"code": str})
+    if e is None or s is None:
+        raise Ignore("fichiers des équipes absents, écrits par la prochaine exécution complète")
+    fr, et = e[e["niveau"] == "fr"].iloc[0], e[e["niveau"] == "etablissement"]
+    assert abs(fr["etp_psychiatres"] - et["etp_psychiatres"].sum()) < 0.5
+    assert et["psychiatres_rpps"].max() <= fr["psychiatres_rpps"] <= et["psychiatres_rpps"].sum()
+    assert fr["psychiatres_rpps"] + fr["psychiatres_dans_deux_etablissements_ou_plus"] <= et["psychiatres_rpps"].sum()
+    for c in [c for c in e.columns if c.startswith("activites_")]:
+        assert fr[c] == et[c].sum(), c
+    r = et["psychiatres_rpps"] / et["etp_psychiatres"]
+    # le fichier écrit quatre décimales (8 / 0,35 = 22,857142… écrit 22,8571) : écart admis d'une demi-unité du dernier
+    # chiffre
+    assert ((r - et["personnes_par_temps_plein"]).abs() <= 5e-5).all()
+    assert abs(fr["personnes_par_temps_plein"] - r.median()) <= 5e-5   # même précision que les lignes (six chiffres écrits)
+    assert fr["etablissements"] == len(et) and (et["etp_psychiatres"] > 0).all()
+    site = config.RACINE / "site"
+    nb = lambda v: f"{round(float(v)):,}".replace(",", "\u202f")  # noqa: E731
+    page = (site / "methode-structures.html").read_text(encoding="utf-8")
+    m = re.search(r'<h3 id="lieux-rpps-equipes">.*?(?=<h3 )', page, re.S)
+    assert m, "sous-partie absente de la page méthode des structures"
+    bloc = m.group(0)
+    cmp_a = s[(s["niveau"] == "fr") & (s["type"] == "lieu_cmp_adultes")].iloc[0]
+    for v in (cmp_a["mesurables"], cmp_a["structures"], cmp_a["avec_psychiatre"], cmp_a["sans_aucun_des_trois"],
+              fr["psychiatres_rpps"], fr["etp_psychiatres"]):
+        assert nb(v) in bloc, nb(v)
+    ete = (site / "methode-etendue.html").read_text(encoding="utf-8")
+    li = re.search(r"<li>Psychiatres salariés du répertoire.*?</li>", ete, re.S)
+    assert li and nb(fr["psychiatres_rpps"]) in li.group(0) and nb(fr["etp_psychiatres"]) in li.group(0)
 
 
 def _ancre_region(nom):
@@ -15310,7 +15518,7 @@ def test_nuage_courbe_et_noms():
         assert bool(e.get("sens")) == (cle(e["id"]) in sens or aide.de_la_famille(e["id"])), e["id"]
     # les identifiants écrits ici, pour ne pas reprendre la règle du code
     famille = {"suicides", "pensees_suicidaires_declarees", "tentative_suicide_vie_declaree",
-               "urgences_gestes_auto_infliges", "hospit_gestes_auto_infliges"}
+               "urgences_gestes_auto_infliges", "hospit_gestes_auto_infliges", "hospit_gestes_auto_infliges_moins18"}
     assert set(aide.FAMILLE) == famille
     assert {e["id"] for e in A["ind"] if e.get("sens") and e["id"] in famille} >= {"suicides", "hospit_gestes_auto_infliges",
                                                                                   "urgences_gestes_auto_infliges"}
@@ -15605,7 +15813,11 @@ def test_flux_journal_atom():
     assert racine.findtext("a:updated", namespaces=ns) == entrees[0].findtext("a:updated", namespaces=ns)
     for d, e in zip(jours, entrees):
         titre = e.findtext("a:title", namespaces=ns)
-        assert re.fullmatch(r"Mise à jour du (1er|[12]?\d|3[01]) [a-zéû]+ 20\d\d", titre) and titre == suivre.titre_jour(d), titre
+        # un jour du flux enrichi porte son propre titre (flux validé le 14 décembre 2026), les autres la date
+        if d in suivre.enrichies():
+            assert titre == suivre.enrichies()[d]["titre"], titre
+        else:
+            assert re.fullmatch(r"Mise à jour du (1er|[12]?\d|3[01]) [a-zéû]+ 20\d\d", titre) and titre == suivre.titre_jour(d), titre
         assert e.findtext("a:published", namespaces=ns) == e.findtext("a:updated", namespaces=ns) == suivre.horodatage(d)
         assert e.find("a:link", ns).get("href") == f"https://ubicura.fr/journal.html#j-{d}"
         c = e.find("a:content", ns)
@@ -15614,6 +15826,56 @@ def test_flux_journal_atom():
     assert suivre.titre_jour("2026-11-01") == "Mise à jour du 1er novembre 2026"
     assert suivre.horodatage("2026-12-11") == "2026-12-11T12:00:00+01:00"
     assert suivre.horodatage("2027-07-14") == "2027-07-14T12:00:00+02:00"
+
+
+def test_flux_entrees_enrichies():
+    """Flux du journal enrichi (validé le 14 décembre 2026, « Pas mal mais y a pas de titre à la deuxième figure [...]
+    améliore et ok ca me va », prototypes/flux_2026-12-14/) : un jour de contenus/journal_flux.csv a un titre qui dit ce
+    qui change, une accroche en gras, chaque figure titrée au-dessus et sourcée en dessous, servie par le site
+    (flux/<jour>/), ses nouveautés avec un lien vers leur page, ses étiquettes, la ligne des numéros d'aide près du
+    suicide et des gestes auto-infligés, et aucun terme à éviter ; les autres jours gardent la forme simple."""
+    import re
+    from pipeline import aide, config, libelles, suivre
+    adr = config.ADRESSE_SITE.rstrip("/")
+    enr = suivre.enrichies()
+    assert "2026-12-14" in enr, "le jour du 14 décembre 2026 manque au flux enrichi"
+    assert set(enr) <= set(suivre.jours()), "un jour du flux enrichi n'a pas de ligne dans le résumé du journal"
+    racine, entrees, ns = _flux_entrees(suivre.flux())
+    par_jour = {e.findtext("a:id", namespaces=ns).rsplit("/", 1)[1]: e for e in entrees}
+    for d, x in enr.items():
+        e = par_jour[d]
+        assert x["titre"] and not x["titre"].startswith("Mise à jour"), d
+        assert x["accroche"] and x["parties"], d
+        c = e.find("a:content", ns).text
+        assert c.startswith(f"<p><strong>{x['accroche']}</strong></p>"), d
+        assert [k.get("term") for k in e.findall("a:category", ns)] == x["etiquettes"], d
+        for f in x["figures"]:
+            assert f["titre"] and f["legende"], (d, f)
+            src = f"{adr}/flux/{d}/{f['fichier']}"
+            assert (config.RACINE / "contenus" / "journal_flux" / d / f["fichier"]).exists(), (d, f["fichier"])
+            # le titre au-dessus de l'image, la légende juste en dessous
+            i = c.index(f'<img src="{src}"')
+            assert c.rfind(f"<strong>{f['titre']}</strong>", 0, i) > c.rfind("<img", 0, i), (d, f["titre"])
+            assert f["legende"] in c[i:i + 600], (d, f["legende"])
+        for h in re.findall(r'href="([^"]+)"', c):
+            assert h.startswith(adr + "/") or h.startswith(("tel:", "sms:")), (d, h)
+        lu = re.sub(r"<[^>]+>", " ", c)
+        if aide.LIBELLES.search(lu) or re.search(r"suicid|auto-.?inflig", lu, re.I):
+            assert aide.texte()[:60] in lu.replace("  ", " ") or "3114" in lu, d
+            assert 'href="tel:3114"' in c, d
+            # la ligne suit de près ce qui parle du suicide ou des gestes auto-infligés, pas la fin de l'entrée
+            premier = re.search(r"suicid|auto-.?inflig", c[c.index("</strong></p>") + 1:], re.I)
+            assert c.index('href="tel:3114"') - c.index("</strong></p>") - premier.start() < 1500, d
+            assert c.index('href="tel:3114"') < c.index("Lire sur le site"), d
+        assert not libelles.termes_proscrits(lu), (d, libelles.termes_proscrits(lu))
+    # les entrées simples et la page Journal portent aussi la ligne quand elles en parlent
+    for e in entrees:
+        c = e.find("a:content", ns).text
+        if suivre.sensible(re.sub(r"<[^>]+>", " ", c)):
+            assert 'href="tel:3114"' in c, e.findtext("a:id", namespaces=ns)
+    # un jour sans ligne au flux enrichi garde le titre daté
+    autre = next(d for d in suivre.jours() if d not in enr)
+    assert par_jour[autre].findtext("a:title", namespaces=ns) == suivre.titre_jour(autre)
 
 
 def test_suivre_textes_et_gabarits():
@@ -15758,6 +16020,985 @@ def test_zenodo_corrective_du_meme_jour_constatee():
         assert zenodo.cmd_pret_site(None) == 1
     finally:
         config.DONNEES, config.RESULTATS, zenodo.releve_versions, zenodo.connexion, zenodo.etat_depots = anciens
+
+
+def test_archive_rpps_hebdomadaire():
+    """Une archive de l'extraction du RPPS par semaine (décision du 12 décembre 2026, qui remplace l'archive mensuelle
+    du 31 octobre) : une extraction est archivée sauf si une autre de la même semaine l'est déjà ; une nouvelle semaine,
+    même dans le même mois, a la sienne. Sans cela, les photographies ne peuvent pas être recalculées avec les mêmes
+    règles chaque semaine."""
+    from pipeline import photographies as P
+    gardees = ["rpps_2026-12-01.zip", "rpps_2026-12-09.zip"]
+    assert P.archive_de_la_semaine("2026-12-10", gardees) == "rpps_2026-12-09.zip"     # même semaine, déjà gardée
+    assert P.archive_de_la_semaine("2026-12-09", gardees) == "rpps_2026-12-09.zip"
+    assert P.archive_de_la_semaine("2026-12-16", gardees) is None                      # semaine suivante, à garder
+    assert P.archive_de_la_semaine("2026-12-03", gardees) == "rpps_2026-12-01.zip"
+    assert P.archive_de_la_semaine("2026-12-08", ["rpps_2026-12-03.zip"]) is None      # même mois, autre semaine
+    assert P.archive_de_la_semaine("2027-01-01", ["rpps_2026-12-28.zip"]) == "rpps_2026-12-28.zip"
+    assert P.archive_de_la_semaine("2026-12-10", []) is None
+
+
+def test_photographie_recalculee_depuis_l_archive():
+    """Recalcul d'une photographie du RPPS sur une extraction archivée, avec les règles du jour (12 décembre 2026) :
+    l'archive livre ses trois fichiers et leurs dates, le recalcul est refusé sous le seuil de mémoire des exécutions
+    lourdes, et la photographie recalculée le dit dans l'index, pour que les figures ne mêlent jamais deux règles."""
+    import datetime as dt
+    import json
+    import tempfile
+    import types
+    import pandas as pd
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "outils"))
+    import releve_rpps as R
+    from pipeline import config, photographies as P
+    from pipeline.sources import rpps
+    z = P.ARCHIVES_RPPS / "rpps_2026-12-10.zip"
+    if not z.exists():
+        raise Ignore("archive du 10 décembre absente")
+    assert set(R.membres_archive(z)) == set(config.RPPS_RESSOURCES)
+    assert R.recalculer("2026-12-10", memoire_go=2.0).startswith("Recalcul du RPPS refusé")
+    assert R.recalculer("2025-01-01", memoire_go=12.0).startswith("Recalcul du RPPS impossible")
+    ancien, ancienne_meta = P.DOSSIER, dict(rpps.META_LUE)
+    try:
+        P.DOSSIER = Path(tempfile.mkdtemp(prefix="photo_"))
+        rpps.META_LUE.clear(); rpps.META_LUE.update({"maj_source": "2026-12-10T12:49:58"})
+        eff = pd.DataFrame({"code": ["01"], "prof": ["psychiatre"], "mode": ["all"], "n": [3]})
+        agg = types.SimpleNamespace(effectifs={"dep": eff})
+        e = P.ecrire(agg, dt.date.today().isoformat(), depuis_archive="rpps_2026-12-10.zip")
+        assert e["recalculee_depuis_archive"] == "rpps_2026-12-10.zip"
+        assert json.loads((P.DOSSIER / "index.json").read_text(encoding="utf-8"))[0]["recalculee_depuis_archive"]
+        assert "recalculee_depuis_archive" not in P.ecrire(agg, dt.date.today().isoformat())
+    finally:
+        P.DOSSIER = ancien
+        rpps.META_LUE.clear(); rpps.META_LUE.update(ancienne_meta)
+
+
+
+def test_sae_soins_hors_temps_plein_et_statut_des_lits():
+    """Maquette validée le 12 décembre 2026 (prototypes/sae_2026-12-12/) : soins de psychiatrie hors de
+    l'hospitalisation à temps plein, lignes adultes et enfants de la SAE, et part des lits à temps plein dans le privé à
+    but lucratif. Chiffres recalculés par une relecture indépendante depuis les fichiers bruts. Un département sans
+    déclaration est « non déclaré à la SAE », jamais 0 ; les actes en détention (ligne du milieu pénitentiaire) ne sont
+    pas des actes à domicile ; les libellés sont ceux du guide de la DREES (cases G et I : établissement social ou
+    médico-social, établissement médico-éducatif, jamais « équipes mobiles » ni « urgences »)."""
+    import pandas as pd
+    from pipeline import config
+    from pipeline.sources import referentiel, sae as sae_src
+    ref = referentiel.charger(hors_ligne=True)
+    hop = sae_src.charger(ref, hors_ligne=True)
+    if not hop:
+        raise Ignore("SAE absente")
+    p = pd.read_csv(config.BRUT / "sae" / "psy.csv", sep=";", encoding="latin-1", low_memory=False, dtype={"FI": str})
+    an2023 = (pd.to_numeric(p["AN"], errors="coerce") == 2023).all()
+    t = hop["table"]
+    fr = t[t["niveau"] == "FR"].set_index("indicateur")
+    dep = t[t["niveau"] == "dep"]
+    # formes dont la colonne existe dans le millésime en cache (la SAE 2025 n'a plus CAP_HAD)
+    ids = [f[0] for f in config.SAE_FORMES if f[1] in p.columns]
+    assert set(ids) <= set(fr.index), set(ids) - set(fr.index)
+    assert not {f[0] for f in config.SAE_FORMES if f[1] not in p.columns} & set(fr.index)
+    defs = {d["id"]: d for d in hop["defs"]}
+    if an2023:
+        attendus = {"sae_accueil_familial": (2656, 79), "sae_hopital_jour": (28921, 100), "sae_had_psy": (276, 15),
+                    "sae_actes_cmp": (12206056, 101), "sae_actes_domicile": (1466581, 100),
+                    "sae_actes_medico_social": (322550, 99), "sae_actes_medico_educatif": (57118, 97)}
+        for iid, (n, k) in attendus.items():
+            assert round(fr.at[iid, "nombre"]) == n, (iid, fr.at[iid, "nombre"])
+            assert dep[dep["indicateur"] == iid]["valeur"].notna().sum() == k, iid
+    # les actes en détention ne sont jamais des actes à domicile
+    pen = pd.to_numeric(p.loc[p["DIS"] == "PEN", "ACT_AD"], errors="coerce").sum()
+    tot = pd.to_numeric(p.loc[p["DIS"] == "TOT", "ACT_AD"], errors="coerce").sum()
+    assert pen > 0 and abs(fr.at["sae_actes_domicile", "nombre"] - (tot - pen)) < 1
+    # un département sans déclaration : valeur absente, raison écrite, jamais 0
+    for iid in ids:
+        g = dep[dep["indicateur"] == iid].set_index("code")
+        manque = set(g.index[g["valeur"].isna()])
+        assert not (g["valeur"] == 0).any(), iid
+        np_ = (defs[iid].get("non_publies") or {}).get("dep", {})
+        assert manque == set(np_) and all(v == config.SAE_NON_DECLARE for v in np_.values()), iid
+    # libellés du guide de la DREES
+    lib = {f[1]: f[3] for f in config.SAE_FORMES}
+    assert "médico-social" in lib["ACT_EMS"] and "médico-éducatif" in lib["ACT_EME"]
+    assert not any("mobile" in l or l.endswith("aux urgences") for l in (lib["ACT_EMS"], lib["ACT_EME"]))
+    # statut des lits à temps plein (ligne totale)
+    st = hop["statut_lits"]
+    s = {k: round(st[k].sum()) for k in ("public", "prive_lucratif", "prive_non_lucratif")}
+    # lits des départements du référentiel (la SAE 2025 compte 4 lits à Saint-Pierre-et-Miquelon, hors référentiel)
+    ident = pd.read_csv(config.BRUT / "sae" / "id.csv", sep=";", encoding="latin-1", low_memory=False, dtype=str)
+    ident.columns = [c.lower() for c in ident.columns]
+    dep_fi = ident.drop_duplicates("fi").set_index("fi")["dep"].str.strip().replace(config.SAE_DEPARTEMENTS_OUTRE_MER)
+    dans_ref = p["FI"].map(dep_fi).isin(set(ref.deps["code"]))
+    assert sum(s.values()) == round(pd.to_numeric(p.loc[(p["DIS"] == "TOT") & dans_ref, "CAP_HTP"], errors="coerce").sum())
+    part = dep[dep["indicateur"] == config.SAE_PART_PRIVE_LUCRATIF].set_index("code")["valeur"]
+    assert abs(fr.at[config.SAE_PART_PRIVE_LUCRATIF, "valeur"] - 100 * s["prive_lucratif"] / sum(s.values())) < 1e-6
+    if an2023:
+        assert s == {"public": 29866, "prive_lucratif": 14972, "prive_non_lucratif": 6428}, s
+        assert (part == 0).sum() == 37 and (part > 50).sum() == 10
+    # Mayotte déclare des lits publics : sa part est 0, pas une absence
+    assert part.get("976") == 0
+    # repère : le département médian, la part ne s'agrégeant pas par les habitants
+    from pipeline import indicateurs
+    assert indicateurs.agregation(defs[config.SAE_PART_PRIVE_LUCRATIF]["unite"])[0] == "non_agregeable"
+
+
+def test_questions_inserees_sans_decaler_les_adresses():
+    """12 décembre 2026 : les deux questions de la SAE, insérées après « Qui porte l'offre ? », ont leurs ancres propres
+    (q9a, q9b) ; les adresses déjà publiées des questions suivantes ne changent pas, et chaque ancre est unique."""
+    from pipeline import questions as Q
+    for fam, L in Q.FAMILLES.items():
+        a = [Q.ancre(fam, k) for k in range(len(L))]
+        assert len(set(a)) == len(a), (fam, a)
+    assert Q.section("sm", Q.SANS_L_AUTRE).endswith("#q10") and Q.section("sm", Q.ADDICTO).endswith("#q11")
+    assert Q.section("sm", "Qui porte l’hospitalisation à temps plein ?").endswith("#q9a")
+    assert Q.section("sm", "Quels soins hors de l’hospitalisation à temps plein ?").endswith("#q9b")
+
+
+def test_perimetre_elargi_chaque_profession_porte_sa_limite():
+    """Relecture de la série Bluesky (11 décembre 2026) : « Infirmier, en établissement psychiatrique » était montré sans
+    limite écrite, comme toutes les professions du périmètre élargi. Chacune porte la limite du périmètre (services de
+    psychiatrie des hôpitaux généraux hors champ) ; celle des infirmiers dit en plus leur sous-enregistrement au RPPS."""
+    import csv
+    from pipeline import config, limites
+    ids = [r[0] for r in csv.reader((config.RACINE / "pipeline" / "themes_indicateurs.csv").open(encoding="utf-8"),
+                                    delimiter=";") if r and r[0].startswith("prof:" + config.PREFIXE_ELARGI)]
+    assert len(ids) >= 10, ids
+    for i in ids:
+        k = limites.cle(i)
+        assert k and config.LIMITES[k]["texte"] and config.LIMITES[k]["sources"], i
+        assert "hôpitaux généraux" in config.LIMITES[k]["texte"], i
+    inf = config.LIMITES[limites.cle("prof:" + config.PREFIXE_ELARGI + "infirmier")]["texte"]
+    assert "pas encore inscrits au RPPS" in inf and "hôpitaux généraux" in inf
+
+
+def test_departements_en_baisse_hors_stables_et_hors_mayotte():
+    """Relecture de la série Bluesky (11 décembre 2026) : « 44 départements en baisse depuis 2016 » comptait la Lozère,
+    13 psychiatres en 2016 comme en 2026 (densité −0,03 %), et Mayotte, écartée des comparaisons (population de 2017).
+    Un département n'est en baisse que si sa densité recule de plus de 1 % (config.SEUIL_BAISSE_DENSITE), hors
+    départements exclus des croisements ; la règle est calculée en un seul endroit (evolution.departements_en_baisse)."""
+    import pandas as pd
+    from pipeline import config, evolution
+    f = config.RESULTATS / "2026-12-11" / "evolution_offre_resume.csv"
+    if not f.exists():
+        raise Ignore("résultats du 11 décembre absents")
+    t = pd.read_csv(f, sep=";", dtype={"code": str}, encoding="utf-8-sig", decimal=",")
+    g = t[(t["niveau"] == "dep") & (t["prof"] == "psychiatre")]
+    n_baisse, n = evolution.departements_en_baisse(g)
+    assert n == 100, n
+    assert n_baisse == 42, n_baisse
+    v = g.set_index("code")["evolution_densite"]
+    assert -.01 < v["48"] < 0 and v["976"] < -.01
+    assert config.SEUIL_BAISSE_DENSITE == -.01
+    import inspect
+    from pipeline import rapport_bases
+    src = inspect.getsource(rapport_bases) + inspect.getsource(evolution)
+    assert "(dep < 0).sum()" not in src and "['evolution_densite'] < 0).sum()" not in src
+
+
+def test_drees_rpps_lieu_de_l_activite_la_plus_recente():
+    """Les séries de la DREES tirées du RPPS rattachent chaque professionnel au département de son activité la plus
+    récente (le RPPS n'a pas de notion d'activité principale, feuille « Lisez-moi » des classeurs publiés le 2 juillet
+    2026), et le point 2024 vient d'une extraction de septembre reconstituée au 1er janvier."""
+    from pipeline import config, lecture
+    from pipeline import bandes_fiche
+    textes = {"evolution": config.LIMITES["evolution"]["texte"], "age_drees": config.LIMITES["age_drees"]["texte"],
+              "court:evolution": config.LIMITES_COURT["evolution"], "court:age_drees": config.LIMITES_COURT["age_drees"]}
+    for k, v in textes.items():
+        assert "activité principale" not in v and "activité la plus récente" in v, k
+    assert "2024" in config.LIMITES["evolution"]["texte"] and "septembre" in config.LIMITES["evolution"]["texte"]
+    for mod in (lecture, bandes_fiche):
+        src = Path(mod.__file__).read_text(encoding="utf-8")
+        assert "département de son activité principale" not in src, mod.__name__
+
+def test_sae_motif_reconnait_les_archives_recentes():
+    """Les archives 2024 et 2025 des bases statistiques de la SAE s'appellent « ..._csv7z », sans le tiret bas des
+    millésimes antérieurs : le motif les manquait et le site lisait la SAE 2023 (grille des statistiques du
+    12 décembre 2026, pièces jointes du jeu 708 lues le même jour)."""
+    import re
+    from pipeline import config
+    base = "https://data.drees.solidarites-sante.gouv.fr/api/explore/v2.1/catalog/datasets/708_bases-statistiques-sae/attachments/"
+    for nom, annee in [("sae_2023_bases_statistiques_formats_sas_csv_7z", 2023),
+                       ("sae_2024_bases_statistiques_formats_sas_csv7z", 2024),
+                       ("sae_2025_bases_statistiques_formats_sas_csv7z", 2025)]:
+        m = re.search(config.SAE_MOTIF, base + nom)
+        assert m and int(m.group(1)) == annee, nom
+    for nom in ("sae_2025_bases_statistiques_documentationpdf", "sae_2012_base_statistique_format_sas_7z"):
+        assert not re.search(config.SAE_MOTIF, base + nom), nom
+
+
+def test_sae_colonne_absente_d_un_millesime():
+    """La SAE 2025 n'a plus la colonne des places d'hospitalisation à domicile en psychiatrie (CAP_HAD, archive lue le
+    12 décembre 2026) : la forme manquante est écartée et notée au journal, les autres sont calculées, rien ne casse.
+    Fait sur le bordereau en cache, la colonne retirée."""
+    import pandas as pd
+    from pipeline import config
+    from pipeline.util import JOURNAL
+    from pipeline.sources import referentiel, sae as sae_src
+    f = config.BRUT / "sae" / "psy.csv"
+    if not f.exists():
+        raise Ignore("SAE absente")
+    ref = referentiel.charger(hors_ligne=True)
+    p = pd.read_csv(f, sep=";", encoding="latin-1", low_memory=False, dtype={"FI": str}).drop(columns=["CAP_HAD"], errors="ignore")
+    ident = pd.read_csv(config.BRUT / "sae" / "id.csv", sep=";", encoding="latin-1", low_memory=False, dtype=str)
+    ident.columns = [c.lower() for c in ident.columns]
+    dep_fi = ident.drop_duplicates("fi").set_index("fi")["dep"].str.strip().replace(config.SAE_DEPARTEMENTS_OUTRE_MER)
+    p["dep"] = p["FI"].map(dep_fi)
+    pop_dep = ref.deps.set_index("code")["pop"].astype(float)
+    pop_reg = ref.regs.set_index("code")["pop"].astype(float)
+    dep_reg = ref.deps.set_index("code")["reg"]
+    ctx, defs, lignes = {"dep": {}, "reg": {}}, [], []
+    n0 = len(JOURNAL.entrees)
+    sae_src._formes_et_statut(p, ident, pop_dep, pop_reg, dep_reg, {"annee": 2025}, ctx, defs, lignes)
+    ids = {d["id"] for d in defs}
+    assert "sae_had_psy" not in ids and "sae_had_psy" not in ctx["dep"]
+    assert {"sae_hopital_jour", "sae_actes_cmp"} <= ids
+    # la note nomme la forme en clair, jamais la colonne du bordereau (trace de programme, 14 décembre 2026)
+    notes = [e.detail for e in JOURNAL.entrees[n0:]]
+    assert any("hospitalisation à domicile" in d and "SAE 2025" in d for d in notes)
+    assert not any("CAP_" in d for d in notes)
+
+
+
+def test_dossier_complet_unicite_geo_mesure():
+    """Ménages sans voiture (relecture du 12 décembre 2026) : une mesure du dossier complet de l'INSEE paraît dans
+    plusieurs tableaux (la part des 80 ans et plus avait été comptée trois fois). Après le filtre sur le tableau, chaque
+    (commune, mesure) est unique, et la population des communes est celle de la France hors Mayotte."""
+    from pipeline import menages_voiture as MV
+    t = MV.mesures_communes()
+    assert not t.duplicated(["GEO", "TAB_MEASURE"]).any()
+    assert set(t["TAB_MEASURE"]) == {b for _, b in MV.MESURES}
+    w = MV.communes()
+    assert 67e6 < w["pop"].sum() < 69.5e6, w["pop"].sum()
+    assert (w["sans"] <= w["men"] + .01).all() and (w["p80"] <= w["pop"] + .01).all()
+
+
+def test_trajets_toutes_les_communes_ont_un_depart():
+    """Toute commune habitée a un point de départ des temps de route : carreaux, chef-lieu gardé, sinon centre de son
+    contour (l'Île-de-Sein et Castelmoron-d'Albret n'en avaient pas, relecture du 12 décembre 2026)."""
+    from pipeline import trajets
+    from pipeline.sources import referentiel
+    ref = referentiel.charger(hors_ligne=True)
+    pts = trajets.points_habitants(ref)
+    habitees = set(ref.communes.loc[ref.communes["pop"] > 0, "code"])
+    manquent = habitees - set(pts["code"])
+    noms = ref.communes.set_index("code")["nom"]
+    assert not manquent, sorted(noms.get(c, c) for c in manquent)
+    for nom in ("Île-de-Sein", "Castelmoron-d'Albret"):
+        codes = set(ref.communes.loc[ref.communes["nom"].str.replace("’", "'") == nom, "code"])
+        assert codes and codes <= set(pts["code"]), nom
+
+
+def test_taux_non_publies_disent_leur_raison():
+    """Un taux de structures vide alors que le territoire en compte a sa raison dans taux_non_publies, type par type :
+    les manques de la SAE, ou la part du public inconnue (Mayotte, sans répartition par âge, construction du 14 décembre
+    2026 : les CMP pour enfants, CAMSP, CMPP, IME, SESSAD et EHPAD y étaient « non publiés » sans raison écrite)."""
+    import numpy as np
+    import pandas as pd
+    from pipeline import lieux
+    idx = pd.Index(["976", "75", "23"], name="code")
+    c = pd.DataFrame({"lieu_camsp": [3, 4, 0], "lieu_cattp": [1, 9, 2], "lieu_hdj": [0, 1, 0]}, index=idx)
+    taux = pd.DataFrame({"lieu_camsp": [np.nan, 2.0, 0.0], "lieu_cattp": [5.0, np.nan, 1.0],
+                         "lieu_hdj": [np.nan, 1.0, 0.0]}, index=idx)
+    retire = pd.DataFrame(False, index=idx, columns=taux.columns)
+    retire.loc["75", "lieu_cattp"] = True
+    lab = {"lieu_camsp": "CAMSP", "lieu_cattp": "CATTP", "lieu_hdj": "HDJ"}
+    r = lieux.raisons_non_publies(c, taux, retire, lab)
+    # sans structure, le taux reste vide là où le public est inconnu, et dit pourquoi (le site l'écrit « non publié »)
+    assert r["976"] == lieux.MOTIF_PUBLIC_INCONNU + " : CAMSP, HDJ", r["976"]
+    assert r["75"] == lieux.MOTIF_NON_PUBLIE + " : CATTP", r["75"]
+    assert r["23"] == "", r["23"]
+    # dans le fichier publié de la version, chaque taux vide d'un type compté est nommé dans la colonne
+    from pipeline import config
+    x = pd.read_csv(_dernier_resultats() / "lieux_soins_dep.csv", sep=";", dtype={"code": str}, decimal=",",
+                    encoding="utf-8-sig").set_index("code")
+    if "taux_non_publies" not in x:
+        raise Ignore("version écrite avant la colonne taux_non_publies")
+    labs = {t[0]: t[1] for t in config.LIEUX_TYPES}
+    manque = []
+    for col in [k for k in x.columns if k.startswith("pour_100000_")]:
+        tp = col[len("pour_100000_"):]
+        if f"n_{tp}" not in x or tp in config.LIEUX_NON_RECENSES:
+            continue
+        for code in x.index[x[col].isna() & x[f"n_{tp}"].notna()]:
+            if labs.get(tp, tp) not in str(x.at[code, "taux_non_publies"]):
+                manque.append((code, tp))
+    assert not manque, manque[:10]
+
+
+def test_menages_sans_voiture_ecrits_une_seule_fois():
+    """Le calcul des ménages sans voiture écrit lui-même son fichier dans la version et rend un dictionnaire pour le
+    rapport : l'écriture des tables ne le reprend pas (construction du 14 décembre 2026, « 'dict' object has no
+    attribute 'reset_index' », source notée en erreur)."""
+    import tempfile
+    from pipeline import export
+    from pipeline.util import JOURNAL
+    avant = len(JOURNAL.entrees)
+    tmp = Path(tempfile.mkdtemp(prefix="mv_"))
+    R = {"menages_voiture": {"france": {"men": 10.0, "sans": 2.0, "p80": 0.05}, "types": {}}}
+    export.ecrire_tables(R, tmp, set())
+    assert not list(tmp.iterdir()), list(tmp.iterdir())
+    assert not any("menages_voiture" in e.source for e in JOURNAL.entrees[avant:])
+
+
+def test_menages_sans_voiture_par_temps_de_route():
+    """Figure validée le 12 décembre 2026 : chaque commune rapprochée est dans une tranche et une seule, la dernière
+    tranche est exactement l'ensemble des communes où plus de la moitié des habitants est à plus de 30 minutes
+    (communes au-delà du plafond de 45 minutes comprises), le fichier de la figure redonne les tranches, et seules
+    quelques communes (rétablies ou sans habitants) restent sans temps de route."""
+    import shutil
+    import tempfile
+
+    import pandas as pd
+    from pipeline import config, graphiques, menages_voiture as MV
+    dossiers = sorted(d for d in config.RESULTATS.glob("20*") if (d / "temps_route_communes.csv").exists())
+    assert dossiers
+    with tempfile.TemporaryDirectory() as tmp:
+        shutil.copy2(dossiers[-1] / "temps_route_communes.csv", Path(tmp) / "temps_route_communes.csv")
+        C = MV.calculer(Path(tmp))
+        assert C and list(C["types"]) == [t[0] for t in MV.TYPES]
+        r = pd.read_csv(Path(tmp) / "temps_route_communes.csv", sep=";", decimal=",", dtype={"code": str},
+                        encoding="utf-8-sig")
+        f = pd.read_csv(Path(tmp) / MV.FICHIER, sep=";", decimal=",", encoding="utf-8-sig")
+    for tid, T in C["types"].items():
+        L = T["lignes"]
+        assert [l["tranche"] for l in L] == [x[2] for x in MV.TRANCHES]
+        assert sum(l["communes"] for l in L) == T["communes"]
+        x = r[(r["type"] == tid) & r["code"].isin(MV.communes().index)]
+        assert L[-1]["communes"] == int((x["part_route_plus_30_min"] > .5).sum()) == T["loin"]["communes"]
+        assert T["ecartees"]["men"] < 2000, T["ecartees"]
+        ff = f[f["type"] == tid]
+        assert list(ff["communes"]) == [l["communes"] for l in L]
+        assert abs(ff["menages_sans_voiture"].sum() - sum(l["sans"] for l in L)) < 5
+        svg = graphiques.voiture(C, tid)
+        assert svg.count("<rect") >= len(L) and "Ensemble des communes" in svg
+    textes = MV.textes(C)
+    assert "communes" in textes["resultat"] and "Guyane" in textes["savoir"]
+
+
+def _jeunes_calcul():
+    """Calcul de la question des jeunes sur les vraies données en cache, dans un dossier temporaire qui porte les
+    distances et le contexte des départements de la dernière version (le calcul y écrit ses fichiers)."""
+    import shutil
+    import tempfile
+    from pipeline import gestes_jeunes as GJ
+    from pipeline.sources import gestes_jeunes as SJ, referentiel
+    src = SJ.charger(hors_ligne=True)
+    if not src:
+        raise Ignore("séries des gestes auto-infligés absentes du cache, lancer run.py une fois en ligne")
+    res = _resultats_complets()
+    tmp = Path(tempfile.mkdtemp())
+    for nom in ("distances_lieux_dep.csv", "contexte_dep.csv"):
+        shutil.copy(res / nom, tmp / nom)
+    return GJ.calculer(src, referentiel.charger(hors_ligne=True), tmp), tmp
+
+
+def test_drees_gestes_par_age_somme_filles_et_garcons():
+    """Série de la DREES (maquette validée le 13 décembre 2026) : filles et garçons réunis, F et M (l'ancien « H » ne
+    comptait que les filles) ; en 2025, 194,1 jeunes de 6 à 17 ans hospitalisés en hôpital général pour 100 000, et
+    le taux a baissé chez les 45 à 64 ans et les 65 ans et plus depuis 2012."""
+    from pipeline import gestes_jeunes as GJ
+    from pipeline.sources import gestes_jeunes as SJ
+    src = SJ.charger(hors_ligne=True)
+    if not src:
+        raise Ignore("série de la DREES absente du cache")
+    S, m = GJ.serie_france(src["drees"])
+    assert set(m["sexe"]) == {"F", "M"}
+    j = dict((a, v) for a, v, _ in S["De 6 à 17 ans"])
+    assert round(j[2025], 1) == 194.1, j[2025]
+    for l in ("De 45 à 64 ans", "65 ans et plus"):
+        assert S[l][-1][1] < S[l][0][1], l
+    # une série où manquent les garçons est refusée
+    try:
+        GJ.serie_france(src["drees"][src["drees"]["sexe"] != "M"])
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("série sans garçons acceptée")
+
+
+def test_odisse_jeunes_valeurs_masquees_ecartees():
+    """Départements (maquette du 13 décembre 2026) : un effectif que Santé publique France remplace par 2,5 (1 à 4)
+    n'est jamais utilisé, ni dans une évolution, ni dans l'ensemble ; 85 départements mesurés, 77 en hausse au-delà du
+    hasard et aucun en baisse ; le fichier publié laisse vides les effectifs masqués."""
+    import pandas as pd
+    from pipeline import gestes_jeunes as GJ
+    C, tmp = _jeunes_calcul()
+    dep = C["dep"]
+    assert not dep[dep["mesure"]]["masque"].any()
+    assert (dep[dep["mesure"]]["n0"] >= GJ.SEUIL).all()
+    n = dep["sens"].value_counts()
+    assert int(dep["mesure"].sum()) == 85, int(dep["mesure"].sum())
+    assert int(n.get("hausse", 0)) == 77 and int(n.get("baisse", 0)) == 0, dict(n)
+    assert not GJ.cinq(C["d1"]["n1"]).any()
+    f = pd.read_csv(tmp / GJ.FICHIER_DEPARTEMENTS, sep=";", decimal=",", dtype={"code": str}, encoding="utf-8-sig")
+    masques = dep.index[GJ.cinq(dep["n0"])]
+    assert f.set_index("code").loc[list(masques), f"jeunes_{GJ.A0}"].isna().all()
+    assert set(f["lecture"]) <= {"hausse", "baisse", "gris", "nd"}
+    # la précision du dossier complet relit le fichier et retrouve l'ensemble du calcul
+    import csv
+    with open(tmp / GJ.FICHIER_DEPARTEMENTS, encoding="utf-8-sig") as fh:
+        lignes = list(csv.DictReader(fh, delimiter=";"))
+    code = dep[dep["mesure"]].index[0]
+    assert GJ.signe(C["ens1"] / C["ens0"] - 1) in GJ.precision_dossier(lignes, code)
+    assert GJ.precision_dossier(lignes, dep[~dep["mesure"]].index[0]) is None
+
+
+def test_gestes_jeunes_regle_de_lien():
+    """Croisement avec les distances (maquette du 13 décembre 2026) : la règle du site (|rho| >= 0,3 et q < 0,05, BH
+    sur les cinq distances fixées avant le calcul, maisons des adolescents exclues) ; trois distances liées en brut
+    (CMPP, hospitalisation et hôpital de jour pour enfants), aucune à densité de population égale, et la phrase le dit
+    sans écrire « aucun lien »."""
+    from pipeline import gestes_jeunes as GJ, regle_lien as R
+    C, _tmp = _jeunes_calcul()
+    cr = C["cr"]
+    assert list(cr["type"]) == [t for t, _ in GJ.DISTANCES] and "lieu_mda" not in set(cr["type"])
+    for r in cr.itertuples():
+        assert r.v == R.verdict(r.rho, r.q) and r.v_p == R.verdict(r.rho_p, r.q_p)
+    liees = set(cr.loc[cr["v"] != "sous le seuil", "type"])
+    assert liees == {"lieu_cmpp", "lieu_hc_psy_enfants", "lieu_hdj_psy_enfants"}, liees
+    assert (cr["v_p"] == "sous le seuil").all()
+    T = GJ.textes(C)
+    assert "aucune des cinq distances n’atteint le seuil de lien retenu par le site" in T["distance"]
+    assert "aucun lien" not in " ".join(T.values()).lower()
+    # aucun nom de territoire dans la tête (règle 13)
+    noms = set(C["dep"]["nom"])
+    assert not any(n in T["resultat"] for n in noms if len(n) > 3)
+
+
+def test_question_jeunes_ancre_et_numeros_aide():
+    """Question #q12 (maquette du 13 décembre 2026) : après la question 8, avec son ancre propre qui ne décale aucune
+    adresse déjà citée ; l'indicateur des moins de 18 ans est de la famille des numéros d'aide ; la courbe montre un
+    chiffre de la famille, si bien que la ligne d'aide se pose sous elle."""
+    from pipeline import aide, questions as Q
+    L = Q.FAMILLES["sm"]
+    k = next(i for i, q in enumerate(L) if q.get("ancre") == "q12")
+    assert L[k - 1]["intertitre"] == "Offre face aux indicateurs de santé mentale"
+    assert Q.ancre("sm", k) == "q12" and Q.ancre("sm", k + 1) == "q9"
+    assert L[k]["figures"] == ["jeunes_courbe_sm", "jeunes_carte_sm"]
+    assert aide.de_la_famille("hospit_gestes_auto_infliges_moins18")
+    svg = '<figure class="graphique"><svg><title>Personnes hospitalisées pour un geste auto-infligé</title><text>194,1</text></svg></figure>'
+    assert aide._montre(svg)
+
+
+def test_morceaux_comment_lire_sous_chaque_figure():
+    """Lisibilité, point 3, et question des jeunes (13 décembre 2026) : quand une section porte plusieurs « Comment
+    lire », chacun se place sous la figure qu'il suit, et le paragraphe qui suit une ligne <!--VISIBLE--> reste visible
+    au lieu d'être replié ; une section à un seul « Comment lire » garde l'ordre d'avant."""
+    from pipeline.pages_domaine import MARQUE_VISIBLE, morceaux
+    lignes = ["Résultat.", "", "<!--GRAPHIQUE a-->", "", "**Comment lire.** La courbe.", "", "<!--GRAPHIQUE b-->", "",
+              "**Comment lire.** La carte.", "", MARQUE_VISIBLE, "", "Phrase visible.", "", "**À savoir.** Limite.", "",
+              "| x |", "|---|", "| 1 |", ""]
+    m = morceaux(lignes, ["a", "b"])
+    h = m["haut"]
+    assert h.index("<!--GRAPHIQUE a-->") < h.index("**Comment lire.** La courbe.") < h.index("<!--GRAPHIQUE b-->")
+    assert h.index("<!--GRAPHIQUE b-->") < h.index("**Comment lire.** La carte.") < h.index("Phrase visible.")
+    assert "Phrase visible." not in m["reste"] and any(x.startswith("| x |") for x in m["reste"])
+    m1 = morceaux(["Résultat.", "", "<!--GRAPHIQUE a-->", "", "**Comment lire.** Seul.", ""], ["a"])
+    assert "haut" not in m1 and m1["lire"] == "**Comment lire.** Seul."
+
+
+def test_effectifs_ou_population_regle_en_baisse():
+    """« Effectifs ou population » (maquette validée le 12 décembre 2026) : la couleur suit la règle du site
+    (config.SEUIL_BAISSE_DENSITE), les comptes de la phrase et de la clé sont ceux des points, Mayotte est hors des
+    points et comptée dans le repère France, les neuf professions sont là, et la phrase ne nomme aucun territoire."""
+    from pipeline import config, decomposition as DC
+    from pipeline.sources import referentiel
+    res = _resultats_complets()
+    ref = referentiel.charger(hors_ligne=True)
+    noms = ref.deps.set_index("code")["nom"].to_dict()
+    t = DC.lire_series(res)
+    assert t is not None
+    dd = DC.donnees(res, noms)
+    assert [p for p, _ in dd["profs"]] == [p for p, _ in DC.PROFS]
+    for prof, lab in DC.PROFS:
+        C = DC.calculs(t, prof, noms)
+        dep = C["dep"]
+        assert not set(dep["code"]) & set(config.DEPARTEMENTS_EXCLUS_CROISEMENTS), prof
+        s = config.SEUIL_BAISSE_DENSITE
+        assert C["baisse"] == int((dep["ed"] < s).sum()) and C["hausse"] == int((dep["ed"] > -s).sum())
+        assert C["baisse"] + C["hausse"] + C["stable"] == C["n"] == len(dep)
+        assert C["baisse"] == C["baisse_moins"] + C["baisse_egal"] + C["baisse_plus"]
+        P = dd["par"][prof]
+        assert sum(1 for c, v in P["sens"].items() if c != "FR" and v == "baisse") == C["baisse"]
+        assert "976" not in P["series"] and "FR" in P["series"]
+        assert f"({C['baisse']})" in P["cle"] and f"dans {DC.departements(C['baisse'])} sur {C['n']}" in P["phrase"]
+        assert not any(n in P["phrase"] for n in noms.values() if len(n) > 3), prof
+        assert P["nuage"].count("<circle data-code=") == C["n"] + 1
+
+
+def test_courbe_densite_base_100():
+    """Courbe du territoire choisi (validée le 12 décembre 2026) : trois courbes en base 100 la première année, la
+    densité égale au rapport des deux autres ; la densité est définie en clair (12 décembre 2026) ; le script
+    refait le même calcul, pose le « ! » sur 2024 et l'alerte sous 20 professionnels au départ."""
+    from pipeline import config, decomposition as DC
+    serie = [[2016, 200, 100000], [2017, 210, 101000], [2024, 194, 103000]]
+    P = DC.points_courbe(serie)
+    assert [v for _, v in (P["e"][0], P["p"][0], P["d"][0])] == [100, 100, 100]
+    for (_, e), (_, q), (_, d) in zip(P["e"], P["p"], P["d"]):
+        assert abs(d - 100 * e / q) < 1e-9
+    C = {"fac": 10000, "a0": 2016}
+    t = DC.densite_en_clair(C, "psychiatres")
+    assert "nombre de psychiatres pour 10 000 habitants" in t and "97 veut dire 3" in t and "qu’en 2016" in t
+    assert "100 000" in DC.densite_en_clair({"fac": 100000, "a0": 2016}, "pédiatres")
+    js = (config.RACINE / "gabarits" / "explorer_evolution.js").read_text(encoding="utf-8")
+    assert "100 * (e / q) / (e0 / p0)" in js and "annees.includes(2024)" in js and "e0 < DD.petit" in js
+    assert DC.SEUIL_PETIT == 20
+    ex = (config.RACINE / "gabarits" / "explorer.html").read_text(encoding="utf-8")
+    assert 'id="dDensite"' in ex and '"donnees_evolution.js", "explorer_evolution.js"' in ex
+
+
+# --- Lisibilité des pages de domaine (proposition validée le 13 décembre 2026, lot 4 du plan de
+# reconstruction, docs/audit_lisibilite_2026-12-12.md) ---
+
+def test_parties_couvrent_toutes_les_questions():
+    """Santé mentale et Santé en parties numérotées : chaque question dans une seule partie, cinq au plus par partie,
+    des titres de partie sans terme proscrit, et des ancres publiées inchangées (#q1 à #q11, #q9a, #q9b ; la question
+    des jeunes en #q12)."""
+    from pipeline import config
+    from pipeline import questions as Q, libelles as L
+    for fam in ("sm", "sante"):
+        ps = Q.parties(fam)
+        vues = [i for p in ps for i in p["indices"]]
+        assert sorted(vues) == list(range(len(Q.FAMILLES[fam]))), (fam, vues)
+        for p in ps:
+            assert 1 <= len(p["indices"]) <= Q.PARTIE_MAX == 5, (fam, p["titre"], p["indices"])
+            assert not L.termes_proscrits(p["titre"]), p["titre"]
+            assert p["id"] == f"partie-{int(p['num'])}"
+    ancres = [Q.ancre("sm", k) for k in range(len(Q.FAMILLES["sm"]))]
+    for a in [f"q{i}" for i in range(1, 12)] + ["q9a", "q9b", "q12"]:
+        assert a in ancres, a
+    assert len(set(ancres)) == len(ancres)
+    g = (config.RACINE / "gabarits" / "page_domaine.html").read_text(encoding="utf-8")
+    assert '<header class="tete-partie" id="{{ p.id }}">' in g and '<h3 id="{{ q.id }}-t">' in g
+    assert '<h4 class="sous"' in g
+    # sommaire en fenêtre de dialogue au téléphone : rôle, nom, Échap et Tab gardé dans la fenêtre
+    for attendu in ('setAttribute("role", "dialog")', 'setAttribute("aria-modal", "true")', '"aria-labelledby"',
+                    'e.key === "Escape"', 'e.key === "Tab"', 'aria-controls="sommaire-d"'):
+        assert attendu in g, attendu
+
+
+def test_vocabulaire_face_aux_besoins():
+    """« face aux besoins », seul, présentait des indicateurs comme un besoin de soins (relecture du 13 décembre
+    2026) : refusé ; « répondre aux besoins » et « L’offre et les indicateurs » restent permis."""
+    from pipeline import libelles as L
+    for t in ("Face aux besoins de santé mentale", "L’offre face au besoin", "L’offre face aux besoins"):
+        assert L.termes_proscrits(t), t
+    for t in ("L’offre et les indicateurs de santé mentale", "répondre aux besoins des patients"):
+        assert not L.termes_proscrits(t), t
+
+
+def test_phrase_tete_q1_egale_tableau():
+    """La phrase de tête de « Combien de professionnels » dit les chiffres de son tableau, écrits comme lui : chaque
+    nombre de la phrase se lit dans les lignes du tableau qui la suit, et elle ne nomme aucun territoire."""
+    import re
+    md = _rapports_md()
+    vus = 0
+    for nom in ("rapport_sante_mentale.md", "rapport_sante.md"):
+        txt = md.get(nom)
+        if not txt or "<!--TETE-->" not in txt:
+            continue
+        bloc = txt.split("<!--TETE-->", 1)[1].lstrip().split("\n\n")
+        phrase, tableau = bloc[0], bloc[1]
+        assert tableau.startswith("|"), (nom, tableau[:80])
+        nombres = re.findall(r"\d[\d\u202f\u00a0 ]*(?:,\d+)?(?:\u00a0?%)?", phrase)
+        assert nombres, phrase
+        for n in nombres:
+            assert n.strip() in tableau, (nom, n, phrase)
+        assert "département" not in phrase.lower() or "intercommunalit" in phrase
+        vus += 1
+    if not vus:
+        raise Ignore("rapports sans phrase de tête, construits avant le 13 décembre 2026")
+
+
+def test_carte_domaine_export_avec_legende():
+    """Carte des départements de la question 1 dans un écran : à l'écran, le dessin s'arrête au-dessus de sa légende,
+    reprise en HTML à côté avec chacune de ses classes et le signal de Mayotte ; la figure exportée (modèle
+    export-figure, que « Citer et exporter » lit d'abord) garde la légende entière."""
+    from pipeline import config
+    import re
+    from pipeline import pages_domaine as P
+    f = _dernier_resultats() / "graphiques" / "carte_dep_sm.svg"
+    if not f.exists():
+        raise Ignore("carte_dep_sm.svg absente")
+    from pipeline.site import md_html
+    fig = md_html("<!--GRAPHIQUE carte_dep_sm-->", f.parent, donnees={"prefixe": "", "dossier": f.parent.parent})[1]
+    h = P.carte_un_ecran(fig)
+    assert "carte-domaine" in h and "avec-cle" in h, "carte non reconnue"
+    ecran = h[h.index('<div class="fig-seule">'):h.index("</div>", h.index('<div class="fig-seule">'))]
+    export = h[h.index('<template class="export-figure">'):h.index("</template>")]
+    cle = re.search(r'<div class="cle-carte cle-domaine">.*?</div>', h, flags=re.S).group(0)
+    cases = re.findall(r'<rect x="8" y="([\d.]+)" width="14" height="12" fill="([^"]+)"', export)
+    assert len(cases) >= 5, "légende absente de l'export"
+    for _y, c in cases:
+        assert f"background:{c}" in cle, c
+    haut = float(re.search(r'viewBox="0 0 [\d.]+ ([\d.]+)"', ecran).group(1))
+    assert haut < min(float(y) for y, _c in cases), "la légende dessinée reste à l'écran"
+    assert 'class="signal"' in cle and "Mayotte" in cle
+    assert "proche de l" in cle
+    js = (config.RACINE / "gabarits" / "figures.js").read_text(encoding="utf-8")
+    assert "template.export-figure" in js
+
+
+def test_page_indicateur_un_seul_parent():
+    """Page d'indicateur : un seul parent, le catalogue des indicateurs ouvert sur son domaine (et son sous-thème),
+    plus de renvoi à la page des domaines dans le fil ; la page de domaine du centre n'a pour parent que l'Offre de
+    soins."""
+    from pipeline import config
+    g = (config.RACINE / "gabarits" / "fiche_indicateur.html").read_text(encoding="utf-8")
+    fil = g[g.index('<p class="fil">'):]
+    fil = fil[:fil.index("</p>")]
+    assert "domaines.html" not in fil, fil
+    assert "indicateurs.html#dom=" in g and "&amp;sous=" in fil
+    d = (config.RACINE / "gabarits" / "page_domaine.html").read_text(encoding="utf-8")
+    assert '{% if centre %}<a href="offre-de-soins.html">Offre de soins</a>{% else %}<a href="../domaines.html">' in d
+    assert "au centre <a" not in d
+
+
+def test_renvois_explorer_par_titre():
+    """Explorer renvoie à chaque question publiée par son titre, groupée par page, « cette question » quand la
+    fenêtre porte déjà ce titre ; plus de « question 1 » sans titre."""
+    from pipeline import config
+    from pipeline import questions as Q
+    rs = Q.renvois_explorer()
+    assert rs
+    for qid, liste in rs.items():
+        for fam, k, url, texte in liste:
+            titre = Q.sans_coupure(Q.FAMILLES[fam][k - 1]["titre"])
+            assert texte in (titre, "cette question"), (qid, texte)
+            assert url.endswith(f"#{Q.ancre(fam, k - 1)}"), (qid, url)
+            assert not texte.startswith("question "), texte
+    ex = (config.RACINE / "gabarits" / "explorer.html").read_text(encoding="utf-8")
+    assert 'class="page-r"' in ex and 'selectattr("0", "equalto", fam)' in ex
+
+
+def test_catalogue_intertitres_sous_themes():
+    """Catalogue des indicateurs : un intertitre par sous-thème, ses boutons de sous-thème dans les filtres, les
+    niveaux abrégés avec leur clé, et l'adresse #sous= qui ouvre son domaine."""
+    from pipeline import config
+    js = (config.RACINE / "gabarits" / "presentation" / "catalogue.js").read_text(encoding="utf-8")
+    for attendu in ('class="cat-sous"', "cle-niv", "choix-sous", "<abbr", "f.sous && e.sous !== f.sous"):
+        assert attendu in js, attendu
+    h = (config.RACINE / "gabarits" / "indicateurs.html").read_text(encoding="utf-8")
+    assert 'id="choix-sous"' in h and 'aria-labelledby="f-sous"' in h
+
+
+def test_flux_construit_suit_le_journal():
+    """Le flux publié suit le site (13 décembre 2026, « vérifier que le flux Atom s'ajuste bien aux modifs du
+    site ») : site/journal.xml est celui que fabrique le journal du moment, la ligne la plus récente du résumé y est la
+    première entrée, et chaque entrée mène à une ancre qui existe dans site/journal.html."""
+    import re
+    from pipeline import config, suivre
+    site = config.RACINE / "site"
+    if not (site / suivre.FLUX).exists() or not (site / "journal.html").exists():
+        raise Ignore("site non construit")
+    publie = (site / suivre.FLUX).read_text(encoding="utf-8")
+    assert publie == suivre.flux(), "journal.xml ne suit pas contenus/journal_resume.csv : reconstruire le site"
+    racine, entrees, ns = _flux_entrees(publie)
+    jours = list(suivre.jours())
+    assert entrees[0].findtext("a:id", namespaces=ns).endswith("/" + jours[0])
+    ancres = set(re.findall(r'id="(j-[0-9-]+)"', (site / "journal.html").read_text(encoding="utf-8")))
+    for e in entrees:
+        a = e.find("a:link", ns).get("href").split("#")[1]
+        assert a in ancres, a
+    # page Journal : un jour qui parle du suicide ou des gestes auto-infligés porte la ligne des numéros d'aide
+    # (relecture du 14 décembre 2026)
+    page = (site / "journal.html").read_text(encoding="utf-8")
+    for d, textes in suivre.jours().items():
+        i = page.find(f'id="j-{d}"')
+        if i < 0 or not suivre.sensible(" ".join(textes)):
+            continue
+        j = page.find('id="j-', i + 5)
+        assert "tel:3114" in page[i:j if j > 0 else None], d
+    # flux enrichi : chaque lien du contenu mène à une page du site et à une ancre qui y existe, chaque figure est
+    # servie par le site (14 décembre 2026)
+    adr = config.ADRESSE_SITE.rstrip("/")
+    for e in entrees:
+        c = e.find("a:content", ns).text
+        for h in re.findall(r'(?:href|src)="' + re.escape(adr) + r'/([^"]*)"', c):
+            chemin, _, a = h.partition("#")
+            f = site / (chemin or "index.html")
+            assert f.exists(), h
+            if a:
+                assert f'id="{a}"' in f.read_text(encoding="utf-8"), h
+
+
+def test_trajets_delai_depasse_puis_reussi_n_arrete_pas():
+    """Un appel qui dépasse le délai puis réussit au second essai n'est pas une erreur du service (calcul national du
+    13 décembre 2026 arrêté à 5 % d'appels lents, chaque structure finalement servie) : il est compté à part, et seule
+    une isochrone toujours trop lente après six essais compte comme une erreur."""
+    import io
+    from pipeline import trajets
+    temps, n = [0.0], [0]
+
+    def dormir(d):
+        temps[0] += d
+
+    def lent(url):
+        n[0] += 1
+        if n[0] % 10 == 1:
+            raise TimeoutError("The read operation timed out")
+        return io.BytesIO(b'{"geometry": {"type": "Point", "coordinates": [2, 47]}}')
+
+    s = trajets.Service(debit=4, ouvrir=lent, horloge=lambda: temps[0], dormir=dormir)
+    for _ in range(300):
+        s.isochrone(2.0, 47.0, 15)
+    assert s.erreurs == 0 and s.lents >= 30, (s.erreurs, s.lents)
+
+    def toujours_lent(url):
+        raise TimeoutError("The read operation timed out")
+
+    s = trajets.Service(debit=4, ouvrir=toujours_lent, horloge=lambda: temps[0], dormir=dormir)
+    try:
+        s.isochrone(2.0, 47.0, 15)
+        assert False
+    except RuntimeError:
+        pass
+    assert s.erreurs == 1 and s.lents == 6, (s.erreurs, s.lents)
+
+
+def test_trajets_panne_passagere_puis_reussi_n_arrete_pas():
+    """Une réponse 503 (serveur indisponible) suivie d'un essai réussi n'est pas une erreur du service (calcul national
+    du 14 décembre 2026 arrêté à 4,3 % : neuf 503 passagers sur 208 appels, chaque isochrone finalement servie) : elle
+    est comptée à part, et seule une isochrone toujours refusée après six essais compte comme une erreur."""
+    import io
+    import urllib.error
+    from pipeline import trajets
+    temps, n = [0.0], [0]
+
+    def dormir(d):
+        temps[0] += d
+
+    def panne(url):
+        n[0] += 1
+        if n[0] % 10 == 1:
+            raise urllib.error.HTTPError(url, 503, "server unavailable", {}, None)
+        return io.BytesIO(b'{"geometry": {"type": "Point", "coordinates": [2, 47]}}')
+
+    s = trajets.Service(debit=4, ouvrir=panne, horloge=lambda: temps[0], dormir=dormir)
+    for _ in range(300):
+        s.isochrone(2.0, 47.0, 15)
+    assert s.erreurs == 0 and s.pannes >= 30, (s.erreurs, s.pannes)
+
+    def toujours_en_panne(url):
+        raise urllib.error.HTTPError(url, 503, "server unavailable", {}, None)
+
+    s = trajets.Service(debit=4, ouvrir=toujours_en_panne, horloge=lambda: temps[0], dormir=dormir)
+    try:
+        s.isochrone(2.0, 47.0, 15)
+        assert False
+    except RuntimeError:
+        pass
+    assert s.erreurs == 1 and s.pannes == 6, (s.erreurs, s.pannes)
+
+
+def test_trajets_appels_en_parallele_sous_le_debit():
+    """Le service de l'IGN répond en 1,4 seconde environ (calcul national du 13 décembre 2026) : un appel après l'autre,
+    le calcul prendrait six heures. Plusieurs appels partent donc à la fois, sans dépasser le débit permis, chaque
+    réponse est écrite dans le cache, et les isochrones gardent l'ordre des structures. Une dernière ligne du cache
+    coupée par un arrêt brutal est ignorée à la lecture, les autres restent."""
+    import tempfile
+    import threading
+    import time as _t
+    import io
+    import json as _j
+    import pandas as pd
+    from pipeline import trajets
+    garde = trajets.DOSSIER
+    en_cours, maxi, verrou, departs = [0], [0], threading.Lock(), []
+
+    def ouvrir(url):
+        with verrou:
+            en_cours[0] += 1
+            maxi[0] = max(maxi[0], en_cours[0])
+            departs.append(_t.monotonic())
+        _t.sleep(0.2)
+        with verrou:
+            en_cours[0] -= 1
+        lon = float(url.split("point=")[1].split("%2C")[0])
+        d = 0.01
+        g = {"type": "Polygon", "coordinates": [[[lon - d, 47 - d], [lon + d, 47 - d], [lon + d, 47 + d],
+                                                  [lon - d, 47 + d], [lon - d, 47 - d]]]}
+        return io.BytesIO(_j.dumps({"geometry": g, "resourceVersion": "2026-12-13"}).encode())
+
+    try:
+        trajets.DOSSIER = Path(tempfile.mkdtemp(prefix="trajets_"))
+        s = pd.DataFrame({"id_structure": [f"x{i}" for i in range(12)], "lon": [2.0 + i for i in range(12)],
+                          "lat": [47.0] * 12})
+        svc = trajets.Service(debit=40, ouvrir=ouvrir)
+        t0 = _t.monotonic()
+        a = trajets.isochrones(s, "lieu_cmp", svc, seuils=(10, 30))
+        duree = _t.monotonic() - t0
+        assert maxi[0] > 1, maxi[0]
+        assert duree < 24 * 0.2 / 2, duree
+        # débit : jamais plus de 40 départs dans une seconde glissante (marge de l'horloge)
+        departs.sort()
+        assert all(departs[i + 4] - departs[i] >= 4 / 40 - 0.01 for i in range(len(departs) - 4))
+        assert [round(g.centroid.x) for g in a[10]] == list(range(2, 14))
+        assert len(trajets.lire_cles("lieu_cmp")) == 24 and svc.appels == 24
+        # ligne coupée en fin de fichier
+        f = trajets.DOSSIER / "lieu_cmp.jsonl"
+        f.write_text(f.read_text(encoding="utf-8") + '{"cle": "x99|2.0|47.0", "seuil": 10, "wkt": "POLYG',
+                     encoding="utf-8")
+        assert len(trajets.lire_cles("lieu_cmp")) == 24 and len(trajets.lire_cache("lieu_cmp")) == 24
+    finally:
+        trajets.DOSSIER = garde
+
+
+def test_sae_note_hospitalisation_a_domicile_selon_millesime():
+    """La SAE de 2024 n'a plus de colonne pour l'hospitalisation à domicile en psychiatrie : tant que le millésime lu la
+    porte, la note annonce que sa ligne s'arrêtera ; une fois passé à 2025 (13 décembre 2026), elle dit depuis quand la
+    forme n'est plus reprise, jamais « s'arrêtera à 2025 »."""
+    from pipeline import rapport
+    avant = rapport.note_had(2023, True)
+    assert "s'arrêtera à 2023" in avant
+    apres = rapport.note_had(2025, False)
+    assert "s'arrêtera" not in apres and "2024" in apres and "n'est plus" in apres
+
+
+def test_gestes_jeunes_signe_moins():
+    """Contrôle complet du 14 décembre 2026 : les infobulles de la carte des jeunes écrivaient « évolution -4 % » avec
+    un trait d'union. Une évolution négative porte le signe moins (−), une positive le signe plus, zéro aucun."""
+    from pipeline import gestes_jeunes as GJ
+    assert GJ.signe(-.04) == "−4 %".replace(" ", GJ.NB)
+    assert GJ.signe(.77).startswith("+") and GJ.signe(0.0) == "0" + GJ.NB + "%"
+    assert "-" not in GJ.signe(-.163, 1)
+
+
+def test_pdf_nombre_coupe_hors_graduations():
+    """Contrôle complet du 14 décembre 2026 : les graduations d'un axe vertical (« 50 », puis « 100 » à la ligne
+    suivante, courbe des jeunes) étaient lues comme un nombre coupé en fin de ligne. Une ligne faite d'un seul nombre
+    suivie d'une autre ne l'est pas ; « soit 12 » puis « 345 habitants » l'est toujours."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("controle_decisions", config.RACINE / "outils" / "controle_decisions.py")
+    CD = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(CD)
+    assert not CD.nombre_coupe("50", "100")
+    assert not CD.nombre_coupe("95 /", "971 972 973")
+    assert CD.nombre_coupe("les psychologues sont 81", "914, soit")
+    assert CD.nombre_coupe("soit 12", "345 habitants")
+
+
+def test_gestes_jeunes_baisses_dites_justement():
+    """Relecture indépendante du 14 décembre 2026 : (1) la phrase des classes d'âge nomme toutes celles qui baissent
+    au-delà de 24 ans (les 25 à 44 ans baissent plus que les 65 ans et plus) ; (2) « aucun » ne se dit que d'une baisse
+    au-delà du hasard, puisque des départements baissent sans dépasser le hasard ; (3) l'ensemble de la carte est celui
+    des départements mesurés ; (4) Mayotte, taux très bas hors mesure, porte un renvoi à sa limite dans le tableau et
+    dans la note."""
+    import csv, re
+    from pipeline import config, gestes_jeunes as GJ, rapport
+    C, _tmp = _jeunes_calcul()
+    T = GJ.textes(C)
+    S = C["serie"]
+    baisse = [l for _, _, l in GJ.CLASSES[2:] if S[l][-1][1] < S[l][0][1]]
+    assert baisse == [l for _, _, l in GJ.CLASSES[2:]], baisse   # 25 à 44, 45 à 64, 65 et plus
+    assert "Il a baissé chez les 25 ans et plus." in T["resultat"], T["resultat"]
+    assert "45 ans et plus" not in T["resultat"]
+    me = C["dep"][C["dep"]["mesure"]]
+    assert (me["evol"] < 0).any(), "aucune baisse : le test ne voit plus le cas"
+    assert re.search(r"n’a baissé au.?delà du hasard dans aucun", T["resultat"])
+    assert f"pour l’ensemble des {len(me)} départements où elle se mesure" in T["lire_m"], T["lire_m"]
+    # les textes écrits à la main disent la même chose : jamais « baissé dans aucun » sans « au-delà du hasard »
+    textes = [(config.RACINE / "contenus" / f).read_text(encoding="utf-8") for f in ("journal_resume.csv", "journal_flux.csv")]
+    textes += [f.read_text(encoding="utf-8") for f in (config.RACINE / "donnees" / "zenodo").glob("notes_2026-12-14/*.txt")]
+    for x in textes:
+        assert not re.search(r"(baissé dans aucun|aucun il n.a baissé)", x), "baisse dite sans « au-delà du hasard »"
+    lignes = rapport._gestes_jeunes(type("C", (), {"R": {"gestes_jeunes": C}})())
+    md = "\n".join(lignes)
+    ligne_may = next(l for l in md.splitlines() if l.startswith("| Mayotte"))
+    assert "taux très bas" in ligne_may, ligne_may
+    assert "À Mayotte, le taux de" in md and "12 jeunes" in md
+
+
+def test_sae_capacites_sans_activite_signalees():
+    """Relecture indépendante du 14 décembre 2026 : des lits d'accueil familial, d'appartement thérapeutique ou de
+    centre de crise sont déclarés avec presque aucune journée dans l'année (Paul Guiraud, 31 lits d'appartement
+    thérapeutique pour 10 journées, triple la valeur du Val-de-Marne). Dans le doute ils restent comptés, comme la
+    source les déclare, mais un département dont plus de config.SAE_PART_SANS_ACTIVITE des lits viennent de lignes
+    occupées à moins de config.SAE_OCCUPATION_MIN porte le signal « ! » et sa limite, sur la vraie SAE en cache."""
+    import pandas as pd
+    from pipeline import config
+    from pipeline.sources import sae
+    f = config.RACINE / "donnees" / "brut" / "sae" / "psy.csv"
+    if not f.exists():
+        raise Ignore("SAE non téléchargée")
+    p = pd.read_csv(f, sep=";", encoding="latin-1", low_memory=False, dtype={"FI": str})
+    ident = pd.read_csv(f.with_name("id.csv"), sep=";", encoding="latin-1", low_memory=False, dtype=str)
+    p["dep"] = sae.departement_des_lignes(p, ident)
+    s = sae.capacites_sans_activite(p)
+    assert set(s.columns) >= {"indicateur", "dep", "lits", "lits_sans_activite", "part"}
+    assert set(s["indicateur"]) <= {"sae_accueil_familial", "sae_appartements_therapeutiques", "sae_postcure",
+                                    "sae_centres_crise"}
+    v = s[(s["indicateur"] == "sae_appartements_therapeutiques") & (s["dep"] == "94")]
+    assert len(v) == 1 and v["lits_sans_activite"].iloc[0] >= 31 and v["part"].iloc[0] > config.SAE_PART_SANS_ACTIVITE
+    L = sae.limites_sans_activite(s)
+    lim = L["sae_appartements_therapeutiques"]
+    assert "94" in lim["territoires"] and "journée" in lim["territoires"]["94"]
+    assert lim["texte"].startswith(config.LIMITES["sae"]["texte"]) and lim["sources"]
+    # seuls les départements au-delà de la part sont signalés, et aucun lit n'est retiré
+    for iid, x in L.items():
+        sig = s[(s["indicateur"] == iid) & (s["part"] > config.SAE_PART_SANS_ACTIVITE)]
+        assert set(x["territoires"]) == set(sig["dep"]), iid
+    assert 15 <= sum(len(x["territoires"]) for x in L.values()) <= 30
+
+
+def test_pages_identifiants_uniques():
+    """Relecture indépendante du 14 décembre 2026 : le motif de hachure de la carte des jeunes portait le même
+    identifiant dans ses deux variantes, posées dans la même page (HTML invalide, url(#…) ambigu). Aucun identifiant
+    n'apparaît deux fois dans une page de domaine ni dans une page de premier niveau du site construit (les gabarits de
+    script, « '+id+' », ne sont pas des identifiants)."""
+    import collections, re
+    from pipeline import config
+    site = config.RACINE / "site"
+    pages = sorted(site.glob("*.html")) + sorted((site / "domaine").glob("*.html"))
+    if not pages:
+        raise Ignore("site non construit")
+    for f in pages:
+        ids = [i for i in re.findall(r'\sid="([^"]+)"', f.read_text(encoding="utf-8")) if not re.search(r"['+{}$]", i)]
+        doubles = [k for k, v in collections.Counter(ids).items() if v > 1]
+        assert not doubles, (f.name, doubles[:5])
+
+
+def test_limites_calculees_nommees_par_leur_nom():
+    """Contrôle complet du 15 décembre 2026 : les limites des lits sans activité, posées pendant l'exécution avec leur nom,
+    paraissaient sur la page Méthode sous leur clé (« sae_ accueil_ familial »). Le nom d'une limite est celui de
+    limites.NOMS, sinon celui qu'elle porte, à la page Méthode, dans site_data et après une reconstruction seule."""
+    from pipeline import config, limites as LI, site as S
+    k = "essai_limite_calculee"
+    try:
+        config.LIMITES[k] = {"risque": "r", "texte": "Texte.", "sources": [], "nom": "Lits d'essai, lits sans activité (SAE)"}
+        assert next(l["cle"] for l in LI.tableau() if l["texte"] == "Texte.") == "Lits d'essai, lits sans activité (SAE)"
+        sd = {}
+        S.reprendre_limites(sd)
+        assert sd["limites"][k]["nom"] == "Lits d'essai, lits sans activité (SAE)"
+        # reconstruction du site seul : la limite revient de site_data avec son nom
+        del config.LIMITES[k]
+        LI.NOMS.pop(k, None)
+        LI.completer({k: sd["limites"][k]})
+        assert next(l["cle"] for l in LI.tableau() if l["texte"] == "Texte.") == "Lits d'essai, lits sans activité (SAE)"
+    finally:
+        config.LIMITES.pop(k, None)
+        LI.NOMS.pop(k, None)
+
+
+def test_mayotte_taux_par_age_absent_signale():
+    """Contrôle complet du 15 décembre 2026 : à Mayotte, les structures rapportées aux enfants ou aux personnes âgées
+    n'ont pas de taux (répartition par âge inconnue) ; leur ligne « non publié » porte la limite de Mayotte et son « ! »,
+    sur la fiche du département et sur celles de ses intercommunalités."""
+    import json
+    from pipeline import fiche_territoire as FT, lieux as LX
+    r = _dernier_resultats()
+    if not (r / "site_data.json").exists():
+        raise Ignore("site_data.json absent")
+    sd = json.loads((r / "site_data.json").read_text(encoding="utf-8"))
+    dn = FT.Donnees(sd, r)
+    epcis = [u["c"] for u in sd["niveaux"]["epci"]["units"] if u.get("p") == "976"]
+    vus = 0
+    for lv, code in [("dep", "976"), ("reg", "06")] + [("epci", c) for c in epcis]:
+        f = FT.fiche(dn, lv, code, r.name)
+        for st in f["structures"]:
+            if st["ligne"].get("statut") == "non publié" and LX.public_du_type(st["id"][6:]):
+                vus += 1
+                assert st["ligne"].get("limite"), (lv, code, st["id"])
+                assert st["ligne"]["limite"].get("cle") in ("mayotte", "manque_sae"), (lv, code, st["ligne"]["limite"])
+    assert vus >= 2, vus
 
 
 if __name__ == "__main__":

@@ -10,6 +10,7 @@ import shutil
 from pathlib import Path
 
 from . import config, domaines as D
+from . import questions as QQ
 from . import themes as TH
 from .fiche_territoire import FINE, annee_source, nombre
 
@@ -133,7 +134,7 @@ def pages_recherche(site: Path) -> list[list[str]]:
                             "Explorer, figure réglable"])
     for cle, page in (("sm", "domaine/sante-mentale.html"), ("sante", "domaine/sante.html")):
         for k, q in enumerate(PD.QUESTIONS[cle]):
-            out.append([q[0].replace("\u2060", ""), f"{page}#q{k + 1}", "question",
+            out.append([q[0].replace("\u2060", ""), f"{page}#{QQ.ancre(cle, k)}", "question",
                         "santé mentale" if cle == "sm" else "santé"])
     return out
 

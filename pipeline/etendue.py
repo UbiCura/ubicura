@@ -195,7 +195,19 @@ def concordance(dernier: Path) -> dict | None:
             "n_rpps": len(rpps), "tend_med": pct(mediane([abs(_num(r["ecart_a_l_attendu"])) for r in rpps])) if rpps else "",
             "rang_min": plancher(min(rangs), 2) if rangs else "", "rang_med": f"{mediane(rangs):.3f}".replace(".", ",") if rangs else "",
             "n_dep_cmp": len(ec_cmp), "cmp_med": pct(mediane(ec_cmp)) if ec_cmp else "",
-            "cmp_egal": sum(1 for x in ec_cmp if x == 0)}
+            "cmp_egal": sum(1 for x in ec_cmp if x == 0), "equipes": _equipes(dernier)}
+
+
+def _equipes(dernier: Path) -> dict | None:
+    """Psychiatres salariés du répertoire rapprochés de la SAE (ligne France de rpps_equipes_etablissements.csv), les
+    mêmes chiffres que la page méthode des structures (site._equipes_methode)."""
+    fr = next((r for r in _lire(dernier / "rpps_equipes_etablissements.csv") if r.get("niveau") == "fr"), None)
+    if fr is None:
+        return None
+    ent = lambda v: f"{round(_num(v)):,}".replace(",", "\u00a0")  # noqa: E731
+    return {"etablissements": ent(fr["etablissements"]), "annee_sae": str(fr.get("annee_sae", "")).split(".")[0],
+            "personnes": ent(fr["psychiatres_rpps"]), "etp": ent(fr["etp_psychiatres"]),
+            "mediane": f"{_num(fr['personnes_par_temps_plein']):.2f}".rstrip("0").rstrip(".").replace(".", ",")}
 
 
 def a_venir(fichier: Path) -> list[str]:

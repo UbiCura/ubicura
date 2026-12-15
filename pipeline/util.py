@@ -65,7 +65,7 @@ JOURNAL = Journal()
 # contrôles du journal qui décrivent la mécanique de l'exécution et non les données (archives, photographies, clés
 # internes, écriture des pages), gardés dans le journal d'exécution mais pas montrés au lecteur (audit externe du 30
 # octobre 2026, « traces de programme » sur la page Contrôles)
-CONTROLES_INTERNES = re.compile(r"^(Archive mensuelle|Photographie des comptes|Clé persistante|Rapports territoriaux "
+CONTROLES_INTERNES = re.compile(r"^(Archive (?:mensuelle|hebdomadaire)|Photographie des comptes|Clé persistante|Rapports territoriaux "
                                 r"écrits|Rapports PDF|Site statique|Registre des structures de soins|Population totale du "
                                 r"référentiel)")
 

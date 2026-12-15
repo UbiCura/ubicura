@@ -1,6 +1,6 @@
 """Onglet « État » de la fenêtre du courrier : d'un coup d'œil, les tâches qui tournent seules vont-elles bien
 (demande du 1er novembre 2026) ? Relève du courrier, statistiques, veille des bases, relève hebdomadaire du
-RPPS et archive mensuelle, place sur le disque. Lecture seule, rien n'est lancé d'ici.
+RPPS et archive hebdomadaire, place sur le disque. Lecture seule, rien n'est lancé d'ici.
 
 Chaque ligne a un état : « bien » (dans les temps), « à regarder » (en retard), « en panne » (rien depuis longtemps
 ou une erreur), avec la date du dernier passage et une phrase.
@@ -77,19 +77,12 @@ def etats(maintenant: dt.datetime | None = None) -> list[dict]:
                    "detail": f"{len(dates)} photographie(s)"
                              + (f", {len(manque)} semaine(s) manquante(s)" if manque else ", aucune semaine manquante")
                              + (f" ; dernier passage : {derniere_ligne}" if derniere_ligne else "")})
-    # archive mensuelle du RPPS, sans les noms
+    # archive hebdomadaire du RPPS, sans les noms (12 décembre 2026, mensuelle avant) : mêmes délais que les
+    # photographies, la relève de la semaine faisant l'une et l'autre
     arch = sorted((DONNEES / "archives" / "rpps").glob("rpps_*.zip"))
     q = dt.datetime.fromisoformat(arch[-1].stem.split("_")[1]) if arch else None
-    # l'archive du mois se fait à la première lecture du RPPS du mois : celle du mois précédent reste juste jusque-là
-    # (« à regarder » le 1er décembre 2026 sans raison)
-    precedent = (m.year, m.month - 1) if m.month > 1 else (m.year - 1, 12)
-    mois_ok = q is not None and (q.year, q.month) == (m.year, m.month)
-    mois_precedent = q is not None and (q.year, q.month) == precedent
-    sortie.append({"tache": "Archive mensuelle du RPPS",
-                   "etat": "bien" if mois_ok or mois_precedent else "à regarder" if arch else "en panne",
-                   "quand": q, "detail": f"{len(arch)} mois gardé(s), sans les noms"
-                                         + ("" if mois_ok else " ; celle du mois en cours viendra à la prochaine lecture"
-                                                               " du RPPS")})
+    sortie.append({"tache": "Archive hebdomadaire du RPPS", "etat": _etat("rpps", _age(q, m)),
+                   "quand": q, "detail": f"{len(arch)} extraction(s) gardée(s), sans les noms"})
     # place sur le disque
     libre = shutil.disk_usage(RACINE).free / 1024 ** 3
     sortie.append({"tache": "Place sur le disque", "etat": "bien" if libre > 20 else "à regarder" if libre > 5 else "en panne",

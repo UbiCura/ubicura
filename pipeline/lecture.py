@@ -48,7 +48,7 @@ GLOSSAIRE = [
      "Une évolution de +10 % signifie que la densité de la dernière année dépasse d'un dixième celle de la première. "
      "La densité rapporte le nombre de professionnels à la population de la même année : elle peut monter parce que "
      "les professionnels sont plus nombreux, ou parce que la population baisse. Ces séries comptent chaque "
-     "professionnel une seule fois, dans le département de son activité principale : leurs densités diffèrent un peu "
+     "professionnel une seule fois, dans le département de son activité la plus récente : leurs densités diffèrent un peu "
      "de celles des autres mesures, qui comptent une personne dans chaque territoire où elle exerce.", ""),
     ("moyenne", "Ensemble des territoires",
      "Densité de référence à laquelle un territoire est comparé, par exemple l'ensemble des départements. C'est le "
