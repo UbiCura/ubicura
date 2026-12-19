@@ -1,0 +1,11 @@
+﻿prof;portee_km;rho_epci;quart_bas_conserve
+psychologue;10;0,738112;0,634921
+psychologue;30;0,797915;0,663492
+psychiatre;10;0,800973;0,711111
+psychiatre;30;0,869579;0,736508
+pedopsychiatre;10;0,834361;1
+pedopsychiatre;30;0,92865;0,753027
+medecin_generaliste;10;0,75385;0,631746
+medecin_generaliste;30;0,799047;0,673016
+orthophoniste;10;0,884103;0,774603
+orthophoniste;30;0,915793;0,790476

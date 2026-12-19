@@ -1,0 +1,69 @@
+﻿prof;libelle;inscrits;avec_activite;sans_lieu;avec_lieu;dans_densites;a_distance_seulement;sans_soins_seulement;hors_champ_seulement
+allergologue;Allergologue;;485;22;463;462;1;0;0
+anatomopathologiste;Anatomopathologiste;;1787;105;1682;1670;0;12;0
+anesthesiste;Anesthésiste-réanimateur;;13605;1415;12190;12163;0;27;16
+appareilleur;Appareilleur;72;4426;333;4093;4062;0;31;2
+assistant_de_service_social;Assistant de service social;52018;26042;2856;23186;22637;0;549;1
+assistant_dentaire;Assistant dentaire;27722;11466;1319;10147;10115;0;32;1
+audioprothesiste;Audioprothésiste;7633;6453;132;6321;6317;0;4;2
+biologiste;Biologiste médical;;3155;163;2992;2931;0;61;4
+cardiologue;Cardiologue;;8044;457;7587;7573;1;13;15
+chiropracteur;Chiropracteur;2441;1976;207;1769;1769;0;0;2
+chirurgien_dentiste;Chirurgien-dentiste;62362;50839;1051;49788;49612;0;176;228
+chirurgien_general;Chirurgien général;;2045;133;1912;1900;0;12;5
+chirurgien_maxillo_facial;Chirurgien maxillo-facial et stomatologue;;1062;38;1024;1024;0;0;2
+chirurgien_orthopediste;Chirurgien orthopédiste;;4456;195;4261;4256;0;5;6
+chirurgien_pediatrique;Chirurgien pédiatrique;;485;12;473;469;0;4;0
+chirurgien_plasticien;Chirurgien plasticien;;1187;23;1164;1161;0;3;3
+chirurgien_thoracique;Chirurgien thoracique et cardiovasculaire;;683;21;662;661;0;1;1
+chirurgien_vasculaire;Chirurgien vasculaire;;765;29;736;735;0;1;0
+chirurgien_visceral;Chirurgien viscéral et digestif;;1732;73;1659;1649;0;10;0
+dermatologue;Dermatologue;;3818;291;3527;3498;16;13;6
+dieteticien;Diététicien;29342;18139;977;17162;17109;0;53;5
+endocrinologue;Endocrinologue;;2486;83;2403;2387;3;13;3
+ergotherapeute;Ergothérapeute;21559;18079;750;17329;17302;0;27;1
+gastro_enterologue;Gastro-entérologue;;4196;226;3970;3952;1;17;6
+geriatre;Gériatre;;3722;276;3446;3430;3;13;0
+gynecologue;Gynécologue;;8433;509;7924;7881;29;14;16
+hematologue;Hématologue;;1221;30;1191;1180;0;11;0
+infectiologue;Infectiologue;;529;23;506;502;0;4;0
+infirmier;Infirmier;636410;555823;49979;505844;501740;0;4104;186
+interniste;Médecin interniste;;3107;159;2948;2767;0;181;2
+manipulateur_erm;Manipulateur en électroradiologie;45325;35797;1541;34256;34177;0;79;5
+masseur_kinesitherapeute;Masseur-kinésithérapeute;118146;113272;9373;103899;103411;0;488;123
+medecin_autre;Médecin, autre spécialité;;592;15;577;568;0;9;0
+medecin_generaliste;Médecin généraliste;;104607;10261;94346;89202;1648;3496;198
+medecin_mpr;Médecin de médecine physique et de réadaptation;;2785;217;2568;2552;0;16;2
+medecin_non_precise;Médecin, spécialité non renseignée;;5;0;5;3;0;2;0
+medecin_nucleaire;Médecin nucléaire;;948;78;870;870;0;0;0
+medecin_sante_publique;Médecin de santé publique;;1623;102;1521;1187;0;334;1
+medecin_travail;Médecin du travail;;4951;431;4520;4118;0;402;1
+medecin_vasculaire;Médecin vasculaire;;1609;78;1531;1530;0;1;5
+nephrologue;Néphrologue;;2340;154;2186;2175;0;11;2
+neurochirurgien;Neurochirurgien;;757;21;736;733;0;3;1
+neurologue;Neurologue;;3636;144;3492;3478;0;14;1
+oncologue;Oncologue médical;;1875;86;1789;1781;0;8;1
+ophtalmologue;Ophtalmologue;;6365;439;5926;5909;13;4;12
+opticien_lunetier;Opticien-lunetier;55856;42747;1811;40936;40903;0;33;23
+orl;Oto-rhino-laryngologiste (ORL);;3063;146;2917;2911;1;5;12
+orthophoniste;Orthophoniste;33272;31454;1493;29961;29953;0;8;12
+orthoptiste;Orthoptiste;8566;7191;554;6637;6613;2;22;0
+osteopathe;Ostéopathe;45965;41220;6541;34679;34675;0;4;29
+pediatre;Pédiatre;;9918;637;9281;9205;27;49;9
+pedicure_podologue;Pédicure-podologue;15050;14948;540;14408;14408;0;0;6
+pedopsychiatre;Pédopsychiatre;;753;49;704;698;3;3;0
+pharmacien;Pharmacien;76457;76444;4486;71958;66728;0;5230;62
+physicien_medical;Physicien médical;834;810;18;792;771;0;21;0
+pneumologue;Pneumologue;;3595;206;3389;3375;2;12;5
+psychiatre;Psychiatre;;15747;675;15072;14942;75;55;17
+psychologue;Psychologue;121528;82037;3256;78781;78431;1;349;14
+psychomotricien;Psychomotricien;22187;18856;713;18143;18119;0;24;2
+psychotherapeute;Psychothérapeute;22849;18651;396;18255;18236;0;19;1
+radiologue;Radiologue;;10158;1237;8921;8911;0;10;16
+radiotherapeute;Radiothérapeute;;1204;78;1126;1124;0;2;0
+reanimateur;Médecin réanimateur;;1246;62;1184;1180;0;4;2
+rhumatologue;Rhumatologue;;2665;114;2551;2538;0;13;1
+sage_femme;Sage-femme;32303;27015;1395;25620;25618;1;1;9
+technicien_labo;Technicien de laboratoire;62667;56637;4904;51733;51517;0;216;9
+urgentiste;Médecin urgentiste;;3382;362;3020;2996;17;7;0
+urologue;Urologue;;1948;61;1887;1881;0;6;3

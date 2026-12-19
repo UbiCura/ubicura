@@ -1,0 +1,6 @@
+﻿type;lab;n;rho;q;v;rho_p;q_p;v_p
+lieu_cmpp;CMPP;100;0,2962;0,0139;sous le seuil;0,28;0,025;sous le seuil
+lieu_hc_psy_enfants;Hospitalisation complète en psychiatrie, enfants et adolescents;99;0,2261;0,0407;sous le seuil;0,2177;0,0782;sous le seuil
+lieu_hdj_psy_enfants;Hôpital de jour en psychiatrie, enfants et adolescents;99;0,231;0,0407;sous le seuil;0,1907;0,1;sous le seuil
+lieu_cmp_enfants;CMP pour enfants et adolescents;98;0,1514;0,1368;sous le seuil;0,1047;0,3073;sous le seuil
+lieu_urgences;Services d’urgences;100;0,1919;0,0697;sous le seuil;0,1649;0,1285;sous le seuil

@@ -1,0 +1,21 @@
+﻿type;structure;tranche;communes;menages;menages_sans_voiture;part_sans_voiture;part_80_ans_et_plus
+lieu_cmp_adultes;CMP pour adultes;10 minutes ou moins;8099;20220191;5000242;0,2473;0,0596
+lieu_cmp_adultes;CMP pour adultes;De 10 à 15 minutes;12459;6422863;475309;0,074;0,0598
+lieu_cmp_adultes;CMP pour adultes;De 15 à 20 minutes;7562;2848175;220021;0,0772;0,065
+lieu_cmp_adultes;CMP pour adultes;De 20 à 30 minutes;5377;1458336;122289;0,0839;0,07
+lieu_cmp_adultes;CMP pour adultes;Plus de 30 minutes;1356;270582;37810;0,1397;0,072
+lieu_cmp_enfants;CMP pour enfants et adolescents;10 minutes ou moins;6121;18750570;4778311;0,2548;0,0587
+lieu_cmp_enfants;CMP pour enfants et adolescents;De 10 à 15 minutes;10564;6163041;494416;0,0802;0,0591
+lieu_cmp_enfants;CMP pour enfants et adolescents;De 15 à 20 minutes;7863;3244954;257646;0,0794;0,0644
+lieu_cmp_enfants;CMP pour enfants et adolescents;De 20 à 30 minutes;7043;2326723;238851;0,1027;0,0716
+lieu_cmp_enfants;CMP pour enfants et adolescents;Plus de 30 minutes;3262;734859;86447;0,1176;0,0743
+lieu_urgences;Services d’urgences;10 minutes ou moins;3531;15578976;4346625;0,279;0,0591
+lieu_urgences;Services d’urgences;De 10 à 15 minutes;7709;6386584;702150;0,1099;0,057
+lieu_urgences;Services d’urgences;De 15 à 20 minutes;7852;4017809;337293;0,0839;0,0601
+lieu_urgences;Services d’urgences;De 20 à 30 minutes;9925;3801466;323825;0,0852;0,0682
+lieu_urgences;Services d’urgences;Plus de 30 minutes;5836;1435312;145778;0,1016;0,0766
+lieu_hdj_psy_adultes;Hôpitaux de jour pour adultes;10 minutes ou moins;4306;17374139;4596772;0,2646;0,0588
+lieu_hdj_psy_adultes;Hôpitaux de jour pour adultes;De 10 à 15 minutes;7994;5719169;509181;0,089;0,0564
+lieu_hdj_psy_adultes;Hôpitaux de jour pour adultes;De 15 à 20 minutes;7160;3388605;278380;0,0822;0,0613
+lieu_hdj_psy_adultes;Hôpitaux de jour pour adultes;De 20 à 30 minutes;9184;3083531;278424;0,0903;0,0702
+lieu_hdj_psy_adultes;Hôpitaux de jour pour adultes;Plus de 30 minutes;6209;1654703;192915;0,1166;0,0774

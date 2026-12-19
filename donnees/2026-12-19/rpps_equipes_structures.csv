@@ -1,0 +1,699 @@
+﻿niveau;code;type;structures;mesurables;avec_psychiatre;sans_aucun_des_trois;avec_psychologue;avec_infirmier;libelle_type;nom
+fr;FR;lieu_cmp_adultes;1487;788;126;468;145;203;CMP pour adultes;France
+fr;FR;lieu_cmp_enfants;1215;691;122;377;225;113;CMP pour enfants et adolescents;France
+fr;FR;lieu_cattp;1698;673;27;529;48;92;CATTP, accueil thérapeutique à temps partiel;France
+fr;FR;lieu_hdj_psy_adultes;1130;435;41;259;65;134;Hôpitaux de jour en psychiatrie, adultes;France
+fr;FR;lieu_hdj_psy_enfants;720;289;55;135;74;111;Hôpitaux de jour en psychiatrie, enfants et adolescents;France
+fr;FR;lieu_hc_psy_adultes;637;143;63;35;68;105;Hospitalisation complète en psychiatrie, adultes;France
+fr;FR;lieu_hc_psy_enfants;206;18;8;5;6;13;Hospitalisation complète en psychiatrie, enfants et adolescents;France
+dep;01;lieu_cmp_adultes;11;4;0;0;3;3;CMP pour adultes;Ain
+dep;01;lieu_cmp_enfants;10;9;1;2;5;6;CMP pour enfants et adolescents;Ain
+dep;01;lieu_cattp;19;19;1;12;1;5;CATTP, accueil thérapeutique à temps partiel;Ain
+dep;01;lieu_hdj_psy_adultes;6;4;0;1;1;3;Hôpitaux de jour en psychiatrie, adultes;Ain
+dep;01;lieu_hdj_psy_enfants;2;1;0;0;0;1;Hôpitaux de jour en psychiatrie, enfants et adolescents;Ain
+dep;01;lieu_hc_psy_adultes;2;0;0;0;0;0;Hospitalisation complète en psychiatrie, adultes;Ain
+dep;01;lieu_hc_psy_enfants;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Ain
+dep;02;lieu_cmp_adultes;10;8;3;3;4;3;CMP pour adultes;Aisne
+dep;02;lieu_cmp_enfants;9;9;2;3;6;0;CMP pour enfants et adolescents;Aisne
+dep;02;lieu_cattp;9;7;0;6;1;0;CATTP, accueil thérapeutique à temps partiel;Aisne
+dep;02;lieu_hdj_psy_adultes;5;3;1;0;0;3;Hôpitaux de jour en psychiatrie, adultes;Aisne
+dep;02;lieu_hdj_psy_enfants;9;8;0;4;4;2;Hôpitaux de jour en psychiatrie, enfants et adolescents;Aisne
+dep;02;lieu_hc_psy_adultes;8;4;1;1;2;2;Hospitalisation complète en psychiatrie, adultes;Aisne
+dep;02;lieu_hc_psy_enfants;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Aisne
+dep;03;lieu_cmp_adultes;22;20;1;17;0;2;CMP pour adultes;Allier
+dep;03;lieu_cmp_enfants;12;12;0;11;1;0;CMP pour enfants et adolescents;Allier
+dep;03;lieu_cattp;10;9;0;6;1;2;CATTP, accueil thérapeutique à temps partiel;Allier
+dep;03;lieu_hdj_psy_adultes;6;2;0;0;0;2;Hôpitaux de jour en psychiatrie, adultes;Allier
+dep;03;lieu_hdj_psy_enfants;2;1;0;1;0;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Allier
+dep;03;lieu_hc_psy_adultes;5;0;0;0;0;0;Hospitalisation complète en psychiatrie, adultes;Allier
+dep;03;lieu_hc_psy_enfants;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Allier
+dep;04;lieu_cmp_adultes;12;9;1;8;1;1;CMP pour adultes;Alpes-de-Haute-Provence
+dep;04;lieu_cmp_enfants;10;5;1;4;0;0;CMP pour enfants et adolescents;Alpes-de-Haute-Provence
+dep;04;lieu_hdj_psy_adultes;5;2;0;1;0;1;Hôpitaux de jour en psychiatrie, adultes;Alpes-de-Haute-Provence
+dep;04;lieu_hdj_psy_enfants;7;3;0;1;0;2;Hôpitaux de jour en psychiatrie, enfants et adolescents;Alpes-de-Haute-Provence
+dep;04;lieu_hc_psy_adultes;2;0;0;0;0;0;Hospitalisation complète en psychiatrie, adultes;Alpes-de-Haute-Provence
+dep;05;lieu_cmp_adultes;5;3;0;1;0;2;CMP pour adultes;Hautes-Alpes
+dep;05;lieu_cmp_enfants;4;3;0;2;1;0;CMP pour enfants et adolescents;Hautes-Alpes
+dep;05;lieu_cattp;12;7;0;5;0;2;CATTP, accueil thérapeutique à temps partiel;Hautes-Alpes
+dep;05;lieu_hdj_psy_adultes;2;1;0;0;1;0;Hôpitaux de jour en psychiatrie, adultes;Hautes-Alpes
+dep;05;lieu_hdj_psy_enfants;4;2;0;2;0;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Hautes-Alpes
+dep;05;lieu_hc_psy_adultes;3;0;0;0;0;0;Hospitalisation complète en psychiatrie, adultes;Hautes-Alpes
+dep;05;lieu_hc_psy_enfants;2;1;1;0;1;1;Hospitalisation complète en psychiatrie, enfants et adolescents;Hautes-Alpes
+dep;06;lieu_cmp_adultes;19;12;2;7;0;4;CMP pour adultes;Alpes-Maritimes
+dep;06;lieu_cmp_enfants;19;12;2;5;6;0;CMP pour enfants et adolescents;Alpes-Maritimes
+dep;06;lieu_cattp;11;6;0;6;0;0;CATTP, accueil thérapeutique à temps partiel;Alpes-Maritimes
+dep;06;lieu_hdj_psy_adultes;18;11;0;5;1;5;Hôpitaux de jour en psychiatrie, adultes;Alpes-Maritimes
+dep;06;lieu_hdj_psy_enfants;10;8;2;1;4;5;Hôpitaux de jour en psychiatrie, enfants et adolescents;Alpes-Maritimes
+dep;06;lieu_hc_psy_adultes;11;2;2;0;2;2;Hospitalisation complète en psychiatrie, adultes;Alpes-Maritimes
+dep;06;lieu_hc_psy_enfants;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Alpes-Maritimes
+dep;07;lieu_cmp_adultes;8;8;1;2;2;6;CMP pour adultes;Ardèche
+dep;07;lieu_cmp_enfants;9;9;3;4;4;3;CMP pour enfants et adolescents;Ardèche
+dep;07;lieu_cattp;10;9;1;5;0;4;CATTP, accueil thérapeutique à temps partiel;Ardèche
+dep;07;lieu_hdj_psy_adultes;8;6;0;0;2;4;Hôpitaux de jour en psychiatrie, adultes;Ardèche
+dep;07;lieu_hdj_psy_enfants;4;4;0;1;0;3;Hôpitaux de jour en psychiatrie, enfants et adolescents;Ardèche
+dep;07;lieu_hc_psy_adultes;3;2;1;1;1;1;Hospitalisation complète en psychiatrie, adultes;Ardèche
+dep;08;lieu_cmp_adultes;10;2;0;2;0;0;CMP pour adultes;Ardennes
+dep;08;lieu_cmp_enfants;5;0;0;0;0;0;CMP pour enfants et adolescents;Ardennes
+dep;08;lieu_cattp;14;0;0;0;0;0;CATTP, accueil thérapeutique à temps partiel;Ardennes
+dep;08;lieu_hdj_psy_adultes;6;2;0;2;0;0;Hôpitaux de jour en psychiatrie, adultes;Ardennes
+dep;08;lieu_hdj_psy_enfants;6;1;0;0;1;1;Hôpitaux de jour en psychiatrie, enfants et adolescents;Ardennes
+dep;08;lieu_hc_psy_adultes;2;1;0;1;0;0;Hospitalisation complète en psychiatrie, adultes;Ardennes
+dep;08;lieu_hc_psy_enfants;2;1;0;1;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Ardennes
+dep;09;lieu_cmp_adultes;4;2;1;0;0;2;CMP pour adultes;Ariège
+dep;09;lieu_cmp_enfants;3;1;1;0;1;1;CMP pour enfants et adolescents;Ariège
+dep;09;lieu_cattp;1;1;0;0;0;1;CATTP, accueil thérapeutique à temps partiel;Ariège
+dep;09;lieu_hdj_psy_adultes;3;2;1;1;0;0;Hôpitaux de jour en psychiatrie, adultes;Ariège
+dep;09;lieu_hdj_psy_enfants;2;1;1;0;0;1;Hôpitaux de jour en psychiatrie, enfants et adolescents;Ariège
+dep;09;lieu_hc_psy_adultes;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, adultes;Ariège
+dep;09;lieu_hc_psy_enfants;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Ariège
+dep;10;lieu_cmp_adultes;9;1;0;0;1;0;CMP pour adultes;Aube
+dep;10;lieu_cmp_enfants;7;0;0;0;0;0;CMP pour enfants et adolescents;Aube
+dep;10;lieu_cattp;14;0;0;0;0;0;CATTP, accueil thérapeutique à temps partiel;Aube
+dep;10;lieu_hdj_psy_adultes;4;0;0;0;0;0;Hôpitaux de jour en psychiatrie, adultes;Aube
+dep;10;lieu_hdj_psy_enfants;5;0;0;0;0;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Aube
+dep;10;lieu_hc_psy_adultes;2;1;1;0;0;1;Hospitalisation complète en psychiatrie, adultes;Aube
+dep;10;lieu_hc_psy_enfants;2;1;1;0;0;1;Hospitalisation complète en psychiatrie, enfants et adolescents;Aube
+dep;11;lieu_cmp_adultes;8;3;1;1;0;2;CMP pour adultes;Aude
+dep;11;lieu_cmp_enfants;6;0;0;0;0;0;CMP pour enfants et adolescents;Aude
+dep;11;lieu_cattp;14;5;1;3;0;1;CATTP, accueil thérapeutique à temps partiel;Aude
+dep;11;lieu_hdj_psy_adultes;6;4;0;0;2;4;Hôpitaux de jour en psychiatrie, adultes;Aude
+dep;11;lieu_hdj_psy_enfants;5;2;0;0;1;2;Hôpitaux de jour en psychiatrie, enfants et adolescents;Aude
+dep;11;lieu_hc_psy_adultes;6;2;0;0;0;2;Hospitalisation complète en psychiatrie, adultes;Aude
+dep;11;lieu_hc_psy_enfants;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Aude
+dep;12;lieu_cmp_adultes;10;10;1;6;1;4;CMP pour adultes;Aveyron
+dep;12;lieu_cmp_enfants;11;3;0;3;0;0;CMP pour enfants et adolescents;Aveyron
+dep;12;lieu_cattp;14;10;0;7;0;3;CATTP, accueil thérapeutique à temps partiel;Aveyron
+dep;12;lieu_hdj_psy_adultes;9;9;0;7;0;2;Hôpitaux de jour en psychiatrie, adultes;Aveyron
+dep;12;lieu_hdj_psy_enfants;3;2;0;1;0;1;Hôpitaux de jour en psychiatrie, enfants et adolescents;Aveyron
+dep;12;lieu_hc_psy_adultes;4;3;0;0;1;3;Hospitalisation complète en psychiatrie, adultes;Aveyron
+dep;12;lieu_hc_psy_enfants;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Aveyron
+dep;13;lieu_cmp_adultes;40;23;2;12;4;7;CMP pour adultes;Bouches-du-Rhône
+dep;13;lieu_cmp_enfants;34;24;4;13;6;3;CMP pour enfants et adolescents;Bouches-du-Rhône
+dep;13;lieu_cattp;43;18;1;14;1;4;CATTP, accueil thérapeutique à temps partiel;Bouches-du-Rhône
+dep;13;lieu_hdj_psy_adultes;40;18;3;9;0;6;Hôpitaux de jour en psychiatrie, adultes;Bouches-du-Rhône
+dep;13;lieu_hdj_psy_enfants;23;10;3;3;2;5;Hôpitaux de jour en psychiatrie, enfants et adolescents;Bouches-du-Rhône
+dep;13;lieu_hc_psy_adultes;22;6;5;1;5;5;Hospitalisation complète en psychiatrie, adultes;Bouches-du-Rhône
+dep;13;lieu_hc_psy_enfants;7;2;1;0;0;2;Hospitalisation complète en psychiatrie, enfants et adolescents;Bouches-du-Rhône
+dep;14;lieu_cmp_adultes;24;21;3;11;1;10;CMP pour adultes;Calvados
+dep;14;lieu_cmp_enfants;12;11;5;3;6;2;CMP pour enfants et adolescents;Calvados
+dep;14;lieu_cattp;14;14;0;13;0;1;CATTP, accueil thérapeutique à temps partiel;Calvados
+dep;14;lieu_hdj_psy_adultes;17;12;0;5;0;7;Hôpitaux de jour en psychiatrie, adultes;Calvados
+dep;14;lieu_hdj_psy_enfants;8;7;0;2;0;5;Hôpitaux de jour en psychiatrie, enfants et adolescents;Calvados
+dep;14;lieu_hc_psy_adultes;5;1;0;1;0;0;Hospitalisation complète en psychiatrie, adultes;Calvados
+dep;14;lieu_hc_psy_enfants;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Calvados
+dep;15;lieu_cmp_adultes;4;4;0;4;0;0;CMP pour adultes;Cantal
+dep;15;lieu_cmp_enfants;4;4;0;4;0;0;CMP pour enfants et adolescents;Cantal
+dep;15;lieu_cattp;2;2;0;2;0;0;CATTP, accueil thérapeutique à temps partiel;Cantal
+dep;15;lieu_hdj_psy_adultes;2;1;0;1;0;0;Hôpitaux de jour en psychiatrie, adultes;Cantal
+dep;15;lieu_hdj_psy_enfants;2;1;0;1;0;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Cantal
+dep;15;lieu_hc_psy_adultes;2;0;0;0;0;0;Hospitalisation complète en psychiatrie, adultes;Cantal
+dep;15;lieu_hc_psy_enfants;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Cantal
+dep;16;lieu_cmp_adultes;16;8;0;6;1;1;CMP pour adultes;Charente
+dep;16;lieu_cmp_enfants;7;1;0;1;0;0;CMP pour enfants et adolescents;Charente
+dep;16;lieu_cattp;10;0;0;0;0;0;CATTP, accueil thérapeutique à temps partiel;Charente
+dep;16;lieu_hdj_psy_adultes;4;3;0;2;0;1;Hôpitaux de jour en psychiatrie, adultes;Charente
+dep;16;lieu_hdj_psy_enfants;7;1;0;0;0;1;Hôpitaux de jour en psychiatrie, enfants et adolescents;Charente
+dep;16;lieu_hc_psy_adultes;2;1;0;0;1;1;Hospitalisation complète en psychiatrie, adultes;Charente
+dep;16;lieu_hc_psy_enfants;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Charente
+dep;17;lieu_cmp_adultes;22;8;0;8;0;0;CMP pour adultes;Charente-Maritime
+dep;17;lieu_cmp_enfants;12;5;2;1;1;2;CMP pour enfants et adolescents;Charente-Maritime
+dep;17;lieu_cattp;18;1;0;1;0;0;CATTP, accueil thérapeutique à temps partiel;Charente-Maritime
+dep;17;lieu_hdj_psy_adultes;10;4;1;3;1;1;Hôpitaux de jour en psychiatrie, adultes;Charente-Maritime
+dep;17;lieu_hdj_psy_enfants;8;3;1;1;1;2;Hôpitaux de jour en psychiatrie, enfants et adolescents;Charente-Maritime
+dep;17;lieu_hc_psy_adultes;8;5;2;1;1;4;Hospitalisation complète en psychiatrie, adultes;Charente-Maritime
+dep;17;lieu_hc_psy_enfants;2;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Charente-Maritime
+dep;18;lieu_cmp_adultes;10;10;0;10;0;0;CMP pour adultes;Cher
+dep;18;lieu_cmp_enfants;7;3;0;3;0;0;CMP pour enfants et adolescents;Cher
+dep;18;lieu_cattp;12;8;0;7;0;1;CATTP, accueil thérapeutique à temps partiel;Cher
+dep;18;lieu_hdj_psy_adultes;10;3;0;3;0;0;Hôpitaux de jour en psychiatrie, adultes;Cher
+dep;18;lieu_hdj_psy_enfants;4;0;0;0;0;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Cher
+dep;18;lieu_hc_psy_adultes;4;1;1;0;1;1;Hospitalisation complète en psychiatrie, adultes;Cher
+dep;18;lieu_hc_psy_enfants;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Cher
+dep;19;lieu_cmp_adultes;7;3;0;3;0;0;CMP pour adultes;Corrèze
+dep;19;lieu_cmp_enfants;4;4;0;4;0;0;CMP pour enfants et adolescents;Corrèze
+dep;19;lieu_cattp;6;3;0;2;1;0;CATTP, accueil thérapeutique à temps partiel;Corrèze
+dep;19;lieu_hdj_psy_adultes;7;1;0;1;0;0;Hôpitaux de jour en psychiatrie, adultes;Corrèze
+dep;19;lieu_hdj_psy_enfants;1;0;0;0;0;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Corrèze
+dep;19;lieu_hc_psy_adultes;9;5;1;1;1;4;Hospitalisation complète en psychiatrie, adultes;Corrèze
+dep;19;lieu_hc_psy_enfants;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Corrèze
+dep;21;lieu_cmp_adultes;13;4;0;2;0;2;CMP pour adultes;Côte-d'Or
+dep;21;lieu_cmp_enfants;12;3;0;2;0;1;CMP pour enfants et adolescents;Côte-d'Or
+dep;21;lieu_cattp;17;2;0;2;0;0;CATTP, accueil thérapeutique à temps partiel;Côte-d'Or
+dep;21;lieu_hdj_psy_adultes;11;0;0;0;0;0;Hôpitaux de jour en psychiatrie, adultes;Côte-d'Or
+dep;21;lieu_hdj_psy_enfants;9;1;1;0;1;1;Hôpitaux de jour en psychiatrie, enfants et adolescents;Côte-d'Or
+dep;21;lieu_hc_psy_adultes;11;0;0;0;0;0;Hospitalisation complète en psychiatrie, adultes;Côte-d'Or
+dep;21;lieu_hc_psy_enfants;8;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Côte-d'Or
+dep;22;lieu_cmp_adultes;13;1;0;1;0;0;CMP pour adultes;Côtes-d'Armor
+dep;22;lieu_cmp_enfants;10;1;0;1;0;0;CMP pour enfants et adolescents;Côtes-d'Armor
+dep;22;lieu_cattp;26;8;0;5;2;2;CATTP, accueil thérapeutique à temps partiel;Côtes-d'Armor
+dep;22;lieu_hdj_psy_adultes;11;4;1;0;1;3;Hôpitaux de jour en psychiatrie, adultes;Côtes-d'Armor
+dep;22;lieu_hdj_psy_enfants;7;3;0;2;0;1;Hôpitaux de jour en psychiatrie, enfants et adolescents;Côtes-d'Armor
+dep;22;lieu_hc_psy_adultes;7;0;0;0;0;0;Hospitalisation complète en psychiatrie, adultes;Côtes-d'Armor
+dep;22;lieu_hc_psy_enfants;3;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Côtes-d'Armor
+dep;23;lieu_cmp_adultes;6;3;0;2;1;0;CMP pour adultes;Creuse
+dep;23;lieu_cmp_enfants;3;1;0;1;0;0;CMP pour enfants et adolescents;Creuse
+dep;23;lieu_cattp;5;3;0;2;0;1;CATTP, accueil thérapeutique à temps partiel;Creuse
+dep;23;lieu_hdj_psy_adultes;5;3;0;3;0;0;Hôpitaux de jour en psychiatrie, adultes;Creuse
+dep;23;lieu_hdj_psy_enfants;2;0;0;0;0;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Creuse
+dep;23;lieu_hc_psy_adultes;2;1;0;0;1;1;Hospitalisation complète en psychiatrie, adultes;Creuse
+dep;24;lieu_cmp_adultes;17;12;0;9;0;3;CMP pour adultes;Dordogne
+dep;24;lieu_cmp_enfants;14;10;0;10;0;0;CMP pour enfants et adolescents;Dordogne
+dep;24;lieu_cattp;2;1;0;0;0;1;CATTP, accueil thérapeutique à temps partiel;Dordogne
+dep;24;lieu_hdj_psy_adultes;5;1;0;1;0;0;Hôpitaux de jour en psychiatrie, adultes;Dordogne
+dep;24;lieu_hdj_psy_enfants;4;1;0;0;1;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Dordogne
+dep;24;lieu_hc_psy_adultes;6;0;0;0;0;0;Hospitalisation complète en psychiatrie, adultes;Dordogne
+dep;24;lieu_hc_psy_enfants;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Dordogne
+dep;25;lieu_cmp_adultes;11;6;2;3;1;1;CMP pour adultes;Doubs
+dep;25;lieu_cmp_enfants;5;1;1;0;1;0;CMP pour enfants et adolescents;Doubs
+dep;25;lieu_cattp;8;2;0;1;1;1;CATTP, accueil thérapeutique à temps partiel;Doubs
+dep;25;lieu_hdj_psy_adultes;9;3;1;1;2;2;Hôpitaux de jour en psychiatrie, adultes;Doubs
+dep;25;lieu_hdj_psy_enfants;7;1;0;1;0;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Doubs
+dep;25;lieu_hc_psy_adultes;5;0;0;0;0;0;Hospitalisation complète en psychiatrie, adultes;Doubs
+dep;25;lieu_hc_psy_enfants;3;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Doubs
+dep;26;lieu_cmp_adultes;9;8;3;1;2;4;CMP pour adultes;Drôme
+dep;26;lieu_cmp_enfants;11;9;3;3;4;4;CMP pour enfants et adolescents;Drôme
+dep;26;lieu_cattp;13;8;0;8;0;0;CATTP, accueil thérapeutique à temps partiel;Drôme
+dep;26;lieu_hdj_psy_adultes;8;0;0;0;0;0;Hôpitaux de jour en psychiatrie, adultes;Drôme
+dep;26;lieu_hdj_psy_enfants;5;4;0;2;2;2;Hôpitaux de jour en psychiatrie, enfants et adolescents;Drôme
+dep;26;lieu_hc_psy_adultes;2;0;0;0;0;0;Hospitalisation complète en psychiatrie, adultes;Drôme
+dep;26;lieu_hc_psy_enfants;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Drôme
+dep;27;lieu_cmp_adultes;11;11;1;6;3;3;CMP pour adultes;Eure
+dep;27;lieu_cmp_enfants;7;7;1;3;4;1;CMP pour enfants et adolescents;Eure
+dep;27;lieu_cattp;13;13;0;13;0;0;CATTP, accueil thérapeutique à temps partiel;Eure
+dep;27;lieu_hdj_psy_adultes;8;6;0;5;1;1;Hôpitaux de jour en psychiatrie, adultes;Eure
+dep;27;lieu_hdj_psy_enfants;6;5;1;2;1;2;Hôpitaux de jour en psychiatrie, enfants et adolescents;Eure
+dep;27;lieu_hc_psy_adultes;3;0;0;0;0;0;Hospitalisation complète en psychiatrie, adultes;Eure
+dep;27;lieu_hc_psy_enfants;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Eure
+dep;28;lieu_cmp_adultes;6;5;0;3;1;1;CMP pour adultes;Eure-et-Loir
+dep;28;lieu_cmp_enfants;4;3;0;3;0;0;CMP pour enfants et adolescents;Eure-et-Loir
+dep;28;lieu_cattp;13;11;0;9;0;2;CATTP, accueil thérapeutique à temps partiel;Eure-et-Loir
+dep;28;lieu_hdj_psy_adultes;5;3;0;2;0;1;Hôpitaux de jour en psychiatrie, adultes;Eure-et-Loir
+dep;28;lieu_hdj_psy_enfants;4;3;0;2;0;1;Hôpitaux de jour en psychiatrie, enfants et adolescents;Eure-et-Loir
+dep;28;lieu_hc_psy_adultes;4;1;1;0;1;1;Hospitalisation complète en psychiatrie, adultes;Eure-et-Loir
+dep;28;lieu_hc_psy_enfants;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Eure-et-Loir
+dep;29;lieu_cmp_adultes;29;2;0;2;0;0;CMP pour adultes;Finistère
+dep;29;lieu_cmp_enfants;15;3;0;3;0;0;CMP pour enfants et adolescents;Finistère
+dep;29;lieu_cattp;46;1;0;1;0;0;CATTP, accueil thérapeutique à temps partiel;Finistère
+dep;29;lieu_hdj_psy_adultes;35;15;0;13;0;2;Hôpitaux de jour en psychiatrie, adultes;Finistère
+dep;29;lieu_hdj_psy_enfants;11;2;0;2;0;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Finistère
+dep;29;lieu_hc_psy_adultes;15;2;0;1;0;1;Hospitalisation complète en psychiatrie, adultes;Finistère
+dep;29;lieu_hc_psy_enfants;4;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Finistère
+dep;2A;lieu_cmp_adultes;8;7;0;6;0;1;CMP pour adultes;Corse-du-Sud
+dep;2A;lieu_cmp_enfants;5;3;0;2;0;1;CMP pour enfants et adolescents;Corse-du-Sud
+dep;2A;lieu_cattp;10;7;0;6;0;1;CATTP, accueil thérapeutique à temps partiel;Corse-du-Sud
+dep;2A;lieu_hdj_psy_adultes;3;2;0;2;0;0;Hôpitaux de jour en psychiatrie, adultes;Corse-du-Sud
+dep;2A;lieu_hdj_psy_enfants;4;2;0;2;0;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Corse-du-Sud
+dep;2A;lieu_hc_psy_adultes;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, adultes;Corse-du-Sud
+dep;2A;lieu_hc_psy_enfants;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Corse-du-Sud
+dep;2B;lieu_cmp_adultes;5;1;0;0;1;1;CMP pour adultes;Haute-Corse
+dep;2B;lieu_cmp_enfants;5;1;0;1;0;0;CMP pour enfants et adolescents;Haute-Corse
+dep;2B;lieu_hdj_psy_adultes;1;1;0;0;1;1;Hôpitaux de jour en psychiatrie, adultes;Haute-Corse
+dep;2B;lieu_hdj_psy_enfants;1;1;1;0;0;1;Hôpitaux de jour en psychiatrie, enfants et adolescents;Haute-Corse
+dep;2B;lieu_hc_psy_adultes;3;1;0;0;0;1;Hospitalisation complète en psychiatrie, adultes;Haute-Corse
+dep;2B;lieu_hc_psy_enfants;2;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Haute-Corse
+dep;30;lieu_cmp_adultes;14;11;0;6;2;4;CMP pour adultes;Gard
+dep;30;lieu_cmp_enfants;14;8;2;5;3;0;CMP pour enfants et adolescents;Gard
+dep;30;lieu_cattp;5;3;0;3;0;0;CATTP, accueil thérapeutique à temps partiel;Gard
+dep;30;lieu_hdj_psy_adultes;11;4;0;3;1;0;Hôpitaux de jour en psychiatrie, adultes;Gard
+dep;30;lieu_hdj_psy_enfants;11;6;0;4;2;1;Hôpitaux de jour en psychiatrie, enfants et adolescents;Gard
+dep;30;lieu_hc_psy_adultes;10;2;2;0;2;2;Hospitalisation complète en psychiatrie, adultes;Gard
+dep;30;lieu_hc_psy_enfants;2;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Gard
+dep;31;lieu_cmp_adultes;16;3;0;3;0;0;CMP pour adultes;Haute-Garonne
+dep;31;lieu_cmp_enfants;21;12;3;7;1;2;CMP pour enfants et adolescents;Haute-Garonne
+dep;31;lieu_cattp;24;1;0;1;0;0;CATTP, accueil thérapeutique à temps partiel;Haute-Garonne
+dep;31;lieu_hdj_psy_adultes;22;10;0;9;1;0;Hôpitaux de jour en psychiatrie, adultes;Haute-Garonne
+dep;31;lieu_hdj_psy_enfants;15;10;2;5;1;5;Hôpitaux de jour en psychiatrie, enfants et adolescents;Haute-Garonne
+dep;31;lieu_hc_psy_adultes;11;1;1;0;1;1;Hospitalisation complète en psychiatrie, adultes;Haute-Garonne
+dep;31;lieu_hc_psy_enfants;5;1;1;0;0;1;Hospitalisation complète en psychiatrie, enfants et adolescents;Haute-Garonne
+dep;32;lieu_cmp_adultes;8;0;0;0;0;0;CMP pour adultes;Gers
+dep;32;lieu_cmp_enfants;5;4;1;1;1;1;CMP pour enfants et adolescents;Gers
+dep;32;lieu_cattp;8;0;0;0;0;0;CATTP, accueil thérapeutique à temps partiel;Gers
+dep;32;lieu_hdj_psy_adultes;3;1;0;1;0;0;Hôpitaux de jour en psychiatrie, adultes;Gers
+dep;32;lieu_hdj_psy_enfants;1;0;0;0;0;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Gers
+dep;32;lieu_hc_psy_adultes;2;0;0;0;0;0;Hospitalisation complète en psychiatrie, adultes;Gers
+dep;32;lieu_hc_psy_enfants;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Gers
+dep;33;lieu_cmp_adultes;31;21;3;16;0;3;CMP pour adultes;Gironde
+dep;33;lieu_cmp_enfants;30;21;2;13;8;2;CMP pour enfants et adolescents;Gironde
+dep;33;lieu_cattp;11;5;1;2;1;2;CATTP, accueil thérapeutique à temps partiel;Gironde
+dep;33;lieu_hdj_psy_adultes;27;11;1;6;4;4;Hôpitaux de jour en psychiatrie, adultes;Gironde
+dep;33;lieu_hdj_psy_enfants;22;13;2;9;2;4;Hôpitaux de jour en psychiatrie, enfants et adolescents;Gironde
+dep;33;lieu_hc_psy_adultes;17;5;4;0;2;5;Hospitalisation complète en psychiatrie, adultes;Gironde
+dep;33;lieu_hc_psy_enfants;3;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Gironde
+dep;34;lieu_cmp_adultes;17;7;0;6;0;1;CMP pour adultes;Hérault
+dep;34;lieu_cmp_enfants;10;7;1;4;2;1;CMP pour enfants et adolescents;Hérault
+dep;34;lieu_cattp;11;0;0;0;0;0;CATTP, accueil thérapeutique à temps partiel;Hérault
+dep;34;lieu_hdj_psy_adultes;25;10;0;9;0;1;Hôpitaux de jour en psychiatrie, adultes;Hérault
+dep;34;lieu_hdj_psy_enfants;10;5;1;4;0;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Hérault
+dep;34;lieu_hc_psy_adultes;14;4;2;2;2;2;Hospitalisation complète en psychiatrie, adultes;Hérault
+dep;34;lieu_hc_psy_enfants;2;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Hérault
+dep;35;lieu_cmp_adultes;19;2;0;1;0;1;CMP pour adultes;Ille-et-Vilaine
+dep;35;lieu_cmp_enfants;19;3;0;2;1;0;CMP pour enfants et adolescents;Ille-et-Vilaine
+dep;35;lieu_cattp;36;1;0;0;0;1;CATTP, accueil thérapeutique à temps partiel;Ille-et-Vilaine
+dep;35;lieu_hdj_psy_adultes;20;4;0;4;0;0;Hôpitaux de jour en psychiatrie, adultes;Ille-et-Vilaine
+dep;35;lieu_hdj_psy_enfants;14;4;0;2;0;2;Hôpitaux de jour en psychiatrie, enfants et adolescents;Ille-et-Vilaine
+dep;35;lieu_hc_psy_adultes;9;1;0;1;0;0;Hospitalisation complète en psychiatrie, adultes;Ille-et-Vilaine
+dep;35;lieu_hc_psy_enfants;3;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Ille-et-Vilaine
+dep;36;lieu_cmp_adultes;9;3;0;3;0;0;CMP pour adultes;Indre
+dep;36;lieu_cmp_enfants;7;5;0;5;0;0;CMP pour enfants et adolescents;Indre
+dep;36;lieu_cattp;15;11;0;11;0;0;CATTP, accueil thérapeutique à temps partiel;Indre
+dep;36;lieu_hdj_psy_adultes;5;1;1;0;0;0;Hôpitaux de jour en psychiatrie, adultes;Indre
+dep;36;lieu_hdj_psy_enfants;1;0;0;0;0;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Indre
+dep;36;lieu_hc_psy_adultes;2;1;1;0;0;1;Hospitalisation complète en psychiatrie, adultes;Indre
+dep;37;lieu_cmp_adultes;11;6;0;6;0;0;CMP pour adultes;Indre-et-Loire
+dep;37;lieu_cmp_enfants;10;8;0;6;0;2;CMP pour enfants et adolescents;Indre-et-Loire
+dep;37;lieu_cattp;11;7;0;6;0;1;CATTP, accueil thérapeutique à temps partiel;Indre-et-Loire
+dep;37;lieu_hdj_psy_adultes;13;4;0;2;2;1;Hôpitaux de jour en psychiatrie, adultes;Indre-et-Loire
+dep;37;lieu_hdj_psy_enfants;4;0;0;0;0;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Indre-et-Loire
+dep;37;lieu_hc_psy_adultes;6;1;0;0;1;1;Hospitalisation complète en psychiatrie, adultes;Indre-et-Loire
+dep;37;lieu_hc_psy_enfants;3;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Indre-et-Loire
+dep;38;lieu_cmp_adultes;29;27;8;12;3;12;CMP pour adultes;Isère
+dep;38;lieu_cmp_enfants;34;30;8;14;12;3;CMP pour enfants et adolescents;Isère
+dep;38;lieu_cattp;43;39;1;33;1;4;CATTP, accueil thérapeutique à temps partiel;Isère
+dep;38;lieu_hdj_psy_adultes;14;10;0;6;2;4;Hôpitaux de jour en psychiatrie, adultes;Isère
+dep;38;lieu_hdj_psy_enfants;16;12;1;8;2;2;Hôpitaux de jour en psychiatrie, enfants et adolescents;Isère
+dep;38;lieu_hc_psy_adultes;5;1;1;0;1;1;Hospitalisation complète en psychiatrie, adultes;Isère
+dep;38;lieu_hc_psy_enfants;3;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Isère
+dep;39;lieu_cmp_adultes;7;1;0;0;1;0;CMP pour adultes;Jura
+dep;39;lieu_cmp_enfants;8;4;0;4;0;0;CMP pour enfants et adolescents;Jura
+dep;39;lieu_cattp;3;0;0;0;0;0;CATTP, accueil thérapeutique à temps partiel;Jura
+dep;39;lieu_hdj_psy_adultes;7;0;0;0;0;0;Hôpitaux de jour en psychiatrie, adultes;Jura
+dep;39;lieu_hdj_psy_enfants;7;0;0;0;0;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Jura
+dep;39;lieu_hc_psy_adultes;3;2;1;1;0;1;Hospitalisation complète en psychiatrie, adultes;Jura
+dep;39;lieu_hc_psy_enfants;2;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Jura
+dep;40;lieu_cmp_adultes;21;11;1;9;0;1;CMP pour adultes;Landes
+dep;40;lieu_cmp_enfants;6;1;0;1;0;0;CMP pour enfants et adolescents;Landes
+dep;40;lieu_cattp;10;2;0;2;0;0;CATTP, accueil thérapeutique à temps partiel;Landes
+dep;40;lieu_hdj_psy_adultes;10;5;1;2;2;2;Hôpitaux de jour en psychiatrie, adultes;Landes
+dep;40;lieu_hdj_psy_enfants;5;3;1;2;1;1;Hôpitaux de jour en psychiatrie, enfants et adolescents;Landes
+dep;40;lieu_hc_psy_adultes;3;0;0;0;0;0;Hospitalisation complète en psychiatrie, adultes;Landes
+dep;40;lieu_hc_psy_enfants;2;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Landes
+dep;41;lieu_cmp_adultes;6;5;1;4;0;0;CMP pour adultes;Loir-et-Cher
+dep;41;lieu_cmp_enfants;9;9;0;8;0;1;CMP pour enfants et adolescents;Loir-et-Cher
+dep;41;lieu_cattp;13;11;0;11;0;0;CATTP, accueil thérapeutique à temps partiel;Loir-et-Cher
+dep;41;lieu_hdj_psy_adultes;7;0;0;0;0;0;Hôpitaux de jour en psychiatrie, adultes;Loir-et-Cher
+dep;41;lieu_hdj_psy_enfants;4;1;1;0;1;1;Hôpitaux de jour en psychiatrie, enfants et adolescents;Loir-et-Cher
+dep;41;lieu_hc_psy_adultes;6;0;0;0;0;0;Hospitalisation complète en psychiatrie, adultes;Loir-et-Cher
+dep;41;lieu_hc_psy_enfants;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Loir-et-Cher
+dep;42;lieu_cmp_adultes;12;7;0;6;1;0;CMP pour adultes;Loire
+dep;42;lieu_cmp_enfants;9;4;0;3;0;1;CMP pour enfants et adolescents;Loire
+dep;42;lieu_cattp;19;9;0;6;2;2;CATTP, accueil thérapeutique à temps partiel;Loire
+dep;42;lieu_hdj_psy_adultes;11;4;0;2;0;2;Hôpitaux de jour en psychiatrie, adultes;Loire
+dep;42;lieu_hdj_psy_enfants;6;2;0;1;0;1;Hôpitaux de jour en psychiatrie, enfants et adolescents;Loire
+dep;42;lieu_hc_psy_adultes;7;2;0;0;2;2;Hospitalisation complète en psychiatrie, adultes;Loire
+dep;42;lieu_hc_psy_enfants;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Loire
+dep;43;lieu_cmp_adultes;4;2;0;1;1;1;CMP pour adultes;Haute-Loire
+dep;43;lieu_cmp_enfants;3;2;0;1;0;1;CMP pour enfants et adolescents;Haute-Loire
+dep;43;lieu_cattp;7;7;0;7;0;0;CATTP, accueil thérapeutique à temps partiel;Haute-Loire
+dep;43;lieu_hdj_psy_adultes;5;5;0;2;2;3;Hôpitaux de jour en psychiatrie, adultes;Haute-Loire
+dep;43;lieu_hdj_psy_enfants;4;3;0;0;0;3;Hôpitaux de jour en psychiatrie, enfants et adolescents;Haute-Loire
+dep;43;lieu_hc_psy_adultes;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, adultes;Haute-Loire
+dep;43;lieu_hc_psy_enfants;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Haute-Loire
+dep;44;lieu_cmp_adultes;20;12;0;11;1;0;CMP pour adultes;Loire-Atlantique
+dep;44;lieu_cmp_enfants;26;20;6;11;7;3;CMP pour enfants et adolescents;Loire-Atlantique
+dep;44;lieu_cattp;37;29;1;25;3;0;CATTP, accueil thérapeutique à temps partiel;Loire-Atlantique
+dep;44;lieu_hdj_psy_adultes;26;20;2;11;4;4;Hôpitaux de jour en psychiatrie, adultes;Loire-Atlantique
+dep;44;lieu_hdj_psy_enfants;19;14;3;9;1;1;Hôpitaux de jour en psychiatrie, enfants et adolescents;Loire-Atlantique
+dep;44;lieu_hc_psy_adultes;8;0;0;0;0;0;Hospitalisation complète en psychiatrie, adultes;Loire-Atlantique
+dep;44;lieu_hc_psy_enfants;3;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Loire-Atlantique
+dep;45;lieu_cmp_adultes;15;15;0;14;0;1;CMP pour adultes;Loiret
+dep;45;lieu_cmp_enfants;9;9;0;7;0;2;CMP pour enfants et adolescents;Loiret
+dep;45;lieu_cattp;12;11;0;10;0;1;CATTP, accueil thérapeutique à temps partiel;Loiret
+dep;45;lieu_hdj_psy_adultes;13;10;1;7;1;1;Hôpitaux de jour en psychiatrie, adultes;Loiret
+dep;45;lieu_hdj_psy_enfants;5;3;0;3;0;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Loiret
+dep;45;lieu_hc_psy_adultes;6;4;1;2;1;2;Hospitalisation complète en psychiatrie, adultes;Loiret
+dep;45;lieu_hc_psy_enfants;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Loiret
+dep;46;lieu_cmp_adultes;8;2;0;1;1;0;CMP pour adultes;Lot
+dep;46;lieu_cmp_enfants;5;0;0;0;0;0;CMP pour enfants et adolescents;Lot
+dep;46;lieu_cattp;11;1;0;1;0;0;CATTP, accueil thérapeutique à temps partiel;Lot
+dep;46;lieu_hdj_psy_adultes;6;3;0;2;0;1;Hôpitaux de jour en psychiatrie, adultes;Lot
+dep;46;lieu_hdj_psy_enfants;5;5;0;3;1;2;Hôpitaux de jour en psychiatrie, enfants et adolescents;Lot
+dep;46;lieu_hc_psy_adultes;2;0;0;0;0;0;Hospitalisation complète en psychiatrie, adultes;Lot
+dep;46;lieu_hc_psy_enfants;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Lot
+dep;47;lieu_cmp_adultes;8;3;0;1;0;2;CMP pour adultes;Lot-et-Garonne
+dep;47;lieu_cmp_enfants;10;4;0;2;1;1;CMP pour enfants et adolescents;Lot-et-Garonne
+dep;47;lieu_cattp;8;0;0;0;0;0;CATTP, accueil thérapeutique à temps partiel;Lot-et-Garonne
+dep;47;lieu_hdj_psy_adultes;4;1;0;0;1;0;Hôpitaux de jour en psychiatrie, adultes;Lot-et-Garonne
+dep;47;lieu_hdj_psy_enfants;5;0;0;0;0;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Lot-et-Garonne
+dep;47;lieu_hc_psy_adultes;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, adultes;Lot-et-Garonne
+dep;47;lieu_hc_psy_enfants;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Lot-et-Garonne
+dep;48;lieu_cmp_adultes;7;1;1;0;0;1;CMP pour adultes;Lozère
+dep;48;lieu_cmp_enfants;7;2;0;1;0;1;CMP pour enfants et adolescents;Lozère
+dep;48;lieu_cattp;11;1;0;0;0;1;CATTP, accueil thérapeutique à temps partiel;Lozère
+dep;48;lieu_hdj_psy_adultes;2;2;0;1;1;0;Hôpitaux de jour en psychiatrie, adultes;Lozère
+dep;48;lieu_hdj_psy_enfants;3;1;1;0;0;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Lozère
+dep;48;lieu_hc_psy_adultes;2;0;0;0;0;0;Hospitalisation complète en psychiatrie, adultes;Lozère
+dep;48;lieu_hc_psy_enfants;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Lozère
+dep;49;lieu_cmp_adultes;16;7;0;5;1;1;CMP pour adultes;Maine-et-Loire
+dep;49;lieu_cmp_enfants;12;9;1;6;1;2;CMP pour enfants et adolescents;Maine-et-Loire
+dep;49;lieu_cattp;26;15;0;14;0;1;CATTP, accueil thérapeutique à temps partiel;Maine-et-Loire
+dep;49;lieu_hdj_psy_adultes;16;6;0;4;1;2;Hôpitaux de jour en psychiatrie, adultes;Maine-et-Loire
+dep;49;lieu_hdj_psy_enfants;8;1;0;1;0;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Maine-et-Loire
+dep;49;lieu_hc_psy_adultes;7;3;1;1;1;2;Hospitalisation complète en psychiatrie, adultes;Maine-et-Loire
+dep;49;lieu_hc_psy_enfants;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Maine-et-Loire
+dep;50;lieu_cmp_adultes;21;18;1;12;2;5;CMP pour adultes;Manche
+dep;50;lieu_cmp_enfants;12;9;0;4;4;4;CMP pour enfants et adolescents;Manche
+dep;50;lieu_cattp;19;13;0;10;0;3;CATTP, accueil thérapeutique à temps partiel;Manche
+dep;50;lieu_hdj_psy_adultes;22;9;1;7;0;2;Hôpitaux de jour en psychiatrie, adultes;Manche
+dep;50;lieu_hdj_psy_enfants;9;6;0;3;0;3;Hôpitaux de jour en psychiatrie, enfants et adolescents;Manche
+dep;50;lieu_hc_psy_adultes;8;1;0;0;0;1;Hospitalisation complète en psychiatrie, adultes;Manche
+dep;50;lieu_hc_psy_enfants;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Manche
+dep;51;lieu_cmp_adultes;16;6;1;5;0;0;CMP pour adultes;Marne
+dep;51;lieu_cmp_enfants;9;6;2;4;1;1;CMP pour enfants et adolescents;Marne
+dep;51;lieu_cattp;13;2;1;1;0;0;CATTP, accueil thérapeutique à temps partiel;Marne
+dep;51;lieu_hdj_psy_adultes;4;3;0;1;0;2;Hôpitaux de jour en psychiatrie, adultes;Marne
+dep;51;lieu_hdj_psy_enfants;3;1;0;0;0;1;Hôpitaux de jour en psychiatrie, enfants et adolescents;Marne
+dep;51;lieu_hc_psy_adultes;3;0;0;0;0;0;Hospitalisation complète en psychiatrie, adultes;Marne
+dep;51;lieu_hc_psy_enfants;1;1;1;0;1;1;Hospitalisation complète en psychiatrie, enfants et adolescents;Marne
+dep;52;lieu_cmp_adultes;5;1;0;0;0;1;CMP pour adultes;Haute-Marne
+dep;52;lieu_cmp_enfants;6;0;0;0;0;0;CMP pour enfants et adolescents;Haute-Marne
+dep;52;lieu_cattp;12;3;0;1;2;1;CATTP, accueil thérapeutique à temps partiel;Haute-Marne
+dep;52;lieu_hdj_psy_adultes;7;0;0;0;0;0;Hôpitaux de jour en psychiatrie, adultes;Haute-Marne
+dep;52;lieu_hdj_psy_enfants;7;1;0;0;0;1;Hôpitaux de jour en psychiatrie, enfants et adolescents;Haute-Marne
+dep;52;lieu_hc_psy_adultes;3;0;0;0;0;0;Hospitalisation complète en psychiatrie, adultes;Haute-Marne
+dep;52;lieu_hc_psy_enfants;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Haute-Marne
+dep;53;lieu_cmp_adultes;11;10;0;8;0;2;CMP pour adultes;Mayenne
+dep;53;lieu_cmp_enfants;5;3;0;3;0;0;CMP pour enfants et adolescents;Mayenne
+dep;53;lieu_cattp;9;7;0;5;1;1;CATTP, accueil thérapeutique à temps partiel;Mayenne
+dep;53;lieu_hdj_psy_adultes;5;2;0;2;0;0;Hôpitaux de jour en psychiatrie, adultes;Mayenne
+dep;53;lieu_hdj_psy_enfants;3;0;0;0;0;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Mayenne
+dep;53;lieu_hc_psy_adultes;5;1;1;0;1;1;Hospitalisation complète en psychiatrie, adultes;Mayenne
+dep;54;lieu_cmp_adultes;14;5;2;2;3;2;CMP pour adultes;Meurthe-et-Moselle
+dep;54;lieu_cmp_enfants;17;2;1;1;0;1;CMP pour enfants et adolescents;Meurthe-et-Moselle
+dep;54;lieu_cattp;23;5;0;4;1;0;CATTP, accueil thérapeutique à temps partiel;Meurthe-et-Moselle
+dep;54;lieu_hdj_psy_adultes;7;1;1;0;0;0;Hôpitaux de jour en psychiatrie, adultes;Meurthe-et-Moselle
+dep;54;lieu_hdj_psy_enfants;9;0;0;0;0;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Meurthe-et-Moselle
+dep;54;lieu_hc_psy_adultes;5;1;1;0;1;1;Hospitalisation complète en psychiatrie, adultes;Meurthe-et-Moselle
+dep;54;lieu_hc_psy_enfants;3;1;0;1;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Meurthe-et-Moselle
+dep;55;lieu_cmp_adultes;7;1;0;1;0;0;CMP pour adultes;Meuse
+dep;55;lieu_cmp_enfants;5;0;0;0;0;0;CMP pour enfants et adolescents;Meuse
+dep;55;lieu_cattp;8;0;0;0;0;0;CATTP, accueil thérapeutique à temps partiel;Meuse
+dep;55;lieu_hdj_psy_adultes;4;0;0;0;0;0;Hôpitaux de jour en psychiatrie, adultes;Meuse
+dep;55;lieu_hdj_psy_enfants;5;0;0;0;0;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Meuse
+dep;55;lieu_hc_psy_adultes;2;0;0;0;0;0;Hospitalisation complète en psychiatrie, adultes;Meuse
+dep;55;lieu_hc_psy_enfants;1;1;0;0;0;1;Hospitalisation complète en psychiatrie, enfants et adolescents;Meuse
+dep;56;lieu_cmp_adultes;20;1;0;1;0;0;CMP pour adultes;Morbihan
+dep;56;lieu_cmp_enfants;18;2;0;2;0;0;CMP pour enfants et adolescents;Morbihan
+dep;56;lieu_cattp;39;0;0;0;0;0;CATTP, accueil thérapeutique à temps partiel;Morbihan
+dep;56;lieu_hdj_psy_adultes;22;2;0;1;0;1;Hôpitaux de jour en psychiatrie, adultes;Morbihan
+dep;56;lieu_hdj_psy_enfants;14;0;0;0;0;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Morbihan
+dep;56;lieu_hc_psy_adultes;6;1;0;1;0;0;Hospitalisation complète en psychiatrie, adultes;Morbihan
+dep;56;lieu_hc_psy_enfants;2;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Morbihan
+dep;57;lieu_cmp_adultes;21;11;3;3;6;3;CMP pour adultes;Moselle
+dep;57;lieu_cmp_enfants;13;5;2;2;3;1;CMP pour enfants et adolescents;Moselle
+dep;57;lieu_cattp;18;6;2;2;3;2;CATTP, accueil thérapeutique à temps partiel;Moselle
+dep;57;lieu_hdj_psy_adultes;17;5;0;3;0;2;Hôpitaux de jour en psychiatrie, adultes;Moselle
+dep;57;lieu_hdj_psy_enfants;11;4;0;2;1;2;Hôpitaux de jour en psychiatrie, enfants et adolescents;Moselle
+dep;57;lieu_hc_psy_adultes;12;3;1;1;2;2;Hospitalisation complète en psychiatrie, adultes;Moselle
+dep;57;lieu_hc_psy_enfants;3;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Moselle
+dep;58;lieu_cmp_adultes;7;2;0;2;0;0;CMP pour adultes;Nièvre
+dep;58;lieu_cmp_enfants;2;0;0;0;0;0;CMP pour enfants et adolescents;Nièvre
+dep;58;lieu_cattp;12;5;0;3;0;2;CATTP, accueil thérapeutique à temps partiel;Nièvre
+dep;58;lieu_hdj_psy_adultes;4;1;0;0;0;1;Hôpitaux de jour en psychiatrie, adultes;Nièvre
+dep;58;lieu_hdj_psy_enfants;2;0;0;0;0;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Nièvre
+dep;58;lieu_hc_psy_adultes;3;2;1;0;1;2;Hospitalisation complète en psychiatrie, adultes;Nièvre
+dep;59;lieu_cmp_adultes;61;33;8;12;10;12;CMP pour adultes;Nord
+dep;59;lieu_cmp_enfants;45;30;9;11;16;3;CMP pour enfants et adolescents;Nord
+dep;59;lieu_cattp;69;28;1;25;1;2;CATTP, accueil thérapeutique à temps partiel;Nord
+dep;59;lieu_hdj_psy_adultes;37;22;4;12;6;6;Hôpitaux de jour en psychiatrie, adultes;Nord
+dep;59;lieu_hdj_psy_enfants;22;16;7;5;5;7;Hôpitaux de jour en psychiatrie, enfants et adolescents;Nord
+dep;59;lieu_hc_psy_adultes;32;11;5;1;6;9;Hospitalisation complète en psychiatrie, adultes;Nord
+dep;59;lieu_hc_psy_enfants;6;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Nord
+dep;60;lieu_cmp_adultes;16;14;0;8;2;4;CMP pour adultes;Oise
+dep;60;lieu_cmp_enfants;13;9;1;4;3;2;CMP pour enfants et adolescents;Oise
+dep;60;lieu_cattp;36;25;0;21;1;3;CATTP, accueil thérapeutique à temps partiel;Oise
+dep;60;lieu_hdj_psy_adultes;10;4;0;3;1;0;Hôpitaux de jour en psychiatrie, adultes;Oise
+dep;60;lieu_hdj_psy_enfants;6;4;0;2;1;2;Hôpitaux de jour en psychiatrie, enfants et adolescents;Oise
+dep;60;lieu_hc_psy_adultes;10;3;0;2;1;1;Hospitalisation complète en psychiatrie, adultes;Oise
+dep;60;lieu_hc_psy_enfants;2;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Oise
+dep;61;lieu_cmp_adultes;10;8;2;3;4;3;CMP pour adultes;Orne
+dep;61;lieu_cmp_enfants;9;9;1;2;7;2;CMP pour enfants et adolescents;Orne
+dep;61;lieu_cattp;20;20;0;17;1;2;CATTP, accueil thérapeutique à temps partiel;Orne
+dep;61;lieu_hdj_psy_adultes;6;2;0;1;0;1;Hôpitaux de jour en psychiatrie, adultes;Orne
+dep;61;lieu_hdj_psy_enfants;2;1;0;0;1;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Orne
+dep;61;lieu_hc_psy_adultes;7;3;0;3;0;0;Hospitalisation complète en psychiatrie, adultes;Orne
+dep;61;lieu_hc_psy_enfants;2;1;0;1;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Orne
+dep;62;lieu_cmp_adultes;21;20;1;8;10;5;CMP pour adultes;Pas-de-Calais
+dep;62;lieu_cmp_enfants;27;22;4;11;9;4;CMP pour enfants et adolescents;Pas-de-Calais
+dep;62;lieu_cattp;40;26;1;23;0;2;CATTP, accueil thérapeutique à temps partiel;Pas-de-Calais
+dep;62;lieu_hdj_psy_adultes;22;12;0;8;1;3;Hôpitaux de jour en psychiatrie, adultes;Pas-de-Calais
+dep;62;lieu_hdj_psy_enfants;8;5;0;3;1;1;Hôpitaux de jour en psychiatrie, enfants et adolescents;Pas-de-Calais
+dep;62;lieu_hc_psy_adultes;17;4;0;2;2;2;Hospitalisation complète en psychiatrie, adultes;Pas-de-Calais
+dep;62;lieu_hc_psy_enfants;4;1;1;0;1;1;Hospitalisation complète en psychiatrie, enfants et adolescents;Pas-de-Calais
+dep;63;lieu_cmp_adultes;9;7;0;7;0;0;CMP pour adultes;Puy-de-Dôme
+dep;63;lieu_cmp_enfants;3;2;0;1;0;1;CMP pour enfants et adolescents;Puy-de-Dôme
+dep;63;lieu_cattp;13;12;2;10;0;1;CATTP, accueil thérapeutique à temps partiel;Puy-de-Dôme
+dep;63;lieu_hdj_psy_adultes;12;6;0;6;0;0;Hôpitaux de jour en psychiatrie, adultes;Puy-de-Dôme
+dep;63;lieu_hdj_psy_enfants;3;2;0;2;0;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Puy-de-Dôme
+dep;63;lieu_hc_psy_adultes;8;2;0;2;0;0;Hospitalisation complète en psychiatrie, adultes;Puy-de-Dôme
+dep;63;lieu_hc_psy_enfants;2;1;0;1;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Puy-de-Dôme
+dep;64;lieu_cmp_adultes;18;9;0;6;1;3;CMP pour adultes;Pyrénées-Atlantiques
+dep;64;lieu_cmp_enfants;13;4;0;4;0;0;CMP pour enfants et adolescents;Pyrénées-Atlantiques
+dep;64;lieu_cattp;14;2;0;0;0;2;CATTP, accueil thérapeutique à temps partiel;Pyrénées-Atlantiques
+dep;64;lieu_hdj_psy_adultes;13;1;0;1;0;0;Hôpitaux de jour en psychiatrie, adultes;Pyrénées-Atlantiques
+dep;64;lieu_hdj_psy_enfants;11;1;1;0;0;1;Hôpitaux de jour en psychiatrie, enfants et adolescents;Pyrénées-Atlantiques
+dep;64;lieu_hc_psy_adultes;7;1;1;0;1;1;Hospitalisation complète en psychiatrie, adultes;Pyrénées-Atlantiques
+dep;64;lieu_hc_psy_enfants;3;1;0;1;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Pyrénées-Atlantiques
+dep;65;lieu_cmp_adultes;7;4;0;4;0;0;CMP pour adultes;Hautes-Pyrénées
+dep;65;lieu_cmp_enfants;4;2;0;1;1;0;CMP pour enfants et adolescents;Hautes-Pyrénées
+dep;65;lieu_cattp;8;3;0;3;0;0;CATTP, accueil thérapeutique à temps partiel;Hautes-Pyrénées
+dep;65;lieu_hdj_psy_adultes;6;2;0;2;0;0;Hôpitaux de jour en psychiatrie, adultes;Hautes-Pyrénées
+dep;65;lieu_hdj_psy_enfants;5;3;0;1;1;2;Hôpitaux de jour en psychiatrie, enfants et adolescents;Hautes-Pyrénées
+dep;65;lieu_hc_psy_adultes;4;1;0;0;1;1;Hospitalisation complète en psychiatrie, adultes;Hautes-Pyrénées
+dep;65;lieu_hc_psy_enfants;2;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Hautes-Pyrénées
+dep;66;lieu_cmp_adultes;13;3;0;2;0;1;CMP pour adultes;Pyrénées-Orientales
+dep;66;lieu_cmp_enfants;10;8;0;7;1;0;CMP pour enfants et adolescents;Pyrénées-Orientales
+dep;66;lieu_cattp;8;0;0;0;0;0;CATTP, accueil thérapeutique à temps partiel;Pyrénées-Orientales
+dep;66;lieu_hdj_psy_adultes;11;7;0;7;0;0;Hôpitaux de jour en psychiatrie, adultes;Pyrénées-Orientales
+dep;66;lieu_hdj_psy_enfants;3;1;0;1;0;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Pyrénées-Orientales
+dep;66;lieu_hc_psy_adultes;4;2;2;0;2;2;Hospitalisation complète en psychiatrie, adultes;Pyrénées-Orientales
+dep;66;lieu_hc_psy_enfants;2;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Pyrénées-Orientales
+dep;67;lieu_cmp_adultes;21;2;1;0;1;1;CMP pour adultes;Bas-Rhin
+dep;67;lieu_cmp_enfants;11;1;0;0;1;1;CMP pour enfants et adolescents;Bas-Rhin
+dep;67;lieu_cattp;27;0;0;0;0;0;CATTP, accueil thérapeutique à temps partiel;Bas-Rhin
+dep;67;lieu_hdj_psy_adultes;28;2;0;2;0;0;Hôpitaux de jour en psychiatrie, adultes;Bas-Rhin
+dep;67;lieu_hdj_psy_enfants;10;3;1;2;0;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Bas-Rhin
+dep;67;lieu_hc_psy_adultes;5;2;1;0;1;2;Hospitalisation complète en psychiatrie, adultes;Bas-Rhin
+dep;67;lieu_hc_psy_enfants;4;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Bas-Rhin
+dep;68;lieu_cmp_adultes;13;0;0;0;0;0;CMP pour adultes;Haut-Rhin
+dep;68;lieu_cmp_enfants;3;0;0;0;0;0;CMP pour enfants et adolescents;Haut-Rhin
+dep;68;lieu_cattp;15;3;0;1;0;2;CATTP, accueil thérapeutique à temps partiel;Haut-Rhin
+dep;68;lieu_hdj_psy_adultes;13;4;0;1;0;3;Hôpitaux de jour en psychiatrie, adultes;Haut-Rhin
+dep;68;lieu_hdj_psy_enfants;5;2;0;0;0;2;Hôpitaux de jour en psychiatrie, enfants et adolescents;Haut-Rhin
+dep;68;lieu_hc_psy_adultes;4;2;1;0;2;2;Hospitalisation complète en psychiatrie, adultes;Haut-Rhin
+dep;68;lieu_hc_psy_enfants;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Haut-Rhin
+dep;69;lieu_cmp_adultes;35;13;4;3;3;6;CMP pour adultes;Rhône
+dep;69;lieu_cmp_enfants;37;19;3;8;6;6;CMP pour enfants et adolescents;Rhône
+dep;69;lieu_cattp;70;28;5;17;5;3;CATTP, accueil thérapeutique à temps partiel;Rhône
+dep;69;lieu_hdj_psy_adultes;37;12;4;5;5;7;Hôpitaux de jour en psychiatrie, adultes;Rhône
+dep;69;lieu_hdj_psy_enfants;20;5;3;2;3;2;Hôpitaux de jour en psychiatrie, enfants et adolescents;Rhône
+dep;69;lieu_hc_psy_adultes;14;2;2;0;0;1;Hospitalisation complète en psychiatrie, adultes;Rhône
+dep;69;lieu_hc_psy_enfants;5;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Rhône
+dep;70;lieu_cmp_adultes;6;2;0;1;1;1;CMP pour adultes;Haute-Saône
+dep;70;lieu_cmp_enfants;4;2;0;0;2;1;CMP pour enfants et adolescents;Haute-Saône
+dep;70;lieu_cattp;3;0;0;0;0;0;CATTP, accueil thérapeutique à temps partiel;Haute-Saône
+dep;70;lieu_hdj_psy_adultes;5;1;0;0;0;1;Hôpitaux de jour en psychiatrie, adultes;Haute-Saône
+dep;70;lieu_hdj_psy_enfants;3;1;0;0;1;1;Hôpitaux de jour en psychiatrie, enfants et adolescents;Haute-Saône
+dep;70;lieu_hc_psy_adultes;4;3;2;0;1;3;Hospitalisation complète en psychiatrie, adultes;Haute-Saône
+dep;70;lieu_hc_psy_enfants;1;1;1;0;0;1;Hospitalisation complète en psychiatrie, enfants et adolescents;Haute-Saône
+dep;71;lieu_cmp_adultes;12;6;0;5;0;1;CMP pour adultes;Saône-et-Loire
+dep;71;lieu_cmp_enfants;11;8;0;5;3;1;CMP pour enfants et adolescents;Saône-et-Loire
+dep;71;lieu_cattp;10;3;0;3;0;0;CATTP, accueil thérapeutique à temps partiel;Saône-et-Loire
+dep;71;lieu_hdj_psy_adultes;8;2;0;1;0;1;Hôpitaux de jour en psychiatrie, adultes;Saône-et-Loire
+dep;71;lieu_hdj_psy_enfants;6;3;0;2;1;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Saône-et-Loire
+dep;71;lieu_hc_psy_adultes;4;0;0;0;0;0;Hospitalisation complète en psychiatrie, adultes;Saône-et-Loire
+dep;71;lieu_hc_psy_enfants;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Saône-et-Loire
+dep;72;lieu_cmp_adultes;14;5;0;5;0;0;CMP pour adultes;Sarthe
+dep;72;lieu_cmp_enfants;10;5;0;3;2;2;CMP pour enfants et adolescents;Sarthe
+dep;72;lieu_cattp;17;10;0;9;0;1;CATTP, accueil thérapeutique à temps partiel;Sarthe
+dep;72;lieu_hdj_psy_adultes;7;2;0;1;0;1;Hôpitaux de jour en psychiatrie, adultes;Sarthe
+dep;72;lieu_hdj_psy_enfants;3;1;0;1;0;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Sarthe
+dep;72;lieu_hc_psy_adultes;4;0;0;0;0;0;Hospitalisation complète en psychiatrie, adultes;Sarthe
+dep;72;lieu_hc_psy_enfants;2;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Sarthe
+dep;73;lieu_cmp_adultes;14;5;1;4;0;0;CMP pour adultes;Savoie
+dep;73;lieu_cmp_enfants;14;5;0;5;0;0;CMP pour enfants et adolescents;Savoie
+dep;73;lieu_cattp;20;1;0;1;0;0;CATTP, accueil thérapeutique à temps partiel;Savoie
+dep;73;lieu_hdj_psy_adultes;8;1;0;1;0;0;Hôpitaux de jour en psychiatrie, adultes;Savoie
+dep;73;lieu_hdj_psy_enfants;7;4;0;4;0;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Savoie
+dep;73;lieu_hc_psy_adultes;4;0;0;0;0;0;Hospitalisation complète en psychiatrie, adultes;Savoie
+dep;73;lieu_hc_psy_enfants;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Savoie
+dep;74;lieu_cmp_adultes;18;13;2;7;4;3;CMP pour adultes;Haute-Savoie
+dep;74;lieu_cmp_enfants;13;11;3;4;4;2;CMP pour enfants et adolescents;Haute-Savoie
+dep;74;lieu_cattp;14;9;1;3;4;1;CATTP, accueil thérapeutique à temps partiel;Haute-Savoie
+dep;74;lieu_hdj_psy_adultes;9;6;1;2;3;2;Hôpitaux de jour en psychiatrie, adultes;Haute-Savoie
+dep;74;lieu_hdj_psy_enfants;6;3;0;2;0;1;Hôpitaux de jour en psychiatrie, enfants et adolescents;Haute-Savoie
+dep;74;lieu_hc_psy_adultes;7;2;1;0;1;2;Hospitalisation complète en psychiatrie, adultes;Haute-Savoie
+dep;74;lieu_hc_psy_enfants;3;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Haute-Savoie
+dep;75;lieu_cmp_adultes;35;20;18;0;16;6;CMP pour adultes;Paris
+dep;75;lieu_cmp_enfants;30;17;11;3;9;6;CMP pour enfants et adolescents;Paris
+dep;75;lieu_cattp;40;10;0;6;3;2;CATTP, accueil thérapeutique à temps partiel;Paris
+dep;75;lieu_hdj_psy_adultes;27;9;4;1;6;6;Hôpitaux de jour en psychiatrie, adultes;Paris
+dep;75;lieu_hdj_psy_enfants;24;6;6;0;6;2;Hôpitaux de jour en psychiatrie, enfants et adolescents;Paris
+dep;75;lieu_hc_psy_adultes;18;4;3;0;3;4;Hospitalisation complète en psychiatrie, adultes;Paris
+dep;75;lieu_hc_psy_enfants;10;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Paris
+dep;76;lieu_cmp_adultes;30;9;1;7;1;2;CMP pour adultes;Seine-Maritime
+dep;76;lieu_cmp_enfants;31;5;0;4;1;0;CMP pour enfants et adolescents;Seine-Maritime
+dep;76;lieu_cattp;46;3;0;3;0;0;CATTP, accueil thérapeutique à temps partiel;Seine-Maritime
+dep;76;lieu_hdj_psy_adultes;20;1;0;1;0;0;Hôpitaux de jour en psychiatrie, adultes;Seine-Maritime
+dep;76;lieu_hdj_psy_enfants;17;6;1;3;3;2;Hôpitaux de jour en psychiatrie, enfants et adolescents;Seine-Maritime
+dep;76;lieu_hc_psy_adultes;8;1;0;0;0;1;Hospitalisation complète en psychiatrie, adultes;Seine-Maritime
+dep;76;lieu_hc_psy_enfants;3;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Seine-Maritime
+dep;77;lieu_cmp_adultes;17;15;1;8;3;4;CMP pour adultes;Seine-et-Marne
+dep;77;lieu_cmp_enfants;27;21;5;6;13;3;CMP pour enfants et adolescents;Seine-et-Marne
+dep;77;lieu_cattp;19;13;1;10;2;1;CATTP, accueil thérapeutique à temps partiel;Seine-et-Marne
+dep;77;lieu_hdj_psy_adultes;9;3;0;1;1;2;Hôpitaux de jour en psychiatrie, adultes;Seine-et-Marne
+dep;77;lieu_hdj_psy_enfants;10;0;0;0;0;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Seine-et-Marne
+dep;77;lieu_hc_psy_adultes;9;2;1;0;2;2;Hospitalisation complète en psychiatrie, adultes;Seine-et-Marne
+dep;77;lieu_hc_psy_enfants;2;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Seine-et-Marne
+dep;78;lieu_cmp_adultes;31;15;1;8;4;4;CMP pour adultes;Yvelines
+dep;78;lieu_cmp_enfants;22;13;3;6;7;2;CMP pour enfants et adolescents;Yvelines
+dep;78;lieu_cattp;21;2;0;1;1;0;CATTP, accueil thérapeutique à temps partiel;Yvelines
+dep;78;lieu_hdj_psy_adultes;17;7;0;6;0;1;Hôpitaux de jour en psychiatrie, adultes;Yvelines
+dep;78;lieu_hdj_psy_enfants;15;5;1;2;2;3;Hôpitaux de jour en psychiatrie, enfants et adolescents;Yvelines
+dep;78;lieu_hc_psy_adultes;11;1;1;0;1;1;Hospitalisation complète en psychiatrie, adultes;Yvelines
+dep;78;lieu_hc_psy_enfants;6;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Yvelines
+dep;79;lieu_cmp_adultes;7;3;1;1;2;2;CMP pour adultes;Deux-Sèvres
+dep;79;lieu_cmp_enfants;6;2;0;0;2;0;CMP pour enfants et adolescents;Deux-Sèvres
+dep;79;lieu_cattp;11;1;0;0;0;1;CATTP, accueil thérapeutique à temps partiel;Deux-Sèvres
+dep;79;lieu_hdj_psy_adultes;5;0;0;0;0;0;Hôpitaux de jour en psychiatrie, adultes;Deux-Sèvres
+dep;79;lieu_hdj_psy_enfants;3;0;0;0;0;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Deux-Sèvres
+dep;79;lieu_hc_psy_adultes;2;0;0;0;0;0;Hospitalisation complète en psychiatrie, adultes;Deux-Sèvres
+dep;79;lieu_hc_psy_enfants;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Deux-Sèvres
+dep;80;lieu_cmp_adultes;11;6;1;4;0;2;CMP pour adultes;Somme
+dep;80;lieu_cmp_enfants;11;6;0;4;1;2;CMP pour enfants et adolescents;Somme
+dep;80;lieu_cattp;15;11;0;10;0;1;CATTP, accueil thérapeutique à temps partiel;Somme
+dep;80;lieu_hdj_psy_adultes;8;4;0;4;0;0;Hôpitaux de jour en psychiatrie, adultes;Somme
+dep;80;lieu_hdj_psy_enfants;6;3;0;1;0;2;Hôpitaux de jour en psychiatrie, enfants et adolescents;Somme
+dep;80;lieu_hc_psy_adultes;5;1;1;0;0;1;Hospitalisation complète en psychiatrie, adultes;Somme
+dep;80;lieu_hc_psy_enfants;2;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Somme
+dep;81;lieu_cmp_adultes;16;0;0;0;0;0;CMP pour adultes;Tarn
+dep;81;lieu_cmp_enfants;11;3;0;1;1;1;CMP pour enfants et adolescents;Tarn
+dep;81;lieu_cattp;25;3;0;3;0;0;CATTP, accueil thérapeutique à temps partiel;Tarn
+dep;81;lieu_hdj_psy_adultes;13;0;0;0;0;0;Hôpitaux de jour en psychiatrie, adultes;Tarn
+dep;81;lieu_hdj_psy_enfants;6;0;0;0;0;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Tarn
+dep;81;lieu_hc_psy_adultes;6;2;1;0;1;2;Hospitalisation complète en psychiatrie, adultes;Tarn
+dep;81;lieu_hc_psy_enfants;2;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Tarn
+dep;82;lieu_cmp_adultes;8;4;1;3;0;0;CMP pour adultes;Tarn-et-Garonne
+dep;82;lieu_cmp_enfants;6;4;0;4;0;0;CMP pour enfants et adolescents;Tarn-et-Garonne
+dep;82;lieu_cattp;6;1;0;1;0;0;CATTP, accueil thérapeutique à temps partiel;Tarn-et-Garonne
+dep;82;lieu_hdj_psy_adultes;5;3;0;3;0;0;Hôpitaux de jour en psychiatrie, adultes;Tarn-et-Garonne
+dep;82;lieu_hdj_psy_enfants;3;3;0;2;1;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Tarn-et-Garonne
+dep;82;lieu_hc_psy_adultes;4;2;0;1;0;1;Hospitalisation complète en psychiatrie, adultes;Tarn-et-Garonne
+dep;82;lieu_hc_psy_enfants;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Tarn-et-Garonne
+dep;83;lieu_cmp_adultes;25;14;0;12;1;1;CMP pour adultes;Var
+dep;83;lieu_cmp_enfants;14;8;0;7;0;1;CMP pour enfants et adolescents;Var
+dep;83;lieu_cattp;20;5;0;5;0;0;CATTP, accueil thérapeutique à temps partiel;Var
+dep;83;lieu_hdj_psy_adultes;20;4;0;3;0;1;Hôpitaux de jour en psychiatrie, adultes;Var
+dep;83;lieu_hdj_psy_enfants;10;3;0;2;1;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Var
+dep;83;lieu_hc_psy_adultes;12;2;1;1;1;1;Hospitalisation complète en psychiatrie, adultes;Var
+dep;83;lieu_hc_psy_enfants;3;1;0;0;1;1;Hospitalisation complète en psychiatrie, enfants et adolescents;Var
+dep;84;lieu_cmp_adultes;15;6;2;2;0;3;CMP pour adultes;Vaucluse
+dep;84;lieu_cmp_enfants;12;10;1;7;0;2;CMP pour enfants et adolescents;Vaucluse
+dep;84;lieu_cattp;16;5;0;4;0;1;CATTP, accueil thérapeutique à temps partiel;Vaucluse
+dep;84;lieu_hdj_psy_adultes;14;6;0;5;0;1;Hôpitaux de jour en psychiatrie, adultes;Vaucluse
+dep;84;lieu_hdj_psy_enfants;4;3;0;1;1;1;Hôpitaux de jour en psychiatrie, enfants et adolescents;Vaucluse
+dep;84;lieu_hc_psy_adultes;4;0;0;0;0;0;Hospitalisation complète en psychiatrie, adultes;Vaucluse
+dep;84;lieu_hc_psy_enfants;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Vaucluse
+dep;85;lieu_cmp_adultes;15;14;0;10;0;4;CMP pour adultes;Vendée
+dep;85;lieu_cmp_enfants;15;15;0;14;1;0;CMP pour enfants et adolescents;Vendée
+dep;85;lieu_cattp;27;14;0;14;0;0;CATTP, accueil thérapeutique à temps partiel;Vendée
+dep;85;lieu_hdj_psy_adultes;9;3;0;2;0;1;Hôpitaux de jour en psychiatrie, adultes;Vendée
+dep;85;lieu_hdj_psy_enfants;9;2;1;1;1;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Vendée
+dep;85;lieu_hc_psy_adultes;2;0;0;0;0;0;Hospitalisation complète en psychiatrie, adultes;Vendée
+dep;85;lieu_hc_psy_enfants;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Vendée
+dep;86;lieu_cmp_adultes;14;11;2;9;0;2;CMP pour adultes;Vienne
+dep;86;lieu_cmp_enfants;3;1;1;0;0;0;CMP pour enfants et adolescents;Vienne
+dep;86;lieu_hdj_psy_adultes;5;1;1;0;1;0;Hôpitaux de jour en psychiatrie, adultes;Vienne
+dep;86;lieu_hdj_psy_enfants;9;3;0;3;0;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Vienne
+dep;86;lieu_hc_psy_adultes;2;1;0;1;0;0;Hospitalisation complète en psychiatrie, adultes;Vienne
+dep;86;lieu_hc_psy_enfants;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Vienne
+dep;87;lieu_cmp_adultes;8;2;0;2;0;0;CMP pour adultes;Haute-Vienne
+dep;87;lieu_cmp_enfants;2;0;0;0;0;0;CMP pour enfants et adolescents;Haute-Vienne
+dep;87;lieu_hdj_psy_adultes;12;1;0;1;0;0;Hôpitaux de jour en psychiatrie, adultes;Haute-Vienne
+dep;87;lieu_hdj_psy_enfants;5;0;0;0;0;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Haute-Vienne
+dep;87;lieu_hc_psy_adultes;2;0;0;0;0;0;Hospitalisation complète en psychiatrie, adultes;Haute-Vienne
+dep;87;lieu_hc_psy_enfants;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Haute-Vienne
+dep;88;lieu_cmp_adultes;14;3;1;0;2;2;CMP pour adultes;Vosges
+dep;88;lieu_cmp_enfants;10;3;2;0;3;2;CMP pour enfants et adolescents;Vosges
+dep;88;lieu_cattp;10;3;1;1;1;2;CATTP, accueil thérapeutique à temps partiel;Vosges
+dep;88;lieu_hdj_psy_adultes;7;2;0;2;0;0;Hôpitaux de jour en psychiatrie, adultes;Vosges
+dep;88;lieu_hdj_psy_enfants;6;3;2;0;2;2;Hôpitaux de jour en psychiatrie, enfants et adolescents;Vosges
+dep;88;lieu_hc_psy_adultes;2;1;0;0;0;1;Hospitalisation complète en psychiatrie, adultes;Vosges
+dep;88;lieu_hc_psy_enfants;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Vosges
+dep;89;lieu_cmp_adultes;7;6;1;4;2;1;CMP pour adultes;Yonne
+dep;89;lieu_cmp_enfants;10;5;0;2;2;2;CMP pour enfants et adolescents;Yonne
+dep;89;lieu_cattp;15;1;0;0;1;0;CATTP, accueil thérapeutique à temps partiel;Yonne
+dep;89;lieu_hdj_psy_adultes;5;3;0;3;0;0;Hôpitaux de jour en psychiatrie, adultes;Yonne
+dep;89;lieu_hdj_psy_enfants;3;1;0;0;1;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Yonne
+dep;89;lieu_hc_psy_adultes;6;3;1;2;1;1;Hospitalisation complète en psychiatrie, adultes;Yonne
+dep;89;lieu_hc_psy_enfants;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Yonne
+dep;90;lieu_cmp_adultes;1;0;0;0;0;0;CMP pour adultes;Territoire de Belfort
+dep;90;lieu_cmp_enfants;2;1;1;0;0;0;CMP pour enfants et adolescents;Territoire de Belfort
+dep;90;lieu_cattp;1;0;0;0;0;0;CATTP, accueil thérapeutique à temps partiel;Territoire de Belfort
+dep;90;lieu_hdj_psy_adultes;2;0;0;0;0;0;Hôpitaux de jour en psychiatrie, adultes;Territoire de Belfort
+dep;90;lieu_hdj_psy_enfants;1;0;0;0;0;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Territoire de Belfort
+dep;90;lieu_hc_psy_adultes;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, adultes;Territoire de Belfort
+dep;91;lieu_cmp_adultes;27;19;6;10;8;7;CMP pour adultes;Essonne
+dep;91;lieu_cmp_enfants;20;14;1;5;8;1;CMP pour enfants et adolescents;Essonne
+dep;91;lieu_cattp;20;10;1;8;1;1;CATTP, accueil thérapeutique à temps partiel;Essonne
+dep;91;lieu_hdj_psy_adultes;10;3;1;2;0;0;Hôpitaux de jour en psychiatrie, adultes;Essonne
+dep;91;lieu_hdj_psy_enfants;11;6;0;3;2;2;Hôpitaux de jour en psychiatrie, enfants et adolescents;Essonne
+dep;91;lieu_hc_psy_adultes;13;2;2;0;2;2;Hospitalisation complète en psychiatrie, adultes;Essonne
+dep;91;lieu_hc_psy_enfants;4;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Essonne
+dep;92;lieu_cmp_adultes;29;18;7;8;6;6;CMP pour adultes;Hauts-de-Seine
+dep;92;lieu_cmp_enfants;32;21;12;6;13;2;CMP pour enfants et adolescents;Hauts-de-Seine
+dep;92;lieu_cattp;32;12;2;6;2;3;CATTP, accueil thérapeutique à temps partiel;Hauts-de-Seine
+dep;92;lieu_hdj_psy_adultes;28;17;6;8;5;6;Hôpitaux de jour en psychiatrie, adultes;Hauts-de-Seine
+dep;92;lieu_hdj_psy_enfants;11;7;4;0;5;4;Hôpitaux de jour en psychiatrie, enfants et adolescents;Hauts-de-Seine
+dep;92;lieu_hc_psy_adultes;16;3;1;2;1;1;Hospitalisation complète en psychiatrie, adultes;Hauts-de-Seine
+dep;92;lieu_hc_psy_enfants;3;1;0;0;1;1;Hospitalisation complète en psychiatrie, enfants et adolescents;Hauts-de-Seine
+dep;93;lieu_cmp_adultes;28;13;7;4;5;4;CMP pour adultes;Seine-Saint-Denis
+dep;93;lieu_cmp_enfants;28;12;2;7;5;2;CMP pour enfants et adolescents;Seine-Saint-Denis
+dep;93;lieu_cattp;49;16;1;13;1;1;CATTP, accueil thérapeutique à temps partiel;Seine-Saint-Denis
+dep;93;lieu_hdj_psy_adultes;17;8;2;3;0;4;Hôpitaux de jour en psychiatrie, adultes;Seine-Saint-Denis
+dep;93;lieu_hdj_psy_enfants;15;2;2;0;2;2;Hôpitaux de jour en psychiatrie, enfants et adolescents;Seine-Saint-Denis
+dep;93;lieu_hc_psy_adultes;8;1;1;0;1;1;Hospitalisation complète en psychiatrie, adultes;Seine-Saint-Denis
+dep;93;lieu_hc_psy_enfants;6;1;1;0;0;1;Hospitalisation complète en psychiatrie, enfants et adolescents;Seine-Saint-Denis
+dep;94;lieu_cmp_adultes;25;19;9;9;5;5;CMP pour adultes;Val-de-Marne
+dep;94;lieu_cmp_enfants;27;20;6;6;10;4;CMP pour enfants et adolescents;Val-de-Marne
+dep;94;lieu_cattp;31;11;1;6;2;4;CATTP, accueil thérapeutique à temps partiel;Val-de-Marne
+dep;94;lieu_hdj_psy_adultes;18;3;2;0;0;3;Hôpitaux de jour en psychiatrie, adultes;Val-de-Marne
+dep;94;lieu_hdj_psy_enfants;10;6;4;1;3;3;Hôpitaux de jour en psychiatrie, enfants et adolescents;Val-de-Marne
+dep;94;lieu_hc_psy_adultes;12;1;0;0;1;1;Hospitalisation complète en psychiatrie, adultes;Val-de-Marne
+dep;94;lieu_hc_psy_enfants;4;1;0;0;1;1;Hospitalisation complète en psychiatrie, enfants et adolescents;Val-de-Marne
+dep;95;lieu_cmp_adultes;16;11;2;7;2;1;CMP pour adultes;Val-d'Oise
+dep;95;lieu_cmp_enfants;17;12;1;7;3;2;CMP pour enfants et adolescents;Val-d'Oise
+dep;95;lieu_cattp;19;5;0;4;0;1;CATTP, accueil thérapeutique à temps partiel;Val-d'Oise
+dep;95;lieu_hdj_psy_adultes;17;7;0;6;1;0;Hôpitaux de jour en psychiatrie, adultes;Val-d'Oise
+dep;95;lieu_hdj_psy_enfants;9;1;0;1;0;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Val-d'Oise
+dep;95;lieu_hc_psy_adultes;14;1;0;1;0;0;Hospitalisation complète en psychiatrie, adultes;Val-d'Oise
+dep;95;lieu_hc_psy_enfants;5;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Val-d'Oise
+dep;971;lieu_cmp_adultes;15;8;0;7;0;1;CMP pour adultes;Guadeloupe
+dep;971;lieu_cmp_enfants;8;5;0;5;0;0;CMP pour enfants et adolescents;Guadeloupe
+dep;971;lieu_cattp;2;0;0;0;0;0;CATTP, accueil thérapeutique à temps partiel;Guadeloupe
+dep;971;lieu_hdj_psy_adultes;10;1;0;1;0;0;Hôpitaux de jour en psychiatrie, adultes;Guadeloupe
+dep;971;lieu_hdj_psy_enfants;4;0;0;0;0;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Guadeloupe
+dep;971;lieu_hc_psy_adultes;4;0;0;0;0;0;Hospitalisation complète en psychiatrie, adultes;Guadeloupe
+dep;971;lieu_hc_psy_enfants;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Guadeloupe
+dep;972;lieu_cmp_adultes;8;3;0;2;1;0;CMP pour adultes;Martinique
+dep;972;lieu_cmp_enfants;10;5;0;5;0;0;CMP pour enfants et adolescents;Martinique
+dep;972;lieu_cattp;16;6;0;6;0;0;CATTP, accueil thérapeutique à temps partiel;Martinique
+dep;972;lieu_hdj_psy_adultes;4;3;0;1;0;2;Hôpitaux de jour en psychiatrie, adultes;Martinique
+dep;972;lieu_hdj_psy_enfants;1;1;0;1;0;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Martinique
+dep;972;lieu_hc_psy_adultes;3;1;1;0;0;1;Hospitalisation complète en psychiatrie, adultes;Martinique
+dep;973;lieu_cmp_adultes;3;2;1;0;1;0;CMP pour adultes;Guyane
+dep;973;lieu_cmp_enfants;2;1;0;1;0;0;CMP pour enfants et adolescents;Guyane
+dep;973;lieu_cattp;1;1;0;0;0;1;CATTP, accueil thérapeutique à temps partiel;Guyane
+dep;973;lieu_hdj_psy_adultes;2;0;0;0;0;0;Hôpitaux de jour en psychiatrie, adultes;Guyane
+dep;973;lieu_hdj_psy_enfants;1;0;0;0;0;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;Guyane
+dep;973;lieu_hc_psy_adultes;2;0;0;0;0;0;Hospitalisation complète en psychiatrie, adultes;Guyane
+dep;973;lieu_hc_psy_enfants;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;Guyane
+dep;974;lieu_cmp_adultes;11;3;2;1;1;2;CMP pour adultes;La Réunion
+dep;974;lieu_cmp_enfants;12;4;0;2;0;2;CMP pour enfants et adolescents;La Réunion
+dep;974;lieu_cattp;12;1;0;1;0;0;CATTP, accueil thérapeutique à temps partiel;La Réunion
+dep;974;lieu_hdj_psy_adultes;6;0;0;0;0;0;Hôpitaux de jour en psychiatrie, adultes;La Réunion
+dep;974;lieu_hdj_psy_enfants;7;0;0;0;0;0;Hôpitaux de jour en psychiatrie, enfants et adolescents;La Réunion
+dep;974;lieu_hc_psy_adultes;6;1;1;0;1;1;Hospitalisation complète en psychiatrie, adultes;La Réunion
+dep;974;lieu_hc_psy_enfants;4;0;0;0;0;0;Hospitalisation complète en psychiatrie, enfants et adolescents;La Réunion
+dep;976;lieu_cmp_adultes;4;0;0;0;0;0;CMP pour adultes;Mayotte
+dep;976;lieu_cmp_enfants;3;0;0;0;0;0;CMP pour enfants et adolescents;Mayotte
+dep;976;lieu_hc_psy_adultes;1;0;0;0;0;0;Hospitalisation complète en psychiatrie, adultes;Mayotte

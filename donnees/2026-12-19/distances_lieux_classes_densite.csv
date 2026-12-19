@@ -1,0 +1,69 @@
+﻿type;classe;population;distance_mediane_km;part_plus_20_km;kruskal_H;p;epsilon2;intercommunalites;q_bh;libelle_type
+lieu_cmp_adultes;Très peu dense (moins de 25 hab./km²);2166926;12,7867;0,170356;363,612;1,68326e-78;0,297798;1222;2,38461e-78;CMP pour adultes
+lieu_cmp_adultes;Peu dense (25 à 100);14239460;8,38196;0,0287867;363,612;1,68326e-78;0,297798;1222;2,38461e-78;CMP pour adultes
+lieu_cmp_adultes;Intermédiaire (100 à 300);16946125;4,7389;0,00340408;363,612;1,68326e-78;0,297798;1222;2,38461e-78;CMP pour adultes
+lieu_cmp_adultes;Dense (plus de 300);33306578;1,20483;0,000108627;363,612;1,68326e-78;0,297798;1222;2,38461e-78;CMP pour adultes
+lieu_cmp_enfants;Très peu dense (moins de 25 hab./km²);2166926;16,7411;0,374537;414,632;1,49858e-89;0,339584;1222;2,54759e-89;CMP pour enfants et adolescents
+lieu_cmp_enfants;Peu dense (25 à 100);14239460;9,91574;0,0775526;414,632;1,49858e-89;0,339584;1222;2,54759e-89;CMP pour enfants et adolescents
+lieu_cmp_enfants;Intermédiaire (100 à 300);16946125;5,29693;0,0122887;414,632;1,49858e-89;0,339584;1222;2,54759e-89;CMP pour enfants et adolescents
+lieu_cmp_enfants;Dense (plus de 300);33306578;1,40607;0,0108648;414,632;1,49858e-89;0,339584;1222;2,54759e-89;CMP pour enfants et adolescents
+lieu_cattp;Très peu dense (moins de 25 hab./km²);1852072;16,0828;0,340757;357,488;3,56665e-77;0,319757;1119;4,66408e-77;CATTP, accueil thérapeutique à temps partiel
+lieu_cattp;Peu dense (25 à 100);12972030;9,47272;0,0734367;357,488;3,56665e-77;0,319757;1119;4,66408e-77;CATTP, accueil thérapeutique à temps partiel
+lieu_cattp;Intermédiaire (100 à 300);15605989;5,20142;0,0238296;357,488;3,56665e-77;0,319757;1119;4,66408e-77;CATTP, accueil thérapeutique à temps partiel
+lieu_cattp;Dense (plus de 300);32261568;1,1653;0,00436609;357,488;3,56665e-77;0,319757;1119;4,66408e-77;CATTP, accueil thérapeutique à temps partiel
+lieu_hdj_psy_adultes;Très peu dense (moins de 25 hab./km²);2244801;20,6281;0,52363;472,288;4,82985e-102;0,377528;1252;2,05269e-101;Hôpitaux de jour en psychiatrie, adultes
+lieu_hdj_psy_adultes;Peu dense (25 à 100);14511775;13,0811;0,207865;472,288;4,82985e-102;0,377528;1252;2,05269e-101;Hôpitaux de jour en psychiatrie, adultes
+lieu_hdj_psy_adultes;Intermédiaire (100 à 300);17262644;6,53728;0,0491802;472,288;4,82985e-102;0,377528;1252;2,05269e-101;Hôpitaux de jour en psychiatrie, adultes
+lieu_hdj_psy_adultes;Dense (plus de 300);34075060;1,73095;0,00411823;472,288;4,82985e-102;0,377528;1252;2,05269e-101;Hôpitaux de jour en psychiatrie, adultes
+lieu_hdj_psy_enfants;Très peu dense (moins de 25 hab./km²);2104689;24,2639;0,64058;472,719;3,89524e-102;0,379085;1248;2,05269e-101;Hôpitaux de jour en psychiatrie, enfants et adolescents
+lieu_hdj_psy_enfants;Peu dense (25 à 100);14357891;15,7164;0,319795;472,719;3,89524e-102;0,379085;1248;2,05269e-101;Hôpitaux de jour en psychiatrie, enfants et adolescents
+lieu_hdj_psy_enfants;Intermédiaire (100 à 300);17262644;8,12724;0,085947;472,719;3,89524e-102;0,379085;1248;2,05269e-101;Hôpitaux de jour en psychiatrie, enfants et adolescents
+lieu_hdj_psy_enfants;Dense (plus de 300);34075060;2,2593;0,00361508;472,719;3,89524e-102;0,379085;1248;2,05269e-101;Hôpitaux de jour en psychiatrie, enfants et adolescents
+lieu_hc_psy_adultes;Très peu dense (moins de 25 hab./km²);2244801;24,579;0,654538;431,146;3,96432e-93;0,344641;1252;8,42419e-93;Hospitalisation complète en psychiatrie, adultes
+lieu_hc_psy_adultes;Peu dense (25 à 100);14511775;18,1074;0,430479;431,146;3,96432e-93;0,344641;1252;8,42419e-93;Hospitalisation complète en psychiatrie, adultes
+lieu_hc_psy_adultes;Intermédiaire (100 à 300);17262644;9,34361;0,131646;431,146;3,96432e-93;0,344641;1252;8,42419e-93;Hospitalisation complète en psychiatrie, adultes
+lieu_hc_psy_adultes;Dense (plus de 300);34075060;2,54246;0,00832823;431,146;3,96432e-93;0,344641;1252;8,42419e-93;Hospitalisation complète en psychiatrie, adultes
+lieu_cmpp;Très peu dense (moins de 25 hab./km²);2244801;21,1587;0,537736;233,585;2,32078e-50;0,186719;1252;2,46583e-50;CMPP, centres médico-psycho-pédagogiques
+lieu_cmpp;Peu dense (25 à 100);14511775;17,4861;0,412458;233,585;2,32078e-50;0,186719;1252;2,46583e-50;CMPP, centres médico-psycho-pédagogiques
+lieu_cmpp;Intermédiaire (100 à 300);17262644;10,9077;0,231099;233,585;2,32078e-50;0,186719;1252;2,46583e-50;CMPP, centres médico-psycho-pédagogiques
+lieu_cmpp;Dense (plus de 300);34075060;2,27888;0,0386642;233,585;2,32078e-50;0,186719;1252;2,46583e-50;CMPP, centres médico-psycho-pédagogiques
+lieu_camsp;Très peu dense (moins de 25 hab./km²);2244801;24,153;0,632523;396,243;1,44163e-85;0,316741;1252;2,22797e-85;CAMSP, centres d'action médico-sociale précoce
+lieu_camsp;Peu dense (25 à 100);14511775;18,546;0,441081;396,243;1,44163e-85;0,316741;1252;2,22797e-85;CAMSP, centres d'action médico-sociale précoce
+lieu_camsp;Intermédiaire (100 à 300);17262644;9,91941;0,131203;396,243;1,44163e-85;0,316741;1252;2,22797e-85;CAMSP, centres d'action médico-sociale précoce
+lieu_camsp;Dense (plus de 300);34075060;3,07418;0,00745178;396,243;1,44163e-85;0,316741;1252;2,22797e-85;CAMSP, centres d'action médico-sociale précoce
+lieu_csapa;Très peu dense (moins de 25 hab./km²);2244801;25,9882;0,673277;464,724;2,10322e-100;0,371482;1252;7,15095e-100;CSAPA, soins et prévention en addictologie
+lieu_csapa;Peu dense (25 à 100);14511775;16,3312;0,344476;464,724;2,10322e-100;0,371482;1252;7,15095e-100;CSAPA, soins et prévention en addictologie
+lieu_csapa;Intermédiaire (100 à 300);17262644;8,37836;0,0897245;464,724;2,10322e-100;0,371482;1252;7,15095e-100;CSAPA, soins et prévention en addictologie
+lieu_csapa;Dense (plus de 300);34075060;1,98839;0,00438799;464,724;2,10322e-100;0,371482;1252;7,15095e-100;CSAPA, soins et prévention en addictologie
+lieu_caarud;Très peu dense (moins de 25 hab./km²);2244801;36,6427;0,853322;291,372;7,3291e-63;0,232911;1252;8,30631e-63;CAARUD, réduction des risques
+lieu_caarud;Peu dense (25 à 100);14511775;28,2714;0,738515;291,372;7,3291e-63;0,232911;1252;8,30631e-63;CAARUD, réduction des risques
+lieu_caarud;Intermédiaire (100 à 300);17262644;17,7555;0,440339;291,372;7,3291e-63;0,232911;1252;8,30631e-63;CAARUD, réduction des risques
+lieu_caarud;Dense (plus de 300);34075060;4,03847;0,0893565;291,372;7,3291e-63;0,232911;1252;8,30631e-63;CAARUD, réduction des risques
+lieu_urgences;Très peu dense (moins de 25 hab./km²);2244801;19,6968;0,491401;431,793;2,86955e-93;0,345159;1252;6,96891e-93;Services d'urgences
+lieu_urgences;Peu dense (25 à 100);14511775;14,0147;0,219879;431,793;2,86955e-93;0,345159;1252;6,96891e-93;Services d'urgences
+lieu_urgences;Intermédiaire (100 à 300);17262644;7,56227;0,0483306;431,793;2,86955e-93;0,345159;1252;6,96891e-93;Services d'urgences
+lieu_urgences;Dense (plus de 300);34075060;2,13141;0,00245851;431,793;2,86955e-93;0,345159;1252;6,96891e-93;Services d'urgences
+lieu_maternite;Très peu dense (moins de 25 hab./km²);2244801;25,4928;0,689563;497,236;1,89567e-107;0,39747;1252;3,22264e-106;Maternités
+lieu_maternite;Peu dense (25 à 100);14511775;17,4502;0,386167;497,236;1,89567e-107;0,39747;1252;3,22264e-106;Maternités
+lieu_maternite;Intermédiaire (100 à 300);17262644;8,99724;0,0935822;497,236;1,89567e-107;0,39747;1252;3,22264e-106;Maternités
+lieu_maternite;Dense (plus de 300);34075060;2,48831;0,00508859;497,236;1,89567e-107;0,39747;1252;3,22264e-106;Maternités
+lieu_ehpad;Très peu dense (moins de 25 hab./km²);2244801;4,53869;0,0276697;308,668;1,32305e-66;0,246737;1252;1,60656e-66;EHPAD
+lieu_ehpad;Peu dense (25 à 100);14511775;2,70778;0,000555066;308,668;1,32305e-66;0,246737;1252;1,60656e-66;EHPAD
+lieu_ehpad;Intermédiaire (100 à 300);17262644;1,14064;7,89566e-05;308,668;1,32305e-66;0,246737;1252;1,60656e-66;EHPAD
+lieu_ehpad;Dense (plus de 300);34075060;0,641658;3,83272e-05;308,668;1,32305e-66;0,246737;1252;1,60656e-66;EHPAD
+lieu_ime;Très peu dense (moins de 25 hab./km²);2244801;16,4109;0,35283;462,349;6,88077e-100;0,369583;1252;1,94955e-99;Instituts médico-éducatifs (IME)
+lieu_ime;Peu dense (25 à 100);14511775;10,1602;0,0927935;462,349;6,88077e-100;0,369583;1252;1,94955e-99;Instituts médico-éducatifs (IME)
+lieu_ime;Intermédiaire (100 à 300);17262644;5,17017;0,0144389;462,349;6,88077e-100;0,369583;1252;1,94955e-99;Instituts médico-éducatifs (IME)
+lieu_ime;Dense (plus de 300);34075060;1,58726;0,000331885;462,349;6,88077e-100;0,369583;1252;1,94955e-99;Instituts médico-éducatifs (IME)
+lieu_sessad;Très peu dense (moins de 25 hab./km²);2244801;17,2257;0,379205;483,832;1,52167e-104;0,386756;1252;1,29342e-103;Services d'éducation spéciale et de soins à domicile (SESSAD)
+lieu_sessad;Peu dense (25 à 100);14511775;10,0276;0,0912563;483,832;1,52167e-104;0,386756;1252;1,29342e-103;Services d'éducation spéciale et de soins à domicile (SESSAD)
+lieu_sessad;Intermédiaire (100 à 300);17262644;4,74865;0,0184652;483,832;1,52167e-104;0,386756;1252;1,29342e-103;Services d'éducation spéciale et de soins à domicile (SESSAD)
+lieu_sessad;Dense (plus de 300);34075060;1,4406;0,000241467;483,832;1,52167e-104;0,386756;1252;1,29342e-103;Services d'éducation spéciale et de soins à domicile (SESSAD)
+lieu_msp;Très peu dense (moins de 25 hab./km²);2244801;7,35841;0,069048;212,675;7,69364e-46;0,170004;1252;7,69364e-46;Maisons de santé pluriprofessionnelles
+lieu_msp;Peu dense (25 à 100);14511775;5,26168;0,00981086;212,675;7,69364e-46;0,170004;1252;7,69364e-46;Maisons de santé pluriprofessionnelles
+lieu_msp;Intermédiaire (100 à 300);17262644;3,67495;0,0014923;212,675;7,69364e-46;0,170004;1252;7,69364e-46;Maisons de santé pluriprofessionnelles
+lieu_msp;Dense (plus de 300);34075060;1,26955;4,60454e-05;212,675;7,69364e-46;0,170004;1252;7,69364e-46;Maisons de santé pluriprofessionnelles
+lieu_centre_sante;Très peu dense (moins de 25 hab./km²);2244801;14,0598;0,264934;416,477;5,96911e-90;0,332915;1252;1,1275e-89;Centres de santé
+lieu_centre_sante;Peu dense (25 à 100);14511775;9,35257;0,0754052;416,477;5,96911e-90;0,332915;1252;1,1275e-89;Centres de santé
+lieu_centre_sante;Intermédiaire (100 à 300);17262644;4,75546;0,0195249;416,477;5,96911e-90;0,332915;1252;1,1275e-89;Centres de santé
+lieu_centre_sante;Dense (plus de 300);34075060;0,580554;0,000328804;416,477;5,96911e-90;0,332915;1252;1,1275e-89;Centres de santé

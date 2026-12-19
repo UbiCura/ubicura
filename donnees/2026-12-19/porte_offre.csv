@@ -1,0 +1,381 @@
+﻿prof;classe;groupe;n;part
+chirurgien_dentiste;Dense (plus de 300);Autre ou non renseigné;774;0,0213253
+chirurgien_dentiste;Dense (plus de 300);Centre de santé;8356;0,230225
+chirurgien_dentiste;Dense (plus de 300);Hôpital public;1690;0,0465629
+chirurgien_dentiste;Dense (plus de 300);Libéral (cabinet, société, maison de santé);25379;0,699242
+chirurgien_dentiste;Dense (plus de 300);Médico-social;20;0,00055104
+chirurgien_dentiste;Dense (plus de 300);Établissement de santé privé;76;0,00209395
+chirurgien_dentiste;Intermédiaire (100 à 300);Autre ou non renseigné;109;0,00877758
+chirurgien_dentiste;Intermédiaire (100 à 300);Centre de santé;1258;0,101305
+chirurgien_dentiste;Intermédiaire (100 à 300);Hôpital public;304;0,0244806
+chirurgien_dentiste;Intermédiaire (100 à 300);Libéral (cabinet, société, maison de santé);10724;0,863585
+chirurgien_dentiste;Intermédiaire (100 à 300);Médico-social;3;0,000241585
+chirurgien_dentiste;Intermédiaire (100 à 300);Établissement de santé privé;20;0,00161057
+chirurgien_dentiste;Peu dense (25 à 100);Autre ou non renseigné;9;0,00128682
+chirurgien_dentiste;Peu dense (25 à 100);Centre de santé;406;0,0580498
+chirurgien_dentiste;Peu dense (25 à 100);Hôpital public;111;0,0158707
+chirurgien_dentiste;Peu dense (25 à 100);Libéral (cabinet, société, maison de santé);6457;0,92322
+chirurgien_dentiste;Peu dense (25 à 100);Médico-social;4;0,000571919
+chirurgien_dentiste;Peu dense (25 à 100);Établissement de santé privé;7;0,00100086
+chirurgien_dentiste;Très peu dense (moins de 25 hab./km²);Autre ou non renseigné;3;0,00345622
+chirurgien_dentiste;Très peu dense (moins de 25 hab./km²);Centre de santé;17;0,0195853
+chirurgien_dentiste;Très peu dense (moins de 25 hab./km²);Hôpital public;6;0,00691244
+chirurgien_dentiste;Très peu dense (moins de 25 hab./km²);Libéral (cabinet, société, maison de santé);840;0,967742
+chirurgien_dentiste;Très peu dense (moins de 25 hab./km²);Médico-social;1;0,00115207
+chirurgien_dentiste;Très peu dense (moins de 25 hab./km²);Établissement de santé privé;1;0,00115207
+ens_medecin_specialiste;Dense (plus de 300);Autre ou non renseigné;10604;0,0740741
+ens_medecin_specialiste;Dense (plus de 300);Centre de santé;3918;0,0273691
+ens_medecin_specialiste;Dense (plus de 300);Hôpital public;54615;0,381512
+ens_medecin_specialiste;Dense (plus de 300);Libéral (cabinet, société, maison de santé);49996;0,349246
+ens_medecin_specialiste;Dense (plus de 300);Médico-social;2263;0,0158082
+ens_medecin_specialiste;Dense (plus de 300);Établissement de santé privé;21758;0,15199
+ens_medecin_specialiste;Intermédiaire (100 à 300);Autre ou non renseigné;2016;0,0483674
+ens_medecin_specialiste;Intermédiaire (100 à 300);Centre de santé;385;0,00923682
+ens_medecin_specialiste;Intermédiaire (100 à 300);Hôpital public;15380;0,368993
+ens_medecin_specialiste;Intermédiaire (100 à 300);Libéral (cabinet, société, maison de santé);17169;0,411914
+ens_medecin_specialiste;Intermédiaire (100 à 300);Médico-social;779;0,0186896
+ens_medecin_specialiste;Intermédiaire (100 à 300);Établissement de santé privé;5952;0,142799
+ens_medecin_specialiste;Peu dense (25 à 100);Autre ou non renseigné;625;0,034924
+ens_medecin_specialiste;Peu dense (25 à 100);Centre de santé;195;0,0108963
+ens_medecin_specialiste;Peu dense (25 à 100);Hôpital public;5727;0,320016
+ens_medecin_specialiste;Peu dense (25 à 100);Libéral (cabinet, société, maison de santé);8849;0,494468
+ens_medecin_specialiste;Peu dense (25 à 100);Médico-social;437;0,0244189
+ens_medecin_specialiste;Peu dense (25 à 100);Établissement de santé privé;2063;0,115277
+ens_medecin_specialiste;Très peu dense (moins de 25 hab./km²);Autre ou non renseigné;27;0,01843
+ens_medecin_specialiste;Très peu dense (moins de 25 hab./km²);Centre de santé;53;0,0361775
+ens_medecin_specialiste;Très peu dense (moins de 25 hab./km²);Hôpital public;502;0,342662
+ens_medecin_specialiste;Très peu dense (moins de 25 hab./km²);Libéral (cabinet, société, maison de santé);737;0,503072
+ens_medecin_specialiste;Très peu dense (moins de 25 hab./km²);Médico-social;68;0,0464164
+ens_medecin_specialiste;Très peu dense (moins de 25 hab./km²);Établissement de santé privé;78;0,0532423
+infirmier;Dense (plus de 300);Autre ou non renseigné;61386;0,198827
+infirmier;Dense (plus de 300);Centre de santé;3212;0,0104036
+infirmier;Dense (plus de 300);Hôpital public;122008;0,39518
+infirmier;Dense (plus de 300);Libéral (cabinet, société, maison de santé);50341;0,163053
+infirmier;Dense (plus de 300);Médico-social;20278;0,0656799
+infirmier;Dense (plus de 300);Établissement de santé privé;51515;0,166856
+infirmier;Intermédiaire (100 à 300);Autre ou non renseigné;19272;0,149294
+infirmier;Intermédiaire (100 à 300);Centre de santé;1474;0,0114186
+infirmier;Intermédiaire (100 à 300);Hôpital public;50964;0,3948
+infirmier;Intermédiaire (100 à 300);Libéral (cabinet, société, maison de santé);30425;0,235692
+infirmier;Intermédiaire (100 à 300);Médico-social;13000;0,100706
+infirmier;Intermédiaire (100 à 300);Établissement de santé privé;13953;0,108089
+infirmier;Peu dense (25 à 100);Autre ou non renseigné;9714;0,122218
+infirmier;Peu dense (25 à 100);Centre de santé;1679;0,0211245
+infirmier;Peu dense (25 à 100);Hôpital public;25003;0,314578
+infirmier;Peu dense (25 à 100);Libéral (cabinet, société, maison de santé);24821;0,312288
+infirmier;Peu dense (25 à 100);Médico-social;12564;0,158076
+infirmier;Peu dense (25 à 100);Établissement de santé privé;5700;0,0717153
+infirmier;Très peu dense (moins de 25 hab./km²);Autre ou non renseigné;1126;0,0922724
+infirmier;Très peu dense (moins de 25 hab./km²);Centre de santé;459;0,0376137
+infirmier;Très peu dense (moins de 25 hab./km²);Hôpital public;2811;0,230353
+infirmier;Très peu dense (moins de 25 hab./km²);Libéral (cabinet, société, maison de santé);4578;0,375154
+infirmier;Très peu dense (moins de 25 hab./km²);Médico-social;2515;0,206097
+infirmier;Très peu dense (moins de 25 hab./km²);Établissement de santé privé;714;0,0585102
+masseur_kinesitherapeute;Dense (plus de 300);Autre ou non renseigné;1462;0,0232662
+masseur_kinesitherapeute;Dense (plus de 300);Centre de santé;263;0,00418537
+masseur_kinesitherapeute;Dense (plus de 300);Hôpital public;3750;0,0596773
+masseur_kinesitherapeute;Dense (plus de 300);Libéral (cabinet, société, maison de santé);52797;0,840208
+masseur_kinesitherapeute;Dense (plus de 300);Médico-social;1197;0,019049
+masseur_kinesitherapeute;Dense (plus de 300);Établissement de santé privé;3369;0,0536141
+masseur_kinesitherapeute;Intermédiaire (100 à 300);Autre ou non renseigné;363;0,0126857
+masseur_kinesitherapeute;Intermédiaire (100 à 300);Centre de santé;70;0,00244627
+masseur_kinesitherapeute;Intermédiaire (100 à 300);Hôpital public;1579;0,0551808
+masseur_kinesitherapeute;Intermédiaire (100 à 300);Libéral (cabinet, société, maison de santé);24571;0,858676
+masseur_kinesitherapeute;Intermédiaire (100 à 300);Médico-social;576;0,0201293
+masseur_kinesitherapeute;Intermédiaire (100 à 300);Établissement de santé privé;1456;0,0508824
+masseur_kinesitherapeute;Peu dense (25 à 100);Autre ou non renseigné;245;0,0138418
+masseur_kinesitherapeute;Peu dense (25 à 100);Centre de santé;51;0,00288136
+masseur_kinesitherapeute;Peu dense (25 à 100);Hôpital public;963;0,0544068
+masseur_kinesitherapeute;Peu dense (25 à 100);Libéral (cabinet, société, maison de santé);15558;0,878983
+masseur_kinesitherapeute;Peu dense (25 à 100);Médico-social;337;0,0190395
+masseur_kinesitherapeute;Peu dense (25 à 100);Établissement de santé privé;546;0,0308475
+masseur_kinesitherapeute;Très peu dense (moins de 25 hab./km²);Autre ou non renseigné;54;0,0176817
+masseur_kinesitherapeute;Très peu dense (moins de 25 hab./km²);Centre de santé;4;0,00130976
+masseur_kinesitherapeute;Très peu dense (moins de 25 hab./km²);Hôpital public;110;0,0360183
+masseur_kinesitherapeute;Très peu dense (moins de 25 hab./km²);Libéral (cabinet, société, maison de santé);2651;0,868042
+masseur_kinesitherapeute;Très peu dense (moins de 25 hab./km²);Médico-social;67;0,0219384
+masseur_kinesitherapeute;Très peu dense (moins de 25 hab./km²);Établissement de santé privé;168;0,0550098
+medecin_generaliste;Dense (plus de 300);Autre ou non renseigné;5631;0,0953744
+medecin_generaliste;Dense (plus de 300);Centre de santé;3643;0,0617029
+medecin_generaliste;Dense (plus de 300);Hôpital public;11247;0,190495
+medecin_generaliste;Dense (plus de 300);Libéral (cabinet, société, maison de santé);32792;0,555411
+medecin_generaliste;Dense (plus de 300);Médico-social;2630;0,0445453
+medecin_generaliste;Dense (plus de 300);Établissement de santé privé;3098;0,052472
+medecin_generaliste;Intermédiaire (100 à 300);Autre ou non renseigné;1460;0,0558937
+medecin_generaliste;Intermédiaire (100 à 300);Centre de santé;1122;0,0429539
+medecin_generaliste;Intermédiaire (100 à 300);Hôpital public;5980;0,228935
+medecin_generaliste;Intermédiaire (100 à 300);Libéral (cabinet, société, maison de santé);14956;0,572566
+medecin_generaliste;Intermédiaire (100 à 300);Médico-social;1577;0,0603729
+medecin_generaliste;Intermédiaire (100 à 300);Établissement de santé privé;1026;0,0392787
+medecin_generaliste;Peu dense (25 à 100);Autre ou non renseigné;499;0,0282511
+medecin_generaliste;Peu dense (25 à 100);Centre de santé;991;0,056106
+medecin_generaliste;Peu dense (25 à 100);Hôpital public;3448;0,19521
+medecin_generaliste;Peu dense (25 à 100);Libéral (cabinet, société, maison de santé);10953;0,62011
+medecin_generaliste;Peu dense (25 à 100);Médico-social;1297;0,0734303
+medecin_generaliste;Peu dense (25 à 100);Établissement de santé privé;475;0,0268924
+medecin_generaliste;Très peu dense (moins de 25 hab./km²);Autre ou non renseigné;41;0,0141331
+medecin_generaliste;Très peu dense (moins de 25 hab./km²);Centre de santé;293;0,101
+medecin_generaliste;Très peu dense (moins de 25 hab./km²);Hôpital public;332;0,114443
+medecin_generaliste;Très peu dense (moins de 25 hab./km²);Libéral (cabinet, société, maison de santé);1903;0,655981
+medecin_generaliste;Très peu dense (moins de 25 hab./km²);Médico-social;248;0,0854878
+medecin_generaliste;Très peu dense (moins de 25 hab./km²);Établissement de santé privé;84;0,0289555
+orthophoniste;Dense (plus de 300);Autre ou non renseigné;249;0,0128278
+orthophoniste;Dense (plus de 300);Centre de santé;88;0,00453351
+orthophoniste;Dense (plus de 300);Hôpital public;1440;0,0741847
+orthophoniste;Dense (plus de 300);Libéral (cabinet, société, maison de santé);14550;0,749575
+orthophoniste;Dense (plus de 300);Médico-social;2483;0,127917
+orthophoniste;Dense (plus de 300);Établissement de santé privé;601;0,0309618
+orthophoniste;Intermédiaire (100 à 300);Autre ou non renseigné;52;0,00666325
+orthophoniste;Intermédiaire (100 à 300);Centre de santé;23;0,00294721
+orthophoniste;Intermédiaire (100 à 300);Hôpital public;473;0,0606099
+orthophoniste;Intermédiaire (100 à 300);Libéral (cabinet, société, maison de santé);6053;0,775628
+orthophoniste;Intermédiaire (100 à 300);Médico-social;987;0,126474
+orthophoniste;Intermédiaire (100 à 300);Établissement de santé privé;216;0,0276781
+orthophoniste;Peu dense (25 à 100);Autre ou non renseigné;35;0,00725539
+orthophoniste;Peu dense (25 à 100);Centre de santé;9;0,00186567
+orthophoniste;Peu dense (25 à 100);Hôpital public;169;0,0350332
+orthophoniste;Peu dense (25 à 100);Libéral (cabinet, société, maison de santé);4047;0,83893
+orthophoniste;Peu dense (25 à 100);Médico-social;466;0,0966003
+orthophoniste;Peu dense (25 à 100);Établissement de santé privé;98;0,0203151
+orthophoniste;Très peu dense (moins de 25 hab./km²);Autre ou non renseigné;1;0,00175131
+orthophoniste;Très peu dense (moins de 25 hab./km²);Hôpital public;15;0,0262697
+orthophoniste;Très peu dense (moins de 25 hab./km²);Libéral (cabinet, société, maison de santé);490;0,858144
+orthophoniste;Très peu dense (moins de 25 hab./km²);Médico-social;47;0,0823117
+orthophoniste;Très peu dense (moins de 25 hab./km²);Établissement de santé privé;18;0,0315236
+pediatre;Dense (plus de 300);Autre ou non renseigné;477;0,0558613
+pediatre;Dense (plus de 300);Centre de santé;153;0,0179178
+pediatre;Dense (plus de 300);Hôpital public;4783;0,560136
+pediatre;Dense (plus de 300);Libéral (cabinet, société, maison de santé);2312;0,270758
+pediatre;Dense (plus de 300);Médico-social;329;0,0385291
+pediatre;Dense (plus de 300);Établissement de santé privé;485;0,0567982
+pediatre;Intermédiaire (100 à 300);Autre ou non renseigné;70;0,0384404
+pediatre;Intermédiaire (100 à 300);Centre de santé;27;0,014827
+pediatre;Intermédiaire (100 à 300);Hôpital public;1056;0,579901
+pediatre;Intermédiaire (100 à 300);Libéral (cabinet, société, maison de santé);505;0,27732
+pediatre;Intermédiaire (100 à 300);Médico-social;106;0,0582098
+pediatre;Intermédiaire (100 à 300);Établissement de santé privé;57;0,0313015
+pediatre;Peu dense (25 à 100);Autre ou non renseigné;28;0,0451613
+pediatre;Peu dense (25 à 100);Centre de santé;13;0,0209677
+pediatre;Peu dense (25 à 100);Hôpital public;324;0,522581
+pediatre;Peu dense (25 à 100);Libéral (cabinet, société, maison de santé);178;0,287097
+pediatre;Peu dense (25 à 100);Médico-social;59;0,0951613
+pediatre;Peu dense (25 à 100);Établissement de santé privé;18;0,0290323
+pediatre;Très peu dense (moins de 25 hab./km²);Autre ou non renseigné;3;0,0428571
+pediatre;Très peu dense (moins de 25 hab./km²);Centre de santé;12;0,171429
+pediatre;Très peu dense (moins de 25 hab./km²);Hôpital public;23;0,328571
+pediatre;Très peu dense (moins de 25 hab./km²);Libéral (cabinet, société, maison de santé);22;0,314286
+pediatre;Très peu dense (moins de 25 hab./km²);Médico-social;6;0,0857143
+pediatre;Très peu dense (moins de 25 hab./km²);Établissement de santé privé;4;0,0571429
+pedopsychiatre;Dense (plus de 300);Autre ou non renseigné;19;0,0311475
+pedopsychiatre;Dense (plus de 300);Centre de santé;9;0,0147541
+pedopsychiatre;Dense (plus de 300);Hôpital public;343;0,562295
+pedopsychiatre;Dense (plus de 300);Libéral (cabinet, société, maison de santé);132;0,216393
+pedopsychiatre;Dense (plus de 300);Médico-social;74;0,121311
+pedopsychiatre;Dense (plus de 300);Établissement de santé privé;33;0,0540984
+pedopsychiatre;Intermédiaire (100 à 300);Autre ou non renseigné;3;0,0217391
+pedopsychiatre;Intermédiaire (100 à 300);Centre de santé;1;0,00724638
+pedopsychiatre;Intermédiaire (100 à 300);Hôpital public;68;0,492754
+pedopsychiatre;Intermédiaire (100 à 300);Libéral (cabinet, société, maison de santé);30;0,217391
+pedopsychiatre;Intermédiaire (100 à 300);Médico-social;28;0,202899
+pedopsychiatre;Intermédiaire (100 à 300);Établissement de santé privé;8;0,057971
+pedopsychiatre;Peu dense (25 à 100);Autre ou non renseigné;4;0,0519481
+pedopsychiatre;Peu dense (25 à 100);Centre de santé;1;0,012987
+pedopsychiatre;Peu dense (25 à 100);Hôpital public;25;0,324675
+pedopsychiatre;Peu dense (25 à 100);Libéral (cabinet, société, maison de santé);15;0,194805
+pedopsychiatre;Peu dense (25 à 100);Médico-social;21;0,272727
+pedopsychiatre;Peu dense (25 à 100);Établissement de santé privé;11;0,142857
+pedopsychiatre;Très peu dense (moins de 25 hab./km²);Hôpital public;2;0,333333
+pedopsychiatre;Très peu dense (moins de 25 hab./km²);Médico-social;4;0,666667
+pharmacien;Dense (plus de 300);Autre ou non renseigné;31016;0,804837
+pharmacien;Dense (plus de 300);Centre de santé;21;0,000544931
+pharmacien;Dense (plus de 300);Hôpital public;6066;0,157407
+pharmacien;Dense (plus de 300);Libéral (cabinet, société, maison de santé);3;7,78473e-05
+pharmacien;Dense (plus de 300);Médico-social;109;0,00282845
+pharmacien;Dense (plus de 300);Établissement de santé privé;1322;0,0343047
+pharmacien;Intermédiaire (100 à 300);Autre ou non renseigné;14142;0,869956
+pharmacien;Intermédiaire (100 à 300);Centre de santé;1;6,15157e-05
+pharmacien;Intermédiaire (100 à 300);Hôpital public;1660;0,102116
+pharmacien;Intermédiaire (100 à 300);Médico-social;70;0,0043061
+pharmacien;Intermédiaire (100 à 300);Établissement de santé privé;383;0,0235605
+pharmacien;Peu dense (25 à 100);Autre ou non renseigné;10534;0,904905
+pharmacien;Peu dense (25 à 100);Centre de santé;1;8,59033e-05
+pharmacien;Peu dense (25 à 100);Hôpital public;886;0,0761103
+pharmacien;Peu dense (25 à 100);Médico-social;46;0,00395155
+pharmacien;Peu dense (25 à 100);Établissement de santé privé;174;0,0149472
+pharmacien;Très peu dense (moins de 25 hab./km²);Autre ou non renseigné;1664;0,928571
+pharmacien;Très peu dense (moins de 25 hab./km²);Hôpital public;98;0,0546875
+pharmacien;Très peu dense (moins de 25 hab./km²);Médico-social;8;0,00446429
+pharmacien;Très peu dense (moins de 25 hab./km²);Établissement de santé privé;22;0,0122768
+psychiatre;Dense (plus de 300);Autre ou non renseigné;316;0,0235557
+psychiatre;Dense (plus de 300);Centre de santé;294;0,0219158
+psychiatre;Dense (plus de 300);Hôpital public;5601;0,417518
+psychiatre;Dense (plus de 300);Libéral (cabinet, société, maison de santé);5224;0,389415
+psychiatre;Dense (plus de 300);Médico-social;1037;0,0773015
+psychiatre;Dense (plus de 300);Établissement de santé privé;943;0,0702944
+psychiatre;Intermédiaire (100 à 300);Autre ou non renseigné;102;0,0321361
+psychiatre;Intermédiaire (100 à 300);Centre de santé;24;0,00756144
+psychiatre;Intermédiaire (100 à 300);Hôpital public;1456;0,458727
+psychiatre;Intermédiaire (100 à 300);Libéral (cabinet, société, maison de santé);1006;0,31695
+psychiatre;Intermédiaire (100 à 300);Médico-social;380;0,119723
+psychiatre;Intermédiaire (100 à 300);Établissement de santé privé;206;0,0649023
+psychiatre;Peu dense (25 à 100);Autre ou non renseigné;25;0,017313
+psychiatre;Peu dense (25 à 100);Centre de santé;4;0,00277008
+psychiatre;Peu dense (25 à 100);Hôpital public;543;0,376039
+psychiatre;Peu dense (25 à 100);Libéral (cabinet, société, maison de santé);401;0,277701
+psychiatre;Peu dense (25 à 100);Médico-social;212;0,146814
+psychiatre;Peu dense (25 à 100);Établissement de santé privé;259;0,179363
+psychiatre;Très peu dense (moins de 25 hab./km²);Autre ou non renseigné;1;0,00595238
+psychiatre;Très peu dense (moins de 25 hab./km²);Centre de santé;3;0,0178571
+psychiatre;Très peu dense (moins de 25 hab./km²);Hôpital public;66;0,392857
+psychiatre;Très peu dense (moins de 25 hab./km²);Libéral (cabinet, société, maison de santé);53;0,315476
+psychiatre;Très peu dense (moins de 25 hab./km²);Médico-social;31;0,184524
+psychiatre;Très peu dense (moins de 25 hab./km²);Établissement de santé privé;14;0,0833333
+psychologue;Dense (plus de 300);Autre ou non renseigné;7347;0,122403
+psychologue;Dense (plus de 300);Centre de santé;226;0,00376522
+psychologue;Dense (plus de 300);Hôpital public;10760;0,179265
+psychologue;Dense (plus de 300);Libéral (cabinet, société, maison de santé);27844;0,463889
+psychologue;Dense (plus de 300);Médico-social;10800;0,179931
+psychologue;Dense (plus de 300);Établissement de santé privé;3046;0,0507472
+psychologue;Intermédiaire (100 à 300);Autre ou non renseigné;1721;0,0817849
+psychologue;Intermédiaire (100 à 300);Centre de santé;41;0,00194839
+psychologue;Intermédiaire (100 à 300);Hôpital public;4419;0,209999
+psychologue;Intermédiaire (100 à 300);Libéral (cabinet, société, maison de santé);8362;0,397377
+psychologue;Intermédiaire (100 à 300);Médico-social;5518;0,262225
+psychologue;Intermédiaire (100 à 300);Établissement de santé privé;982;0,0466663
+psychologue;Peu dense (25 à 100);Autre ou non renseigné;787;0,0612023
+psychologue;Peu dense (25 à 100);Centre de santé;11;0,000855432
+psychologue;Peu dense (25 à 100);Hôpital public;2071;0,161055
+psychologue;Peu dense (25 à 100);Libéral (cabinet, société, maison de santé);5087;0,395598
+psychologue;Peu dense (25 à 100);Médico-social;4182;0,32522
+psychologue;Peu dense (25 à 100);Établissement de santé privé;721;0,0560697
+psychologue;Très peu dense (moins de 25 hab./km²);Autre ou non renseigné;67;0,041358
+psychologue;Très peu dense (moins de 25 hab./km²);Centre de santé;2;0,00123457
+psychologue;Très peu dense (moins de 25 hab./km²);Hôpital public;252;0,155556
+psychologue;Très peu dense (moins de 25 hab./km²);Libéral (cabinet, société, maison de santé);606;0,374074
+psychologue;Très peu dense (moins de 25 hab./km²);Médico-social;608;0,375309
+psychologue;Très peu dense (moins de 25 hab./km²);Établissement de santé privé;85;0,0524691
+psychomotricien;Dense (plus de 300);Autre ou non renseigné;726;0,055096
+psychomotricien;Dense (plus de 300);Centre de santé;8;0,000607118
+psychomotricien;Dense (plus de 300);Hôpital public;2186;0,165895
+psychomotricien;Dense (plus de 300);Libéral (cabinet, société, maison de santé);4671;0,354481
+psychomotricien;Dense (plus de 300);Médico-social;4984;0,378235
+psychomotricien;Dense (plus de 300);Établissement de santé privé;602;0,0456857
+psychomotricien;Intermédiaire (100 à 300);Autre ou non renseigné;176;0,0317977
+psychomotricien;Intermédiaire (100 à 300);Centre de santé;4;0,000722674
+psychomotricien;Intermédiaire (100 à 300);Hôpital public;922;0,166576
+psychomotricien;Intermédiaire (100 à 300);Libéral (cabinet, société, maison de santé);1959;0,35393
+psychomotricien;Intermédiaire (100 à 300);Médico-social;2280;0,411924
+psychomotricien;Intermédiaire (100 à 300);Établissement de santé privé;194;0,0350497
+psychomotricien;Peu dense (25 à 100);Autre ou non renseigné;89;0,0270024
+psychomotricien;Peu dense (25 à 100);Centre de santé;1;0,000303398
+psychomotricien;Peu dense (25 à 100);Hôpital public;389;0,118022
+psychomotricien;Peu dense (25 à 100);Libéral (cabinet, société, maison de santé);1274;0,386529
+psychomotricien;Peu dense (25 à 100);Médico-social;1407;0,426881
+psychomotricien;Peu dense (25 à 100);Établissement de santé privé;136;0,0412621
+psychomotricien;Très peu dense (moins de 25 hab./km²);Autre ou non renseigné;9;0,0244565
+psychomotricien;Très peu dense (moins de 25 hab./km²);Centre de santé;1;0,00271739
+psychomotricien;Très peu dense (moins de 25 hab./km²);Hôpital public;54;0,146739
+psychomotricien;Très peu dense (moins de 25 hab./km²);Libéral (cabinet, société, maison de santé);144;0,391304
+psychomotricien;Très peu dense (moins de 25 hab./km²);Médico-social;147;0,399457
+psychomotricien;Très peu dense (moins de 25 hab./km²);Établissement de santé privé;13;0,0353261
+sage_femme;Dense (plus de 300);Autre ou non renseigné;1527;0,0831835
+sage_femme;Dense (plus de 300);Centre de santé;364;0,0198289
+sage_femme;Dense (plus de 300);Hôpital public;8377;0,456338
+sage_femme;Dense (plus de 300);Libéral (cabinet, société, maison de santé);5042;0,274664
+sage_femme;Dense (plus de 300);Médico-social;22;0,00119845
+sage_femme;Dense (plus de 300);Établissement de santé privé;3025;0,164787
+sage_femme;Intermédiaire (100 à 300);Autre ou non renseigné;401;0,0548789
+sage_femme;Intermédiaire (100 à 300);Centre de santé;88;0,0120432
+sage_femme;Intermédiaire (100 à 300);Hôpital public;3984;0,545231
+sage_femme;Intermédiaire (100 à 300);Libéral (cabinet, société, maison de santé);2456;0,336116
+sage_femme;Intermédiaire (100 à 300);Médico-social;8;0,00109484
+sage_femme;Intermédiaire (100 à 300);Établissement de santé privé;370;0,0506364
+sage_femme;Peu dense (25 à 100);Autre ou non renseigné;127;0,0336781
+sage_femme;Peu dense (25 à 100);Centre de santé;43;0,0114028
+sage_femme;Peu dense (25 à 100);Hôpital public;1730;0,458764
+sage_femme;Peu dense (25 à 100);Libéral (cabinet, société, maison de santé);1814;0,48104
+sage_femme;Peu dense (25 à 100);Médico-social;3;0,000795545
+sage_femme;Peu dense (25 à 100);Établissement de santé privé;54;0,0143198
+sage_femme;Très peu dense (moins de 25 hab./km²);Autre ou non renseigné;1;0,00227273
+sage_femme;Très peu dense (moins de 25 hab./km²);Centre de santé;7;0,0159091
+sage_femme;Très peu dense (moins de 25 hab./km²);Hôpital public;189;0,429545
+sage_femme;Très peu dense (moins de 25 hab./km²);Libéral (cabinet, société, maison de santé);233;0,529545
+sage_femme;Très peu dense (moins de 25 hab./km²);Établissement de santé privé;10;0,0227273
+chirurgien_dentiste;Ensemble;Autre ou non renseigné;895;0,0158197
+chirurgien_dentiste;Ensemble;Centre de santé;10037;0,177411
+chirurgien_dentiste;Ensemble;Hôpital public;2111;0,0373133
+chirurgien_dentiste;Ensemble;Libéral (cabinet, société, maison de santé);43400;0,767123
+chirurgien_dentiste;Ensemble;Médico-social;28;0,000494918
+chirurgien_dentiste;Ensemble;Établissement de santé privé;104;0,00183827
+ens_medecin_specialiste;Ensemble;Autre ou non renseigné;13272;0,0649964
+ens_medecin_specialiste;Ensemble;Centre de santé;4551;0,0222874
+ens_medecin_specialiste;Ensemble;Hôpital public;76224;0,373288
+ens_medecin_specialiste;Ensemble;Libéral (cabinet, société, maison de santé);76751;0,375869
+ens_medecin_specialiste;Ensemble;Médico-social;3547;0,0173706
+ens_medecin_specialiste;Ensemble;Établissement de santé privé;29851;0,146188
+infirmier;Ensemble;Autre ou non renseigné;91498;0,172797
+infirmier;Ensemble;Centre de santé;6824;0,0128873
+infirmier;Ensemble;Hôpital public;200786;0,379191
+infirmier;Ensemble;Libéral (cabinet, société, maison de santé);110165;0,20805
+infirmier;Ensemble;Médico-social;48357;0,0913237
+infirmier;Ensemble;Établissement de santé privé;71882;0,135751
+masseur_kinesitherapeute;Ensemble;Autre ou non renseigné;2124;0,0189293
+masseur_kinesitherapeute;Ensemble;Centre de santé;388;0,00345789
+masseur_kinesitherapeute;Ensemble;Hôpital public;6402;0,0570553
+masseur_kinesitherapeute;Ensemble;Libéral (cabinet, société, maison de santé);95577;0,851792
+masseur_kinesitherapeute;Ensemble;Médico-social;2177;0,0194016
+masseur_kinesitherapeute;Ensemble;Établissement de santé privé;5539;0,0493641
+medecin_generaliste;Ensemble;Autre ou non renseigné;7631;0,0721771
+medecin_generaliste;Ensemble;Centre de santé;6049;0,0572139
+medecin_generaliste;Ensemble;Hôpital public;21007;0,198693
+medecin_generaliste;Ensemble;Libéral (cabinet, société, maison de santé);60604;0,573218
+medecin_generaliste;Ensemble;Médico-social;5752;0,0544048
+medecin_generaliste;Ensemble;Établissement de santé privé;4683;0,0442937
+orthophoniste;Ensemble;Autre ou non renseigné;337;0,0103343
+orthophoniste;Ensemble;Centre de santé;120;0,00367985
+orthophoniste;Ensemble;Hôpital public;2097;0,0643054
+orthophoniste;Ensemble;Libéral (cabinet, société, maison de santé);25140;0,770929
+orthophoniste;Ensemble;Médico-social;3983;0,12214
+orthophoniste;Ensemble;Établissement de santé privé;933;0,0286109
+pediatre;Ensemble;Autre ou non renseigné;578;0,0523077
+pediatre;Ensemble;Centre de santé;205;0,018552
+pediatre;Ensemble;Hôpital public;6186;0,559819
+pediatre;Ensemble;Libéral (cabinet, société, maison de santé);3017;0,273032
+pediatre;Ensemble;Médico-social;500;0,0452489
+pediatre;Ensemble;Établissement de santé privé;564;0,0510407
+pedopsychiatre;Ensemble;Autre ou non renseigné;26;0,0312876
+pedopsychiatre;Ensemble;Centre de santé;11;0,0132371
+pedopsychiatre;Ensemble;Hôpital public;438;0,527076
+pedopsychiatre;Ensemble;Libéral (cabinet, société, maison de santé);177;0,212996
+pedopsychiatre;Ensemble;Médico-social;127;0,152828
+pedopsychiatre;Ensemble;Établissement de santé privé;52;0,0625752
+pharmacien;Ensemble;Autre ou non renseigné;57356;0,840677
+pharmacien;Ensemble;Centre de santé;23;0,000337115
+pharmacien;Ensemble;Hôpital public;8710;0,127664
+pharmacien;Ensemble;Libéral (cabinet, société, maison de santé);3;4,39715e-05
+pharmacien;Ensemble;Médico-social;233;0,00341512
+pharmacien;Ensemble;Établissement de santé privé;1901;0,0278633
+psychiatre;Ensemble;Autre ou non renseigné;444;0,0243943
+psychiatre;Ensemble;Centre de santé;325;0,0178562
+psychiatre;Ensemble;Hôpital public;7666;0,421186
+psychiatre;Ensemble;Libéral (cabinet, société, maison de santé);6684;0,367233
+psychiatre;Ensemble;Médico-social;1660;0,0912038
+psychiatre;Ensemble;Établissement de santé privé;1422;0,0781276
+psychologue;Ensemble;Autre ou non renseigné;9922;0,103846
+psychologue;Ensemble;Centre de santé;280;0,00293056
+psychologue;Ensemble;Hôpital public;17502;0,183181
+psychologue;Ensemble;Libéral (cabinet, société, maison de santé);41899;0,438526
+psychologue;Ensemble;Médico-social;21108;0,220922
+psychologue;Ensemble;Établissement de santé privé;4834;0,050594
+psychomotricien;Ensemble;Autre ou non renseigné;1000;0,0446907
+psychomotricien;Ensemble;Centre de santé;14;0,00062567
+psychomotricien;Ensemble;Hôpital public;3551;0,158697
+psychomotricien;Ensemble;Libéral (cabinet, société, maison de santé);8048;0,359671
+psychomotricien;Ensemble;Médico-social;8818;0,394083
+psychomotricien;Ensemble;Établissement de santé privé;945;0,0422327
+sage_femme;Ensemble;Autre ou non renseigné;2056;0,0688201
+sage_femme;Ensemble;Centre de santé;502;0,0168033
+sage_femme;Ensemble;Hôpital public;14280;0,477992
+sage_femme;Ensemble;Libéral (cabinet, société, maison de santé);9545;0,319498
+sage_femme;Ensemble;Médico-social;33;0,0011046
+sage_femme;Ensemble;Établissement de santé privé;3459;0,115782

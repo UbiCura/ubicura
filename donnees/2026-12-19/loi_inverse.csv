@@ -1,0 +1,9 @@
+﻿prof;variable;departements;indice_concentration;ic95_bas;ic95_haut
+psychiatre;suicides;100;-0,15806;-0,259395;-0,0619487
+psychologue;suicides;100;-0,0819944;-0,148342;-0,0201226
+q_psychiatrie_enfant;suicides;100;-0,16787;-0,28025;-0,0441483
+medecin_generaliste;suicides;100;-0,00555924;-0,0427501;0,0304146
+psychiatre;hospit_gestes_auto_infliges;100;-0,154558;-0,25557;-0,0511921
+psychologue;hospit_gestes_auto_infliges;100;-0,084853;-0,154994;-0,0218003
+q_psychiatrie_enfant;hospit_gestes_auto_infliges;100;-0,164807;-0,295802;-0,0281079
+medecin_generaliste;hospit_gestes_auto_infliges;100;-0,012924;-0,0504229;0,0247506

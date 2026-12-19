@@ -1,0 +1,689 @@
+﻿niveau;prof;classe;territoires;population;densite_mediane;densite_agregee
+epci;allergologue;Très peu dense (moins de 25 hab./km²);210;2244801;0;0
+epci;allergologue;Peu dense (25 à 100);594;14511775;0;0,0248074
+epci;allergologue;Intermédiaire (100 à 300);315;17262644;0;0,0521357
+epci;allergologue;Dense (plus de 300);133;34075060;0,03741;0,112105
+epci;anatomopathologiste;Très peu dense (moins de 25 hab./km²);210;2244801;0;0
+epci;anatomopathologiste;Peu dense (25 à 100);594;14511775;0;0,0702877
+epci;anatomopathologiste;Intermédiaire (100 à 300);315;17262644;0;0,597823
+epci;anatomopathologiste;Dense (plus de 300);133;34075060;0,1818;0,697578
+epci;anesthesiste;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,236101
+epci;anesthesiste;Peu dense (25 à 100);594;14511775;0;0,555411
+epci;anesthesiste;Intermédiaire (100 à 300);315;17262644;0,153773;1,40129
+epci;anesthesiste;Dense (plus de 300);133;34075060;1,80866;2,903
+epci;appareilleur;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,267284
+epci;appareilleur;Peu dense (25 à 100);594;14511775;0;0,288042
+epci;appareilleur;Intermédiaire (100 à 300);315;17262644;0,297252;0,608829
+epci;appareilleur;Dense (plus de 300);133;34075060;0,46307;0,814966
+epci;assistant_de_service_social;Très peu dense (moins de 25 hab./km²);210;2244801;0;1,06468
+epci;assistant_de_service_social;Peu dense (25 à 100);594;14511775;0,693203;1,85022
+epci;assistant_de_service_social;Intermédiaire (100 à 300);315;17262644;1,14073;3,02039
+epci;assistant_de_service_social;Dense (plus de 300);133;34075060;3,02084;4,39794
+epci;assistant_dentaire;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,418745
+epci;assistant_dentaire;Peu dense (25 à 100);594;14511775;0,480519;0,753181
+epci;assistant_dentaire;Intermédiaire (100 à 300);315;17262644;0,86788;1,26226
+epci;assistant_dentaire;Dense (plus de 300);133;34075060;1,30374;1,99002
+epci;audioprothesiste;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,890948
+epci;audioprothesiste;Peu dense (25 à 100);594;14511775;1,22494;1,47811
+epci;audioprothesiste;Intermédiaire (100 à 300);315;17262644;1,58604;1,6695
+epci;audioprothesiste;Dense (plus de 300);133;34075060;1,44799;1,37491
+epci;biologiste;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,0445474
+epci;biologiste;Peu dense (25 à 100);594;14511775;0;0,125415
+epci;biologiste;Intermédiaire (100 à 300);315;17262644;0;0,307021
+epci;biologiste;Dense (plus de 300);133;34075060;0,299832;0,671752
+epci;cardiologue;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,351924
+epci;cardiologue;Peu dense (25 à 100);594;14511775;0;0,736643
+epci;cardiologue;Intermédiaire (100 à 300);315;17262644;0,638774;1,25068
+epci;cardiologue;Dense (plus de 300);133;34075060;1,67847;1,92663
+epci;chiropracteur;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,111368
+epci;chiropracteur;Peu dense (25 à 100);594;14511775;0;0,212241
+epci;chiropracteur;Intermédiaire (100 à 300);315;17262644;0,103169;0,318028
+epci;chiropracteur;Dense (plus de 300);133;34075060;0,23671;0,331621
+epci;chirurgien_dentiste;Très peu dense (moins de 25 hab./km²);210;2244801;3,23125;3,82217
+epci;chirurgien_dentiste;Peu dense (25 à 100);594;14511775;4,25812;4,76785
+epci;chirurgien_dentiste;Intermédiaire (100 à 300);315;17262644;6,35318;7,0221
+epci;chirurgien_dentiste;Dense (plus de 300);133;34075060;8,38565;9,82654
+epci;chirurgien_general;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,102459
+epci;chirurgien_general;Peu dense (25 à 100);594;14511775;0;0,148845
+epci;chirurgien_general;Intermédiaire (100 à 300);315;17262644;0;0,281533
+epci;chirurgien_general;Dense (plus de 300);133;34075060;0,31176;0,448128
+epci;chirurgien_maxillo_facial;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,0133642
+epci;chirurgien_maxillo_facial;Peu dense (25 à 100);594;14511775;0;0,035833
+epci;chirurgien_maxillo_facial;Intermédiaire (100 à 300);315;17262644;0;0,128022
+epci;chirurgien_maxillo_facial;Dense (plus de 300);133;34075060;0,168152;0,302567
+epci;chirurgien_orthopediste;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,218282
+epci;chirurgien_orthopediste;Peu dense (25 à 100);594;14511775;0;0,416903
+epci;chirurgien_orthopediste;Intermédiaire (100 à 300);315;17262644;0,283435;0,7942
+epci;chirurgien_orthopediste;Dense (plus de 300);133;34075060;0,988771;1,06295
+epci;chirurgien_pediatrique;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,00445474
+epci;chirurgien_pediatrique;Peu dense (25 à 100);594;14511775;0;0,00482367
+epci;chirurgien_pediatrique;Intermédiaire (100 à 300);315;17262644;0;0,0266471
+epci;chirurgien_pediatrique;Dense (plus de 300);133;34075060;0;0,134116
+epci;chirurgien_plasticien;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,017819
+epci;chirurgien_plasticien;Peu dense (25 à 100);594;14511775;0;0,0372112
+epci;chirurgien_plasticien;Intermédiaire (100 à 300);315;17262644;0;0,132656
+epci;chirurgien_plasticien;Dense (plus de 300);133;34075060;0,216976;0,366837
+epci;chirurgien_thoracique;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,00890948
+epci;chirurgien_thoracique;Peu dense (25 à 100);594;14511775;0;0,0206729
+epci;chirurgien_thoracique;Intermédiaire (100 à 300);315;17262644;0;0,0399707
+epci;chirurgien_thoracique;Dense (plus de 300);133;34075060;0,0450432;0,193984
+epci;chirurgien_vasculaire;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,0668211
+epci;chirurgien_vasculaire;Peu dense (25 à 100);594;14511775;0;0,0861369
+epci;chirurgien_vasculaire;Intermédiaire (100 à 300);315;17262644;0;0,146559
+epci;chirurgien_vasculaire;Dense (plus de 300);133;34075060;0,165926;0,199266
+epci;chirurgien_visceral;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,0579116
+epci;chirurgien_visceral;Peu dense (25 à 100);594;14511775;0;0,183299
+epci;chirurgien_visceral;Intermédiaire (100 à 300);315;17262644;0;0,276898
+epci;chirurgien_visceral;Dense (plus de 300);133;34075060;0,303352;0,35862
+epci;dermatologue;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,151461
+epci;dermatologue;Peu dense (25 à 100);594;14511775;0;0,193636
+epci;dermatologue;Intermédiaire (100 à 300);315;17262644;0,178063;0,363791
+epci;dermatologue;Dense (plus de 300);133;34075060;0,450432;0,849888
+epci;dieteticien;Très peu dense (moins de 25 hab./km²);210;2244801;1,57443;2,13382
+epci;dieteticien;Peu dense (25 à 100);594;14511775;1,58245;1,9336
+epci;dieteticien;Intermédiaire (100 à 300);315;17262644;2,26973;2,60736
+epci;dieteticien;Dense (plus de 300);133;34075060;2,77661;3,10579
+epci;endocrinologue;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,0668211
+epci;endocrinologue;Peu dense (25 à 100);594;14511775;0;0,124037
+epci;endocrinologue;Intermédiaire (100 à 300);315;17262644;0;0,303546
+epci;endocrinologue;Dense (plus de 300);133;34075060;0,36402;0,563462
+epci;ens_medecin_specialiste;Très peu dense (moins de 25 hab./km²);210;2244801;1,95695;6,23218
+epci;ens_medecin_specialiste;Peu dense (25 à 100);594;14511775;3,99782;11,0214
+epci;ens_medecin_specialiste;Intermédiaire (100 à 300);315;17262644;13,4767;20,3717
+epci;ens_medecin_specialiste;Dense (plus de 300);133;34075060;26,3926;34,0713
+epci;ergotherapeute;Très peu dense (moins de 25 hab./km²);210;2244801;1,28214;2,04472
+epci;ergotherapeute;Peu dense (25 à 100);594;14511775;1,55723;2,32225
+epci;ergotherapeute;Intermédiaire (100 à 300);315;17262644;2,32924;3,00244
+epci;ergotherapeute;Dense (plus de 300);133;34075060;2,83772;2,91357
+epci;esm_assistant_de_service_social;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,124733
+epci;esm_assistant_de_service_social;Peu dense (25 à 100);594;14511775;0;0,303202
+epci;esm_assistant_de_service_social;Intermédiaire (100 à 300);315;17262644;0;0,481386
+epci;esm_assistant_de_service_social;Dense (plus de 300);133;34075060;0,194394;0,591635
+epci;esm_dieteticien;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,0267284
+epci;esm_dieteticien;Peu dense (25 à 100);594;14511775;0;0,0303202
+epci;esm_dieteticien;Intermédiaire (100 à 300);315;17262644;0;0,0561907
+epci;esm_dieteticien;Dense (plus de 300);133;34075060;0;0,0410858
+epci;esm_ergotherapeute;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,115823
+epci;esm_ergotherapeute;Peu dense (25 à 100);594;14511775;0;0,104053
+epci;esm_ergotherapeute;Intermédiaire (100 à 300);315;17262644;0;0,117016
+epci;esm_ergotherapeute;Dense (plus de 300);133;34075060;0,0191352;0,178723
+epci;esm_infirmier;Très peu dense (moins de 25 hab./km²);210;2244801;0;2,49465
+epci;esm_infirmier;Peu dense (25 à 100);594;14511775;0;2,94795
+epci;esm_infirmier;Intermédiaire (100 à 300);315;17262644;0,192378;5,15738
+epci;esm_infirmier;Dense (plus de 300);133;34075060;1,30186;4,93645
+epci;esm_manipulateur_erm;Très peu dense (moins de 25 hab./km²);210;2244801;0;0
+epci;esm_manipulateur_erm;Peu dense (25 à 100);594;14511775;0;0,0179165
+epci;esm_manipulateur_erm;Intermédiaire (100 à 300);315;17262644;0;0,0144821
+epci;esm_manipulateur_erm;Dense (plus de 300);133;34075060;0;0,0205429
+epci;esm_masseur_kinesitherapeute;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,00445474
+epci;esm_masseur_kinesitherapeute;Peu dense (25 à 100);594;14511775;0;0,0254965
+epci;esm_masseur_kinesitherapeute;Intermédiaire (100 à 300);315;17262644;0;0,0359157
+epci;esm_masseur_kinesitherapeute;Dense (plus de 300);133;34075060;0;0,0407923
+epci;esm_medecin_autre;Très peu dense (moins de 25 hab./km²);210;2244801;0;0
+epci;esm_medecin_autre;Peu dense (25 à 100);594;14511775;0;0,0199838
+epci;esm_medecin_autre;Intermédiaire (100 à 300);315;17262644;0;0,03244
+epci;esm_medecin_autre;Dense (plus de 300);133;34075060;0;0,0548788
+epci;esm_medecin_generaliste;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,0579116
+epci;esm_medecin_generaliste;Peu dense (25 à 100);594;14511775;0;0,173652
+epci;esm_medecin_generaliste;Intermédiaire (100 à 300);315;17262644;0;0,265892
+epci;esm_medecin_generaliste;Dense (plus de 300);133;34075060;0,147828;0,249156
+epci;esm_orthophoniste;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,0267284
+epci;esm_orthophoniste;Peu dense (25 à 100);594;14511775;0;0,128861
+epci;esm_orthophoniste;Intermédiaire (100 à 300);315;17262644;0;0,236348
+epci;esm_orthophoniste;Dense (plus de 300);133;34075060;0,136191;0,25121
+epci;esm_pediatre;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,00445474
+epci;esm_pediatre;Peu dense (25 à 100);594;14511775;0;0,00895824
+epci;esm_pediatre;Intermédiaire (100 à 300);315;17262644;0;0,0139029
+epci;esm_pediatre;Dense (plus de 300);133;34075060;0;0,0223037
+epci;esm_pedopsychiatre;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,00445474
+epci;esm_pedopsychiatre;Peu dense (25 à 100);594;14511775;0;0,021362
+epci;esm_pedopsychiatre;Intermédiaire (100 à 300);315;17262644;0;0,03244
+epci;esm_pedopsychiatre;Dense (plus de 300);133;34075060;0;0,0572266
+epci;esm_pharmacien;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,0490021
+epci;esm_pharmacien;Peu dense (25 à 100);594;14511775;0;0,0468585
+epci;esm_pharmacien;Intermédiaire (100 à 300);315;17262644;0;0,0799414
+epci;esm_pharmacien;Dense (plus de 300);133;34075060;0;0,0798238
+epci;esm_psychiatre;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,138097
+epci;esm_psychiatre;Peu dense (25 à 100);594;14511775;0;0,432063
+epci;esm_psychiatre;Intermédiaire (100 à 300);315;17262644;0;0,766974
+epci;esm_psychiatre;Dense (plus de 300);133;34075060;0,246581;1,0515
+epci;esm_psychologue;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,481112
+epci;esm_psychologue;Peu dense (25 à 100);594;14511775;0;0,991609
+epci;esm_psychologue;Intermédiaire (100 à 300);315;17262644;0,181538;1,61273
+epci;esm_psychologue;Dense (plus de 300);133;34075060;0,949904;1,82509
+epci;esm_psychomotricien;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,0890948
+epci;esm_psychomotricien;Peu dense (25 à 100);594;14511775;0;0,264613
+epci;esm_psychomotricien;Intermédiaire (100 à 300);315;17262644;0;0,453001
+epci;esm_psychomotricien;Dense (plus de 300);133;34075060;0,330109;0,520615
+epci;esm_psychotherapeute;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,124733
+epci;esm_psychotherapeute;Peu dense (25 à 100);594;14511775;0;0,301135
+epci;esm_psychotherapeute;Intermédiaire (100 à 300);315;17262644;0;0,530626
+epci;esm_psychotherapeute;Dense (plus de 300);133;34075060;0,267153;0,619221
+epci;gastro_enterologue;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,138097
+epci;gastro_enterologue;Peu dense (25 à 100);594;14511775;0;0,354884
+epci;gastro_enterologue;Intermédiaire (100 à 300);315;17262644;0,173995;0,550321
+epci;gastro_enterologue;Dense (plus de 300);133;34075060;0,760514;0,934114
+epci;geriatre;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,187099
+epci;geriatre;Peu dense (25 à 100);594;14511775;0;0,308715
+epci;geriatre;Intermédiaire (100 à 300);315;17262644;0,344574;0,492972
+epci;geriatre;Dense (plus de 300);133;34075060;0,596956;0,687893
+epci;gynecologue;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,258375
+epci;gynecologue;Peu dense (25 à 100);594;14511775;0;0,444467
+epci;gynecologue;Intermédiaire (100 à 300);315;17262644;0,412677;1,04735
+epci;gynecologue;Dense (plus de 300);133;34075060;1,49931;1,84798
+epci;hematologue;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,017819
+epci;hematologue;Peu dense (25 à 100);594;14511775;0;0,0234292
+epci;hematologue;Intermédiaire (100 à 300);315;17262644;0;0,116436
+epci;hematologue;Dense (plus de 300);133;34075060;0,103033;0,304328
+epci;infectiologue;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,00890948
+epci;infectiologue;Peu dense (25 à 100);594;14511775;0;0,0220511
+epci;infectiologue;Intermédiaire (100 à 300);315;17262644;0;0,0434464
+epci;infectiologue;Dense (plus de 300);133;34075060;0;0,120029
+epci;infirmier;Très peu dense (moins de 25 hab./km²);210;2244801;43,0395;53,3499
+epci;infirmier;Peu dense (25 à 100);594;14511775;41,6946;53,8969
+epci;infirmier;Intermédiaire (100 à 300);315;17262644;46,1644;73,3833
+epci;infirmier;Dense (plus de 300);133;34075060;71,2163;87,8737
+epci;interniste;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,133642
+epci;interniste;Peu dense (25 à 100);594;14511775;0;0,140575
+epci;interniste;Intermédiaire (100 à 300);315;17262644;0;0,329034
+epci;interniste;Dense (plus de 300);133;34075060;0,327206;0,625091
+epci;manipulateur_erm;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,984497
+epci;manipulateur_erm;Peu dense (25 à 100);594;14511775;0;1,79785
+epci;manipulateur_erm;Intermédiaire (100 à 300);315;17262644;0,760052;4,09671
+epci;manipulateur_erm;Dense (plus de 300);133;34075060;5,31145;7,20527
+epci;masseur_kinesitherapeute;Très peu dense (moins de 25 hab./km²);210;2244801;10,4838;13,0836
+epci;masseur_kinesitherapeute;Peu dense (25 à 100);594;14511775;10,3167;11,7594
+epci;masseur_kinesitherapeute;Intermédiaire (100 à 300);315;17262644;13,6224;15,9663
+epci;masseur_kinesitherapeute;Dense (plus de 300);133;34075060;16,2771;17,4177
+epci;medecin_autre;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,00445474
+epci;medecin_autre;Peu dense (25 à 100);594;14511775;0;0,00758005
+epci;medecin_autre;Intermédiaire (100 à 300);315;17262644;0;0,0307021
+epci;medecin_autre;Dense (plus de 300);133;34075060;0;0,154072
+epci;medecin_generaliste;Très peu dense (moins de 25 hab./km²);210;2244801;10,3467;11,912
+epci;medecin_generaliste;Peu dense (25 à 100);594;14511775;10,0453;11,5375
+epci;medecin_generaliste;Intermédiaire (100 à 300);315;17262644;11,7788;14,2539
+epci;medecin_generaliste;Dense (plus de 300);133;34075060;14,5606;15,8356
+epci;medecin_mpr;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,0935495
+epci;medecin_mpr;Peu dense (25 à 100);594;14511775;0;0,17503
+epci;medecin_mpr;Intermédiaire (100 à 300);315;17262644;0;0,380591
+epci;medecin_mpr;Dense (plus de 300);133;34075060;0,400136;0,55143
+epci;medecin_nucleaire;Très peu dense (moins de 25 hab./km²);210;2244801;0;0
+epci;medecin_nucleaire;Peu dense (25 à 100);594;14511775;0;0,0275638
+epci;medecin_nucleaire;Intermédiaire (100 à 300);315;17262644;0;0,175524
+epci;medecin_nucleaire;Dense (plus de 300);133;34075060;0,103132;0,276449
+epci;medecin_sante_publique;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,0222737
+epci;medecin_sante_publique;Peu dense (25 à 100);594;14511775;0;0,0344548
+epci;medecin_sante_publique;Intermédiaire (100 à 300);315;17262644;0;0,103113
+epci;medecin_sante_publique;Dense (plus de 300);133;34075060;0,0948744;0,295524
+epci;medecin_travail;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,017819
+epci;medecin_travail;Peu dense (25 à 100);594;14511775;0;0,119214
+epci;medecin_travail;Intermédiaire (100 à 300);315;17262644;0;0,421141
+epci;medecin_travail;Dense (plus de 300);133;34075060;0,388061;0,983711
+epci;medecin_vasculaire;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,0668211
+epci;medecin_vasculaire;Peu dense (25 à 100);594;14511775;0;0,143332
+epci;medecin_vasculaire;Intermédiaire (100 à 300);315;17262644;0;0,261258
+epci;medecin_vasculaire;Dense (plus de 300);133;34075060;0,29851;0,367424
+epci;nephrologue;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,0980042
+epci;nephrologue;Peu dense (25 à 100);594;14511775;0;0,163316
+epci;nephrologue;Intermédiaire (100 à 300);315;17262644;0;0,353364
+epci;nephrologue;Dense (plus de 300);133;34075060;0,449615;0,536169
+epci;neurochirurgien;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,00445474
+epci;neurochirurgien;Peu dense (25 à 100);594;14511775;0;0,0303202
+epci;neurochirurgien;Intermédiaire (100 à 300);315;17262644;0;0,060825
+epci;neurochirurgien;Dense (plus de 300);133;34075060;0,0522253;0,215407
+epci;neurologue;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,0668211
+epci;neurologue;Peu dense (25 à 100);594;14511775;0;0,141954
+epci;neurologue;Intermédiaire (100 à 300);315;17262644;0;0,39739
+epci;neurologue;Dense (plus de 300);133;34075060;0,490808;0,843432
+epci;oncologue;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,0311832
+epci;oncologue;Peu dense (25 à 100);594;14511775;0;0,0654641
+epci;oncologue;Intermédiaire (100 à 300);315;17262644;0;0,206805
+epci;oncologue;Dense (plus de 300);133;34075060;0,267733;0,468965
+epci;ophtalmologue;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,311832
+epci;ophtalmologue;Peu dense (25 à 100);594;14511775;0;0,822091
+epci;ophtalmologue;Intermédiaire (100 à 300);315;17262644;0,841352;1,30108
+epci;ophtalmologue;Dense (plus de 300);133;34075060;1,43697;1,61027
+epci;opticien_lunetier;Très peu dense (moins de 25 hab./km²);210;2244801;1,98658;2,76639
+epci;opticien_lunetier;Peu dense (25 à 100);594;14511775;4,46293;5,63405
+epci;opticien_lunetier;Intermédiaire (100 à 300);315;17262644;6,32671;7,19878
+epci;opticien_lunetier;Dense (plus de 300);133;34075060;6,70206;6,81085
+epci;orl;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,115823
+epci;orl;Peu dense (25 à 100);594;14511775;0;0,188123
+epci;orl;Intermédiaire (100 à 300);315;17262644;0,14766;0,400286
+epci;orl;Dense (plus de 300);133;34075060;0,503945;0,713718
+epci;orthophoniste;Très peu dense (moins de 25 hab./km²);210;2244801;2,07222;2,52138
+epci;orthophoniste;Peu dense (25 à 100);594;14511775;2,90481;3,26631
+epci;orthophoniste;Intermédiaire (100 à 300);315;17262644;4,05785;4,39736
+epci;orthophoniste;Dense (plus de 300);133;34075060;4,83859;5,42097
+epci;orthoptiste;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,33856
+epci;orthoptiste;Peu dense (25 à 100);594;14511775;0,401525;0,627766
+epci;orthoptiste;Intermédiaire (100 à 300);315;17262644;0,862329;1,02302
+epci;orthoptiste;Dense (plus de 300);133;34075060;1,16073;1,41951
+epci;osteopathe;Très peu dense (moins de 25 hab./km²);210;2244801;3,9598;4,65966
+epci;osteopathe;Peu dense (25 à 100);594;14511775;3,88829;4,39367
+epci;osteopathe;Intermédiaire (100 à 300);315;17262644;5,06694;5,53623
+epci;osteopathe;Dense (plus de 300);133;34075060;5,50924;5,93777
+epci;pediatre;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,302922
+epci;pediatre;Peu dense (25 à 100);594;14511775;0;0,399675
+epci;pediatre;Intermédiaire (100 à 300);315;17262644;0,377245;0,976675
+epci;pediatre;Dense (plus de 300);133;34075060;1,44138;2,23213
+epci;pedicure_podologue;Très peu dense (moins de 25 hab./km²);210;2244801;1,77752;1,85317
+epci;pedicure_podologue;Peu dense (25 à 100);594;14511775;2,0548;2,17754
+epci;pedicure_podologue;Intermédiaire (100 à 300);315;17262644;2,41028;2,48919
+epci;pedicure_podologue;Dense (plus de 300);133;34075060;2,47921;2,40381
+epci;pedopsychiatre;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,0267284
+epci;pedopsychiatre;Peu dense (25 à 100);594;14511775;0;0,0496149
+epci;pedopsychiatre;Intermédiaire (100 à 300);315;17262644;0;0,0747278
+epci;pedopsychiatre;Dense (plus de 300);133;34075060;0,0862999;0,167865
+epci;pharmacien;Très peu dense (moins de 25 hab./km²);210;2244801;7,67387;7,96507
+epci;pharmacien;Peu dense (25 à 100);594;14511775;7,59341;7,99351
+epci;pharmacien;Intermédiaire (100 à 300);315;17262644;8,43669;9,37516
+epci;pharmacien;Dense (plus de 300);133;34075060;10,0849;11,2463
+epci;physicien_medical;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,00445474
+epci;physicien_medical;Peu dense (25 à 100);594;14511775;0;0,00620186
+epci;physicien_medical;Intermédiaire (100 à 300);315;17262644;0;0,0897893
+epci;physicien_medical;Dense (plus de 300);133;34075060;0,045397;0,182245
+epci;pneumologue;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,138097
+epci;pneumologue;Peu dense (25 à 100);594;14511775;0;0,190879
+epci;pneumologue;Intermédiaire (100 à 300);315;17262644;0,128222;0,464008
+epci;pneumologue;Dense (plus de 300);133;34075060;0,631039;0,786499
+epci;psychiatre;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,735032
+epci;psychiatre;Peu dense (25 à 100);594;14511775;0,283958;0,941305
+epci;psychiatre;Intermédiaire (100 à 300);315;17262644;0,791852;1,71816
+epci;psychiatre;Dense (plus de 300);133;34075060;2,15662;3,47908
+epci;psychologue;Très peu dense (moins de 25 hab./km²);210;2244801;5,68186;6,97612
+epci;psychologue;Peu dense (25 à 100);594;14511775;6,66272;8,49172
+epci;psychologue;Intermédiaire (100 à 300);315;17262644;9,00051;11,4287
+epci;psychologue;Dense (plus de 300);133;34075060;12,3485;16,0094
+epci;psychomotricien;Très peu dense (moins de 25 hab./km²);210;2244801;0,896465;1,56361
+epci;psychomotricien;Peu dense (25 à 100);594;14511775;1,57339;2,16858
+epci;psychomotricien;Intermédiaire (100 à 300);315;17262644;2,38501;3,02039
+epci;psychomotricien;Dense (plus de 300);133;34075060;3,26241;3,48437
+epci;psychotherapeute;Très peu dense (moins de 25 hab./km²);210;2244801;1,01166;1,3587
+epci;psychotherapeute;Peu dense (25 à 100);594;14511775;1,27612;1,78476
+epci;psychotherapeute;Intermédiaire (100 à 300);315;17262644;1,88096;2,61837
+epci;psychotherapeute;Dense (plus de 300);133;34075060;2,66901;3,82743
+epci;q_addictologie;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,0668211
+epci;q_addictologie;Peu dense (25 à 100);594;14511775;0;0,0944061
+epci;q_addictologie;Intermédiaire (100 à 300);315;17262644;0;0,138449
+epci;q_addictologie;Dense (plus de 300);133;34075060;0,162697;0,227146
+epci;q_psychiatrie_enfant;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,115823
+epci;q_psychiatrie_enfant;Peu dense (25 à 100);594;14511775;0;0,126794
+epci;q_psychiatrie_enfant;Intermédiaire (100 à 300);315;17262644;0;0,213177
+epci;q_psychiatrie_enfant;Dense (plus de 300);133;34075060;0,224874;0,471899
+epci;radiologue;Très peu dense (moins de 25 hab./km²);210;2244801;0;1,49679
+epci;radiologue;Peu dense (25 à 100);594;14511775;0;2,59582
+epci;radiologue;Intermédiaire (100 à 300);315;17262644;1,48785;2,69194
+epci;radiologue;Dense (plus de 300);133;34075060;2,35466;2,64446
+epci;radiotherapeute;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,0400926
+epci;radiotherapeute;Peu dense (25 à 100);594;14511775;0;0,0799351
+epci;radiotherapeute;Intermédiaire (100 à 300);315;17262644;0;0,244458
+epci;radiotherapeute;Dense (plus de 300);133;34075060;0,242225;0,331621
+epci;reanimateur;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,00445474
+epci;reanimateur;Peu dense (25 à 100);594;14511775;0;0,0461694
+epci;reanimateur;Intermédiaire (100 à 300);315;17262644;0;0,156986
+epci;reanimateur;Dense (plus de 300);133;34075060;0,162085;0,260601
+epci;rhumatologue;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,120278
+epci;rhumatologue;Peu dense (25 à 100);594;14511775;0;0,146777
+epci;rhumatologue;Intermédiaire (100 à 300);315;17262644;0;0,324979
+epci;rhumatologue;Dense (plus de 300);133;34075060;0,380257;0,592222
+epci;sage_femme;Très peu dense (moins de 25 hab./km²);210;2244801;1,11075;1,89772
+epci;sage_femme;Peu dense (25 à 100);594;14511775;1,37696;2,50969
+epci;sage_femme;Intermédiaire (100 à 300);315;17262644;2,25488;4,06948
+epci;sage_femme;Dense (plus de 300);133;34075060;4,29894;4,98077
+epci;technicien_labo;Très peu dense (moins de 25 hab./km²);210;2244801;0;1,53688
+epci;technicien_labo;Peu dense (25 à 100);594;14511775;0,80168;3,18431
+epci;technicien_labo;Intermédiaire (100 à 300);315;17262644;2,61414;5,83225
+epci;technicien_labo;Dense (plus de 300);133;34075060;6,01287;10,7956
+epci;urgentiste;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,133642
+epci;urgentiste;Peu dense (25 à 100);594;14511775;0;0,237049
+epci;urgentiste;Intermédiaire (100 à 300);315;17262644;0;0,503399
+epci;urgentiste;Dense (plus de 300);133;34075060;0,517399;0,609243
+epci;urologue;Très peu dense (moins de 25 hab./km²);210;2244801;0;0,316286
+epci;urologue;Peu dense (25 à 100);594;14511775;0;0,348682
+epci;urologue;Intermédiaire (100 à 300);315;17262644;0;0,409555
+epci;urologue;Dense (plus de 300);133;34075060;0,416268;0,475714
+dep;allergologue;Très peu dense (moins de 25 hab./km²);4;654063;0;0,015289
+dep;allergologue;Peu dense (25 à 100);51;18181740;0,0376199;0,0462002
+dep;allergologue;Intermédiaire (100 à 300);33;30395249;0,0679593;0,0700767
+dep;allergologue;Dense (plus de 300);12;18863228;0,0763701;0,108677
+dep;anatomopathologiste;Très peu dense (moins de 25 hab./km²);4;654063;0,128315;0,15289
+dep;anatomopathologiste;Peu dense (25 à 100);51;18181740;0,345965;0,574202
+dep;anatomopathologiste;Intermédiaire (100 à 300);33;30395249;0,389237;0,423092
+dep;anatomopathologiste;Dense (plus de 300);12;18863228;0,368083;0,489312
+dep;anesthesiste;Très peu dense (moins de 25 hab./km²);4;654063;0,892152;1,1161
+dep;anesthesiste;Peu dense (25 à 100);51;18181740;1,23461;1,37941
+dep;anesthesiste;Intermédiaire (100 à 300);33;30395249;1,85488;1,80851
+dep;anesthesiste;Dense (plus de 300);12;18863228;2,14781;2,44974
+dep;appareilleur;Très peu dense (moins de 25 hab./km²);4;654063;0,438194;0,535117
+dep;appareilleur;Peu dense (25 à 100);51;18181740;0,502857;0,598953
+dep;appareilleur;Intermédiaire (100 à 300);33;30395249;0,603374;0,645825
+dep;appareilleur;Dense (plus de 300);12;18863228;0,440186;0,616543
+dep;assistant_de_service_social;Très peu dense (moins de 25 hab./km²);4;654063;3,04848;3,04252
+dep;assistant_de_service_social;Peu dense (25 à 100);51;18181740;3,21449;3,20321
+dep;assistant_de_service_social;Intermédiaire (100 à 300);33;30395249;3,17169;3,11595
+dep;assistant_de_service_social;Dense (plus de 300);12;18863228;3,0501;3,91555
+dep;assistant_dentaire;Très peu dense (moins de 25 hab./km²);4;654063;0,394885;0,366937
+dep;assistant_dentaire;Peu dense (25 à 100);51;18181740;1,06096;1,067
+dep;assistant_dentaire;Intermédiaire (100 à 300);33;30395249;1,38219;1,37225
+dep;assistant_dentaire;Dense (plus de 300);12;18863228;1,81733;2,12583
+dep;audioprothesiste;Très peu dense (moins de 25 hab./km²);4;654063;0,971039;0,657429
+dep;audioprothesiste;Peu dense (25 à 100);51;18181740;1,12741;1,1605
+dep;audioprothesiste;Intermédiaire (100 à 300);33;30395249;1,10341;1,08964
+dep;audioprothesiste;Dense (plus de 300);12;18863228;1,18148;1,2193
+dep;biologiste;Très peu dense (moins de 25 hab./km²);4;654063;0,124876;0,229336
+dep;biologiste;Peu dense (25 à 100);51;18181740;0,267722;0,327801
+dep;biologiste;Intermédiaire (100 à 300);33;30395249;0,392613;0,404998
+dep;biologiste;Dense (plus de 300);12;18863228;0,469114;0,607001
+dep;cardiologue;Très peu dense (moins de 25 hab./km²);4;654063;0,822277;0,825609
+dep;cardiologue;Peu dense (25 à 100);51;18181740;1,06932;1,0736
+dep;cardiologue;Intermédiaire (100 à 300);33;30395249;1,10648;1,189
+dep;cardiologue;Dense (plus de 300);12;18863228;1,37569;1,75209
+dep;chiropracteur;Très peu dense (moins de 25 hab./km²);4;654063;0,0467594;0,0458671
+dep;chiropracteur;Peu dense (25 à 100);51;18181740;0,226833;0,299751
+dep;chiropracteur;Intermédiaire (100 à 300);33;30395249;0,22051;0,275372
+dep;chiropracteur;Dense (plus de 300);12;18863228;0,225458;0,295814
+dep;chirurgien_dentiste;Très peu dense (moins de 25 hab./km²);4;654063;4,01829;4,28093
+dep;chirurgien_dentiste;Peu dense (25 à 100);51;18181740;5,58198;6,03408
+dep;chirurgien_dentiste;Intermédiaire (100 à 300);33;30395249;7,05849;7,56401
+dep;chirurgien_dentiste;Dense (plus de 300);12;18863228;8,31298;10,0593
+dep;chirurgien_general;Très peu dense (moins de 25 hab./km²);4;654063;0,279505;0,259914
+dep;chirurgien_general;Peu dense (25 à 100);51;18181740;0,22575;0,233201
+dep;chirurgien_general;Intermédiaire (100 à 300);33;30395249;0,232245;0,254316
+dep;chirurgien_general;Dense (plus de 300);12;18863228;0,407434;0,484541
+dep;chirurgien_maxillo_facial;Très peu dense (moins de 25 hab./km²);4;654063;0;0,0917343
+dep;chirurgien_maxillo_facial;Peu dense (25 à 100);51;18181740;0,0718367;0,1056
+dep;chirurgien_maxillo_facial;Intermédiaire (100 à 300);33;30395249;0,155917;0,161538
+dep;chirurgien_maxillo_facial;Dense (plus de 300);12;18863228;0,201824;0,301645
+dep;chirurgien_orthopediste;Très peu dense (moins de 25 hab./km²);4;654063;0,781694;0,703296
+dep;chirurgien_orthopediste;Peu dense (25 à 100);51;18181740;0,623088;0,650653
+dep;chirurgien_orthopediste;Intermédiaire (100 à 300);33;30395249;0,676215;0,710308
+dep;chirurgien_orthopediste;Dense (plus de 300);12;18863228;0,705227;0,926671
+dep;chirurgien_pediatrique;Très peu dense (moins de 25 hab./km²);4;654063;0;0,0458671
+dep;chirurgien_pediatrique;Peu dense (25 à 100);51;18181740;0;0,0396002
+dep;chirurgien_pediatrique;Intermédiaire (100 à 300);33;30395249;0,0773322;0,0746827
+dep;chirurgien_pediatrique;Dense (plus de 300);12;18863228;0,0996303;0,111328
+dep;chirurgien_plasticien;Très peu dense (moins de 25 hab./km²);4;654063;0,0297523;0,0764452
+dep;chirurgien_plasticien;Peu dense (25 à 100);51;18181740;0,0693501;0,10725
+dep;chirurgien_plasticien;Intermédiaire (100 à 300);33;30395249;0,160619;0,185226
+dep;chirurgien_plasticien;Dense (plus de 300);12;18863228;0,194583;0,392298
+dep;chirurgien_thoracique;Très peu dense (moins de 25 hab./km²);4;654063;0,0432799;0,0305781
+dep;chirurgien_thoracique;Peu dense (25 à 100);51;18181740;0,0334829;0,0621503
+dep;chirurgien_thoracique;Intermédiaire (100 à 300);33;30395249;0,0941132;0,104293
+dep;chirurgien_thoracique;Dense (plus de 300);12;18863228;0,0995745;0,157979
+dep;chirurgien_vasculaire;Très peu dense (moins de 25 hab./km²);4;654063;0,017007;0,0611562
+dep;chirurgien_vasculaire;Peu dense (25 à 100);51;18181740;0,128653;0,138601
+dep;chirurgien_vasculaire;Intermédiaire (100 à 300);33;30395249;0,116002;0,121072
+dep;chirurgien_vasculaire;Dense (plus de 300);12;18863228;0,128397;0,153208
+dep;chirurgien_visceral;Très peu dense (moins de 25 hab./km²);4;654063;0,315164;0,275203
+dep;chirurgien_visceral;Peu dense (25 à 100);51;18181740;0,25436;0,252451
+dep;chirurgien_visceral;Intermédiaire (100 à 300);33;30395249;0,267822;0,265173
+dep;chirurgien_visceral;Dense (plus de 300);12;18863228;0,230803;0,284151
+dep;dermatologue;Très peu dense (moins de 25 hab./km²);4;654063;0,175817;0,275203
+dep;dermatologue;Peu dense (25 à 100);51;18181740;0,281395;0,365202
+dep;dermatologue;Intermédiaire (100 à 300);33;30395249;0,484992;0,511593
+dep;dermatologue;Dense (plus de 300);12;18863228;0,460154;0,828596
+dep;dieteticien;Très peu dense (moins de 25 hab./km²);4;654063;2,18913;1,957
+dep;dieteticien;Peu dense (25 à 100);51;18181740;2,38174;2,48326
+dep;dieteticien;Intermédiaire (100 à 300);33;30395249;2,55532;2,56915
+dep;dieteticien;Dense (plus de 300);12;18863228;2,52791;2,79274
+dep;endocrinologue;Très peu dense (moins de 25 hab./km²);4;654063;0,221052;0,198758
+dep;endocrinologue;Peu dense (25 à 100);51;18181740;0,276772;0,286001
+dep;endocrinologue;Intermédiaire (100 à 300);33;30395249;0,310694;0,324064
+dep;endocrinologue;Dense (plus de 300);12;18863228;0,421693;0,553988
+dep;ens_medecin_specialiste;Très peu dense (moins de 25 hab./km²);4;654063;15,7109;15,656
+dep;ens_medecin_specialiste;Peu dense (25 à 100);51;18181740;15,8978;17,5198
+dep;ens_medecin_specialiste;Intermédiaire (100 à 300);33;30395249;20,0773;20,6243
+dep;ens_medecin_specialiste;Dense (plus de 300);12;18863228;21,6709;31,3292
+dep;ergotherapeute;Très peu dense (moins de 25 hab./km²);4;654063;2,56692;2,61443
+dep;ergotherapeute;Peu dense (25 à 100);51;18181740;2,55674;2,62021
+dep;ergotherapeute;Intermédiaire (100 à 300);33;30395249;2,51395;2,70667
+dep;ergotherapeute;Dense (plus de 300);12;18863228;2,30763;2,53456
+dep;esm_assistant_de_service_social;Très peu dense (moins de 25 hab./km²);4;654063;0,230128;0,214047
+dep;esm_assistant_de_service_social;Peu dense (25 à 100);51;18181740;0,476415;0,488952
+dep;esm_assistant_de_service_social;Intermédiaire (100 à 300);33;30395249;0,364431;0,421447
+dep;esm_assistant_de_service_social;Dense (plus de 300);12;18863228;0,47812;0,591097
+dep;esm_dieteticien;Très peu dense (moins de 25 hab./km²);4;654063;0,0432799;0,0305781
+dep;esm_dieteticien;Peu dense (25 à 100);51;18181740;0,0370302;0,0511502
+dep;esm_dieteticien;Intermédiaire (100 à 300);33;30395249;0,0357364;0,0371769
+dep;esm_dieteticien;Dense (plus de 300);12;18863228;0,0349901;0,04029
+dep;esm_ergotherapeute;Très peu dense (moins de 25 hab./km²);4;654063;0,0432799;0,214047
+dep;esm_ergotherapeute;Peu dense (25 à 100);51;18181740;0,119903;0,154551
+dep;esm_ergotherapeute;Intermédiaire (100 à 300);33;30395249;0,109747;0,129955
+dep;esm_ergotherapeute;Dense (plus de 300);12;18863228;0,133468;0,157979
+dep;esm_infirmier;Très peu dense (moins de 25 hab./km²);4;654063;6,22418;4,1892
+dep;esm_infirmier;Peu dense (25 à 100);51;18181740;6,15276;5,77667
+dep;esm_infirmier;Intermédiaire (100 à 300);33;30395249;4,18522;4,11775
+dep;esm_infirmier;Dense (plus de 300);12;18863228;3,28929;3,8143
+dep;esm_manipulateur_erm;Très peu dense (moins de 25 hab./km²);4;654063;0;0
+dep;esm_manipulateur_erm;Peu dense (25 à 100);51;18181740;0;0,0275001
+dep;esm_manipulateur_erm;Intermédiaire (100 à 300);33;30395249;0,00812817;0,012831
+dep;esm_manipulateur_erm;Dense (plus de 300);12;18863228;0,00963596;0,0169642
+dep;esm_masseur_kinesitherapeute;Très peu dense (moins de 25 hab./km²);4;654063;0;0
+dep;esm_masseur_kinesitherapeute;Peu dense (25 à 100);51;18181740;0,014153;0,0407002
+dep;esm_masseur_kinesitherapeute;Intermédiaire (100 à 300);33;30395249;0,0140956;0,0296099
+dep;esm_masseur_kinesitherapeute;Dense (plus de 300);12;18863228;0,0197776;0,0397599
+dep;esm_medecin_autre;Très peu dense (moins de 25 hab./km²);4;654063;0;0,015289
+dep;esm_medecin_autre;Peu dense (25 à 100);51;18181740;0,0176862;0,0390502
+dep;esm_medecin_autre;Intermédiaire (100 à 300);33;30395249;0,0268895;0,0296099
+dep;esm_medecin_autre;Dense (plus de 300);12;18863228;0,0354199;0,0567241
+dep;esm_medecin_generaliste;Très peu dense (moins de 25 hab./km²);4;654063;0,246152;0,183469
+dep;esm_medecin_generaliste;Peu dense (25 à 100);51;18181740;0,25436;0,317901
+dep;esm_medecin_generaliste;Intermédiaire (100 à 300);33;30395249;0,201266;0,204308
+dep;esm_medecin_generaliste;Dense (plus de 300);12;18863228;0,146427;0,173883
+dep;esm_orthophoniste;Très peu dense (moins de 25 hab./km²);4;654063;0,0823785;0,0917343
+dep;esm_orthophoniste;Peu dense (25 à 100);51;18181740;0,239456;0,263451
+dep;esm_orthophoniste;Intermédiaire (100 à 300);33;30395249;0,161921;0,18391
+dep;esm_orthophoniste;Dense (plus de 300);12;18863228;0,190926;0,212583
+dep;esm_pediatre;Très peu dense (moins de 25 hab./km²);4;654063;0;0
+dep;esm_pediatre;Peu dense (25 à 100);51;18181740;0;0,0170501
+dep;esm_pediatre;Intermédiaire (100 à 300);33;30395249;0,0120497;0,0167789
+dep;esm_pediatre;Dense (plus de 300);12;18863228;0,00952122;0,0153738
+dep;esm_pedopsychiatre;Très peu dense (moins de 25 hab./km²);4;654063;0,0297523;0,0305781
+dep;esm_pedopsychiatre;Peu dense (25 à 100);51;18181740;0,0304374;0,0368502
+dep;esm_pedopsychiatre;Intermédiaire (100 à 300);33;30395249;0,0260308;0,0352029
+dep;esm_pedopsychiatre;Dense (plus de 300);12;18863228;0,0559354;0,0540735
+dep;esm_pharmacien;Très peu dense (moins de 25 hab./km²);4;654063;0,0432799;0,0611562
+dep;esm_pharmacien;Peu dense (25 à 100);51;18181740;0,0830475;0,0885504
+dep;esm_pharmacien;Intermédiaire (100 à 300);33;30395249;0,0650254;0,0641548
+dep;esm_pharmacien;Dense (plus de 300);12;18863228;0,0500914;0,0652062
+dep;esm_psychiatre;Très peu dense (moins de 25 hab./km²);4;654063;0,535584;0,336359
+dep;esm_psychiatre;Peu dense (25 à 100);51;18181740;0,687887;0,723253
+dep;esm_psychiatre;Intermédiaire (100 à 300);33;30395249;0,815567;0,72281
+dep;esm_psychiatre;Dense (plus de 300);12;18863228;1,07979;1,03323
+dep;esm_psychologue;Très peu dense (moins de 25 hab./km²);4;654063;1,66786;1,13139
+dep;esm_psychologue;Peu dense (25 à 100);51;18181740;1,70013;1,70776
+dep;esm_psychologue;Intermédiaire (100 à 300);33;30395249;1,38875;1,28277
+dep;esm_psychologue;Dense (plus de 300);12;18863228;1,78121;1,80987
+dep;esm_psychomotricien;Très peu dense (moins de 25 hab./km²);4;654063;0,293694;0,244625
+dep;esm_psychomotricien;Peu dense (25 à 100);51;18181740;0,391885;0,459252
+dep;esm_psychomotricien;Intermédiaire (100 à 300);33;30395249;0,363008;0,361899
+dep;esm_psychomotricien;Dense (plus de 300);12;18863228;0,478488;0,52271
+dep;esm_psychotherapeute;Très peu dense (moins de 25 hab./km²);4;654063;0,116312;0,15289
+dep;esm_psychotherapeute;Peu dense (25 à 100);51;18181740;0,389686;0,542852
+dep;esm_psychotherapeute;Intermédiaire (100 à 300);33;30395249;0,462438;0,441516
+dep;esm_psychotherapeute;Dense (plus de 300);12;18863228;0,51246;0,598519
+dep;gastro_enterologue;Très peu dense (moins de 25 hab./km²);4;654063;0,365591;0,366937
+dep;gastro_enterologue;Peu dense (25 à 100);51;18181740;0,484844;0,516452
+dep;gastro_enterologue;Intermédiaire (100 à 300);33;30395249;0,542542;0,579696
+dep;gastro_enterologue;Dense (plus de 300);12;18863228;0,625231;0,877368
+dep;geriatre;Très peu dense (moins de 25 hab./km²);4;654063;0,347143;0,351648
+dep;geriatre;Peu dense (25 à 100);51;18181740;0,418872;0,428452
+dep;geriatre;Intermédiaire (100 à 300);33;30395249;0,443658;0,451386
+dep;geriatre;Dense (plus de 300);12;18863228;0,698425;0,72151
+dep;gynecologue;Très peu dense (moins de 25 hab./km²);4;654063;0,838514;1,14668
+dep;gynecologue;Peu dense (25 à 100);51;18181740;0,778045;0,864604
+dep;gynecologue;Intermédiaire (100 à 300);33;30395249;1,03096;1,0982
+dep;gynecologue;Dense (plus de 300);12;18863228;1,42957;1,90688
+dep;hematologue;Très peu dense (moins de 25 hab./km²);4;654063;0,0340141;0,0458671
+dep;hematologue;Peu dense (25 à 100);51;18181740;0,0857688;0,126501
+dep;hematologue;Intermédiaire (100 à 300);33;30395249;0,166539;0,16746
+dep;hematologue;Dense (plus de 300);12;18863228;0,192704;0,267717
+dep;infectiologue;Très peu dense (moins de 25 hab./km²);4;654063;0,0432799;0,244625
+dep;infectiologue;Peu dense (25 à 100);51;18181740;0,0326873;0,0506002
+dep;infectiologue;Intermédiaire (100 à 300);33;30395249;0,0605014;0,0598778
+dep;infectiologue;Dense (plus de 300);12;18863228;0,0902851;0,115039
+dep;infirmier;Très peu dense (moins de 25 hab./km²);4;654063;89,5967;73,6015
+dep;infirmier;Peu dense (25 à 100);51;18181740;78,0765;78,7367
+dep;infirmier;Intermédiaire (100 à 300);33;30395249;72,7376;73,6447
+dep;infirmier;Dense (plus de 300);12;18863228;72,6236;72,969
+dep;interniste;Très peu dense (moins de 25 hab./km²);4;654063;0,339009;0,48925
+dep;interniste;Peu dense (25 à 100);51;18181740;0,279918;0,326151
+dep;interniste;Intermédiaire (100 à 300);33;30395249;0,354479;0,373085
+dep;interniste;Dense (plus de 300);12;18863228;0,430933;0,587916
+dep;manipulateur_erm;Très peu dense (moins de 25 hab./km²);4;654063;3,24317;2,75203
+dep;manipulateur_erm;Peu dense (25 à 100);51;18181740;3,79883;4,40112
+dep;manipulateur_erm;Intermédiaire (100 à 300);33;30395249;4,86348;4,87675
+dep;manipulateur_erm;Dense (plus de 300);12;18863228;4,95696;6,061
+dep;masseur_kinesitherapeute;Très peu dense (moins de 25 hab./km²);4;654063;13,9074;11,3751
+dep;masseur_kinesitherapeute;Peu dense (25 à 100);51;18181740;12,4044;14,1054
+dep;masseur_kinesitherapeute;Intermédiaire (100 à 300);33;30395249;14,2224;16,0147
+dep;masseur_kinesitherapeute;Dense (plus de 300);12;18863228;16,2344;15,8838
+dep;medecin_autre;Très peu dense (moins de 25 hab./km²);4;654063;0,0432799;0,0611562
+dep;medecin_autre;Peu dense (25 à 100);51;18181740;0;0,0478502
+dep;medecin_autre;Intermédiaire (100 à 300);33;30395249;0,0872348;0,0875137
+dep;medecin_autre;Dense (plus de 300);12;18863228;0,0775717;0,12034
+dep;medecin_generaliste;Très peu dense (moins de 25 hab./km²);4;654063;15,4025;14,1424
+dep;medecin_generaliste;Peu dense (25 à 100);51;18181740;13,1255;13,5163
+dep;medecin_generaliste;Intermédiaire (100 à 300);33;30395249;14,2307;13,5074
+dep;medecin_generaliste;Dense (plus de 300);12;18863228;13,7136;14,1365
+dep;medecin_mpr;Très peu dense (moins de 25 hab./km²);4;654063;0,395344;0,412804
+dep;medecin_mpr;Peu dense (25 à 100);51;18181740;0,279918;0,317901
+dep;medecin_mpr;Intermédiaire (100 à 300);33;30395249;0,384113;0,415525
+dep;medecin_mpr;Dense (plus de 300);12;18863228;0,412509;0,4416
+dep;medecin_nucleaire;Très peu dense (moins de 25 hab./km²);4;654063;0;0
+dep;medecin_nucleaire;Peu dense (25 à 100);51;18181740;0,161615;0,187001
+dep;medecin_nucleaire;Intermédiaire (100 à 300);33;30395249;0,156646;0,160551
+dep;medecin_nucleaire;Dense (plus de 300);12;18863228;0,17076;0,189257
+dep;medecin_sante_publique;Très peu dense (moins de 25 hab./km²);4;654063;0,116312;0,229336
+dep;medecin_sante_publique;Peu dense (25 à 100);51;18181740;0,0902888;0,11275
+dep;medecin_sante_publique;Intermédiaire (100 à 300);33;30395249;0,109657;0,168447
+dep;medecin_sante_publique;Dense (plus de 300);12;18863228;0,214364;0,259235
+dep;medecin_travail;Très peu dense (moins de 25 hab./km²);4;654063;0,188602;0,290492
+dep;medecin_travail;Peu dense (25 à 100);51;18181740;0,372951;0,418552
+dep;medecin_travail;Intermédiaire (100 à 300);33;30395249;0,53927;0,562259
+dep;medecin_travail;Dense (plus de 300);12;18863228;0,540607;0,937273
+dep;medecin_vasculaire;Très peu dense (moins de 25 hab./km²);4;654063;0,154628;0,16818
+dep;medecin_vasculaire;Peu dense (25 à 100);51;18181740;0,178821;0,206801
+dep;medecin_vasculaire;Intermédiaire (100 à 300);33;30395249;0,279693;0,271753
+dep;medecin_vasculaire;Dense (plus de 300);12;18863228;0,218619;0,283621
+dep;nephrologue;Très peu dense (moins de 25 hab./km²);4;654063;0,399605;0,412804
+dep;nephrologue;Peu dense (25 à 100);51;18181740;0,255187;0,278851
+dep;nephrologue;Intermédiaire (100 à 300);33;30395249;0,350222;0,332618
+dep;nephrologue;Dense (plus de 300);12;18863228;0,344677;0,44372
+dep;neurochirurgien;Très peu dense (moins de 25 hab./km²);4;654063;0;0,015289
+dep;neurochirurgien;Peu dense (25 à 100);51;18181740;0,0322116;0,0759003
+dep;neurochirurgien;Intermédiaire (100 à 300);33;30395249;0,132929;0,127652
+dep;neurochirurgien;Dense (plus de 300);12;18863228;0,119282;0,172293
+dep;neurologue;Très peu dense (moins de 25 hab./km²);4;654063;0,29991;0,305781
+dep;neurologue;Peu dense (25 à 100);51;18181740;0,324835;0,413602
+dep;neurologue;Intermédiaire (100 à 300);33;30395249;0,468555;0,483628
+dep;neurologue;Dense (plus de 300);12;18863228;0,514936;0,7618
+dep;oncologue;Très peu dense (moins de 25 hab./km²);4;654063;0,154628;0,137601
+dep;oncologue;Peu dense (25 à 100);51;18181740;0,163623;0,205701
+dep;oncologue;Intermédiaire (100 à 300);33;30395249;0,220633;0,24313
+dep;oncologue;Dense (plus de 300);12;18863228;0,234686;0,416684
+dep;ophtalmologue;Très peu dense (moins de 25 hab./km²);4;654063;0,7763;0,580984
+dep;ophtalmologue;Peu dense (25 à 100);51;18181740;0,821642;0,859654
+dep;ophtalmologue;Intermédiaire (100 à 300);33;30395249;0,888023;0,967256
+dep;ophtalmologue;Dense (plus de 300);12;18863228;1,1513;1,51194
+dep;opticien_lunetier;Très peu dense (moins de 25 hab./km²);4;654063;4,40356;3,22599
+dep;opticien_lunetier;Peu dense (25 à 100);51;18181740;5,90796;6,25573
+dep;opticien_lunetier;Intermédiaire (100 à 300);33;30395249;6,66815;6,5326
+dep;opticien_lunetier;Dense (plus de 300);12;18863228;4,85346;5,8834
+dep;orl;Très peu dense (moins de 25 hab./km²);4;654063;0,188602;0,244625
+dep;orl;Peu dense (25 à 100);51;18181740;0,289905;0,341551
+dep;orl;Intermédiaire (100 à 300);33;30395249;0,390462;0,429343
+dep;orl;Dense (plus de 300);12;18863228;0,467611;0,712497
+dep;orthophoniste;Très peu dense (moins de 25 hab./km²);4;654063;3,02015;2,55327
+dep;orthophoniste;Peu dense (25 à 100);51;18181740;3,3452;3,58052
+dep;orthophoniste;Intermédiaire (100 à 300);33;30395249;4,33138;4,73923
+dep;orthophoniste;Dense (plus de 300);12;18863228;4,35253;5,07601
+dep;orthoptiste;Très peu dense (moins de 25 hab./km²);4;654063;0,450587;0,428093
+dep;orthoptiste;Peu dense (25 à 100);51;18181740;0,747986;0,809053
+dep;orthoptiste;Intermédiaire (100 à 300);33;30395249;0,899883;0,999827
+dep;orthoptiste;Dense (plus de 300);12;18863228;1,25814;1,40803
+dep;osteopathe;Très peu dense (moins de 25 hab./km²);4;654063;4,71709;3,914
+dep;osteopathe;Peu dense (25 à 100);51;18181740;4,161;4,97422
+dep;osteopathe;Intermédiaire (100 à 300);33;30395249;5,07791;5,43012
+dep;osteopathe;Dense (plus de 300);12;18863228;4,77258;5,47785
+dep;pediatre;Très peu dense (moins de 25 hab./km²);4;654063;0,927771;1,43717
+dep;pediatre;Peu dense (25 à 100);51;18181740;0,752407;0,904204
+dep;pediatre;Intermédiaire (100 à 300);33;30395249;1,34024;1,26928
+dep;pediatre;Dense (plus de 300);12;18863228;1,69401;2,15817
+dep;pedicure_podologue;Très peu dense (moins de 25 hab./km²);4;654063;1,43185;1,2537
+dep;pedicure_podologue;Peu dense (25 à 100);51;18181740;2,09841;2,13896
+dep;pedicure_podologue;Intermédiaire (100 à 300);33;30395249;2,09893;2,26055
+dep;pedicure_podologue;Dense (plus de 300);12;18863228;2,2137;2,24723
+dep;pedopsychiatre;Très peu dense (moins de 25 hab./km²);4;654063;0,0935188;0,0764452
+dep;pedopsychiatre;Peu dense (25 à 100);51;18181740;0,0752182;0,0775503
+dep;pedopsychiatre;Intermédiaire (100 à 300);33;30395249;0,0648729;0,0940937
+dep;pedopsychiatre;Dense (plus de 300);12;18863228;0,106152;0,157449
+dep;pharmacien;Très peu dense (moins de 25 hab./km²);4;654063;10,4003;7,73626
+dep;pharmacien;Peu dense (25 à 100);51;18181740;9,18701;9,60029
+dep;pharmacien;Intermédiaire (100 à 300);33;30395249;9,68347;9,75777
+dep;pharmacien;Dense (plus de 300);12;18863228;9,16576;10,459
+dep;physicien_medical;Très peu dense (moins de 25 hab./km²);4;654063;0;0
+dep;physicien_medical;Peu dense (25 à 100);51;18181740;0,0902888;0,1056
+dep;physicien_medical;Intermédiaire (100 à 300);33;30395249;0,12686;0,118769
+dep;physicien_medical;Dense (plus de 300);12;18863228;0,104101;0,1214
+dep;pneumologue;Très peu dense (moins de 25 hab./km²);4;654063;0,184381;0,229336
+dep;pneumologue;Peu dense (25 à 100);51;18181740;0,381529;0,424052
+dep;pneumologue;Intermédiaire (100 à 300);33;30395249;0,50031;0,497117
+dep;pneumologue;Dense (plus de 300);12;18863228;0,557328;0,706666
+dep;psychiatre;Très peu dense (moins de 25 hab./km²);4;654063;1,6121;1,34544
+dep;psychiatre;Peu dense (25 à 100);51;18181740;1,36969;1,59611
+dep;psychiatre;Intermédiaire (100 à 300);33;30395249;1,94568;2,05098
+dep;psychiatre;Dense (plus de 300);12;18863228;2,27229;3,47608
+dep;psychologue;Très peu dense (moins de 25 hab./km²);4;654063;11,3739;9,20401
+dep;psychologue;Peu dense (25 à 100);51;18181740;10,4959;10,5221
+dep;psychologue;Intermédiaire (100 à 300);33;30395249;10,9255;11,4682
+dep;psychologue;Dense (plus de 300);12;18863228;12,2102;15,6172
+dep;psychomotricien;Très peu dense (moins de 25 hab./km²);4;654063;2,43361;2,38509
+dep;psychomotricien;Peu dense (25 à 100);51;18181740;2,2529;2,46291
+dep;psychomotricien;Intermédiaire (100 à 300);33;30395249;2,35397;2,50894
+dep;psychomotricien;Dense (plus de 300);12;18863228;3,52037;3,70244
+dep;psychotherapeute;Très peu dense (moins de 25 hab./km²);4;654063;2,17393;1,49833
+dep;psychotherapeute;Peu dense (25 à 100);51;18181740;2,03488;2,29351
+dep;psychotherapeute;Intermédiaire (100 à 300);33;30395249;2,72045;2,88993
+dep;psychotherapeute;Dense (plus de 300);12;18863228;2,55578;3,422
+dep;q_addictologie;Très peu dense (moins de 25 hab./km²);4;654063;0,124876;0,122312
+dep;q_addictologie;Peu dense (25 à 100);51;18181740;0,119903;0,144651
+dep;q_addictologie;Intermédiaire (100 à 300);33;30395249;0,123465;0,131271
+dep;q_addictologie;Dense (plus de 300);12;18863228;0,19327;0,231138
+dep;q_psychiatrie_enfant;Très peu dense (moins de 25 hab./km²);4;654063;0,248849;0,214047
+dep;q_psychiatrie_enfant;Peu dense (25 à 100);51;18181740;0,178247;0,215051
+dep;q_psychiatrie_enfant;Intermédiaire (100 à 300);33;30395249;0,246452;0,264515
+dep;q_psychiatrie_enfant;Dense (plus de 300);12;18863228;0,298538;0,473408
+dep;radiologue;Très peu dense (moins de 25 hab./km²);4;654063;0,959841;0,932632
+dep;radiologue;Peu dense (25 à 100);51;18181740;1,43144;1,54001
+dep;radiologue;Intermédiaire (100 à 300);33;30395249;1,55437;1,58874
+dep;radiologue;Dense (plus de 300);12;18863228;1,80471;2,45027
+dep;radiotherapeute;Très peu dense (moins de 25 hab./km²);4;654063;0;0,0917343
+dep;radiotherapeute;Peu dense (25 à 100);51;18181740;0,183989;0,219451
+dep;radiotherapeute;Intermédiaire (100 à 300);33;30395249;0,170287;0,190819
+dep;radiotherapeute;Dense (plus de 300);12;18863228;0,177493;0,234318
+dep;reanimateur;Très peu dense (moins de 25 hab./km²);4;654063;0,131795;0,16818
+dep;reanimateur;Peu dense (25 à 100);51;18181740;0,131701;0,154551
+dep;reanimateur;Intermédiaire (100 à 300);33;30395249;0,157327;0,151668
+dep;reanimateur;Dense (plus de 300);12;18863228;0,200928;0,245451
+dep;rhumatologue;Très peu dense (moins de 25 hab./km²);4;654063;0,278601;0,198758
+dep;rhumatologue;Peu dense (25 à 100);51;18181740;0,304374;0,341001
+dep;rhumatologue;Intermédiaire (100 à 300);33;30395249;0,363193;0,365518
+dep;rhumatologue;Dense (plus de 300);12;18863228;0,322272;0,543915
+dep;sage_femme;Très peu dense (moins de 25 hab./km²);4;654063;3,57405;5,70281
+dep;sage_femme;Peu dense (25 à 100);51;18181740;3,52602;3,61737
+dep;sage_femme;Intermédiaire (100 à 300);33;30395249;4,08756;3,93417
+dep;sage_femme;Dense (plus de 300);12;18863228;4,23482;4,27923
+dep;technicien_labo;Très peu dense (moins de 25 hab./km²);4;654063;5,23936;5,10654
+dep;technicien_labo;Peu dense (25 à 100);51;18181740;5,63225;6,32338
+dep;technicien_labo;Intermédiaire (100 à 300);33;30395249;7,42934;7,21132
+dep;technicien_labo;Dense (plus de 300);12;18863228;8,0709;9,58214
+dep;urgentiste;Très peu dense (moins de 25 hab./km²);4;654063;0,303863;0,779741
+dep;urgentiste;Peu dense (25 à 100);51;18181740;0,496649;0,485102
+dep;urgentiste;Intermédiaire (100 à 300);33;30395249;0,428317;0,438884
+dep;urgentiste;Dense (plus de 300);12;18863228;0,407463;0,466516
+dep;urologue;Très peu dense (moins de 25 hab./km²);4;654063;0,588762;0,428093
+dep;urologue;Peu dense (25 à 100);51;18181740;0,290032;0,317351
+dep;urologue;Intermédiaire (100 à 300);33;30395249;0,311834;0,319787
+dep;urologue;Dense (plus de 300);12;18863228;0,283422;0,382225

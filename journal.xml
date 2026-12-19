@@ -1,0 +1,233 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="fr">
+  <title>Ubi Cura, journal des mises à jour</title>
+  <subtitle>L’offre de soins en France, territoire par territoire</subtitle>
+  <id>tag:ubicura.fr,2026:journal</id>
+  <link rel="self" type="application/atom+xml" href="https://ubicura.fr/journal.xml"/>
+  <link rel="alternate" type="text/html" href="https://ubicura.fr/journal.html"/>
+  <updated>2026-12-19T12:00:00+01:00</updated>
+  <author><name>Ubi Cura</name><uri>https://ubicura.fr/</uri></author>
+  <rights>Licence Ouverte 2.0</rights>
+  <entry>
+    <id>tag:ubicura.fr,2026:journal/2026-12-19</id>
+    <title>Mise à jour du 19 décembre 2026</title>
+    <published>2026-12-19T12:00:00+01:00</published>
+    <updated>2026-12-19T12:00:00+01:00</updated>
+    <link rel="alternate" type="text/html" href="https://ubicura.fr/journal.html#j-2026-12-19"/>
+    <content type="html">&lt;p&gt;Nouveau domaine « Violences et victimes » : les victimes de violences physiques intrafamiliales, de violences physiques hors cadre familial et de violences sexuelles enregistrées par la police et la gendarmerie, de 2016 à 2025 (SSMSI), par département et par région, et estimées par intercommunalité quand la part estimée ne dépasse pas 25 %. De 2016 à 2025, le taux de victimes de violences sexuelles enregistrées a été multiplié par 2,5 et celui des violences physiques intrafamiliales par 2,2. Ces chiffres suivent le dépôt de plainte et ne mesurent pas les violences subies. La page de thème « Victimologie » les réunit, avec la distance aux lieux d&amp;#39;aide aux victimes de l&amp;#39;annuaire de l&amp;#39;administration : 26,9 % des habitants vivent à plus de 20 km de l&amp;#39;un d&amp;#39;eux. Les corrélations entre intercommunalités ne comptent plus Mayotte, comme Croiser. Les données sont mises à jour avec l’extraction du répertoire RPPS du 18 décembre 2026.&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <id>tag:ubicura.fr,2026:journal/2026-12-17</id>
+    <title>Mise à jour du 17 décembre 2026</title>
+    <published>2026-12-17T12:00:00+01:00</published>
+    <updated>2026-12-17T12:00:00+01:00</updated>
+    <link rel="alternate" type="text/html" href="https://ubicura.fr/journal.html#j-2026-12-17"/>
+    <content type="html">&lt;p&gt;Version corrigée de l&amp;#39;édition du 14 décembre, après une relecture de chaque indicateur face à sa source. Des chiffres changent. On compte 880 patients suivis seulement en ambulatoire par CMP pour adultes, et non 910. Les établissements de psychiatrie sont rangés dans le département où ils exercent : les lits de psychiatrie des Côtes-d&amp;#39;Armor passent ainsi de 73,5 à 103,9 pour 100 000 habitants. Seuls les établissements ouverts de leur catégorie sont comptés comme EHPAD, soit 7 421. Le taux de 2025 des jeunes hospitalisés pour geste auto-infligé est publié pour 101 départements au lieu de 94. Le repère des dépassements d&amp;#39;honoraires des psychiatres est désormais le taux de la France publié par l&amp;#39;Assurance Maladie, 56,6 %.&lt;/p&gt;&lt;p class="aide-numeros" role="note"&gt;Si vous pensez au suicide, ou si un proche vous inquiète, le &lt;a href="tel:3114"&gt;3114&lt;/a&gt; répond jour et nuit, gratuitement. En cas d’urgence, appelez le &lt;a href="tel:15"&gt;15&lt;/a&gt; ou le &lt;a href="tel:112"&gt;112&lt;/a&gt;, ou envoyez un SMS au &lt;a href="sms:114"&gt;114&lt;/a&gt; si vous ne pouvez pas parler au téléphone.&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <id>tag:ubicura.fr,2026:journal/2026-12-14</id>
+    <title>Jeunes hospitalisés pour geste auto-infligé, psychiatrie à l’hôpital en 2025</title>
+    <published>2026-12-14T12:00:00+01:00</published>
+    <updated>2026-12-14T12:00:00+01:00</updated>
+    <link rel="alternate" type="text/html" href="https://ubicura.fr/journal.html#j-2026-12-14"/>
+    <category term="Nouveautés"/>
+    <category term="Données mises à jour"/>
+    <content type="html">&lt;p&gt;&lt;strong&gt;Une nouvelle question sur les jeunes hospitalisés pour geste auto-infligé, et la psychiatrie à l’hôpital d’après la statistique des établissements de 2025.&lt;/strong&gt;&lt;/p&gt;&lt;p&gt;&lt;strong&gt;Personnes hospitalisées pour geste auto-infligé, selon l’âge, de 2012 à 2025&lt;/strong&gt;&lt;/p&gt;&lt;p&gt;&lt;img src="https://ubicura.fr/flux/2026-12-14/jeunes_courbe_sm.svg" width="600" alt="Personnes hospitalisées pour geste auto-infligé, selon l’âge, de 2012 à 2025"/&gt;&lt;/p&gt;&lt;p&gt;&lt;small&gt;Pour 100 000 habitants de chaque âge, hospitalisations en hôpital général, France. Source : DREES.&lt;/small&gt;&lt;/p&gt;&lt;p class="aide-numeros" role="note"&gt;Si vous pensez au suicide, ou si un proche vous inquiète, le &lt;a href="tel:3114"&gt;3114&lt;/a&gt; répond jour et nuit, gratuitement. En cas d’urgence, appelez le &lt;a href="tel:15"&gt;15&lt;/a&gt; ou le &lt;a href="tel:112"&gt;112&lt;/a&gt;, ou envoyez un SMS au &lt;a href="sms:114"&gt;114&lt;/a&gt; si vous ne pouvez pas parler au téléphone.&lt;/p&gt;&lt;p&gt;&lt;strong&gt;Part des ménages sans voiture selon le temps de route jusqu’au CMP pour adultes le plus proche&lt;/strong&gt;&lt;/p&gt;&lt;p&gt;&lt;img src="https://ubicura.fr/flux/2026-12-14/voiture_sm.svg" width="600" alt="Part des ménages sans voiture selon le temps de route jusqu’au CMP pour adultes le plus proche"/&gt;&lt;/p&gt;&lt;p&gt;&lt;small&gt;Communes regroupées selon leur temps de route médian jusqu’au CMP pour adultes. La ligne pointillée marque l’ensemble des communes (18,8 %). Source : INSEE, recensement de 2023.&lt;/small&gt;&lt;/p&gt;&lt;h3&gt;Nouveautés&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Chez les moins de 18 ans, le taux d’hospitalisation pour geste auto-infligé a augmenté au-delà du hasard dans 77 des 85 départements où il se mesure, et n’a baissé au-delà du hasard dans aucun. &lt;a href="https://ubicura.fr/domaine/sante-mentale.html#q12"&gt;Voir la question&lt;/a&gt;&lt;/li&gt;&lt;li&gt;Les ménages sans voiture, selon le temps de route jusqu’aux structures de soins. &lt;a href="https://ubicura.fr/domaine/sante-mentale.html#voiture"&gt;Voir la figure&lt;/a&gt;&lt;/li&gt;&lt;li&gt;Dans Explorer, ce que l’évolution de la densité doit au nombre de professionnels et au nombre d’habitants. &lt;a href="https://ubicura.fr/explorer.html#qDecomp"&gt;Ouvrir dans Explorer&lt;/a&gt;&lt;/li&gt;&lt;li&gt;Qui porte l’hospitalisation à temps plein en psychiatrie, et les soins hors du temps plein. &lt;a href="https://ubicura.fr/domaine/sante-mentale.html#q9a"&gt;Voir les questions&lt;/a&gt;&lt;/li&gt;&lt;li&gt;Comparer montre aussi les lits de psychiatrie et les affections de longue durée pour troubles psychiatriques. &lt;a href="https://ubicura.fr/comparer.html"&gt;Comparer&lt;/a&gt;&lt;/li&gt;&lt;li&gt;La page Santé mentale est rangée en quatre parties numérotées, avec un sommaire qui suit la lecture, et la page Santé en trois. &lt;a href="https://ubicura.fr/domaine/sante-mentale.html"&gt;Santé mentale&lt;/a&gt;&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Données mises à jour&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Statistique des établissements de santé 2025 : les psychologues en psychiatrie hospitalière sont, pour la France, 13,5 équivalents temps plein pour 100 000 habitants (12,9 avec le millésime 2023), et deux départements sont de nouveau diffusés.&lt;/li&gt;&lt;li&gt;Les séries de la DREES comptent chaque professionnel dans le département de son activité la plus récente.&lt;/li&gt;&lt;li&gt;Temps de route recalculés : 9,2 % des habitants sont à plus de 30 minutes d’une maternité (9,4 % auparavant). &lt;a href="https://ubicura.fr/zone.html"&gt;Autour d’un lieu&lt;/a&gt;&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Précision&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;À Mayotte, les structures pour enfants ou pour personnes âgées n’ont pas de taux, faute de répartition de la population par âge, et la fiche le dit.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;small&gt;Données de la version (CSV) : &lt;a href="https://doi.org/10.5281/zenodo.25302631"&gt;gestes_jeunes_departements.csv&lt;/a&gt; · &lt;a href="https://doi.org/10.5281/zenodo.25302631"&gt;menages_sans_voiture_temps_route.csv&lt;/a&gt;&lt;/small&gt;&lt;/p&gt;&lt;p&gt;&lt;a href="https://ubicura.fr/journal.html#j-2026-12-14"&gt;Lire sur le site&lt;/a&gt; · &lt;a href="https://ubicura.fr/methode.html"&gt;Méthode et sources&lt;/a&gt;&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <id>tag:ubicura.fr,2026:journal/2026-12-11</id>
+    <title>Fourchettes à 95 % sur les fiches, correction des psychologues hospitaliers</title>
+    <published>2026-12-11T12:00:00+01:00</published>
+    <updated>2026-12-11T12:00:00+01:00</updated>
+    <link rel="alternate" type="text/html" href="https://ubicura.fr/journal.html#j-2026-12-11"/>
+    <category term="Nouveautés"/>
+    <category term="Correction"/>
+    <category term="Données mises à jour"/>
+    <content type="html">&lt;p&gt;&lt;strong&gt;Les fiches donnent la fourchette à 95 % du nombre de professionnels, et une correction porte sur les psychologues en psychiatrie hospitalière.&lt;/strong&gt;&lt;/p&gt;&lt;h3&gt;Nouveautés&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Sur les fiches, le nombre de professionnels porte sa fourchette à 95 %, à partir de 5 inscrits, et la phrase sous chaque chiffre clé ne dit plus que l’écart à l’ensemble des territoires. &lt;a href="https://ubicura.fr/territoires/index.html"&gt;Les territoires&lt;/a&gt;&lt;/li&gt;&lt;li&gt;Dans Explorer, l’escalier du niveau de vie montre la dispersion selon les territoires. &lt;a href="https://ubicura.fr/explorer.html#qInegalites"&gt;Ouvrir dans Explorer&lt;/a&gt;&lt;/li&gt;&lt;li&gt;Dans Croiser, le nuage de points porte une courbe lissée et nomme les territoires extrêmes. &lt;a href="https://ubicura.fr/croiser.html"&gt;Croiser&lt;/a&gt;&lt;/li&gt;&lt;li&gt;Les groupes de la typologie des intercommunalités sont nommés par leur écart (« environ 7 fois moins dotés que toutes les intercommunalités réunies »). &lt;a href="https://ubicura.fr/explorer.html#qTypologie"&gt;Ouvrir dans Explorer&lt;/a&gt;&lt;/li&gt;&lt;li&gt;Les groupes de niveau de vie sont dessinés du corail des plus modestes à l’indigo des plus aisés, chaque courbe nommée à son extrémité.&lt;/li&gt;&lt;li&gt;Au pied de chaque page, le flux du journal et Bluesky permettent de suivre les mises à jour. &lt;a href="https://ubicura.fr/journal.html#suivre"&gt;Suivre&lt;/a&gt;&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Correction&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Deux hôpitaux avaient déclaré à la statistique des établissements (SAE 2023) des effectifs de psychologues sans rapport avec leurs autres personnels, sans doute une erreur de saisie. Ces deux déclarations sont écartées : les psychologues en psychiatrie hospitalière passent, pour la France, de 17,7 à 12,9 équivalents temps plein pour 100 000 habitants.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Données mises à jour&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Extraction du répertoire RPPS du 10 décembre 2026.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;a href="https://ubicura.fr/journal.html#j-2026-12-11"&gt;Lire sur le site&lt;/a&gt; · &lt;a href="https://ubicura.fr/methode.html"&gt;Méthode et sources&lt;/a&gt;&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <id>tag:ubicura.fr,2026:journal/2026-12-08</id>
+    <title>Un nouvel accueil, et la palette indigo et corail</title>
+    <published>2026-12-08T12:00:00+01:00</published>
+    <updated>2026-12-08T12:00:00+01:00</updated>
+    <link rel="alternate" type="text/html" href="https://ubicura.fr/journal.html#j-2026-12-08"/>
+    <category term="Nouveautés"/>
+    <content type="html">&lt;p&gt;&lt;strong&gt;L’accueil change, et les cartes passent à la palette indigo et corail. Les chiffres ne changent pas.&lt;/strong&gt;&lt;/p&gt;&lt;h3&gt;Nouveautés&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Une recherche, puis quatre manières de lire les mêmes données : la carte d’un indicateur, la place d’un territoire parmi les autres, deux indicateurs croisés, des territoires comparés. &lt;a href="https://ubicura.fr/index.html"&gt;L’accueil&lt;/a&gt;&lt;/li&gt;&lt;li&gt;Les pages Territoires, Comparer, Offre de soins et Méthode s’ouvrent sur le même modèle.&lt;/li&gt;&lt;li&gt;Indigo au-dessus de l’ensemble des territoires, corail en dessous, gris au milieu.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;a href="https://ubicura.fr/journal.html#j-2026-12-08"&gt;Lire sur le site&lt;/a&gt; · &lt;a href="https://ubicura.fr/methode.html"&gt;Méthode et sources&lt;/a&gt;&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <id>tag:ubicura.fr,2026:journal/2026-12-04</id>
+    <title>Mise à jour du 4 décembre 2026</title>
+    <published>2026-12-04T12:00:00+01:00</published>
+    <updated>2026-12-04T12:00:00+01:00</updated>
+    <link rel="alternate" type="text/html" href="https://ubicura.fr/journal.html#j-2026-12-04"/>
+    <content type="html">&lt;p&gt;Les données sont mises à jour avec l&amp;#39;extraction du répertoire RPPS du 3 décembre 2026. Correction : les taux de Santé publique France sont comparés à une seule médiane des départements, Mayotte comprise, la même sur le site et dans les rapports. Dans le rapport santé mentale, les décès par suicide passent ainsi de 14,3 à 14,2 pour 100 000 habitants, les personnes hospitalisées pour geste auto-infligé de 126,0 à 124,2 et les passages aux urgences pour geste auto-infligé de 450,2 à 447,3 pour 100 000 passages. Les numéros d&amp;#39;aide (3114, 15, 112, 114 par SMS) accompagnent les indicateurs de suicide et de geste auto-infligé. Des hôpitaux de jour de la MGEN et un CSAPA de Mantes-la-Jolie ne sont plus comptés deux fois.&lt;/p&gt;&lt;p class="aide-numeros" role="note"&gt;Si vous pensez au suicide, ou si un proche vous inquiète, le &lt;a href="tel:3114"&gt;3114&lt;/a&gt; répond jour et nuit, gratuitement. En cas d’urgence, appelez le &lt;a href="tel:15"&gt;15&lt;/a&gt; ou le &lt;a href="tel:112"&gt;112&lt;/a&gt;, ou envoyez un SMS au &lt;a href="sms:114"&gt;114&lt;/a&gt; si vous ne pouvez pas parler au téléphone.&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <id>tag:ubicura.fr,2026:journal/2026-11-28</id>
+    <title>Mise à jour du 28 novembre 2026</title>
+    <published>2026-11-28T12:00:00+01:00</published>
+    <updated>2026-11-28T12:00:00+01:00</updated>
+    <link rel="alternate" type="text/html" href="https://ubicura.fr/journal.html#j-2026-11-28"/>
+    <content type="html">&lt;p&gt;Correction du dictionnaire des colonnes. Dans le fichier des distances par commune, une case vide ne veut pas dire qu&amp;#39;il n&amp;#39;y a aucune structure : la distance n&amp;#39;est pas publiée quand le département inscrit dans FINESS et le ROR moins de la moitié des structures que déclare la statistique des hôpitaux (SAE), comme pour les CMP pour adultes du Puy-de-Dôme et du Haut-Rhin. Le dictionnaire disait à tort qu&amp;#39;il s&amp;#39;agissait d&amp;#39;une distance médiane des habitants et ne donnait pas cette raison. Sur les fiches de territoire, la phrase de tête des domaines « Distances et mobilité » disait qu&amp;#39;aucun indicateur ne sortait de la marge de 0,8 à 1,25 fois l&amp;#39;ensemble, alors que les distances ne sont pas comparées à ce repère : elle ne compte plus que les indicateurs comparés, et nomme le territoire médian quand c&amp;#39;est lui le repère. Sur les pages de domaine, les liens avec les professions de santé étaient dits calculés par intercommunalité quand ils l&amp;#39;étaient par département. Dans « Pourquoi on le dit », la phrase qui explique la position d&amp;#39;un territoire était inversée quand il se situait du côté bas ou proche (« plus près que 94 % des départements » expliqué comme comptant les départements plus proches) : elle suit maintenant le sens de la position. Sur 371 intercommunalités, la carte des structures dessinait celles des territoires voisins sans légende, sous une phrase qui la disait vide. Sur les fiches d&amp;#39;intercommunalité, le « Comment lire » des domaines situait parmi les intercommunalités des valeurs publiées par département. Sur la page Contrôles et concordance, les écarts négatifs portent le signe moins, et les 1 041 vérifications des structures (une par établissement et par département, 817 établissements) ne sont plus appelées établissements. Les chiffres ne changent pas.&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <id>tag:ubicura.fr,2026:journal/2026-11-27</id>
+    <title>Mise à jour du 27 novembre 2026</title>
+    <published>2026-11-27T12:00:00+01:00</published>
+    <updated>2026-11-27T12:00:00+01:00</updated>
+    <link rel="alternate" type="text/html" href="https://ubicura.fr/journal.html#j-2026-11-27"/>
+    <content type="html">&lt;p&gt;Les données sont mises à jour avec l&amp;#39;extraction du répertoire RPPS du 26 novembre 2026. Les intercommunalités suivent le découpage du 1er janvier 2026 : la CC du Lévézou et la CA Thionville Fensch Agglomération réunissent chacune deux anciennes intercommunalités, dont les fiches renvoient vers la nouvelle. Dans Croiser, l&amp;#39;intervalle de confiance et le verdict sont ceux des fichiers publiés, avec la correction des tests multiples. Chaque territoire a une fiche courte et un dossier complet à sa propre adresse, d&amp;#39;où s&amp;#39;imprime le PDF.&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <id>tag:ubicura.fr,2026:journal/2026-11-21</id>
+    <title>Mise à jour du 21 novembre 2026</title>
+    <published>2026-11-21T12:00:00+01:00</published>
+    <updated>2026-11-21T12:00:00+01:00</updated>
+    <link rel="alternate" type="text/html" href="https://ubicura.fr/journal.html#j-2026-11-21"/>
+    <content type="html">&lt;p&gt;Les structures de soins en santé mentale de 814 gestionnaires ont été vérifiées sur leurs propres sources (leur site, leur certification par la HAS, les documents des agences régionales de santé) : centres médico-psychologiques (CMP), centres d&amp;#39;accueil thérapeutique à temps partiel (CATTP), hôpitaux de jour, centres de soins en addictologie (CSAPA), centres médico-psycho-pédagogiques (CMPP), centres d&amp;#39;action médico-sociale précoce (CAMSP) et centres de réduction des risques (CAARUD). Chaque structure porte une mention : confirmée, recoupée par la statistique des hôpitaux, à confirmer (pas encore vérifiée) ou non confirmée (aucune source officielle de moins de trois ans ne la cite, ce qui ne veut pas dire qu&amp;#39;elle a fermé). Une structure n&amp;#39;est retirée que pour une raison écrite. Correction : sur les fiches de territoire et dans « Autour d&amp;#39;un lieu », le total des structures comptait deux fois chaque CMP. Chaque CMP n&amp;#39;est plus compté qu&amp;#39;une fois. Les effectifs viennent de l&amp;#39;extraction du répertoire RPPS du 19 novembre 2026.&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <id>tag:ubicura.fr,2026:journal/2026-11-16</id>
+    <title>Mise à jour du 16 novembre 2026</title>
+    <published>2026-11-16T12:00:00+01:00</published>
+    <updated>2026-11-16T12:00:00+01:00</updated>
+    <link rel="alternate" type="text/html" href="https://ubicura.fr/journal.html#j-2026-11-16"/>
+    <content type="html">&lt;p&gt;Correction de la liste des structures de soins. Huit noms d&amp;#39;unités repris du Répertoire opérationnel des ressources contenaient des noms de médecins ou de psychologues : ils sont retirés, aucun nom de professionnel ne doit paraître. Pour la même raison, la liste des principales structures d&amp;#39;exercice salarié ne nomme plus les cabinets, les sociétés d&amp;#39;exercice, les officines au nom d&amp;#39;une personne ni les structures qui portent le nom d&amp;#39;un professionnel du département, et une structure de soins inscrite sous le nom d&amp;#39;une personne est désignée par son type et sa commune. 25 CMP étaient comptés deux fois, des blocs de maternité de Gironde, du Lot-et-Garonne et du Tarn étaient placés à Salles, et 17 unités comptées comme services d&amp;#39;urgences n&amp;#39;en étaient pas (cellules de crise du SAMU, accueils d&amp;#39;urgence psychiatrique, unités médico-judiciaires). Les activités de soins autorisées et exercées que FINESS déclare pour chaque site complètent la liste, avec les urgences de Dunkerque, des maternités et des sites de dialyse et de réadaptation absents du Répertoire. Plusieurs secteurs d&amp;#39;un CMP à la même adresse ne comptent plus qu&amp;#39;une fois. Les PMI sont désormais dites non recensées, la liste en comptant 1 176 pour 4 616 points fixes de consultation déclarés à la DREES en 2024. Les CMP d&amp;#39;un département sont jugés complets d&amp;#39;après la vérification de leurs établissements sur leurs propres sources récentes. Les effectifs s&amp;#39;appuient sur l&amp;#39;extraction du répertoire RPPS du 15 novembre 2026.&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <id>tag:ubicura.fr,2026:journal/2026-11-14</id>
+    <title>Mise à jour du 14 novembre 2026</title>
+    <published>2026-11-14T12:00:00+01:00</published>
+    <updated>2026-11-14T12:00:00+01:00</updated>
+    <link rel="alternate" type="text/html" href="https://ubicura.fr/journal.html#j-2026-11-14"/>
+    <content type="html">&lt;p&gt;Correction, sur les cartes des pages d&amp;#39;indicateur, la valeur affichée au survol, pour 314 valeurs de départements sur plus de 23 000, avait son dernier chiffre trop haut d&amp;#39;une unité, par un arrondi fait deux fois. Les fiches, les tableaux, les fichiers et les rapports n&amp;#39;étaient pas touchés. La page des sources donne aussi la licence et l&amp;#39;adresse des données carroyées de l&amp;#39;INSEE. Les pensées suicidaires, la tentative de suicide, l&amp;#39;alcool, le tabac quotidien et les décès attribuables au tabac portent désormais leurs limites, dont celle du tabac quotidien, mesuré en 2021 sur les 12 régions de l&amp;#39;Hexagone hors Corse.&lt;/p&gt;&lt;p&gt;Les fiches de département montrent désormais les mesures de santé mentale que Santé publique France ne publie que par région, comme l&amp;#39;épisode dépressif, le trouble anxieux ou la satisfaction de la vie, avec la valeur de leur région nommée comme telle, sa fourchette et sa place parmi les régions. Sur la page Domaines, chaque sous-thème déplie ses indicateurs là où il est nommé.&lt;/p&gt;&lt;p class="aide-numeros" role="note"&gt;Si vous pensez au suicide, ou si un proche vous inquiète, le &lt;a href="tel:3114"&gt;3114&lt;/a&gt; répond jour et nuit, gratuitement. En cas d’urgence, appelez le &lt;a href="tel:15"&gt;15&lt;/a&gt; ou le &lt;a href="tel:112"&gt;112&lt;/a&gt;, ou envoyez un SMS au &lt;a href="sms:114"&gt;114&lt;/a&gt; si vous ne pouvez pas parler au téléphone.&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <id>tag:ubicura.fr,2026:journal/2026-11-13</id>
+    <title>Mise à jour du 13 novembre 2026</title>
+    <published>2026-11-13T12:00:00+01:00</published>
+    <updated>2026-11-13T12:00:00+01:00</updated>
+    <link rel="alternate" type="text/html" href="https://ubicura.fr/journal.html#j-2026-11-13"/>
+    <content type="html">&lt;p&gt;Trois repères de santé mentale de Santé publique France rejoignent le site, le trouble anxieux généralisé et la satisfaction de la vie actuelle par région, d&amp;#39;après le Baromètre 2024, et l&amp;#39;entretien postnatal précoce par département. L&amp;#39;épisode dépressif déclaré passe à l&amp;#39;édition 2024 du Baromètre, sur 17 régions, à la place de l&amp;#39;édition 2021, qui n&amp;#39;en comptait que 12, celles de l&amp;#39;Hexagone hors Corse. Le site ne compare pas les deux éditions, et un écart entre elles ne se lit pas comme une évolution. Les effectifs s&amp;#39;appuient sur l&amp;#39;extraction du répertoire RPPS du 9 novembre 2026.&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <id>tag:ubicura.fr,2026:journal/2026-11-11</id>
+    <title>Mise à jour du 11 novembre 2026</title>
+    <published>2026-11-11T12:00:00+01:00</published>
+    <updated>2026-11-11T12:00:00+01:00</updated>
+    <link rel="alternate" type="text/html" href="https://ubicura.fr/journal.html#j-2026-11-11"/>
+    <content type="html">&lt;p&gt;Les fiches et les pages d&amp;#39;indicateur donnent aussi la distance à la structure la plus proche depuis le domicile du public qu&amp;#39;elle sert, les mères des enfants nés de 2017 à 2022 pour les maternités, les enfants de moins de 15 ans pour les structures de l&amp;#39;enfance. La moitié de ces enfants avaient leur mère domiciliée à moins de 4,1 km à vol d&amp;#39;oiseau d&amp;#39;une maternité, contre 5,5 km pour la moitié de l&amp;#39;ensemble des habitants. Nouvelle base, la patientèle des libéraux de l&amp;#39;Assurance Maladie, le nombre moyen de patients vus dans l&amp;#39;année par un libéral de dix professions, depuis 2016. La typologie des intercommunalités, désormais faite par la méthode des k-moyennes, est plus stable. Une nouvelle version est archivée sur Zenodo.&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <id>tag:ubicura.fr,2026:journal/2026-10-30</id>
+    <title>Mise à jour du 30 octobre 2026</title>
+    <published>2026-10-30T12:00:00+01:00</published>
+    <updated>2026-10-30T12:00:00+01:00</updated>
+    <link rel="alternate" type="text/html" href="https://ubicura.fr/journal.html#j-2026-10-30"/>
+    <content type="html">&lt;p&gt;Les secteurs de psychiatrie des Hauts-de-France, d&amp;#39;après l&amp;#39;arrêté de l&amp;#39;agence régionale de santé, se lisent sur le plan de chaque territoire de l&amp;#39;atlas et dans les rapports départementaux de santé mentale, avec les CMP par-dessus, et se téléchargent commune par commune. Une structure dont l&amp;#39;adresse se trouve dans une commune voisine du même code postal est désormais placée et comptée dans la commune de son adresse. Correction, depuis le 15 octobre, les EHPAD, CMP pour enfants, hôpitaux de jour pour enfants, CMPP, CAMSP, IME et SESSAD étaient rapportés à toute la population alors que le libellé annonçait leur public. Ils sont désormais rapportés aux personnes de 80 ans et plus ou aux enfants de moins de 15 ans, ce qui change fortement leurs valeurs, et le libellé des dépassements d&amp;#39;honoraires précise qu&amp;#39;ils sont rapportés aux honoraires sans dépassement. Là où FINESS et le Répertoire opérationnel des ressources inscrivent moins de la moitié des CMP, CATTP ou hôpitaux de jour que les établissements déclarent à la statistique annuelle des établissements de santé, la distance et le nombre pour 100 000 de ce type ne sont plus publiés, une distance mesurée jusqu&amp;#39;au département voisin laissant croire à un éloignement qui n&amp;#39;existe pas. Les taux de dépassement d&amp;#39;honoraires ne sont plus publiés quand le département compte moins de cinq libéraux de secteur 2 de la profession. Ces corrections viennent d&amp;#39;une vérification de tous les chiffres publiés, refaits par un calcul indépendant et confrontés aux fichiers des producteurs. Le temps de route de l&amp;#39;INSEE vers la psychiatrie ambulatoire n&amp;#39;est plus montré là où il contredit la distance au CMP le plus proche, ni pour la France entière, et la comparaison d&amp;#39;un territoire à l&amp;#39;ensemble des territoires du même niveau donne désormais la valeur de cet ensemble. Les intervalles de confiance sont recalculés avec un tirage propre à chaque analyse, pour qu&amp;#39;ils ne bougent plus quand une base est ajoutée, les bornes changeant de 0,07 au plus. Une version corrigée est archivée sur Zenodo le même jour, et les versions antérieures renvoient vers elle.&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <id>tag:ubicura.fr,2026:journal/2026-10-29</id>
+    <title>Mise à jour du 29 octobre 2026</title>
+    <published>2026-10-29T12:00:00+01:00</published>
+    <updated>2026-10-29T12:00:00+01:00</updated>
+    <link rel="alternate" type="text/html" href="https://ubicura.fr/journal.html#j-2026-10-29"/>
+    <content type="html">&lt;p&gt;Les données s&amp;#39;appuient sur l&amp;#39;extraction du répertoire RPPS du 28 octobre 2026 et sur les dernières versions de sept autres sources, dont le ROR. Une nouvelle version est archivée sur Zenodo, qui corrige les distances de la version du 28 octobre. Dans Explorer, le choix de la profession reste visible pendant la lecture et les figures glissent d&amp;#39;un réglage à l&amp;#39;autre. En fin de journée, les distances aux structures de soins se mesurent depuis les lieux où vivent les habitants (carreaux de 200 m de l&amp;#39;INSEE) et non plus depuis le centre de chaque commune, près de 4 800 structures de plus sont placées à leur adresse, dont presque toutes celles de Paris, Lyon et Marseille, et « Croiser deux indicateurs » passe dans Explorer. Correction, l&amp;#39;effectif déclaré dans un établissement n&amp;#39;est plus attribué à chacune des structures qui partagent son numéro FINESS, si bien que 254 CMP ont un psychiatre déclaré sous leur propre numéro, et non 542 comme indiqué jusqu&amp;#39;ici (288 autres partagent le numéro de leur établissement). Des CMP fermés dans FINESS depuis septembre sont retirés.&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <id>tag:ubicura.fr,2026:journal/2026-10-28</id>
+    <title>Mise à jour du 28 octobre 2026</title>
+    <published>2026-10-28T12:00:00+01:00</published>
+    <updated>2026-10-28T12:00:00+01:00</updated>
+    <link rel="alternate" type="text/html" href="https://ubicura.fr/journal.html#j-2026-10-28"/>
+    <content type="html">&lt;p&gt;Nouvelle page Explorer, où chaque analyse se règle soi-même, les territoires qui ont une profession sans l&amp;#39;autre et l&amp;#39;évolution de trente professions depuis 2016 selon le profil des départements, en santé mentale comme en santé. La première page s&amp;#39;ouvre désormais sur la carte de l&amp;#39;atlas. Les inégalités selon le niveau de vie, les distances aux structures de soins et la typologie des territoires se règlent aussi dans Explorer. Correction des distances à la structure ou au professionnel le plus proche, cherchés désormais sur le territoire de chaque commune (Hexagone, Corse, chaque département d&amp;#39;outre-mer) et jamais par-dessus la mer, ce qui retire des distances de plus de 1 000 km publiées pour l&amp;#39;outre-mer. Le temps de route de l&amp;#39;INSEE vers la psychiatrie ambulatoire, qui ignore vraisemblablement un CMP sur trois, porte désormais sa limite et ne sert plus aux croisements.&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <id>tag:ubicura.fr,2026:journal/2026-10-26</id>
+    <title>Mise à jour du 26 octobre 2026</title>
+    <published>2026-10-26T12:00:00+01:00</published>
+    <updated>2026-10-26T12:00:00+01:00</updated>
+    <link rel="alternate" type="text/html" href="https://ubicura.fr/journal.html#j-2026-10-26"/>
+    <content type="html">&lt;p&gt;Le rapport santé mentale montre sur une carte les intercommunalités où exerce au moins un psychologue mais aucun psychiatre déclaré (12,4 % des habitants) et compare psychologues et psychiatres selon la densité de population. Dans l&amp;#39;atlas, la part de l&amp;#39;exercice libéral de douze professions se croise avec les autres indicateurs.&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <id>tag:ubicura.fr,2026:journal/2026-10-23</id>
+    <title>Mise à jour du 23 octobre 2026</title>
+    <published>2026-10-23T12:00:00+02:00</published>
+    <updated>2026-10-23T12:00:00+02:00</updated>
+    <link rel="alternate" type="text/html" href="https://ubicura.fr/journal.html#j-2026-10-23"/>
+    <content type="html">&lt;p&gt;Le site et l&amp;#39;atlas changent de présentation (couleurs encre bleue et cuivre, figures en fenêtres, accueil qui permet de changer de profession sur la carte). Dans l&amp;#39;atlas, deux indicateurs se croisent librement, avec les questions préparées en suggestions, et le lien local avec le niveau de vie est calculé pour vingt professions au lieu de trois.&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <id>tag:ubicura.fr,2026:journal/2026-10-22</id>
+    <title>Mise à jour du 22 octobre 2026</title>
+    <published>2026-10-22T12:00:00+02:00</published>
+    <updated>2026-10-22T12:00:00+02:00</updated>
+    <link rel="alternate" type="text/html" href="https://ubicura.fr/journal.html#j-2026-10-22"/>
+    <content type="html">&lt;p&gt;Le rapport santé mentale et l&amp;#39;atlas ont une partie consacrée à l&amp;#39;addictologie (offre, recours aux soins, consommations d&amp;#39;alcool et de tabac par région avec leur fourchette), et les catégories d&amp;#39;établissements de FINESS ont retrouvé leur libellé dans l&amp;#39;encadré « Dans quels établissements », perdu dans la version du 21 octobre.&lt;/p&gt;&lt;p&gt;Le site est harmonisé, une même largeur de page, chaque tableau citable et téléchargeable en CSV, une même échelle de texte dans les pages, les figures et les cartes, des couleurs lisibles sur fond blanc, des figures exportées sur fond blanc, des PDF plus courts avec les détails techniques en annexe, une version téléphone refaite, des chiffres clés en tête de chaque partie des rapports et une page Méthode découpée en cinq pages.&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <id>tag:ubicura.fr,2026:journal/2026-10-21</id>
+    <title>Mise à jour du 21 octobre 2026</title>
+    <published>2026-10-21T12:00:00+02:00</published>
+    <updated>2026-10-21T12:00:00+02:00</updated>
+    <link rel="alternate" type="text/html" href="https://ubicura.fr/journal.html#j-2026-10-21"/>
+    <content type="html">&lt;p&gt;Les CATTP, hôpitaux de jour, CMPP, CAMSP et structures d&amp;#39;addictologie sont recensés comme les CMP, chacun avec son niveau de confirmation (confirmée, recoupée par la statistique des hôpitaux ou à vérifier), et entrent dans les croisements, la typologie et les inégalités.&lt;/p&gt;&lt;p&gt;Chaque territoire a désormais dans l&amp;#39;atlas un encadré de ses structures de soins, avec leur niveau de confirmation et leur plan, et l&amp;#39;atlas montre combien de professionnels déclarent exercer dans ces structures.&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <id>tag:ubicura.fr,2026:journal/2026-10-15</id>
+    <title>Mise à jour du 15 octobre 2026</title>
+    <published>2026-10-15T12:00:00+02:00</published>
+    <updated>2026-10-15T12:00:00+02:00</updated>
+    <link rel="alternate" type="text/html" href="https://ubicura.fr/journal.html#j-2026-10-15"/>
+    <content type="html">&lt;p&gt;La vérification des CMP est close, chacun est compté avec son niveau de confirmation et ceux qu&amp;#39;elle a montrés fermés, en double ou d&amp;#39;un autre type sont retirés ou reclassés.&lt;/p&gt;&lt;p&gt;Des erreurs de localisation sont corrigées (528 structures, dont 44 CMP, sortaient de la carte, et des CMP étaient comptés dans la commune de leur hôpital), les distances sont recalculées.&lt;/p&gt;&lt;p&gt;Le rapport santé mentale montre les habitants éloignés à la fois de tout psychiatre et de tout CMP, les patients suivis par CMP et les zones où l&amp;#39;éloignement se regroupe, et les structures pour enfants et pour personnes âgées sont rapportées aux moins de 15 ans et aux 80 ans et plus.&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <id>tag:ubicura.fr,2026:journal/2026-10-14</id>
+    <title>Mise à jour du 14 octobre 2026</title>
+    <published>2026-10-14T12:00:00+02:00</published>
+    <updated>2026-10-14T12:00:00+02:00</updated>
+    <link rel="alternate" type="text/html" href="https://ubicura.fr/journal.html#j-2026-10-14"/>
+    <content type="html">&lt;p&gt;Les CMP de près de quatre-vingt-dix établissements sont vérifiés un à un sur leurs propres sources, et chaque CMP porte un niveau de confirmation.&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <id>tag:ubicura.fr,2026:journal/2026-10-13</id>
+    <title>Mise à jour du 13 octobre 2026</title>
+    <published>2026-10-13T12:00:00+02:00</published>
+    <updated>2026-10-13T12:00:00+02:00</updated>
+    <link rel="alternate" type="text/html" href="https://ubicura.fr/journal.html#j-2026-10-13"/>
+    <content type="html">&lt;p&gt;Les CMP sont confrontés à la statistique annuelle des établissements de santé, à la certification de la HAS et au répertoire Sirene, et les unités rangées à tort parmi eux sont comptées dans leur propre type.&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <id>tag:ubicura.fr,2026:journal/2026-10-12</id>
+    <title>Mise à jour du 12 octobre 2026</title>
+    <published>2026-10-12T12:00:00+02:00</published>
+    <updated>2026-10-12T12:00:00+02:00</updated>
+    <link rel="alternate" type="text/html" href="https://ubicura.fr/journal.html#j-2026-10-12"/>
+    <content type="html">&lt;p&gt;Les médecins spécialistes sont distingués par spécialité, une trentaine.&lt;/p&gt;&lt;p&gt;Les structures de soins (CMP, CATTP, hôpitaux de jour, CMPP, CAMSP, urgences, maternités, établissements médico-sociaux) sont recensées à partir de FINESS et du Répertoire opérationnel des ressources, avec la distance des habitants à la plus proche.&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <id>tag:ubicura.fr,2026:journal/2026-10-10</id>
+    <title>Mise à jour du 10 octobre 2026</title>
+    <published>2026-10-10T12:00:00+02:00</published>
+    <updated>2026-10-10T12:00:00+02:00</updated>
+    <link rel="alternate" type="text/html" href="https://ubicura.fr/journal.html#j-2026-10-10"/>
+    <content type="html">&lt;p&gt;Les données et les deux rapports nationaux sont archivés sur Zenodo avec un DOI, et chaque figure ou tableau se cite et s&amp;#39;exporte.&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <id>tag:ubicura.fr,2026:journal/2026-10-09</id>
+    <title>Mise à jour du 9 octobre 2026</title>
+    <published>2026-10-09T12:00:00+02:00</published>
+    <updated>2026-10-09T12:00:00+02:00</updated>
+    <link rel="alternate" type="text/html" href="https://ubicura.fr/journal.html#j-2026-10-09"/>
+    <content type="html">&lt;p&gt;Les rapports sont réorganisés de l&amp;#39;offre aux besoins, avec de nouveaux croisements (temps de trajet et suicide, handicap de l&amp;#39;enfant, patients sans médecin traitant) et des cartes commune par commune dans les rapports départementaux.&lt;/p&gt;&lt;p&gt;Le site prend le nom d&amp;#39;Ubi Cura.&lt;/p&gt;&lt;p class="aide-numeros" role="note"&gt;Si vous pensez au suicide, ou si un proche vous inquiète, le &lt;a href="tel:3114"&gt;3114&lt;/a&gt; répond jour et nuit, gratuitement. En cas d’urgence, appelez le &lt;a href="tel:15"&gt;15&lt;/a&gt; ou le &lt;a href="tel:112"&gt;112&lt;/a&gt;, ou envoyez un SMS au &lt;a href="sms:114"&gt;114&lt;/a&gt; si vous ne pouvez pas parler au téléphone.&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <id>tag:ubicura.fr,2026:journal/2026-10-08</id>
+    <title>Mise à jour du 8 octobre 2026</title>
+    <published>2026-10-08T12:00:00+02:00</published>
+    <updated>2026-10-08T12:00:00+02:00</updated>
+    <link rel="alternate" type="text/html" href="https://ubicura.fr/journal.html#j-2026-10-08"/>
+    <content type="html">&lt;p&gt;Une page « Sources des données » présente chaque jeu de données utilisé, et un schéma montre pour chaque profession qui est compté dans les densités et pourquoi.&lt;/p&gt;</content>
+  </entry>
+</feed>
