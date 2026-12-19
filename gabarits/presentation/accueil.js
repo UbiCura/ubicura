@@ -293,7 +293,48 @@ function analyser(q){
     .filter(a=>a[1]>0).sort((a,b)=>b[2]-a[2]);
   return{k,i:sur.length?sur[0][0]:null,proches:sur.length?[]:pistes.slice(0,4).map(a=>a[0]),toks};
 }
+/* ------- accès aux fiches et aux rapports d'une région ou d'un département (maquette validée le 15 décembre 2026) -------
+   Les adresses viennent de catalogue.json (acces, pipeline/accueil.acces_territoires), jamais refaites ici. Une région
+   répond par ses quatre pages et la liste de ses départements ; « rapport », « fiche » ou « dossier » suivis d'un lieu
+   répondent comme le lieu seul ; « rapport » seul mène aux pages des rapports. */
+const PREF_ACC=/^(rapports?|fiches?|dossiers?(\s+complets?)?)(\s+(regional|regionaux|regionale|departemental|departementaux|departementale|territorial|territoriaux|par territoire|par region|par departement)s?)?(\s+(de la|de l|du|de|des|d|pour|sur|en|dans|la|le|les|l))*\b/;
+const net=s=>sa(s).replace(/[-'’]/g,' ').replace(/\s+/g,' ').trim();
+function lireAcces(q){
+  const A=CAT&&CAT.acces;if(!A)return null;
+  const n=net(q),m=PREF_ACC.exec(n),reste=m?n.slice(m[0].length).trim():n,sans=s=>s.replace(/^(la|le|les|l) /,'');let t=null;
+  if(reste){const r=A.regions.find(x=>{const b=net(x.nm);return b===reste||sans(b)===reste});
+    // l'outre-mer : la région et son seul département ne font qu'un, le département répond, avec ses repères
+    if(r)t=r.seul?{t:'dep',c:r.deps[0][0],nm:r.deps[0][1],r}:{t:'reg',c:r.c,nm:r.nm,r};
+    else A.regions.some(x=>x.deps.some(d=>{const b=net(d[1]);if(b===reste||sans(b)===reste||d[0].toLowerCase()===reste){t={t:'dep',c:d[0],nm:d[1],r:x};return true}return false}))}
+  return{pref:m?m[1]:null,reste,t};
+}
+// la fiche, le dossier complet et les deux rapports d'un territoire, dans cet ordre, ceux qui existent
+function pagesTerr(t,c){const d=(CAT.acces.docs[t]||{})[c]||[];
+  return [['La fiche',d[0]],['Le dossier complet',d[1]],['Rapport santé mentale',d[2]],['Rapport santé',d[3]]].filter(x=>x[1]).map(([l,h])=>[l,SITE+h])}
+function rapportsDep(c){return pagesTerr('dep',c).filter(x=>/^Rapport/.test(x[0]))}
+function repR(el,t){const r=t.r;el.hidden=false;
+  el.innerHTML=`<div class="rep-tete"><h2>${esc(r.nm)}</h2><span class="note">Région, ${r.deps.length} départements · ${EDITION()}</span></div>`+
+    suites(pagesTerr('reg',r.c).concat([['Comparer avec une autre région',`${SITE}comparer.html#t=reg:${r.c}`]]))+
+    `<p class="deps-region"><span>Ses départements</span>${r.deps.map(([c,nm])=>`<a href="${SITE}${(CAT.acces.docs.dep[c]||[`territoire/dep/${c}.html`])[0]}">${c} · ${esc(nm)}</a>`).join('')}</p>`}
+function repAcces(el){el.hidden=false;
+  el.innerHTML=`<div class="rep-tete"><h2>Fiches et rapports</h2><span class="note">${EDITION()}</span></div>`+
+    suites([['La fiche et les deux rapports de chaque région et de chaque département',SITE+'territoires/index.html#toutes'],['Rapports nationaux',SITE+'rapports.html']])+
+    `<p class="deps-region"><span>Avec un lieu</span>« rapport Bretagne », « rapport 59 », « fiche Creuse »</p>`}
+// « rapport » suivi d'un nom qui n'est pas celui d'un territoire : les régions et les départements qui commencent ainsi,
+// cinq au plus, sinon la phrase de la maquette
+function repDebut(el,reste){const A=CAT.acces,debut=nm=>{const b=net(nm);return b.indexOf(reste)===0||b.split(' ').some(w=>w.indexOf(reste)===0)};
+  const T=[];A.regions.forEach(x=>{if(!x.seul&&debut(x.nm))T.push(['reg',x.c,x.nm])});
+  A.regions.forEach(x=>x.deps.forEach(d=>{if(debut(d[1]))T.push(['dep',d[0],`${d[1]} (${d[0]})`])}));
+  el.hidden=false;
+  el.innerHTML=T.length?`<div class="rep-tete"><h2>Fiches et rapports</h2><span class="note">${EDITION()}</span></div>`+
+    suites(T.slice(0,5).map(([t,c,nm])=>[nm,SITE+(A.docs[t][c]||[`territoire/${t}/${c}.html`])[0]]))
+    :'<p class="vide">Aucune région ni aucun département ne porte ce nom.</p>'}
 function repondre(q,el){
+  const ac=lireAcces(q);
+  if(ac&&ac.t&&ac.t.t==='reg')return repR(el,ac.t);
+  if(ac&&ac.pref&&!ac.reste)return repAcces(el);
+  if(ac&&ac.pref&&ac.t)return repondre(ac.t.c,el);   // « rapport Nord » répond comme « Nord », rapports compris
+  if(ac&&ac.pref)return repDebut(el,ac.reste);         // un début de nom, ou aucun territoire de ce nom
   const a=analyser(q);el.hidden=false;
   if(a.i!=null&&a.k!=null)return repIT(el,a.i,a.k);
   if(a.i!=null)return repI(el,a.i);
@@ -324,7 +365,7 @@ async function repIT(el,i,k){
 async function repT(el,k){
   try{await chargerTous(SIX)}catch(e){absent(el);return}
   el.innerHTML=`<div class="rep-tete"><h2>${INSTR.noms[k]}, en ${SIX.length} repères</h2><span class="note">Département · ${EDITION()}</span></div>
-  ${reperes(k,SIX)}${suites([[`La fiche : ${INSTR.noms[k]}`,pageFiche(k)],['Le dossier complet',`${SITE}territoire/dep/${INSTR.codes[k]}-complet.html`],['Comparer avec un autre département',SITE+'comparer.html']])}`;
+  ${reperes(k,SIX)}${suites([[`La fiche : ${INSTR.noms[k]}`,pageFiche(k)],['Le dossier complet',`${SITE}territoire/dep/${INSTR.codes[k]}-complet.html`],...(CAT.acces?rapportsDep(INSTR.codes[k]):[]),['Comparer avec un autre département',SITE+'comparer.html']])}`;
 }
 async function repI(el,i){
   try{await charger(i)}catch(e){absent(el);return}
@@ -339,6 +380,15 @@ async function repI(el,i){
   </div>`;
   const clic=k=>repIT(el,i,k);
   carte(el.querySelector('.grande'),{ind,clic});essaim(el.querySelector('.ess'),{ind,clic});legende(el.querySelector('.leg'),ind);
+}
+// la ligne « Fiches et rapports par territoire » sous le champ : la liste est écrite dans la page, le choix écrit ses
+// quatre liens à la place des deux liens de départ
+function brancherAcces(){
+  const sel=document.getElementById('selAcces'),li=document.getElementById('acces-liens');if(!sel||!li||!CAT.acces)return;
+  const defaut=li.innerHTML;
+  const liens=()=>{const [t,c]=sel.value.split(':'),L=sel.value?pagesTerr(t,c):[];
+    li.innerHTML=L.length?L.map(([l,h])=>`<a class="fleche" href="${h}">${l}</a>`).join(''):defaut};
+  sel.addEventListener('change',liens);if(sel.value)liens();   // un choix gardé par le navigateur au retour sur la page
 }
 function brancherRecherche(depart){
   const q=document.getElementById('q'),rep=document.getElementById('reponse');if(!q||!rep)return;
@@ -371,6 +421,37 @@ async function carteEpci(el,o){
   el._o=o;el._E=E;const col=couleurs(E),dc=INSTR.codes[o.vu];
   el.querySelector('svg').setAttribute('aria-label',`Carte des intercommunalités : ${ind.nom}`);
   el._p.forEach(p=>{const k=+p.dataset.k,vu=o.vuE!=null?p.dataset.code===o.vuE:(!o.seulE&&EP.idx.dep[k]===dc);p.style.fill=col[k];p.classList.toggle('vu',vu);if(vu)p.parentNode.appendChild(p)});
+  return E;
+}
+
+/* ------- la carte par région (maquette validée le 15 décembre 2026) : fond des régions (réunion des départements du
+   fond de l'atlas), valeurs, mots et classes de couleur du site au niveau des régions (pipeline/accueil.valeurs), un
+   fichier par indicateur ; dessin, couleurs, légende et infobulle de la carte des départements ------- */
+const RG={svg:null,k:null,val:{}};
+async function regPret(){
+  if(!RG.svg)RG.svg=await lire(URL_('carte_reg.svg'),'text');
+  if(!RG.k){const n=CAT.niveaux.reg;RG.noms=n.noms;RG.k={};n.codes.forEach((c,k)=>RG.k[c]=k)}
+}
+async function valeursReg(i){if(!RG.val[i])RG.val[i]=await lire(URL_(`reg/${INSTR.inds[i].fichier}.json`));return RG.val[i]}
+// un zéro jamais seul : « aucun inscrit », « aucune structure », comme la fiche de la région
+const valR=(E,k)=>E.st[k]?maj(E.st[k]):E.z&&E.z[k]?maj(E.z[k]):insec(E.vt[k])+u(E);
+async function carteReg(el,o){
+  await regPret();const ind=INSTR.inds[o.i],E=Object.assign({unite:ind.unite},await valeursReg(o.i));
+  if(!el._p){
+    el.innerHTML=RG.svg;const svg=el.querySelector('svg');svg.insertAdjacentHTML('afterbegin',HACHURE);
+    // le signal de Mayotte sur son médaillon, comme sur la carte des départements (cartes.signaux)
+    const lab=[...svg.querySelectorAll('text')].find(t=>t.textContent.trim()==='976');
+    if(lab&&CAT.signal_mayotte)lab.insertAdjacentHTML('afterend',`<text x="${+lab.getAttribute('x')+14}" y="${lab.getAttribute('y')}" font-size="9" font-weight="700" fill="var(--signal)">!</text>`);
+    el._p=[...svg.querySelectorAll('path[data-code]')].filter(p=>RG.k[p.dataset.code]!=null);
+    el._p.forEach(p=>{const k=RG.k[p.dataset.code];p.dataset.k=k;
+      const tip=()=>`<b>${RG.noms[k]}</b><br>${valR(el._E,k)}`;
+      p.addEventListener('mousemove',e=>montrer(e,tip()));p.addEventListener('mouseleave',cacher);
+      p.addEventListener('click',e=>{montrer(e,tip());el._o.clic&&el._o.clic(p.dataset.code)});
+    });
+  }
+  el._o=o;el._E=E;const col=couleurs(E);
+  el.querySelector('svg').setAttribute('aria-label',`Carte des régions : ${ind.nom}`);
+  el._p.forEach(p=>{const k=+p.dataset.k,vu=p.dataset.code===o.vuR;p.style.fill=col[k];p.classList.toggle('vu',vu);if(vu)p.parentNode.appendChild(p)});
   return E;
 }
 
@@ -431,16 +512,35 @@ function brancherUsages(){
     document.getElementById('repX').innerHTML=`<i class="pt"></i>En noir, les intercommunalités du département choisi : ${INSTR.noms[+selT.value]}`;
     document.getElementById('mesureX').innerHTML=mesure(sx.value,sy.value)}
   const selN=document.getElementById('selN'),cA=document.getElementById('carteA'),cE=document.getElementById('carteE'),noteN=document.getElementById('noteN');
+  const cR=document.getElementById('carteR');
   let selE=null;   // l'intercommunalité cliquée sur la carte, oubliée quand on change de département
+  let selR=null;   // la région cliquée sur la carte des régions, oubliée quand on change de niveau
   const majCarte=async()=>{const i=+selI.value,k=+selT.value;
     try{await Promise.all([charger(i),chargerTous(SIX)])}catch(e){absent(cA);return}
     if(+selI.value!==i)return;const ind=INSTR.inds[i],clic=j=>{selE=null;selT.value=j;majCarte();majX()};
-    // par intercommunalité si l'indicateur y est publié ; sinon la carte des départements, et on le dit
-    const epci=selN.value==='epci',dispo=!epci||ind.niveaux.includes('epci');
-    if(epci&&dispo){
+    // par intercommunalité ou par région si l'indicateur y est publié ; sinon la carte des départements, et on le dit
+    const epci=selN.value==='epci',reg=selN.value==='reg'&&!!cR,dispo=!(epci||reg)||ind.niveaux.includes(selN.value);
+    if(reg&&dispo){
+      carteReg(cR,{i,vuR:selR,clic:c=>{selR=c;majCarte()}}).then(E=>{
+        if(+selI.value!==i||selN.value!=='reg')return;
+        cA.hidden=true;cE.hidden=true;cR.hidden=false;noteN.hidden=true;
+        const lg=document.getElementById('legA');legende(lg,E);
+        // le signal de Mayotte dans la légende, comme sous la carte des départements
+        if(CAT.signal_mayotte)lg.insertAdjacentHTML('beforeend',`<span><i class="sigM" aria-hidden="true">!</i>${CAT.signal_mayotte}</span>`);
+        const rep=`${E.ref_lib.toLowerCase()}, ${insec(E.ref_txt)}${u(ind)}`;
+        document.getElementById('lectA').innerHTML='<b>Comment lire.</b> '+(E.type==='ecart'
+          ?`Chaque région est comparée au repère (${rep}). Le gris marque un écart faible ou qui peut tenir au hasard. `
+          :`Cinq groupes de régions, du plus bas au plus haut. Le gris d’encre décrit, il ne juge pas. Repère : ${rep}. `)+
+          (selR?'':'Un clic sur une région la cerne et donne le lien vers sa fiche et ses rapports.');
+        const kR=selR!=null?RG.k[selR]:null,L=kR!=null&&CAT.acces?pagesTerr('reg',selR):[],lien=l=>(L.find(x=>x[0]===l)||[])[1];
+        const liensR=[['La fiche de la région',lien('La fiche')],['Rapport santé mentale',lien('Rapport santé mentale')],['Rapport santé',lien('Rapport santé')]].filter(x=>x[1]);
+        document.getElementById('choixE').innerHTML=kR==null?'':
+          `<b>${RG.noms[kR]}</b> : ${E.st[kR]?E.st[kR]:E.z&&E.z[kR]?E.z[kR]:insec(E.vt[kR])+u(ind)+(E.e[kR]?', '+insec(E.e[kR]):'')}. `+
+          `<span class="choix-liens">${liensR.map(([l,h])=>`<a href="${h}">${l}&nbsp;→</a>`).join(' ')}</span>`;}).catch(()=>absent(cR));
+    }else if(epci&&dispo){
       carteEpci(cE,{i,vu:k,vuE:selE,seulE:true,clic:(c,code)=>{selE=code;selT.value=K[c];majCarte();majX()}}).then(E=>{
         if(+selI.value!==i||selN.value!=='epci')return;
-        cA.hidden=true;cE.hidden=false;noteN.hidden=true;legende(document.getElementById('legA'),E);
+        cA.hidden=true;cE.hidden=false;if(cR)cR.hidden=true;noteN.hidden=true;legende(document.getElementById('legA'),E);
         // le repère nommé par le site à ce niveau (ensemble des intercommunalités, ou intercommunalité médiane)
         const rep=`${E.ref_lib.toLowerCase()}, ${insec(E.ref_txt)}${u(ind)}`;
         document.getElementById('lectA').textContent=(E.type==='ecart'
@@ -451,7 +551,8 @@ function brancherUsages(){
         document.getElementById('choixE').innerHTML=kE==null?'':
           `<b>${EP.idx.noms[kE]}</b> : ${E.st[kE]?E.st[kE]+(PETIT(E.st[kE])?', aucun écart n’est calculé sous 5':''):insec(E.vt[kE])+u(ind)+(E.e[kE]?', '+insec(E.e[kE]):'')}. <a href="${SITE}territoire/epci/${selE}.html">La fiche de l’intercommunalité&nbsp;→</a>`;}).catch(()=>absent(cE));
     }else{
-      cA.hidden=false;cE.hidden=true;noteN.hidden=dispo;noteN.textContent='Cet indicateur est publié par département seulement.';
+      cA.hidden=false;cE.hidden=true;if(cR)cR.hidden=true;noteN.hidden=dispo;
+      noteN.textContent=reg?'Cet indicateur n’est pas publié par région.':'Cet indicateur est publié par département seulement.';
       document.getElementById('choixE').innerHTML='';
       carte(cA,{ind,vu:k,clic});legende(document.getElementById('legA'),ind);
       document.getElementById('lectA').innerHTML='<b>Comment lire.</b> '+lecture(ind);   // comme sous chaque figure des questions (règle 2)
@@ -467,7 +568,7 @@ function brancherUsages(){
     document.getElementById('autresA').innerHTML=reperes(k,SIX.filter(id=>id!==ind.id).slice(0,4));
   };
   selI.addEventListener('change',majCarte);selT.addEventListener('change',()=>{selE=null;majCarte();majX()});majCarte();brancherChampI();
-  selN.addEventListener('change',async()=>{if(selN.value==='epci')await epciPret();
+  selN.addEventListener('change',async()=>{selR=null;if(selN.value==='epci')await epciPret();
     [...selI.options].forEach(op=>{op.textContent=op.textContent.replace(/ \(par département\)$/,'');
       if(selN.value==='epci'&&!INSTR.inds[+op.value].niveaux.includes('epci'))op.textContent+=' (par département)'});majCarte()});
 
@@ -688,7 +789,7 @@ function trajectoiresQ(){
   document.getElementById('lireQ3').innerHTML=`<p class="lire-court"><b>Comment lire.</b> Les départements sont rangés selon ${QT.article} de leurs habitants puis réunis en cinq groupes d’autant de départements${NNB}; chaque courbe suit la densité d’un groupe, ${QTM==='base'?'ramenée à 100 la première année pour comparer les évolutions':'pour 10 000 habitants'}.</p>`;
   const srcs=[...new Set(QTP.map(p=>QT.profs[p].source))].filter(s=>SOURCES_T[s]);
   document.getElementById('limQ3').innerHTML=`<span class="signal">!</span>`+srcs.map(s=>`${capE(QTP.filter(p=>QT.profs[p].source===s).map(p=>courtE(QT.profs[p].libelle).toLowerCase()).join(', '))}, ${SOURCES_T[s]}.`).join(' ')+
-    ` La DREES compte chaque professionnel une fois, dans le département de son activité principale, ce qui diffère des comptages par lieu d’exercice du reste du site. Mayotte est exclue. Sources, DREES, démographie des professionnels de santé, INSEE, estimations de population et Filosofi.`;
+    ` La DREES compte chaque professionnel une fois, dans le département de son activité la plus récente, ce qui diffère des comptages par lieu d’exercice du reste du site. Mayotte est exclue. Sources, DREES, démographie des professionnels de santé, INSEE, estimations de population et Filosofi.`;
 }
 
 /* ------- 4. concentration : l'indice de Gini, et la part des habitants sans aucun inscrit dans leur intercommunalité ------- */
@@ -865,7 +966,7 @@ async function demarrer(){
   // une question sans ses données n'a pas d'onglet
   [[QP,2],[QT,3],[QY,6]].forEach(([d,n])=>{if(!d){const b=document.getElementById('qo'+n);if(b)b.remove()}});
   chargerCarte();
-  if(accueil){brancherRecherche();brancherUsages();brancherTuiles();brancherQuestions()}
+  if(accueil){brancherRecherche();brancherAcces();brancherUsages();brancherTuiles();brancherQuestions()}
   (window.UC_PAGES||[]).forEach(f=>f());   // la page qui charge ce script après lui (Territoires, Comparer)
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',demarrer);else demarrer();

@@ -1,5 +1,5 @@
 """Séries des hospitalisations pour geste auto-infligé, pour la question des jeunes (maquette validée le
-13 décembre 2026, prototypes/gestes_jeunes_2026-12-13/ ; audit docs/audit_inedits_lot1_2026-12-12.md).
+13 décembre 2026, prototypes/gestes_jeunes_2026-12-13/ ; audit docs/archives/audits/audit_inedits_lot1_2026-12-12.md).
 
 Deux jeux, lus par les API officielles (Opendatasoft), Licence Ouverte 2.0 :
 - DREES, « Patients hospitalisés pour gestes auto-infligés depuis 2012 » : France, par année, champ (hôpital général,

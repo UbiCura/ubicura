@@ -767,13 +767,9 @@ def _de_pl(lab, p) -> str:
     return de(pluriel(lab.get(p, p)))
 
 
-ETAPES_PARCOURS = [
-    # colonne, intitulé de l'étape, raison de l'écart avec l'étape précédente
-    ("inscrits", "Inscrits au répertoire", ""),
-    ("avec_activite", "Avec une activité déclarée", "sans activité déclarée"),
-    ("avec_lieu", "Avec un lieu d'exercice", "sans lieu fixe (remplacements, exercice sans site)"),
-    ("dans_densites", "Comptés dans les densités", "seulement des activités non rattachées à un territoire"),
-]
+# colonne, intitulé de l'étape, raison de l'écart avec l'étape précédente : les étapes de la figure de la fiche de
+# profession, mêmes intitulés et même ordre (17 décembre 2026)
+ETAPES_PARCOURS = config.ETAPES_PARCOURS
 
 
 def detail_non_rattaches(dist, sans):
@@ -791,6 +787,10 @@ def parcours(agg, lab, prof):
     r = t.set_index("prof").loc[prof]
     ins = getattr(agg, "inscrits_par_prof", {}).get(prof)
     vals = {"inscrits": ins, **{c: int(r[c]) for c in ("avec_activite", "avec_lieu", "dans_densites")}}
+    # les personnes qui n'exercent que hors du champ sont écartées avant celles sans commune, comme dans la figure de
+    # la fiche de profession (config.ETAPES_PARCOURS) : 3 237 psychologues sans commune, et non 3 251 (relecture du
+    # 17 décembre 2026)
+    vals["france"] = vals["avec_activite"] - int(r.get("hors_champ_seulement", 0) or 0)
     etapes = [e for e in ETAPES_PARCOURS if vals.get(e[0])]
     total = vals[etapes[0][0]]
     import textwrap
@@ -802,7 +802,8 @@ def parcours(agg, lab, prof):
         if prec is not None and prec > v:
             d = f"− {nombre(prec - v)} {raison}"
             if col == "dans_densites":
-                d += detail_non_rattaches(int(r["a_distance_seulement"]), int(r["sans_soins_seulement"]))
+                d = f"− {nombre(prec - v)} seulement des activités non rattachées à un territoire" + \
+                    detail_non_rattaches(int(r["a_distance_seulement"]), int(r["sans_soins_seulement"]))
         details.append(textwrap.wrap(d, int(632 / (fs_p * CHASSE))) if d else [])
         prec = v
     hauteurs = [36 + fs_p * 1.4 * max(1, len(d)) for d in details]
@@ -1133,7 +1134,7 @@ def _jeunes_cles(C) -> list[tuple[str, str, int]]:
     n = C["dep"]["sens"].value_counts()
     items = [("hausse", "en hausse, au-delà du hasard"), ("gris", "écart qui peut tenir au hasard"),
              ("baisse", "en baisse, au-delà du hasard"),
-             ("nd", f"non diffusé : moins de {GJ.SEUIL} jeunes en {GJ.A0}, ou effectif masqué")]
+             ("nd", f"non diffusé : moins de {GJ.SEUIL} jeunes en {GJ.A0}, ou effectif qui peut être inférieur à 5")]
     return [(k, t, int(n.get(k, 0))) for k, t in items if n.get(k, 0) or k == "baisse"]
 
 
@@ -1154,12 +1155,12 @@ def carte_jeunes(C, ref, avec_legende=True) -> str | None:
         r = dep.loc[code]
         couleurs[code] = JEUNES_TEINTES[r["sens"]]
         if r["sens"] == "nd":
-            pourquoi = ("effectif masqué par Santé publique France" if r["masque"]
+            pourquoi = (f"effectif de {a1} qui peut être inférieur à 5" if r["n0"] >= GJ.SEUIL
                         else f"moins de {GJ.SEUIL} jeunes hospitalisés en {GJ.A0}")
             infos[code] = f"{r['nom']} : non diffusé, {pourquoi}"
         else:
-            infos[code] = (f"{r['nom']} : {nombre(r['t0'])} pour 100 000 en {GJ.A0} ({nombre(r['n0'])} jeunes), "
-                           f"{nombre(r['t1'])} en {a1} ({nombre(r['n1'])}), évolution {GJ.signe(r['evol'])}"
+            infos[code] = (f"{r['nom']} : {nombre(r['t0'])} pour 100 000 en {GJ.A0} ({GJ.effectif_txt(r['n0'])} jeunes), "
+                           f"{nombre(r['t1'])} en {a1} ({GJ.effectif_txt(r['n1'])}), évolution {GJ.signe(r['evol'])}"
                            + ("" if r["sens"] != "gris" else ", écart qui peut tenir au hasard"))
 
     def leg(el, x, y, largeur):

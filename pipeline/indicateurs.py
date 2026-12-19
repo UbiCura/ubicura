@@ -14,9 +14,13 @@ from .lecture import EXPLICATIONS_CONTEXTE
 
 NIVEAUX = {"com": "communes", "epci": "intercommunalités", "dep": "départements", "reg": "régions"}
 # champs propres aux indicateurs des descripteurs de la voie légère (pipeline/sources/complements.py, version 2), transmis
-# tels quels au catalogue ; les autres indicateurs ne les portent pas (fiche en bandes, prévision, notation dans l'API)
+# tels quels au catalogue ; les autres indicateurs ne les portent pas (fiche en bandes, prévision, notation dans l'API).
+# « ensemble » (audit du 16 décembre 2026) : valeur de l'ensemble des territoires d'un niveau, calculée par le module
+# source quand il connaît le numérateur et le dénominateur de chaque territoire (rapport de leurs sommes), avec les
+# territoires qu'il laisse hors du calcul, {"dep": {"valeur": 50.8, "hors": ["976"]}} ; tout indicateur peut le porter,
+# il passe par cette liste jusqu'à site_data (export._site) et devient le repère « Ensemble des … » (affichage.py)
 CHAMPS_DESCRIPTEURS = ("domaine", "sens", "comparabilite", "denominateur", "incertitude", "annee", "registre", "etat",
-                       "derive_de", "date_source")
+                       "derive_de", "date_source", "ensemble")
 # règle d'agrégation écrite dans le descripteur, à la place de celle déduite de l'unité
 AGREGATION_DESCRIPTEUR = {"somme": ("somme", "effectif"), "moyenne": ("moyenne_ponderee_population", "taux"),
                           "non_agregeable": ("non_agregeable", "autre")}
@@ -25,7 +29,8 @@ AGREGATION_DESCRIPTEUR = {"somme": ("somme", "effectif"), "moyenne": ("moyenne_p
 # s'applique). Une moyenne pondérée par la population n'est exacte que pour un taux rapporté à toute la population, elle
 # est seulement approchée pour une part dont le dénominateur est une sous-population (actifs, ménages, 15 ans et plus).
 # Une médiane, un taux standardisé sur l'âge, une distance médiane, une densité ou un taux rapporté à une sous-population
-# que nous n'avons pas par territoire ne s'agrègent pas.
+# que nous n'avons pas par territoire ne s'agrègent pas. Le repère « Ensemble des … » d'un indicateur dont la source
+# donne le champ « ensemble » ne passe pas par cette règle : c'est le rapport des sommes (affichage.py).
 AGREGATION = [
     (r"standardis", "non_agregeable", "taux standardisé"),
     (r"^km$", "non_agregeable", "distance médiane"),
@@ -74,6 +79,8 @@ def liste(contexte: dict | None) -> list[dict]:
               | {k: d[k] for k in ("explication_courte", "explication_courte_niveaux") if d.get(k)}
               | ({k: d[k] for k in (*CHAMPS_DESCRIPTEURS, "agregation_explicite", "page_source") if k in d and d[k]}
                  if d.get("registre") else {})
+              # repère calculé par la source sur les vrais numérateurs et dénominateurs (audit du 16 décembre 2026)
+              | ({"ensemble": d["ensemble"]} if d.get("ensemble") else {})
               for d in (contexte or {}).get("indicateurs", [])]
     tout = base + vuln + autres
     # licence du registre (libellé affiché tiré du registre), règle d'agrégation, page de la source

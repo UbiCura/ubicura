@@ -25,8 +25,25 @@ from .typographie import insecables  # espaces insécables du français, comme l
 
 NOMS = {"reg": ("région", "régions"), "dep": ("département", "départements"), "epci": ("intercommunalité", "intercommunalités")}
 ORDRE = ("epci", "dep", "reg")
+# au-delà, les territoires hors du repère se disent par leur nombre, plus par leurs noms
+HORS_REPERE_NOMMES = 6
+# limite de Mayotte sous un taux de Santé publique France (config.DEPARTEMENTS_EXCLUS_CROISEMENTS)
+MAYOTTE_TAUX_SPF = "Mayotte est écartée des croisements entre départements."
 
 
+def phrase_repere_champ(T, ident: str, lv: str, hors_mayotte: str | None = None, public: bool = False) -> str:
+    """Phrase du repère qui dit quels territoires du niveau il compte : ceux que Affichage.hors_repere laisse hors du
+    repère, pas seulement Mayotte (audit du 16 décembre 2026 : « Mayotte comprise » pour le taux de pauvreté, sans valeur
+    en Guadeloupe, en Martinique et en Guyane). Mayotte seule garde sa raison (hors_mayotte) ; une longue liste se dit
+    par son nombre. La distance d'un public garde Mayotte hors champ, faute de recensement."""
+    noms = T.hors_repere(ident, lv)
+    if public and hors_mayotte and not noms:
+        noms = ["Mayotte"]
+    if len(noms) > HORS_REPERE_NOMMES:
+        return (f"Tous les territoires du niveau sont comptés, sauf {nombre(len(noms), 'entier')} {AF.NIV_PLURIEL[lv]} sans valeur "
+                "publiée pour cet indicateur.")
+    return AF.phrase_hors_repere(noms, (hors_mayotte or "") if noms == ["Mayotte"] else
+                                 "sans valeur publiée pour cet indicateur" if noms else "")
 
 
 def titre_indicateur(lab: str, u: str | None) -> str:
@@ -214,6 +231,11 @@ def construire(env, commun: dict, A: dict, sd: dict, dernier: Path, site: Path, 
         if None not in (v, lo, hi):
             intervalles[(l.get("niveau"), l.get("code"), l.get("indicateur"))] = (v, lo, hi)
     noms_reg = {u["c"]: u["nm"] for u in sd["niveaux"]["reg"]["units"]}
+    if config.PARTIE_PROFESSIONS:
+        from . import figures_professions as FP
+    from .lecture import pluriel
+    pluriels = {p["id"]: pluriel(p["libelle"]) for p in sd.get("professions", [])}
+    date_rpps_iso = AF.dates_sources(dernier).get("RPPS activité")
     for e in A["ind"]:
         if e.get("type") == "ctx":
             pass
@@ -255,16 +277,19 @@ def construire(env, commun: dict, A: dict, sd: dict, dernier: Path, site: Path, 
                                 "dont le régime d'assurance maladie n'est pas comparable"
                                 if "Assurance Maladie" in (e.get("src") or "") else "sans donnée pour cet indicateur")
         fin = par_niv[0]
+        phrase_champ = phrase_repere_champ(T, e["id"], fin["lv"], hors_mayotte, public)
         limites = []
         li = _limite(sd, ("prof:" + e["prof"]) if prof else e["id"])
         if li and (li.get("texte") or li.get("court")):
             limites.append(li.get("texte") or li.get("court"))
         if prof:
-            limites.append("Une densité de personnes ne dit ni le temps de travail, ni les délais de rendez-vous, ni le reste à charge.")
+            limites.append(AF.LIMITE_NATURE["prof"])
         # la limite de Mayotte (densités surestimées, croisements) n'a pas lieu d'être là où Mayotte n'a aucune valeur
         # (indicateurs de Santé publique France, audit du 13 novembre 2026)
         if mayotte.get("texte") and not public and not (hors_mayotte and code_m):
-            limites.append(mayotte["texte"])
+            # les taux de Santé publique France ne reposent pas sur la population du recensement de 2017 des densités :
+            # seule la phrase des croisements vaut pour eux (audit du 16 décembre 2026, D2)
+            limites.append(MAYOTTE_TAUX_SPF if config.ODISSE_SOURCE in (e.get("src") or "") else mayotte["texte"])
         c = ctx.get(e["id"], {})
         insec = insecable_nombres
         f = {"id": e["id"], "slug": slug(e["id"]), "lab": insec(e["lab"]), "u": insec(e.get("u")), "prof": prof,
@@ -272,7 +297,7 @@ def construire(env, commun: dict, A: dict, sd: dict, dernier: Path, site: Path, 
              "exp": e.get("exp") or "", "src": e.get("src") or "", "lic": e.get("lic") or "", "an": e.get("an") or "",
              "niveaux": [NOMS[lv][1] for lv in niveaux], "par_niv": par_niv, "fin": fin, "limites": limites,
              "agregation": c.get("agregation"), "fiche_source": c.get("fiche"), "grp": e.get("grp"), "g": g,
-             "nature_repere": nature, "hors_mayotte": hors_mayotte}
+             "nature_repere": nature, "hors_mayotte": hors_mayotte, "phrase_champ": phrase_champ, "temps": None}
         if prof:
             pid = e["prof"]
             f["n_fr"] = (sd["france"]["n"].get(pid) or [None] * 3)
@@ -283,11 +308,29 @@ def construire(env, commun: dict, A: dict, sd: dict, dernier: Path, site: Path, 
             for t in f["totaux"]:
                 t["dens"] = t["n"] / t["pop"] * fac if t["pop"] else None
             f["modes"] = [(nm, modes.get(f"prof:{pid}:{m}")) for m, nm in (("lib", "libéraux"), ("sal", "salariés"))]
+            # selon la source, l'année et le mode d'exercice (partie validée le 17 décembre 2026), toute
+            # profession que couvre une série de la DREES ; la figure du répertoire à l'activité rejoint les totaux, et
+            # la ligne des personnes rattachées à un territoire quitte leur tableau, la figure la montrant
+            v = (FP.donnees(dernier, pid, pluriels.get(pid, pid), date_rpps_iso, pluriels)
+                 if config.PARTIE_PROFESSIONS else None)
+            f["temps"] = dict(FP.blocs(v, A), nom=v["nom"]) if v else None
+            if f["temps"] and f["temps"]["c"]:
+                f["totaux"] = [t for t in f["totaux"] if t["fichier"] != "parcours_activites.csv"]
             k = conc.get((pid, "all"))
             if k and _num(k.get("ecart")) is not None:
-                f["drees"] = {"n": int(_num(k["drees"])), "annee": k["annee_drees"], "champ": k["champ_drees"],
+                # ADELI en capitales, aussi dans une version calculée avant la correction du 17 décembre 2026
+                f["drees"] = {"n": int(_num(k["drees"])), "annee": k["annee_drees"],
+                              "champ": str(k["champ_drees"]).replace("Adeli", "ADELI"),
+                              "champ_html": re.sub(r"\b1er ", "1<sup>er</sup> ", _html.escape(
+                                  str(k["champ_drees"]).replace("Adeli", "ADELI"), quote=False)),
                               "ecart": _num(k["ecart"]), "attendu": _num(k.get("ecart_a_l_attendu")), "source": k.get("source")}
             f["fichiers"] = [(f"effectifs_{lv}_all.csv", NOMS[lv][1]) for lv in niveaux] + [("parcours_activites.csv", "du nombre d'inscrits au nombre compté dans les densités")]
+            if f["temps"]:
+                f["fichiers"] += [("series_drees_professions.csv", "séries de la DREES par mode d'exercice"),
+                                  ("parcours_etapes.csv", "du répertoire aux densités, étape par étape"),
+                                  ("combinaisons_modes.csv", "combinaisons des modes d'exercice déclarés"),
+                                  ("part_liberale_dep.csv", "part de libéraux par département"),
+                                  ("references_publiees.csv", "chiffres publiés par d'autres, avec leur source")]
             f["croiser"] = f"croiser.html#x={e['id']}"
             f["atlas"] = f"atlas.html#?fam={'sm' if e.get('sm') else 'sante'}&prof={pid}"
         else:
@@ -317,6 +360,26 @@ def construire(env, commun: dict, A: dict, sd: dict, dernier: Path, site: Path, 
         a_ecrire.append(f)
         # suffixe retiré, jamais remplacé : « prof:allergologue:all » devenait « profergologue » (8 novembre 2026)
         index[e["id"].removesuffix(":all")] = f["slug"]
+    # les autres comptes d'une profession (en établissement psychiatrique selon le RPPS, temps plein de la SAE) : la
+    # fiche de la profession les nomme sous sa figure des sources, et chacun renvoie à elle (17 décembre 2026)
+    par_id = {f["id"]: f for f in a_ecrire}
+    for f in a_ecrire:
+        if not (f["prof"] and f["temps"]):
+            continue
+        pid, nom = f["id"].split(":")[1], f["temps"]["nom"]
+        f["nom_pluriel"] = nom
+        f["autres_comptes"] = []
+        for ident, quoi_nom, quoi in (
+                (f"prof:esm_{pid}:all", f"{nom} en établissement psychiatrique",
+                 "salariés d'un établissement psychiatrique ou médico-psychologique, selon le RPPS"),
+                (f"sae_etp_{pid}s", f"{nom} en psychiatrie hospitalière, en équivalents temps plein",
+                 "temps de travail des salariés déclaré par les établissements à la SAE, et non des personnes")):
+            o = par_id.get(ident)
+            if o is None:
+                continue
+            f["autres_comptes"].append({"page": f"{o['slug']}.html", "nom": quoi_nom, "quoi": quoi,
+                                        "n": (o.get("n_fr") or [None] * 3)[2] if o["prof"] else None})
+            o["renvoi_temps"] = {"page": f"{f['slug']}.html#t-temps", "nom": nom}
     # les voisins se tirent du catalogue, qui ne connaît les pages qu'une fois toutes nommées
     from .page_indicateurs import donnees as catalogue_pages
     from .voisins import voisins

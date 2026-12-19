@@ -101,6 +101,8 @@ def feminisation(act: pd.DataFrame, loc: pd.DataFrame) -> pd.DataFrame | None:
     modes et par mode (point 11)."""
     if "femme" not in act or act["femme"].isna().all():
         return None
+    if "hors_champ" in act:   # France sans les collectivités hors du référentiel, comme l'effectif (rpps.hors_champ)
+        act = act[~act["hors_champ"].fillna(False).astype(bool)]
     out = []
     for niv, df in [("FR", act.assign(code="FR")), ("dep", loc.assign(code=loc["dep"]))]:
         d = df.dropna(subset=["femme"])
@@ -192,7 +194,8 @@ def categories_activites(act: pd.DataFrame) -> pd.Series:
 
 def parcours(act, cat, loc) -> pd.DataFrame:
     """Personnes distinctes à chaque étape, de l'activité déclarée au répertoire à la densité d'un territoire.
-    avec_activite, au moins une activité déclarée (effectif national). sans_lieu, aucune activité avec une commune
+    avec_activite, au moins une activité déclarée (l'effectif national, plus hors_champ_seulement, les personnes qui
+    n'exercent que dans une collectivité d'outre-mer hors du référentiel, comptées sans lieu). sans_lieu, aucune activité avec une commune
     d'exercice (remplacements, exercice sans site fixe), comptées au national seulement. avec_lieu, au moins une
     activité localisée. Parmi les personnes dont aucune activité localisée n'entre dans les densités,
     a_distance_seulement, au moins une activité de téléconsultation (soins à distance déclarés au siège de la
@@ -209,12 +212,17 @@ def parcours(act, cat, loc) -> pd.DataFrame:
     ss = ss[[(p, i) not in dans for p, i in zip(ss["prof"], ss["id"])]]
     # une personne écartée qui a au moins une activité de téléconsultation relève des soins à distance
     pers = ss.groupby(["prof", "id"])["tele"].any()
+    # personnes qui n'exercent que dans une collectivité d'outre-mer hors du référentiel : comptées sans lieu, écartées
+    # de l'effectif national (rpps.hors_champ, audit du 16 décembre 2026), nommées à part (relecture du 17 décembre)
+    hc = a["hors_champ"].fillna(False).astype(bool) if "hors_champ" in a else pd.Series(False, index=a.index)
+    seul_hc = a.assign(hc=hc).groupby(["prof", "id"])["hc"].all()
     t = pd.DataFrame({
         "avec_activite": a.groupby("prof")["id"].nunique(),
         "avec_lieu": a[a["lieu"]].groupby("prof")["id"].nunique(),
         "dans_densites": l.groupby("prof")["id"].nunique(),
         "a_distance_seulement": pers[pers].groupby(level="prof").size(),
         "sans_soins_seulement": pers[~pers].groupby(level="prof").size(),
+        "hors_champ_seulement": seul_hc[seul_hc].groupby(level="prof").size(),
     }).fillna(0).astype(int)
     t = t[t["avec_activite"] > 0]
     t.insert(1, "sans_lieu", t["avec_activite"] - t["avec_lieu"])
@@ -305,7 +313,18 @@ def agreger(act: pd.DataFrame, ref, finess: pd.DataFrame | None, lieux_res=None)
     t = _compter(loc.assign(piece=loc["dep"] + "_" + loc["epci"]), ["piece", "prof"]).rename(columns={"piece": "code"})
     t["prof"] = t["prof"].astype(str)
     eff["piece"] = t
-    nat = _compter(act.assign(_fr="FR"), ["_fr", "prof"]).drop(columns="_fr")
+    # la France des effectifs a le champ de sa population : sans les activités des collectivités d'outre-mer que le
+    # référentiel ne garde pas (Saint-Pierre-et-Miquelon, Saint-Barthélemy, Saint-Martin, Pacifique, rpps.hors_champ, audit du 16
+    # décembre 2026) ; les personnes sans commune connue restent comptées une fois
+    hc = (act["hors_champ"].fillna(False).astype(bool) if "hors_champ" in act
+          else pd.Series(False, index=act.index))
+    JOURNAL.controle("Effectif de la France, activités des collectivités d'outre-mer hors du référentiel écartées "
+                     "(Saint-Pierre-et-Miquelon, Saint-Barthélemy, Saint-Martin, collectivités du Pacifique et TAAF)",
+                     f"{int(hc.sum())} activités, {act.loc[hc, 'id'].nunique()} personnes, dont "
+                     f"{act.loc[hc & ~act['id'].isin(set(act.loc[~hc, 'id'])), 'id'].nunique()} sans autre activité"
+                     if "hors_champ" in act else "colonne absente des activités en cache, rien d'écarté")
+    act_fr = act[~hc]
+    nat = _compter(act_fr.assign(_fr="FR"), ["_fr", "prof"]).drop(columns="_fr")
     nat["prof"] = nat["prof"].astype(str)
 
     # contrôle : la somme des effectifs départementaux tous modes doit être >= au national localisé
@@ -319,7 +338,7 @@ def agreger(act: pd.DataFrame, ref, finess: pd.DataFrame | None, lieux_res=None)
     sect = []
     # par intercommunalité, seulement les principales professions (pour « qui porte l'offre »)
     princ = loc[loc["prof"].astype(str).isin(config.PROFESSIONS_PRINCIPALES)]
-    for niv, df in [("FR", act.assign(code="FR")), ("dep", loc.assign(code=loc["dep"])),
+    for niv, df in [("FR", act_fr.assign(code="FR")), ("dep", loc.assign(code=loc["dep"])),
                     ("epci", princ.assign(code=princ["epci"]))]:
         s = (df[["code", "prof", "secteur", "id"]].drop_duplicates()
              .groupby(["code", "prof", "secteur"], observed=True).size().rename("n").reset_index())

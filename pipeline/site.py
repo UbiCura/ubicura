@@ -577,6 +577,13 @@ def navigateur() -> str | None:
     return None
 
 
+def commande_navigateur(exe: str, *options: str) -> list[str]:
+    """Commande du navigateur sans fenêtre. Depuis la version 159, Edge se relance par une couche de compatibilité et
+    rend la main avant d'avoir écrit le PDF, la capture ou la page lue : aucun rapport ne s'imprimait plus et la page lue
+    restait vide (16 décembre 2026). L'option qui empêche cette relance est ignorée par Chrome et Chromium."""
+    return [exe, "--edge-skip-compat-layer-relaunch", "--headless=new", "--disable-gpu", *options]
+
+
 def proteger_pdf(pdf: Path, titre: str, sujet: str, doi: str | None = None) -> None:
     """Métadonnées (titre, auteur, sujet, DOI) et verrouillage de la modification. L'impression et la copie de texte
     restent permises, pour citer et pour les lecteurs d'écran. Aucun mot de passe n'est demandé à l'ouverture. Ce
@@ -869,9 +876,9 @@ def imprimer_pdf(html: Path, pdf: Path, exe: str) -> bool:
     reçoit la commande et ne produit aucun fichier (constaté le 8 octobre 2026, aucun PDF depuis le 4 octobre)."""
     import tempfile
     profil = tempfile.mkdtemp(prefix="profil_pdf_")
-    cmd = [exe, "--headless=new", "--disable-gpu", f"--user-data-dir={profil}", "--no-first-run",
-           "--no-pdf-header-footer", "--print-to-pdf-no-header", "--virtual-time-budget=8000",
-           f"--print-to-pdf={pdf}", html.resolve().as_uri()]
+    cmd = commande_navigateur(exe, f"--user-data-dir={profil}", "--no-first-run", "--no-pdf-header-footer",
+                              "--print-to-pdf-no-header", "--virtual-time-budget=8000", f"--print-to-pdf={pdf}",
+                              html.resolve().as_uri())
     try:
         subprocess.run(cmd, capture_output=True, timeout=180, check=False)
     except Exception as e:  # noqa: BLE001
@@ -1104,6 +1111,19 @@ def archive_donnees(dossier: Path, cible: Path, archivee: bool | None = None) ->
     return cible
 
 
+def archive_figures_revue(dossier: Path, cible: Path) -> Path | None:
+    """Archive des figures au format d'une revue (figures_revue/ de la version, pipeline/figures_professions.py), sans
+    leurs variantes anonymes, gardées pour une soumission en double aveugle. None sans figure."""
+    import zipfile
+    fichiers = sorted(f for f in (dossier / "figures_revue").glob("*") if f.is_file() and "_anonyme" not in f.name)
+    if not fichiers:
+        return None
+    with zipfile.ZipFile(cible, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+        for f in fichiers:
+            z.write(f, f.name)
+    return cible
+
+
 def html_autonome(iso: str, cle: str, cible: Path, archivee: bool = True) -> Path:
     """Rapport national en un seul fichier HTML qui s'ouvre sans connexion, feuille de style, polices et figures
     intégrées, pour le dépôt sur Zenodo. Les liens de navigation renvoient vers le site. Les données des figures sont
@@ -1149,9 +1169,26 @@ def fichiers_zenodo(iso: str, cible: Path) -> dict[str, list[Path]]:
     cible.mkdir(parents=True, exist_ok=True)
     env = _environnement()
     commun = _commun(d, json.loads((d / "site_data.json").read_text(encoding="utf-8")))
-    from . import dictionnaire
+    from . import dictionnaire, etendue
+    # la liste des indicateurs refaite depuis le catalogue publié : une version corrigée refait le dossier d'une version
+    # déjà publiée, que la construction du site ne touche plus (version_figee), et l'archive garderait l'ancienne liste
+    # (16 décembre 2026)
+    cat = etendue.catalogue(SITE, json.loads((d / "site_data.json").read_text(encoding="utf-8")), d)
+    if cat is None:
+        raise RuntimeError("site non construit : la liste des indicateurs de l'archive ne peut pas être écrite")
+    preparer_liste(d, cat)
     dictionnaire.completer(d)   # aucun fichier de l'archive sans sa description
     sortie = {"donnees": [archive_donnees(d, cible / f"donnees_{iso}.zip", archivee=True)]}
+    # figures au format d'une revue, déposées avec les données (17 décembre 2026) : écrites ici si la version ne les a
+    # pas encore (outils/figures_revue.py les écrit aussi à la demande)
+    revue = None
+    if config.PARTIE_PROFESSIONS:
+        from . import figures_professions
+        if not any((d / "figures_revue").glob("*.pdf")):
+            figures_professions.ecrire_revue(d, exe=exe)
+        revue = archive_figures_revue(d, cible / f"figures_revue_{iso}.zip")
+    if revue:
+        sortie["donnees"].append(revue)
     for cle, (_fichier, titre) in RAPPORTS.items():
         autre = "sante" if cle == "sante-mentale" else "sante-mentale"
         ctx = dict(commun, date_longue=date_longue(iso), racine="../../", page="rapports",
@@ -1485,6 +1522,13 @@ def construire_methode(env, commun, dernier, site_data, ddir, pages, fiches_sour
         fichiers.append({"nom": f.name + (" (archive zip)" if cible.suffix == ".zip" else ""),
                          "lien": f"donnees/{dernier.name}/{cible.name}", "description": desc,
                          "taille": taille_fichier(cible.stat().st_size)})
+    # figures au format d'une revue (pipeline/figures_professions.py), sans leurs variantes anonymes, à côté des données
+    revue = [f for f in sorted((dernier / "figures_revue").glob("*")) if f.is_file() and "_anonyme" not in f.name
+             and config.PARTIE_PROFESSIONS]
+    if revue:
+        (ddir / "figures_revue").mkdir(exist_ok=True)
+        for f in revue:
+            shutil.copy(f, ddir / "figures_revue" / f.name)
     # version figée : la liste est écrite sur le site seulement
     if cat_publie is not None and not (ddir / etendue.LISTE).exists():
         liste = etendue.ecrire_liste(cat_publie, ddir)
@@ -1572,7 +1616,7 @@ def construire_methode(env, commun, dernier, site_data, ddir, pages, fiches_sour
         titre_page = "Méthode, données et limites" if cle == "entree" else titre_v
         (SITE / fichier).write_text(env.get_template("methode.html").render(
             dict(ctx, titre=titre_page), vue=cle, pages_methode=pages_methode, titre_page=titre_page,
-            chapeau_page=chapeaux[cle], **contenu), encoding="utf-8")
+            chapeau_page=chapeaux[cle], partie_professions=config.PARTIE_PROFESSIONS, **contenu), encoding="utf-8")
         pages.append(SITE / fichier)
         # espaces insécables du français, comme les autres pages (contre-relecture du 10 novembre 2026)
         from .typographie import insecables
@@ -2178,7 +2222,7 @@ def _lieux_methode(dossier):
     refs = [{"libelle": r.get("objet", ""), "nous": nb(r["lieux"]), "pub": nb(r["reference"]),
              "date": r["date_reference"], "ecart": pc(r["ecart"], True), "source": r["source"], "adresse": r["adresse"]}
             for r in lire(fr)] if fr.exists() else []
-    # CMP confrontés à la SAE par région (les CMP d'un établissement sont rangés au département de son siège)
+    # CMP confrontés à la SAE par région (les CMP d'un établissement sont rangés au département de son activité)
     sae, fs = [], dossier / "concordance_cmp_sae.csv"
     if fs.exists():
         rows = lire(fs)

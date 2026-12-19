@@ -211,6 +211,11 @@ def donnees(sd: dict, dernier: Path, fond: Path, registre: Path, version: str, d
                     x[j] = AF.arrondi(S.v[k], S.genre)
             if x:
                 pub["x"] = x
+            # moitié centrale des territoires du niveau, les quartiles de la réglette des fiches et des pages d'indicateur
+            # (affichage.echelle), écrits par les tuiles de Croiser (maquette validée le 16 décembre 2026)
+            ech = T.echelle(e["id"], lv)
+            if ech:
+                pub["qt"] = [AF.nombre(ech["q1"], S.genre), AF.nombre(ech["q3"], S.genre)]
             aff["lv"][lv][e["id"]] = pub
             if e.get("type") == "ctx" or e.get("mode") == "all":
                 rg = _reglette(T, S, e["id"], lv, sd["niveaux"][lv]["units"][g[0]]["c"])

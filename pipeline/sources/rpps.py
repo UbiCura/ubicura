@@ -266,6 +266,15 @@ def _rs_nommee_dans_dep(rs: pd.Series, com: pd.Series, noms_dep: dict) -> pd.Ser
     return pd.Series([(r, d) in oui for r, d in zip(paires["rs"], paires["dep"])], index=rs.index)
 
 
+def hors_champ(code_commune: pd.Series) -> pd.Series:
+    """Vrai pour une activité déclarée dans une collectivité d'outre-mer que le référentiel ne garde pas
+    (Saint-Pierre-et-Miquelon 975, Saint-Barthélemy 977, Saint-Martin 978, collectivités du Pacifique 98x), d'après le
+    code commune saisi : la commune y reste vide après ref.resoudre, et la population de la France ne les compte pas
+    (audit du 16 décembre 2026)."""
+    c = code_commune.fillna("").astype(str).str.strip()
+    return (c.str.match(r"^9[78]\d") & ~c.str[:3].isin(config.DEPS_DROM)).astype(bool)
+
+
 def lire_activites(fichiers: dict, ref) -> tuple[pd.DataFrame, pd.DataFrame]:
     chemin = fichiers["activite"]
     META_LUE.clear()
@@ -319,6 +328,7 @@ def lire_activites(fichiers: dict, ref) -> tuple[pd.DataFrame, pd.DataFrame]:
             # civilité déclarée (Madame, Monsieur), seule approximation du sexe dans l'extraction publique
             "femme": ch[C["civ"]].map(norm).map({"mme": True, "mlle": True, "m": False}) if C["civ"] else None,
             "com": ref.resoudre(ch[C["com"]], ch[C["cp"]] if C["cp"] else pd.Series("", index=ch.index)),
+            "hors_champ": hors_champ(ch[C["com"]]),
             "rs_nomme": (_rs_nomme(ch[C["rs"]], ch[C["nom"]]) if C["rs"] and C["nom"]
                          else pd.Series(False, index=ch.index)),
         })

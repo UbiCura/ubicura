@@ -2,8 +2,8 @@
 (Licence Ouverte).
 
 Le jeu data.gouv (config.ALD_DATAGOUV) publie chaque année un classeur par département, tableau VII (effectifs arrondis
-à la dizaine, « <10 » sous le seuil) et tableau VIII (taux standardisé sur l'âge pour 100 000 personnes protégées du
-régime général), pour les 30 affections de la liste. Le classeur le plus récent est choisi par son titre. Les 30
+à la dizaine, « <10 » sous le seuil) et tableau VIII (taux standardisé sur l'âge et le sexe pour 100 000 personnes
+protégées du régime général), pour les 30 affections de la liste. Le classeur le plus récent est choisi par son titre. Les 30
 affections sont gardées dans la table, seules celles de config.ALD_INDICATEURS deviennent des indicateurs de contexte.
 Une ALD mesure une maladie reconnue et le recours aux soins, pas le besoin (voir config.LIMITES["ald"])."""
 from __future__ import annotations
@@ -19,8 +19,10 @@ from ..util import JOURNAL, choisir_ressource, lire_meta, norm, ressources_datag
 SOURCE = "Assurance Maladie, affections de longue durée"
 DEST = config.BRUT / "ald_departements.xls"
 PAGE = "https://www.data.gouv.fr/datasets/beneficiaires-du-dispositif-des-affections-de-longue-duree-ald"
-# taux standardisé sur l'âge, rapporté aux personnes protégées du régime général (tableau VIII de l'Assurance Maladie)
-UNITE = "pour 100 000 personnes du régime général, standardisé sur l'âge"
+# taux standardisé sur l'âge et le sexe, rapporté aux personnes protégées du régime général (tableau VIII de l'Assurance
+# Maladie, note du classeur : « standardisation sur la structure d'âge et de sexe de la population protégée du RNIAM »,
+# relue le 16 décembre 2026 ; audit du 16 décembre 2026, D12)
+UNITE = "pour 100 000 personnes du régime général, standardisé sur l'âge et le sexe"
 
 
 def _tableau(feuille: pd.DataFrame) -> pd.DataFrame:
@@ -95,8 +97,8 @@ def charger(hors_ligne=False, rafraichir=False):
         # 26 novembre 2026, audit du 27 novembre 2026, test_unites_population_nommee)
         defs.append({"id": iid, "libelle": f"{lab} (ALD {num})", "unite": UNITE,
                      "explication": (f"Personnes en affection de longue durée n° {num} ({noms.get(num, lab)}) pour "
-                                     f"100 000 personnes protégées du régime général, taux standardisé sur l'âge pour "
-                                     f"comparer des départements jeunes et âgés. Année {annee}."),
+                                     f"100 000 personnes protégées du régime général, taux standardisé sur l'âge et le "
+                                     f"sexe pour comparer des départements jeunes et âgés. Année {annee}."),
                      "source": SOURCE, "famille": fam, "licence": "Licence Ouverte 1.0", "niveau_origine": "dep",
                      "annee": annee, "groupe": None if fam == config.SANTE_MENTALE else config.GROUPE_ALD})
     n_dep = table["code"].nunique()

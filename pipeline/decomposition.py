@@ -1,6 +1,6 @@
 """« Effectifs ou population : d'où vient l'évolution de la densité », fenêtre d'Explorer (maquette validée le
 12 décembre 2026, « Oui je trouve ça bien » pour le nuage, « oui j'aime bien la courbe » pour la courbe,
-prototypes/evolution_densite_2026-12-12/ ; audit docs/audit_figures_inedites_2026-12-10.md, proposition 1.3).
+prototypes/evolution_densite_2026-12-12/ ; audit docs/archives/audits/audit_figures_inedites_2026-12-10.md, proposition 1.3).
 
 Nuage des départements, évolution des habitants en abscisse et des professionnels en ordonnée, échelles logarithmiques,
 diagonale d'égale densité, zone ombrée des professionnels en hausse moins vite que les habitants ; règle « en baisse » du

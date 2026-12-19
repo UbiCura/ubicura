@@ -110,6 +110,12 @@ def _comment_lire(*phrases, titre: str = "Comment lire."):
     return L + (["**À savoir.** " + " ".join(savoir), ""] if savoir else [])
 
 
+def cle_alphabetique(s: pd.Series) -> pd.Series:
+    """Clé de tri des noms par ordre alphabétique, sans accents ni casse : « Alpes-de-Haute-Provence » avant
+    « Alpes-Maritimes » (la clé sur la seule forme NFD rangeait les majuscules d'abord, audit du 16 décembre 2026)."""
+    return s.str.normalize("NFKD").str.encode("ascii", "ignore").str.decode("ascii").str.lower()
+
+
 def _plus_loin(lignes):
     corps = []
     for l in [x for x in lignes if x]:
@@ -163,8 +169,12 @@ def _cle_evolution(C, prof):
         return None
     fr = ev[(ev["niveau"] == "FR") & (ev["prof"] == prof)].iloc[0]
     v = float(fr["evolution_densite"])
+    # le champ de la série de la DREES reste écrit (« y compris psychiatres de l'enfant ») : la tuile voisine des
+    # psychiatres les exclut (audit du 16 décembre 2026, D5)
+    nom_, _, champ = fr["libelle"].partition(", ")
     return ((("+" if v > 0 else "") + pct(v).replace("-", "−")),
-            f"{fr['libelle'].split(',')[0].lower()} {C.unite(prof)}, de {int(fr['annee_debut'])} à {int(fr['annee_fin'])}")
+            f"{nom_.lower()} {C.unite(prof)}" + (f", {champ}" if champ else "")
+            + f", de {int(fr['annee_debut'])} à {int(fr['annee_fin'])}")
 
 
 def _cle_gini(C, p):
@@ -519,19 +529,29 @@ def _parcours(C: Contexte, famille):
     ins = q.get("inscrits")
     ins = None if ins is None or pd.isna(ins) else int(ins)
     pl = pluriel(C.lab[p0])
+    # les étapes de la figure (config.ETAPES_PARCOURS) : les personnes qui n'exercent que hors du champ sont écartées
+    # avant celles sans commune, et l'effectif national est l'étape « en métropole ou dans les DROM » (relecture du
+    # 17 décembre 2026, la phrase disait 3 251 sans lieu fixe quand la figure en montre 3 237)
+    hc = int(q.get("hors_champ_seulement", 0) or 0)
+    france = int(q["avec_activite"]) - hc
     debut = (f"Sur {nombre(ins)} {pl} inscrits au répertoire, {nombre(q['avec_activite'])} déclarent une activité"
              if ins else f"Sur {nombre(q['avec_activite'])} {pl} qui déclarent une activité")
     dist, sans = int(q["a_distance_seulement"]), int(q["sans_soins_seulement"])
     # des phrases simples, une par groupe écarté (audit de contrôle du 30 octobre 2026, F9)
-    phrases = [debut + f", {nombre(q['avec_lieu'])} ont au moins un lieu d'exercice et {nombre(q['dans_densites'])} sont "
-               f"comptés dans les densités des territoires.",
-               f"{nombre(q['sans_lieu'])} n'ont aucun lieu fixe (remplacements, exercice sans site)."]
+    phrases = [debut + (f", dont {nombre(france)} en métropole ou dans les DROM" if hc else "")
+               + f". {nombre(q['avec_lieu'])} ont au moins une activité dans une commune et {nombre(q['dans_densites'])} "
+               "sont comptés dans les densités des territoires."]
+    if hc:
+        phrases.append(f"{nombre(hc)} n'exerce{'nt' if hc > 1 else ''} que dans une collectivité d'outre-mer hors du "
+                       "champ du site (Saint-Pierre-et-Miquelon, Saint-Barthélemy, Saint-Martin, Pacifique).")
+    phrases.append(f"{nombre(france - int(q['avec_lieu']))} n'ont aucune commune d'exercice (remplacements, exercice "
+                   "sans site fixe, commune non reconnue).")
     if dist:
         phrases.append(f"{nombre(dist)} n'exerce{'nt' if dist > 1 else ''} qu'en téléconsultation. Ces soins à distance "
                        "sont déclarés au siège de la société et ne sont pas rattachés au territoire des patients.")
     if sans:
         phrases.append(f"{nombre(sans)} n'exerce{'nt' if sans > 1 else ''} qu'à des activités sans soins à la population.")
-    phrases.append("Tous restent dans l'effectif national.")
+    phrases.append(f"L'effectif national compte les {nombre(france)} {pl} qui exercent en métropole ou dans les DROM.")
     return ["#### Du répertoire aux densités", "",
             " ".join(phrases), "", *graphique(f"parcours_{'sm' if famille == SM else 'sante'}"),
             *_comment_lire("Chaque barre compte des personnes, une seule fois. Le pointillé montre ce qui est écarté à "
@@ -862,10 +882,13 @@ def _besoins_spf(C: Contexte, insee):
     baro = [l["libelle"] for l in lignes if "Baromètre" in l["source"]]
     L = ["#### Suicide, gestes auto-infligés et santé déclarée", "",
          f"En {s['annee']}, à structure d'âge égale, le taux de décès par suicide va de {nombre(s['vmin'], 1)} à "
-         f"{nombre(s['vmax'], 1)} pour 100 000 habitants selon les départements, avec une médiane de "
+         f"{nombre(s['vmax'], 1)} pour 100 000 habitants selon les départements, hors Mayotte, avec une médiane de "
          f"{nombre(s['mediane'], 1)}.", "",
          _tableau(T, ["libelle", "unite", "annee", "niveau", "mediane", "min", "max", "source"],
-                  ["Indicateur", "Unité", "Année", "Comparaison entre", "Médiane", "Le plus bas", "Le plus haut", "Source"],
+                  # Mayotte écartée des extrêmes, dite dans l'en-tête : les pages, qui la comptent, ne contredisent
+                  # plus le rapport (audit du 16 décembre 2026, D2)
+                  ["Indicateur", "Unité", "Année", "Comparaison entre", "Médiane", "Le plus bas, hors Mayotte",
+                   "Le plus haut, hors Mayotte", "Source"],
                   {"mediane": lambda v: nombre(v, 1)}), ""]
     L += _comment_lire(
         "Le nombre de personnes soignées pour un trouble psychique peut dépendre en partie du nombre de soignants. Là où ils "
@@ -1546,8 +1569,8 @@ def _age(C: Contexte, famille):
 def _manques_sae_phrase(C: Contexte, L: dict, x: pd.DataFrame) -> str:
     """Limite écrite à côté du tableau des distances : départements où FINESS et le ROR inscrivent moins de la moitié
     des structures que les hôpitaux déclarent à la SAE (lieux.manques_sae). Leur distance et leur nombre pour 100 000 ne
-    sont pas publiés, et les distances nationales du tableau les comptent (relecture du 17 novembre 2026, Puy-de-Dôme
-    et Haut-Rhin pour les CMP pour adultes, limite écrite seulement dans les contrôles)."""
+    sont pas publiés, et la distance de la France du tableau est calculée sans eux pour ce type (lieux.masquer_manques,
+    audit du 16 décembre 2026 ; relecture du 17 novembre 2026, Puy-de-Dôme et Haut-Rhin pour les CMP pour adultes)."""
     m = L.get("manques_sae")
     if not isinstance(m, pd.DataFrame) or m.empty:
         return ""
@@ -1563,8 +1586,8 @@ def _manques_sae_phrase(C: Contexte, L: dict, x: pd.DataFrame) -> str:
     n = m["code"].nunique()
     return (f"Dans {n} {'département' if n == 1 else 'départements'}, FINESS et le ROR inscrivent moins de la moitié des "
             f"structures que les hôpitaux déclarent à la SAE pour un type ({' ; '.join(parts)}). La distance et le nombre "
-            "pour 100 000 habitants n'y sont pas publiés pour ce type, et les distances de ce tableau, qui les comptent, "
-            "peuvent y être un peu surestimées.")
+            "pour 100 000 habitants n'y sont pas publiés pour ce type, et la distance de la France, dans ce tableau, est "
+            "calculée sans eux pour ce type.")
 
 
 def _lieux(C: Contexte, famille):
@@ -1757,14 +1780,16 @@ def _gestes_jeunes(C):
             return "non mesurée, taux très bas, voir sous le tableau"
         if r["sens"] != "nd":
             return sens[r["sens"]]
-        return "non mesurée, effectif masqué" if r["masque"] else f"non mesurée, moins de {GJ.SEUIL} jeunes en {GJ.A0}"
+        return (f"non mesurée, effectif de {a1} qui peut être inférieur à 5" if r["n0"] >= GJ.SEUIL
+                else f"non mesurée, moins de {GJ.SEUIL} jeunes en {GJ.A0}")
 
     def valeur(n, t):
-        return "masqué" if GJ.cinq(pd.Series([n])).iloc[0] else nombre(t, 1)
+        # la règle unique des taux de Santé publique France (odisse.effectif_petit), la même que les pages
+        return "non publié, moins de 5 possible" if GJ.petit(pd.Series([n])).iloc[0] else nombre(t, 1)
 
-    d = dep.sort_values("nom", key=lambda s: s.str.normalize("NFD"))
+    d = dep.sort_values("nom", key=cle_alphabetique)
     d = pd.DataFrame({"nom": d["nom"],
-                      "v0": [nombre(r.t0, 1) if r.sens != "nd" else (valeur(r.n0, r.t0) if r.n0 >= GJ.SEUIL or valeur(r.n0, r.t0) == "masqué"
+                      "v0": [nombre(r.t0, 1) if r.sens != "nd" else (valeur(r.n0, r.t0) if r.n0 >= GJ.SEUIL or GJ.petit(pd.Series([r.n0])).iloc[0]
                                                                      else f"moins de {GJ.SEUIL} jeunes")
                              for r in d.itertuples()],
                       "v1": [valeur(r.n1, r.t1) for r in d.itertuples()],
@@ -1781,7 +1806,7 @@ def _gestes_jeunes(C):
             "les maisons des adolescents n’en font pas partie, leur recensement étant incomplet. Mayotte n’est pas "
             "comprise dans les croisements entre départements. Avec la densité de population seule, la corrélation est "
             f"de {GJ.rho_txt(J['rho_dens'][0])}.")
-    if len(may) and pd.notna(may["t1"].iloc[0]) and not GJ.cinq(may["n1"]).iloc[0]:
+    if len(may) and pd.notna(may["t1"].iloc[0]) and not GJ.petit(may["n1"]).iloc[0]:
         note += (f" À Mayotte, le taux de {a1} repose sur {nombre(may['n1'].iloc[0])} jeunes hospitalisés, très en dessous "
                  "des autres départements ; la source n’en donne pas la raison, la population de Mayotte est estimée "
                  "(voir ses limites) et son évolution n’est pas mesurée.")
@@ -1826,14 +1851,14 @@ def _complements_cmp(C, L):
             a = fr.loc["adultes"]
             da = dep[dep["public"] == "adultes"]["patients_par_cmp"].dropna()
             tete.append(f"D'après la statistique annuelle des établissements de santé, un CMP pour adultes déclaré "
-                        f"correspond en moyenne à {nombre(round(a['patients_par_cmp'], -1))} patients suivis en "
-                        f"ambulatoire dans l'année et à {f1(a['etp_psychiatres_par_cmp'])} "
+                        f"correspond en moyenne à {nombre(round(a['patients_par_cmp'], -1))} patients suivis seulement "
+                        f"en ambulatoire dans l'année, sans prise en charge à temps complet ni à temps partiel, et à {f1(a['etp_psychiatres_par_cmp'])} "
                         f"{'psychiatre' if a['etp_psychiatres_par_cmp'] < 2 else 'psychiatres'} en temps plein, "
                         f"de {nombre(round(da.quantile(.1), -1))} à {nombre(round(da.quantile(.9), -1))} patients selon "
                         f"les départements (un sur dix en dessous, un sur dix au-dessus).")
         if "enfants" in fr.index:
             e = fr.loc["enfants"]
-            tete.append(f"Pour un CMP pour enfants, {nombre(round(e['patients_par_cmp'], -1))} patients et "
+            tete.append(f"Pour un CMP pour enfants, {nombre(round(e['patients_par_cmp'], -1))} patients suivis seulement en ambulatoire et "
                         f"{f1(e['etp_psychiatres_par_cmp'])} {'psychiatre' if e['etp_psychiatres_par_cmp'] < 2 else 'psychiatres'} "
                         f"en temps plein.")
     if isinstance(ze, pd.DataFrame) and len(ze):
@@ -1906,11 +1931,14 @@ def _complements_cmp(C, L):
     L_ += _comment_lire(
         "Le double éloignement réunit deux constats sur les mêmes habitants, aucun psychiatre ne déclare exercer dans leur "
         "intercommunalité et la structure la plus proche est à plus de 20 km à vol d'oiseau du centre de leur commune. La "
-        "charge par CMP rapporte aux CMP déclarés à la SAE les patients suivis en ambulatoire et les psychiatres salariés "
-        "que les mêmes établissements déclarent, une seule source pour les deux.",
+        "charge par CMP rapporte aux CMP déclarés à la SAE les patients suivis seulement en ambulatoire et les psychiatres "
+        "salariés que les mêmes établissements déclarent, une seule source pour les deux, sur les seuls établissements "
+        "qui déclarent à la fois des CMP et cette file active.",
         limites.A_SAVOIR + "Un psychiatre peut consulter dans une intercommunalité sans y être déclaré, et un CMP peut tenir "
-        "des permanences plus près. La file active ambulatoire de la SAE compte aussi les patients vus hors CMP (CATTP, "
-        "consultations, liaison), et la SAE range les CMP d'un établissement dans le département de son siège. Ces "
+        "des permanences plus près. La file active ambulatoire de la SAE ne compte que les patients qui n'ont eu dans "
+        "l'année aucune prise en charge à temps complet (hospitalisation, accueil familial, appartement, postcure, "
+        "centre de crise) ni à temps partiel (hôpital de jour ou de nuit, atelier thérapeutique) ; elle compte aussi ceux vus hors CMP (CATTP, "
+        "consultations, liaison), et la SAE range les CMP d'un établissement dans le département de son activité. Ces "
         "repères ne disent ni le délai d'attente ni le besoin." + _sans_cmp(L, C.ref.deps.set_index("code")["nom"]),
         "Détail dans double_eloignement.csv et charge_cmp_sae.csv.")
     if loin:
@@ -2030,7 +2058,7 @@ def _phrase_sae(L, famille):
     return [f"Les CMP recensés ici sont confrontés à ceux que les établissements déclarent à la SAE de la DREES, "
             f"{nombre(fr['cmp'])} ici contre {nombre(fr['sae_cmp'])} à la SAE ({nombre(fr['sae_adultes'])} en psychiatrie "
             f"générale, {nombre(fr['sae_enfants'])} en psychiatrie infanto-juvénile). La SAE range tous les CMP d'un "
-            f"établissement dans le département de son siège, l'écart est donc plus parlant par région, où "
+            f"établissement dans le département de son activité, l'écart est donc plus parlant par région, où "
             f"{nombre((r['ecart_relatif'].abs() <= .2).sum())} régions sur {nombre(len(r))} sont à 20 % près (et "
             f"{nombre((d['ecart_relatif'].abs() <= .2).sum())} départements sur {nombre(len(d))}). Détail dans "
             f"concordance_cmp_sae.csv et sur la page « Méthode, données et limites »."]
@@ -2192,8 +2220,10 @@ def _enfance_handicap(C: Contexte, famille):
     r = T.iloc[0]
     if famille == SM:
         titre = "#### Protection de l'enfance"
-        tete = (f"En {r['annee']}, la part des jeunes de 0 à 20 ans suivis par l'aide sociale à l'enfance va de "
-                f"{f(r['vmin'])} % à {f(r['vmax'])} % selon les départements, avec une médiane de {f(r['mediane'])} %.")
+        # la DREES compte des mesures, pas des jeunes (audit du 16 décembre 2026, D6)
+        tete = (f"En {r['annee']}, les mesures d'aide sociale à l'enfance en cours représentent de {f(r['vmin'])} à "
+                f"{f(r['vmax'])} pour 100 jeunes de 0 à 20 ans selon les départements, avec une médiane de "
+                f"{f(r['mediane'])} ; un même jeune peut faire l'objet de plusieurs mesures.")
         lire = ("Les enfants suivis par l'aide sociale à l'enfance vivent plus souvent des situations qui pèsent sur "
                 "leur santé mentale. Ces chiffres décrivent l'activité de protection de l'enfance des départements, "
                 "pas un besoin de soins, et dépendent aussi des pratiques de chaque département.")
@@ -2692,8 +2722,10 @@ COMMENT_CROISEMENTS = {
                        "Maladie). La densité est celle des libéraux du répertoire RPPS. Une corrélation négative dirait "
                        "que chaque libéral voit plus de patients là où ils sont rares, sans dire si ces patients "
                        "sont aussi bien suivis.",
+    # le champ d'âge n'est pas écrit dans la fiche du jeu et la part n'est pas publiée par âge : la phrase ne dit plus
+    # que tous les âges sont comptés (audit du 16 décembre 2026, D3)
     "medecin_traitant": "La part des patients sans médecin traitant porte sur les personnes en affection de longue "
-                        "durée, tous âges confondus. Les données ne la donnent pas par âge, ce croisement ne dit donc "
+                        "durée, sans détail par âge : les données ne la donnent pas par âge, ce croisement ne dit donc "
                         "pas si les plus âgés sont plus touchés que les autres.",
 }
 

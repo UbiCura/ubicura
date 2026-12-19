@@ -756,3 +756,197 @@ def test_commune_hors_intercommunalite_ecrite_avec_son_article():
         nom = json.loads(f.with_suffix(".json").read_text(encoding="utf-8"))["nom"] if f.with_suffix(".json").exists() else None
         if nom and FT.nom_article("epci", f.stem, nom) in t:   # fiche reconstruite depuis la correction
             assert not re.search(r"\b(dans|Pour) " + re.escape(nom) + r"\b", t), f.name
+
+
+# ---------- accès aux fiches et aux rapports d'une région ou d'un département (maquette validée le 15 décembre 2026,
+# prototypes/acces_territoires_2026-12-15/, variante A) ----------
+def _acces_contexte():
+    from pipeline import accueil as AC, affichage as AF
+    d = sorted(p for p in config.RESULTATS.glob("20*") if (p / "site_data.json").exists())[-1]
+    sd = json.loads((d / "site_data.json").read_text(encoding="utf-8"))
+    return d, sd, AF.Affichage(sd, d), AC.acces_territoires(sd, d)
+
+
+def _site_de_la_version(d) -> bool:
+    """Le site construit est celui de cette version et porte l'accès aux fiches et aux rapports."""
+    c = SITE / "presentation" / "accueil" / "catalogue.json"
+    return (SITE / "territoires" / d.name).exists() and c.exists() and '"acces"' in c.read_text(encoding="utf-8")
+
+
+def test_acces_territoires_quatre_liens():
+    """Chaque région et chaque département a ses quatre pages (fiche, dossier complet, rapport santé mentale, rapport
+    santé), lues dans l'index des rapports de la version ; une région d'un seul département (l'outre-mer) a ceux de son
+    département ; la liste de l'accueil range les 18 régions et les 101 départements, chacun une fois. Sur le site
+    construit, chaque lien mène à un fichier qui existe, l'accueil écrit la liste dans la page, et le catalogue de
+    l'accueil et l'index de la recherche portent les mêmes adresses."""
+    d, sd, T, A = _acces_contexte()
+    regs = [u["c"] for u in sd["niveaux"]["reg"]["units"]]
+    deps = [u["c"] for u in sd["niveaux"]["dep"]["units"]]
+    assert len(regs) == 18 and len(deps) == 101
+    assert set(A["docs"]["reg"]) == set(regs) and set(A["docs"]["dep"]) == set(deps)
+    for lv in ("reg", "dep"):
+        for c, L in A["docs"][lv].items():
+            assert len(L) == 4 and all(L), (lv, c, L)
+            assert L[0] == f"territoire/{lv}/{c}.html" and L[1] == f"territoire/{lv}/{c}-complet.html", (lv, c, L)
+            assert re.fullmatch(r"territoires/(reg|dep)-[0-9AB]+-sante-mentale\.html", L[2]), (lv, c, L)
+            assert L[3] == L[2].replace("-sante-mentale.html", "-sante.html"), (lv, c, L)
+    # l'outre-mer : la région n'a pas de rapport à elle, ceux de son département tiennent lieu
+    om = [r for r in A["regions"] if r["seul"]]
+    assert sorted(r["deps"][0][0] for r in om) == ["971", "972", "973", "974", "976"], om
+    for r in om:
+        assert A["docs"]["reg"][r["c"]][2] == f"territoires/dep-{r['deps'][0][0]}-sante-mentale.html"
+    assert A["docs"]["reg"]["32"][2:] == ["territoires/reg-32-sante-mentale.html", "territoires/reg-32-sante.html"]
+    assert A["docs"]["dep"]["59"][2:] == ["territoires/dep-59-sante-mentale.html", "territoires/dep-59-sante.html"]
+    # chaque région une fois, chaque département une fois, sous sa région ; rangées par nom
+    assert sorted(r["c"] for r in A["regions"]) == sorted(regs)
+    assert sorted(x[0] for r in A["regions"] for x in r["deps"]) == sorted(deps)
+    from pipeline.util import norm
+    assert [norm(r["nm"]) for r in A["regions"]] == sorted(norm(r["nm"]) for r in A["regions"])
+    hdf = next(r for r in A["regions"] if r["c"] == "32")
+    assert hdf["nm"] == "Hauts-de-France" and [x[0] for x in hdf["deps"]] == ["02", "59", "60", "62", "80"]
+    if not _site_de_la_version(d):
+        return   # site d'avant la construction de l'accès aux fiches et aux rapports
+    manque = [(lv, c, f) for lv in ("reg", "dep") for c, L in A["docs"][lv].items() for f in L if not (SITE / f).exists()]
+    assert not manque, manque[:10]
+    cat = json.loads((SITE / "presentation" / "accueil" / "catalogue.json").read_text(encoding="utf-8"))
+    rech = json.loads((SITE / "presentation" / "recherche.json").read_text(encoding="utf-8"))
+    assert cat["acces"]["docs"] == A["docs"] and rech["acces"]["docs"] == A["docs"]
+    assert rech["acces"]["edition"] and rech["acces"]["regions"] == cat["acces"]["regions"]
+    assert ["Rapports par région et par département", "territoires/index.html#toutes", "page",
+            "la fiche et les deux rapports de chaque région et de chaque département"] in rech["pages"]
+    # la ligne de l'accueil, sous les exemples du champ, écrite dans la page
+    h = (SITE / "index.html").read_text(encoding="utf-8")
+    assert h.index('class="puces"') < h.index('id="acces-terr"') < h.index('id="reponse"')
+    sel = h[h.index('id="selAcces"'):h.index("</select>", h.index('id="selAcces"'))]
+    assert sorted(re.findall(r'<option value="reg:([0-9]+)"', sel)) == sorted(r["c"] for r in A["regions"] if not r["seul"])
+    assert sorted(re.findall(r'<option value="dep:([0-9AB]+)"', sel)) == sorted(deps)
+    assert sel.count("<optgroup") == 14 and 'label="Outre-mer, département et région"' in sel
+    assert ">Fiches et rapports par territoire</p>" in h and ">Une région ou un département</option>" in h
+    assert 'href="territoires/index.html#toutes">Toutes les fiches et tous les rapports, région par région</a>' in h
+    assert 'href="rapports.html">Rapports nationaux</a>' in h
+
+
+def test_fiche_barre_outils_deux_rapports():
+    """La barre d'outils de la fiche d'une région ou d'un département porte « Rapport santé mentale » et « Rapport
+    santé » après « PDF », vers les adresses stables de ses rapports ; celle d'une intercommunalité, qui n'a pas de
+    rapport, n'en porte aucun."""
+    g = (GAB / "fiche_territoire.html").read_text(encoding="utf-8")
+    i = g.index('data-pdf="complet">PDF</a>')
+    assert i < g.index(">Rapport santé mentale</a>", i) < g.index(">Rapport santé</a>", i) < g.index("</p>", i)
+    d, sd, T, A = _acces_contexte()
+    if not _site_de_la_version(d):
+        return
+    for lv in ("reg", "dep"):
+        for c, L in A["docs"][lv].items():
+            h = (SITE / "territoire" / lv / f"{c}.html").read_text(encoding="utf-8")
+            barre = h[h.index('class="tete-outils'):]
+            barre = barre[:barre.index("</p>")]
+            attendu = (r'data-pdf="complet">PDF</a>\s*<a class="lien-outil" href="\.\./\.\./' + re.escape(L[2]) +
+                       r'">Rapport santé mentale</a>\s*<a class="lien-outil" href="\.\./\.\./' + re.escape(L[3]) +
+                       r'">Rapport santé</a>')
+            assert re.search(attendu, barre), (lv, c, barre[-400:])
+    for f in sorted((SITE / "territoire" / "epci").glob("2*.html"))[:50]:
+        if not f.stem.endswith("-complet"):
+            assert ">Rapport santé mentale</a>" not in f.read_text(encoding="utf-8").split('class="tete-l2"')[0], f.name
+
+
+def test_recherche_rapport_et_lieu():
+    """« rapport », « fiche » ou « dossier » suivis d'un lieu répondent par ce territoire (panneau « Chercher » et champ
+    de l'accueil, une seule règle écrite dans les deux scripts) ; « rapportés » n'en est pas un ; « Nord », « 59 » et
+    « Hauts-de-France » sont reconnus par les noms et les codes de l'accès aux fiches. Les réponses elles-mêmes sont
+    essayées dans le navigateur par outils/controle_recherche.py (RENDUS)."""
+    ch = (GAB / "presentation" / "chercher.js").read_text(encoding="utf-8")
+    acc = (GAB / "presentation" / "accueil.js").read_text(encoding="utf-8")
+    m1 = re.search(r"var PREF = /(.+?)/;\n", ch)
+    m2 = re.search(r"const PREF_ACC=/(.+?)/;\n", acc)
+    assert m1 and m2 and m1.group(1) == m2.group(1)
+    pref = re.compile(m1.group(1))
+    from pipeline.util import norm
+
+    def lire(q):
+        n = norm(q).strip()
+        m = pref.match(n)
+        return (m.group(1), n[m.end():].strip()) if m else None
+    assert lire("rapport Nord") == ("rapport", "nord")
+    assert lire("rapport du Nord") == ("rapport", "nord")
+    assert lire("rapport 59") == ("rapport", "59")
+    assert lire("rapports Hauts-de-France") == ("rapports", "hauts de france")
+    assert lire("fiche Bretagne") == ("fiche", "bretagne")
+    assert lire("dossier complet Creuse")[1] == "creuse"
+    assert lire("rapports régionaux") == ("rapports", "") and lire("rapport") == ("rapport", "")
+    for q in ("rapportés", "fichier", "Nord", "59", "Hauts-de-France", "psychiatres Nord"):
+        assert lire(q) is None, q
+    d, sd, T, A = _acces_contexte()
+    noms = {norm(r["nm"]): ("reg", r["c"]) for r in A["regions"]}
+    noms.update({norm(x[1]): ("dep", x[0]) for r in A["regions"] for x in r["deps"]})
+    assert noms["nord"] == ("dep", "59") and noms["hauts de france"] == ("reg", "32")
+    assert any(x[0] == "59" for r in A["regions"] for x in r["deps"])
+    # la réponse du panneau, ses liens et la phrase de l'édition ; celle du champ de l'accueil pour une région
+    for x in ("function accesDirect(", "Ses départements", "Sa région", "Les rapports s\\'enregistrent en PDF depuis leur page.",
+              '"territoires/index.html#toutes", "rapports.html", "explorer.html"', 'class="docs"', "docsTerr(e.t, e.c)"):
+        assert x in ch, x
+    # « rapport » suivi d'un nom qui n'est celui d'aucun territoire : la phrase de la maquette, dans les deux scripts
+    assert lire("rapport xqzwv") == ("rapport", "xqzwv") and "xqzwv" not in noms
+    for js in (ch, acc):
+        assert "Aucune région ni aucun département ne porte ce nom." in js
+    assert "if (!T.length) return null;" not in ch
+    for x in ("function repR(", "Comparer avec une autre région", "Ses départements", "rapportsDep(INSTR.codes[k])",
+              "La fiche et les deux rapports de chaque région et de chaque département", "function brancherAcces("):
+        assert x in acc, x
+
+
+def test_carte_accueil_niveau_regions():
+    """La carte de l'accueil a le niveau « Régions » en tête de la liste « Niveau », les départements restant le niveau
+    de départ. Les valeurs par région sont celles des fiches (accueil.valeurs, comme les autres niveaux) et leur repère
+    est celui de l'atlas, l'ensemble des régions (refD : somme des effectifs de toutes les régions rapportée à la somme de
+    leurs habitants) ; la couleur suit la règle des fiches (0,8 à 1,25 et le hasard). Un indicateur sans valeur par
+    région n'a pas ce niveau, et la page le dit. Sur le site construit, chaque fichier par région est celui-ci."""
+    from pipeline import accueil as AC, cartes as CA
+    p = (GAB / "portail.html").read_text(encoding="utf-8")
+    assert ('<select id="selN"><option value="reg">Régions</option><option value="dep" selected>Départements</option>'
+            '<option value="epci">Intercommunalités</option></select>') in p
+    assert '<div id="carteR" class="carte" hidden></div>' in p
+    assert "par région, par département ou par intercommunalité" in p
+    js = (GAB / "presentation" / "accueil.js").read_text(encoding="utf-8")
+    for x in ("Cet indicateur n’est pas publié par région.", "Chaque région est comparée au repère (",
+              "Un clic sur une région la cerne et donne le lien vers sa fiche et ses rapports.", "La fiche de la région",
+              "URL_('carte_reg.svg')", "reg/${INSTR.inds[i].fichier}.json"):
+        assert x in js, x
+    d, sd, T, A = _acces_contexte()
+    units = sd["niveaux"]["reg"]["units"]
+    L = AC.indicateurs_carte(sd, d)
+    avec = [i for i in L if "reg" in i["niveaux"]]
+    assert len(avec) > 150, len(avec)
+    for i in L:
+        S = T.serie(i["id"], "reg")
+        assert ("reg" in i["niveaux"]) == (S is not None and any(v is not None for v in S.v)), i["id"]
+    construit = _site_de_la_version(d)
+    for i in avec:
+        o = AC.valeurs(T, i["id"], "reg")
+        S = T.serie(i["id"], "reg")
+        assert o["ref"] == float(f"{S.ref:.6g}"), i["id"]
+        m = T.meta(i["id"])
+        if m["kind"] == "prof":
+            # refD de l'atlas (atlas/moteur/noyau.js) : toutes les régions, leurs effectifs et leurs habitants
+            a = sd["niveaux"]["reg"]["n"][m["prof"]][m["mode"]]
+            ref_d = sum(x or 0 for x in a) / sum(u["pop"] for u in units) * m["fac"]
+            assert abs(o["ref"] - ref_d) <= 1e-5 * ref_d, (i["id"], o["ref"], ref_d)
+        assert o["v"] == [None if x is None else float(f"{x:.6g}") for x in S.v], i["id"]
+        for k, u in enumerate(units):
+            c = T.cellule(i["id"], "reg", u["c"])
+            if o["cl"] is not None and o["cl"][k] is not None:
+                assert (o["cl"][k] > CA.GRIS) == (c["couleur"] == "haut") and (o["cl"][k] < CA.GRIS) == (c["couleur"] == "bas")
+            if c and c["va"] == 0 and c["kind"] in ("prof", "lieux"):
+                assert o["st"][k] or o["note"][k] or o["z"][k], (i["id"], u["c"])
+        if construit:
+            f = SITE / "presentation" / "accueil" / "reg" / f"{i['fichier']}.json"
+            assert json.loads(f.read_text(encoding="utf-8")) == json.loads(json.dumps(o, ensure_ascii=False)), f.name
+    if construit:
+        cat = json.loads((SITE / "presentation" / "accueil" / "catalogue.json").read_text(encoding="utf-8"))
+        assert cat["niveaux"]["reg"]["codes"] == [u["c"] for u in units]
+        assert {e["id"] for e in cat["indicateurs"] if "reg" in e["niveaux"]} == {i["id"] for i in avec}
+        svg = (SITE / "presentation" / "accueil" / "carte_reg.svg").read_text(encoding="utf-8")
+        assert sorted(re.findall(r'data-code="([0-9]+)"', svg)) == sorted(u["c"] for u in units)
+        assert ">976</text>" in svg
+        fichiers = {f.stem for f in (SITE / "presentation" / "accueil" / "reg").glob("*.json")}
+        assert fichiers == {i["fichier"] for i in avec}

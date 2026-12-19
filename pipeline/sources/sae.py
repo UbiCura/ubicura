@@ -7,8 +7,10 @@ d'identification (département de l'établissement), puis supprime l'archive. La
 l'archive côté producteur est consignée (maj_source).
 
 Le RPPS compte des personnes, la SAE des équivalents temps plein salariés et des capacités. Les deux se lisent
-côte à côte. Un établissement est rattaché au département où il est enregistré, même si certaines de ses
-structures (CMP, hôpitaux de jour) sont situées dans un département voisin."""
+côte à côte. Un établissement est rattaché au département de son activité (DEP_DIFF du fichier d'identification) :
+un établissement privé qui ne fait que de la psychiatrie répond par son entité juridique, parfois située dans un autre
+département (documentation des bases statistiques de la SAE 2025, DREES, page 8, audit du 16 décembre 2026). Certaines
+structures d'un établissement (CMP, hôpitaux de jour) peuvent rester situées dans un département voisin."""
 from __future__ import annotations
 
 import json
@@ -121,10 +123,30 @@ LIMITE_SAE = config.LIMITES["sae"]["texte"]
 
 
 def _dep_fi(ident: pd.DataFrame) -> pd.Series:
-    """Département de chaque établissement géographique (FI) du fichier d'identification ; la SAE code les départements
-    d'outre-mer 9A à 9F."""
-    i = ident.rename(columns=str.lower)
-    return i.drop_duplicates("fi").set_index("fi")["dep"].str.strip().replace(config.SAE_DEPARTEMENTS_OUTRE_MER)
+    """Département de l'activité de chaque établissement qui répond (FI) du fichier d'identification ; la SAE code les
+    départements d'outre-mer 9A à 9F. Documentation des bases statistiques de la SAE 2025 (DREES, page 8,
+    config.SAE_API, pièce « SAE 2025 Bases statistiques - Documentation ») : les établissements privés qui ne font que
+    de la psychiatrie, tous dans un même département, répondent par leur entité juridique, qui peut être située dans un
+    autre département ou une autre région ; DEP et REG sont alors ceux de l'entité qui répond, DEP_DIFF et REG_DIFF ceux
+    du lieu réel de l'activité (depuis 2016). DEP_DIFF prime, DEP sert à défaut (millésime sans DEP_DIFF, case vide).
+    Jusqu'au 16 décembre 2026, DEP seul rangeait la Fondation Saint-Jean-de-Dieu (Côtes-d'Armor) à Paris."""
+    i = ident.rename(columns=str.lower).drop_duplicates("fi").set_index("fi")
+    dep = i["dep"].astype("string").str.strip()
+    if "dep_diff" in i:
+        diff = i["dep_diff"].astype("string").str.strip()
+        dep = diff.where(diff.fillna("") != "", dep)
+    return dep.replace(config.SAE_DEPARTEMENTS_OUTRE_MER)
+
+
+def ecarts_entite_activite(ident: pd.DataFrame) -> pd.DataFrame:
+    """Établissements dont l'entité qui répond (DEP) n'est pas dans le département de l'activité (DEP_DIFF) : FI,
+    raison sociale, l'un et l'autre département, pour le journal."""
+    i = ident.rename(columns=str.lower).drop_duplicates("fi")
+    if "dep_diff" not in i:
+        return pd.DataFrame(columns=["fi", "rs", "dep", "dep_diff"])
+    d, dd = i["dep"].astype("string").str.strip(), i["dep_diff"].astype("string").str.strip()
+    m = dd.fillna("").ne("") & dd.ne(d)
+    return i.loc[m, ["fi", "rs", "dep", "dep_diff"]].reset_index(drop=True)
 
 
 def departement_des_lignes(p: pd.DataFrame, ident: pd.DataFrame) -> pd.Series:
@@ -164,18 +186,34 @@ def limites_sans_activite(s: pd.DataFrame) -> dict:
         def nb(v):
             return f"{v:,.0f}".replace(",", "\u202f")
         terr = {r.dep: (f"Dans ce département, {nb(r.lits_sans_activite)} des {nb(r.lits)} lits déclarés le sont par des "
-                        "établissements qui n'y comptent presque aucune journée dans l'année (occupation de moins de "
+                        "établissements qui n'y comptent aucune ou presque aucune journée dans l'année (occupation de moins de "
                         f"{pc(config.SAE_OCCUPATION_MIN)}) ; la source ne dit pas s'il s'agit d'une erreur de saisie, et "
                         "ces lits restent comptés.")
                 for r in g.itertuples()}
         out[iid] = {"risque": "capacité sans activité",
-                    "texte": (LIMITE_SAE + " Certains établissements déclarent des lits sans presque aucune journée dans "
+                    "texte": (LIMITE_SAE + " Certains établissements déclarent des lits sans aucune ou presque aucune journée dans "
                               f"l'année (occupation de moins de {pc(config.SAE_OCCUPATION_MIN)}). Ils restent comptés, "
                               "comme la source les déclare ; un département dont plus de "
                               f"{pc(config.SAE_PART_SANS_ACTIVITE)} des lits viennent de tels établissements porte le "
                               "signal « ! »."),
                     "sources": config.LIMITES["sae"]["sources"], "territoires": terr}
     return out
+
+
+def charge_par_discipline(q: pd.DataFrame, deps) -> tuple[pd.DataFrame, dict]:
+    """File active ambulatoire (FIL_AMB, patients suivis seulement en ambulatoire dans l'année), CMP déclarés et
+    psychiatres salariés en temps plein, par département et discipline, sur les seules lignes (établissement et
+    discipline) qui déclarent à la fois au moins un CMP et une file active non nulle, dans le référentiel des
+    départements : numérateur et dénominateur portent sur les mêmes établissements (audit du 16 décembre 2026, le
+    rapport de toutes les files actives à tous les CMP donnait 910 au lieu de 881 pour les adultes). Renvoie aussi le
+    nombre de CMP écartés faute de file active déclarée, par discipline."""
+    q = q[q["dep"].isin(set(deps))]
+    garde = (q["NB_CMP_SEUL"] > 0) & (q["FIL_AMB"] > 0)
+    ecartes = {d: float(q.loc[~garde & (q["DIS"] == d) & (q["NB_CMP_SEUL"] > 0), "NB_CMP_SEUL"].sum())
+               for d in ("GEN", "INF")}
+    charge = (q[garde].groupby(["dep", "DIS"])[["FIL_AMB", "NB_CMP_SEUL", "ETPSAL_PKT"]].sum(min_count=1)
+              .reset_index())
+    return charge, ecartes
 
 
 def charger(ref, ctx_dep=None, hors_ligne=False, rafraichir=False):
@@ -210,6 +248,13 @@ def charger(ref, ctx_dep=None, hors_ligne=False, rafraichir=False):
                      f"{len(ab)} ligne(s), départements non diffusés : {', '.join(sorted(deps_ab)) or 'aucun'}")
     JOURNAL.controle("SAE, établissements de psychiatrie rattachés à un département du référentiel",
                      f"{p['dep'].isin(ref.deps['code']).mean():.1%}")
+    # entité qui répond dans un autre département que l'activité : rangés au lieu de l'activité (audit du 16 décembre 2026)
+    ecarts = ecarts_entite_activite(i)
+    ecarts = ecarts[ecarts["fi"].isin(set(p["FI"]))]
+    JOURNAL.controle("SAE, établissements de psychiatrie dont l'entité qui répond est dans un autre département que "
+                     "l'activité, rangés au département de l'activité",
+                     f"{len(ecarts)} : " + "; ".join(f"{str(r.rs).strip().title()} {r.dep} vers {r.dep_diff}"
+                                                     for r in ecarts.itertuples()) if len(ecarts) else "aucun")
     pop_dep = ref.deps.set_index("code")["pop"].astype(float)
     pop_reg = ref.regs.set_index("code")["pop"].astype(float)
     dep_reg = ref.deps.set_index("code")["reg"]
@@ -220,7 +265,11 @@ def charger(ref, ctx_dep=None, hors_ligne=False, rafraichir=False):
     for iid, dis, cols, lab, unite, par, expl in config.SAE_INDICATEURS:
         x = p[p["DIS"] == dis]
         somme = x.groupby("dep")[cols].sum(min_count=1).sum(axis=1, min_count=1)
-        somme = somme.reindex(pop_dep.index).fillna(0)
+        # un département sans déclaration n'a pas de valeur, sa raison est écrite (« non déclaré à la SAE »), jamais un
+        # 0 : la même règle que les formes de soins (_formes_et_statut). Mayotte publiait 0 place de jour et de nuit et
+        # « non déclaré à la SAE » pour l'hôpital de jour (audit du 16 décembre 2026)
+        somme = somme.reindex(pop_dep.index)
+        somme = somme.where(somme > 0)
         if par == "moins15":
             if p0014 is None:
                 continue
@@ -232,17 +281,23 @@ def charger(ref, ctx_dep=None, hors_ligne=False, rafraichir=False):
         if "ETP_PSY" in cols and deps_ab:
             v_dep = v_dep.copy()
             v_dep.loc[v_dep.index.isin(deps_ab)] = float("nan")
-        v_reg = somme.groupby(dep_reg).sum() / den_reg * fac
+        s_reg = somme.groupby(dep_reg).sum(min_count=1)
+        s_reg = s_reg.where(s_reg > 0).reindex(den_reg.index)
+        v_reg = s_reg / den_reg * fac
         ctx["dep"][iid], ctx["reg"][iid] = v_dep, v_reg
-        for niv, v, n in [("dep", v_dep, somme), ("reg", v_reg, somme.groupby(dep_reg).sum())]:
+        for niv, v, n in [("dep", v_dep, somme), ("reg", v_reg, s_reg)]:
             n = n.reindex(v.index).where(v.notna())
             lignes.append(pd.DataFrame({"niveau": niv, "code": v.index, "indicateur": iid, "valeur": v.to_numpy(),
                                         "nombre": n.to_numpy()}))
         lignes.append(pd.DataFrame({"niveau": ["FR"], "code": ["FR"], "indicateur": [iid],
                                     "valeur": [somme.sum() / den_dep.sum() * fac], "nombre": [somme.sum()]}))
-        # département dont une déclaration est écartée : « non diffusé » sur sa fiche, avec la raison, jamais effacé
-        np_ = ({"non_publies": {"dep": {d: "non diffusé, déclaration de psychologues écartée (erreur de saisie)"
-                                         for d in sorted(deps_ab)}}} if "ETP_PSY" in cols and deps_ab else {})
+        # département dont une déclaration est écartée : « non diffusé » sur sa fiche, avec la raison, jamais effacé ;
+        # département ou région sans déclaration : « non déclaré à la SAE »
+        ecarte = {d: "non diffusé, déclaration de psychologues écartée (erreur de saisie)"
+                  for d in sorted(deps_ab)} if "ETP_PSY" in cols and deps_ab else {}
+        non = {"dep": {**{c: config.SAE_NON_DECLARE for c in somme.index[somme.isna()]}, **ecarte},
+               "reg": {c: config.SAE_NON_DECLARE for c in v_reg.index[v_reg.isna()]}}
+        np_ = {"non_publies": {k: x for k, x in non.items() if x}} if any(non.values()) else {}
         defs.append({**np_, "id": iid, "libelle": lab, "unite": unite, "explication": expl + f" Année {meta.get('annee', '')}.",
                      "source": SOURCE, "famille": config.SANTE_MENTALE, "licence": "Licence Ouverte 2.0",
                      "population": config.POPULATION_INSEE,
@@ -259,7 +314,9 @@ def charger(ref, ctx_dep=None, hors_ligne=False, rafraichir=False):
                  url=PAGE, date_donnees=maj)
     # CMP déclarés par discipline (psychiatrie générale, infanto-juvénile) et par département de l'établissement,
     # pour confronter les CMP recensés par FINESS et le ROR à une source indépendante (12 octobre 2026)
-    q = p[p["DIS"].isin(["GEN", "INF"])].copy()
+    # dans le référentiel des départements seulement, comme les indicateurs : Saint-Pierre-et-Miquelon (9E) faisait
+    # écrire 2 913 CMP dans la confrontation et 2 912 dans « Psychiatrie à l'hôpital » (audit du 16 décembre 2026)
+    q = p[p["DIS"].isin(["GEN", "INF"]) & p["dep"].isin(ref.deps["code"])].copy()
     q["NB_CMP_SEUL"] = pd.to_numeric(q["NB_CMP_SEUL"], errors="coerce")
     cmp_dis = q.groupby(["dep", "DIS"])["NB_CMP_SEUL"].sum().unstack(fill_value=0)
     # CATTP déclarés de la même façon, pour confronter les CATTP recensés ici (16 octobre 2026)
@@ -269,7 +326,9 @@ def charger(ref, ctx_dep=None, hors_ligne=False, rafraichir=False):
     # (pipeline/structures_analyses.py, 15 octobre 2026)
     for col in ("FIL_AMB", "ETPSAL_PKT"):
         q[col] = pd.to_numeric(q[col], errors="coerce")
-    charge = q.groupby(["dep", "DIS"])[["FIL_AMB", "NB_CMP_SEUL", "ETPSAL_PKT"]].sum(min_count=1).reset_index()
+    charge, sans_file = charge_par_discipline(q, ref.deps["code"])
+    JOURNAL.controle("Charge par CMP, CMP déclarés à la SAE écartés faute de file active ambulatoire déclarée par "
+                     "leur établissement", f"adultes {sans_file['GEN']:.0f}, enfants {sans_file['INF']:.0f}")
     # par entité juridique (hôpital), pour confronter les CMP et CATTP établissement par établissement (13 octobre 2026)
     # par établissement géographique (FI), avec son entité juridique de l'année de la SAE, ramenée ensuite à l'entité
     # actuelle de FINESS (fusions d'hôpitaux depuis la collecte)
@@ -289,6 +348,9 @@ def charger(ref, ctx_dep=None, hors_ligne=False, rafraichir=False):
     q["CAP_HDJ"] = pd.to_numeric(q["CAP_HDJ"], errors="coerce")
     hdj_sites = {d: set(q.loc[(q["DIS"] == d) & (q["CAP_HDJ"] > 0), "FI"].astype(str).str.strip().str.zfill(9))
                  for d in ("GEN", "INF")}
+    # département de l'activité de chaque établissement qui répond, la seule règle de rattachement de la SAE pour les
+    # structures (lieux.departement_sae, audit du 16 décembre 2026 : le numéro FINESS donnait 75 pour Saint-Jean-de-Dieu)
+    dep_sites = {str(fi).strip().zfill(9): d for fi, d in dep_fi.dropna().items()}
     # sites qui déclarent des lits d'hospitalisation à temps plein, par discipline, pour recouper l'hospitalisation
     # complète du ROR de la même façon (23 novembre 2026)
     q["CAP_HTP"] = pd.to_numeric(q["CAP_HTP"], errors="coerce")
@@ -331,7 +393,7 @@ def charger(ref, ctx_dep=None, hors_ligne=False, rafraichir=False):
                       f"({noms.get((rapport / plafond).idxmax(), 'indicateur de la SAE').split(',')[0].lower()})"))
     return {"contexte": {niv: pd.DataFrame(v) for niv, v in ctx.items()}, "defs": defs,
             "table": table, "annee": meta.get("annee"), "cmp_disciplines": cmp_dis, "cattp_disciplines": cattp_dis, "charge_disciplines": charge,
-            "etablissements": ej, "hdj_sites": hdj_sites,
+            "etablissements": ej, "hdj_sites": hdj_sites, "dep_sites": dep_sites,
             "htp_sites": htp_sites, "etp_psychiatres_sites": etp_fi, "statut_lits": statut}
 
 
@@ -386,7 +448,7 @@ def _formes_et_statut(p, ident, pop_dep, pop_reg, dep_reg, meta, ctx, defs, lign
     sa = capacites_sans_activite(p)
     for iid, lim in limites_sans_activite(sa).items():
         config.LIMITES[iid] = dict(lim, nom=f"{noms_formes.get(iid, iid)}, lits sans activité (SAE)")
-        config.LIMITES_COURT[iid] = ("Des lits sont déclarés sans presque aucune journée dans l'année ; ils restent "
+        config.LIMITES_COURT[iid] = ("Des lits sont déclarés sans aucune ou presque aucune journée dans l'année ; ils restent "
                                      "comptés, et le département concerné porte le signal « ! ».")
     sig = sa[sa["part"] > config.SAE_PART_SANS_ACTIVITE]
     pc = lambda x: f"{x:.0%}".replace("%", " %")  # noqa: E731

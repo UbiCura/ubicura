@@ -255,7 +255,7 @@ function natCard(){
       hausse=v.filter(x=>x>0).length,baisse=v.filter(x=>x<0).length,lib=e.lib.split(",")[0].toLowerCase();
     const ph="De "+e.debut+" à "+e.fin+", la densité "+deMot(lib)+" a évolué de "+signe(e.fr[2])+" en France, d’après les séries de la DREES, qui comptent chaque professionnel dans un seul département."
       +(v.length?" Elle a augmenté dans "+fmt.format(hausse)+" "+NIVLAB[S.level]+" sur "+fmt.format(v.length)+(baisse?" et baissé dans "+fmt.format(baisse):"")+".":"");
-    document.getElementById("natCard").innerHTML='<h2>'+esc(profLab(S.prof))+' <button class="how" data-how="evolution,densite">Comment lire</button></h2><div class="howtxt hidden"></div><div class="muted small">France entière, '+modeLab[S.mode]+'</div><div class="big">'+signe(e.fr[2])+'</div><div class="muted small">évolution de la densité de '+e.debut+' à '+e.fin+'</div><p class="phrase">'+esc(ph)+'</p>'+limiteHtml(["evol:"]);
+    document.getElementById("natCard").innerHTML='<h2>'+esc(profLab(S.prof))+' <button class="how" data-how="evolution">Comment lire</button></h2><div class="howtxt hidden"></div><div class="muted small">France entière, '+modeLab[S.mode]+'</div><div class="big">'+signe(e.fr[2])+'</div><div class="muted small">évolution de la densité de '+e.debut+' à '+e.fin+'</div><p class="phrase">'+esc(ph)+'</p>'+limiteHtml(["evol:"]);
     return}
   const p=S.prof,ineg=(D.inegalites||[]).find(r=>r.niv===S.level&&r.mode===S.mode&&r.prof===p);
   const sp=(D.spatial||[]).find(r=>r.niveau===S.level&&r.prof===p);

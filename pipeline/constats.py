@@ -133,7 +133,9 @@ def _pos_med(c: dict, niveaux: str, lv: str, unite: str) -> str:
                    mediane=_article_mediane(lv), med=c["med_txt"], unite=unite)
 
 
-REPERES_ENSEMBLE = ("somme", "ponderee", "surface")
+# « rapport », somme des numérateurs rapportée à la somme des dénominateurs, est aussi un ensemble de tous les
+# territoires (audit du 16 décembre 2026)
+REPERES_ENSEMBLE = ("somme", "ponderee", "surface", "rapport")
 
 
 def _sens(c: dict) -> str | None:

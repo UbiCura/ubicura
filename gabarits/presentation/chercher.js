@@ -302,6 +302,67 @@
     return racine + "territoire/epci/" + ep[0] + ".html?commune=" + cc + "&nom=" + encodeURIComponent(e.pc ? comNom[e.pc] || e.nm : e.nm) +
       (e.pc ? "&arr=" + encodeURIComponent(e.nm) : "") + ((comPop[cc] || e.pop || 0) > 100000 ? "&grande=1" : "");
   }
+  // accès aux fiches et aux rapports d'une région ou d'un département (maquette validée le 15 décembre 2026) : les
+  // adresses viennent de recherche.json (acces, écrit par pipeline/accueil.acces_territoires), jamais refaites ici
+  function docsTerr(t, c) {
+    var d = (((D || {}).acces || {}).docs || {})[t]; d = d && d[c];
+    if (!d) return "";
+    return '<span class="docs"><a href="' + esc(racine + d[1]) + '">dossier complet</a>' +
+      (d[2] ? '<a href="' + esc(racine + d[2]) + '">rapport santé mentale</a>' : "") +
+      (d[3] ? '<a href="' + esc(racine + d[3]) + '">rapport santé</a>' : "") + "</span>";
+  }
+  function ligneTerr(t, c, nm, parent) {
+    return '<li><a href="' + esc(racine + "territoire/" + t + "/" + c + ".html") + '">' + esc(nm).replace(/(\w)-(\w)/g, "$1‑$2") + "</a><span>" +
+      (t === "reg" ? "région" : "département, " + esc(parent || "")) + "</span>" + docsTerr(t, c) + "</li>";
+  }
+  // « rapport Nord », « rapports Hauts-de-France », « rapport du Nord », « fiche 59 », « dossier complet Bretagne »,
+  // « rapport » seul ; « rapportés » n'en est pas un (la fin de mot est exigée)
+  var PREF = /^(rapports?|fiches?|dossiers?(\s+complets?)?)(\s+(regional|regionaux|regionale|departemental|departementaux|departementale|territorial|territoriaux|par territoire|par region|par departement)s?)?(\s+(de la|de l|du|de|des|d|pour|sur|en|dans|la|le|les|l))*\b/;
+  function net(s) { return base(s).replace(/\s+/g, " ").trim(); }
+  function lireAcces(q) {
+    var A = D && D.acces; if (!A) return null;
+    var n = net(q), m = PREF.exec(n); if (!m) return null;
+    var reste = n.slice(m[0].length).trim(), t = null, sans = function (s) { return s.replace(/^(la|le|les|l) /, ""); };
+    if (reste) {
+      var r = A.regions.filter(function (x) { var b = net(x.nm); return b === reste || sans(b) === reste; })[0];
+      // l'outre-mer : la région et son seul département ne font qu'un, le département répond
+      if (r) t = r.seul ? { t: "dep", c: r.deps[0][0], nm: r.deps[0][1], r: r } : { t: "reg", c: r.c, nm: r.nm, r: r };
+      else A.regions.forEach(function (x) { x.deps.forEach(function (d) { var b = net(d[1]);
+        if (!t && (b === reste || sans(b) === reste || d[0].toLowerCase() === reste)) t = { t: "dep", c: d[0], nm: d[1], r: x }; }); });
+    }
+    return { pref: m[1], reste: reste, t: t };
+  }
+  // la réponse : le territoire nommé et ses quatre pages, dans l'ordre du mot tapé, puis sa région ou ses départements ;
+  // « rapport » seul, les pages des rapports, sans les indicateurs de dépassements « rapportés » ; un début de nom, les
+  // régions et les départements qui commencent ainsi, sinon « Aucune région ni aucun département ne porte ce nom. »
+  function accesDirect(a) {
+    var A = D.acces, h = "";
+    if (a.t) {
+      var d = A.docs[a.t.t][a.t.c] || [], nomLieu = a.t.t === "reg" ? a.t.nm + ", région" : a.t.nm + " (" + a.t.c + "), département";
+      var L = [["Rapport santé mentale", d[2]], ["Rapport santé", d[3]], ["La fiche", d[0]], ["Le dossier complet", d[1]]];
+      if (/^fiche/.test(a.pref)) L = [L[2], L[3], L[0], L[1]]; else if (/^dossier/.test(a.pref)) L = [L[3], L[2], L[0], L[1]];
+      h += '<div class="reponse rep-terr"><span class="t">' + esc(nomLieu) + '</span><span class="l">' +
+        L.filter(function (x) { return x[1]; }).map(function (x) { return '<a href="' + esc(racine + x[1]) + '">' + x[0] + "</a>"; }).join("") + "</span>" +
+        '<span class="s">Les rapports s\'enregistrent en PDF depuis leur page. Édition du ' + esc(A.edition || "") + ".</span></div>";
+      var autres = a.t.t === "reg" ? a.t.r.deps.map(function (x) { return ligneTerr("dep", x[0], x[1], a.t.r.nm); }).join("")
+        : ligneTerr("reg", a.t.r.c, a.t.r.nm);
+      h += '<div class="groupes"><div><h3>' + (a.t.t === "reg" ? "Ses départements" : "Sa région") + "</h3><ul>" + autres + "</ul></div></div>";
+    } else if (!a.reste) {
+      var pages = ["territoires/index.html#toutes", "rapports.html", "explorer.html"].map(function (u) {
+        return idx.filter(function (e) { return e.g === "page" && e.url === u; })[0]; }).filter(Boolean);
+      h += '<div class="groupes">' + groupe("Pages et outils", pages, 3) + "</div>" +
+        '<p class="vide">Avec un lieu, les rapports de ce territoire : « rapport Bretagne », « rapport 59 ».</p>';
+    } else {
+      var debut = function (nm) { var b = net(nm); return b.indexOf(a.reste) === 0 || b.split(" ").some(function (w) { return w.indexOf(a.reste) === 0; }); };
+      var T = [];
+      A.regions.forEach(function (x) { if (!x.seul && debut(x.nm)) T.push(ligneTerr("reg", x.c, x.nm)); });
+      A.regions.forEach(function (x) { x.deps.forEach(function (dp) { if (debut(dp[1])) T.push(ligneTerr("dep", dp[0], dp[1], x.nm)); }); });
+      h = T.length ? '<div class="groupes"><div><h3>Territoires</h3><ul>' + T.slice(0, 5).join("") + "</ul></div></div>"
+        : '<p class="vide">Aucune région ni aucun département ne porte ce nom.</p>';
+    }
+    // une seule apostrophe dans tout le panneau, la droite
+    return h.replace(/’/g, "'");
+  }
   function adresse(e) {
     if (e.t === "com") return lienCommune(e);
     if (e.g === "terr") return racine + "territoire/" + e.t + "/" + e.c + ".html";
@@ -317,7 +378,9 @@
     else if (e.g === "ind") s = "indicateur, " + e.dom.toLowerCase();
     else s = e.prec;
     var a = adresse(e);
-    return "<li>" + (a ? '<a href="' + esc(a) + '">' + esc(e.nm).replace(/(\w)-(\w)/g, "$1‑$2") + "</a>" : esc(e.nm)) + "<span>" + esc(s) + "</span></li>";
+    // sous une région ou un département, son dossier complet et ses deux rapports (15 décembre 2026)
+    var dc = e.g === "terr" && (e.t === "reg" || e.t === "dep") ? docsTerr(e.t, e.c) : "";
+    return "<li>" + (a ? '<a href="' + esc(a) + '">' + esc(e.nm).replace(/(\w)-(\w)/g, "$1‑$2") + "</a>" : esc(e.nm)) + "<span>" + esc(s) + "</span>" + dc + "</li>";
   }
   function groupe(titre, l, n) { return l.length ? "<div><h3>" + titre + "</h3><ul>" + l.slice(0, n).map(ligne).join("") + "</ul></div>" : ""; }
   function lire(lv, code) { return fetch(racine + "territoire/" + lv + "/" + code + ".json").then(function (r) { return r.ok ? r.json() : null; }); }
@@ -399,6 +462,9 @@
     var q = champ.value, numero = ++demande;
     if (!q.trim()) { sortie.innerHTML = ""; return; }
     if (!idx) { charger().then(montrer); return; }
+    // « rapport », « fiche » ou « dossier », seuls ou suivis d'un lieu (maquette validée le 15 décembre 2026)
+    var ac = lireAcces(q), hA = ac ? accesDirect(ac) : null;
+    if (hA) { sortie.innerHTML = hA; annoncer(); return; }
     var r = trouver(q), a = analyser(q), L = lecteur(q); fusion(r, L);
     var s = (a || L.partie.length || r.terr.length || r.ind.length || r.q.length || r.page.length) ? null : separer(q);
     // une page désignée par la table (« nouveautés », le journal) passe avant les territoires et les indicateurs

@@ -8,10 +8,14 @@ fiches : écart hors de 0,8 à 1,25 fois l'ensemble et au-delà du hasard). La l
 
 Fichiers écrits dans site/presentation/accueil/ :
 - catalogue.json, la liste des indicateurs de la carte, les territoires et les classes de couleur ;
-- dep/<fichier>.json et epci/<fichier>.json, un fichier par indicateur et par niveau, chargé seulement quand on le
-  choisit (l'accueil reste léger) ;
-- carte_dep.svg et carte_epci.svg, les fonds des deux cartes ;
+- dep/<fichier>.json, epci/<fichier>.json et reg/<fichier>.json, un fichier par indicateur et par niveau, chargé
+  seulement quand on le choisit (l'accueil reste léger) ;
+- carte_dep.svg, carte_epci.svg et carte_reg.svg, les fonds des trois cartes ;
 - questions.json et croiser.json, les données de « Ce que montrent les données » et du nuage de « Croiser ».
+
+Le niveau des régions de la carte et l'accès aux fiches et aux rapports de chaque région et de chaque département
+(acces_territoires) suivent la maquette validée le 15 décembre 2026 (prototypes/acces_territoires_2026-12-15/, variante
+A).
 """
 from __future__ import annotations
 
@@ -22,10 +26,13 @@ from pathlib import Path
 from . import affichage as AF
 from . import cartes as CA
 
-NIVEAUX = ("dep", "epci")
+NIVEAUX = ("dep", "epci", "reg")
 # en deçà, la carte resterait presque vide : 50 départements sur 101, 200 intercommunalités sur 1 257 (maquette)
 MIN_DEP = 50
 MIN_EPCI = 200
+# une région au moins : un indicateur sans aucune valeur par région garde la carte des départements, et la page le dit
+# (maquette du 15 décembre 2026 : 35 indicateurs sur 244 ne sont pas publiés par région)
+MIN_REG = 1
 OUTRE_MER = ("971", "972", "973", "974", "976")
 
 
@@ -108,7 +115,8 @@ def indicateurs_carte(site_data: dict, dernier: Path, fiches: dict | None = None
     for e in AF.catalogue(site_data, dernier):
         if _couverts(T.serie(e["id"], "dep")) < MIN_DEP:
             continue
-        niv = ["dep"] + (["epci"] if _couverts(T.serie(e["id"], "epci")) >= MIN_EPCI else [])
+        niv = (["dep"] + (["epci"] if _couverts(T.serie(e["id"], "epci")) >= MIN_EPCI else [])
+               + (["reg"] if _couverts(T.serie(e["id"], "reg")) >= MIN_REG else []))
         nom, court = _nom_affiche(e)
         prof = e["id"].startswith("prof:")
         out.append({"id": e["id"], "nom": courbe(nom), "court": courbe(court), "domaine": e["domaine"],
@@ -147,6 +155,13 @@ def valeurs(T: AF.Affichage, cid: str, niveau: str) -> dict:
          # (le sens, « haut », « bas », « pres » ou « loin » ; la phrase est écrite une fois, dans catalogue.json)
          "ct": [AF.contraire(c["e"], bool(c["e_mots"]), c["v_txt"], c["ref_txt"], c["pos_txt"]) or ""
                 if c and not c["statut_txt"] and S.ref_type != "mediane_territoires" else "" for c in cells]}
+    if niveau == "reg":
+        # un zéro jamais seul : la carte des régions écrit « aucun inscrit » ou « aucune structure » comme la fiche
+        # (fiche_territoire, valeur des cartes au survol), là où ni statut ni note ne le disent (Mayotte, maquette du
+        # 15 décembre 2026)
+        o["z"] = [(AF.STATUTS["aucun"] if c["kind"] == "prof" else AF.AUCUNE_STRUCTURE)
+                  if c and c["va"] == 0 and not c["statut_txt"] and c["kind"] in ("prof", "lieux") else ""
+                  for c in cells]
     if S.kind in ("prof", "lieux") and S.ref:
         # classe de la carte du site, grise quand la règle des fiches ne colore pas (marge, hasard, petit effectif)
         o["cl"] = [None if (v is None or (c or {}).get("statut") in ("non_publie", "non_recense", "non_diffuse"))
@@ -237,6 +252,116 @@ def carte_epci(site_data: dict, fond: Path) -> str:
             + "</svg>")
 
 
+def _region_de(site_data: dict) -> dict[str, str | None]:
+    """Code de la région de chaque département : le parent d'un département est le nom de sa région, ramené au code
+    (le code passe tel quel)."""
+    regs = site_data["niveaux"]["reg"]["units"]
+    code = {u["nm"]: u["c"] for u in regs}
+    code.update({u["c"]: u["c"] for u in regs})
+    return {u["c"]: code.get(u.get("p")) for u in site_data["niveaux"]["dep"]["units"]}
+
+
+def carte_reg(site_data: dict, fond: Path) -> str:
+    """Fond des régions de la carte de l'accueil (maquette du 15 décembre 2026) : la réunion des départements du fond de
+    l'atlas, dessinée comme le fond des intercommunalités (carte_epci), Hexagone et Corse, outre-mer en médaillons
+    nommés par le code de leur département."""
+    from shapely.geometry import MultiPolygon, Polygon
+    from shapely.ops import unary_union
+    reg_de = _region_de(site_data)
+    inconnus = sorted(d for d, r in reg_de.items() if r is None)
+    if inconnus:
+        raise ValueError(f"départements sans région reconnue : {inconnus}")
+    t = json.loads(fond.read_text(encoding="utf-8"))
+    (kx, ky), (tx, ty) = t["transform"]["scale"], t["transform"]["translate"]
+    anneaux = []
+    for a in t["arcs"]:
+        x = y = 0
+        pts = []
+        for dx, dy in a:
+            x += dx
+            y += dy
+            pts.append((tx + x * kx, ty + y * ky))
+        anneaux.append(pts)
+
+    def geom(g):
+        polys = []
+        for p in g["arcs"]:
+            rs = [anneaux[r[0]] for r in p]
+            if len(rs[0]) >= 4:
+                polys.append(Polygon(rs[0], [r for r in rs[1:] if len(r) >= 4]))
+        return MultiPolygon(polys) if polys else None
+
+    dep = {g["properties"]["dep"]: geom(g) for g in t["objects"]["dep"]["geometries"]}
+    parts: dict[str, list] = {}
+    for d, g in dep.items():
+        if g is not None and d in reg_de:
+            parts.setdefault(reg_de[d], []).append(g.buffer(0))
+    regs = {r: unary_union(gs) for r, gs in parts.items()}
+    # la région d'outre-mer de chaque département d'outre-mer, dans l'ordre des médaillons de la carte des départements
+    om = [(reg_de[d], d) for d in OUTRE_MER if reg_de.get(d) in regs]
+    L = 560
+    el, txt = [], []
+
+    def dessine(gs, x0, y0, w, h):
+        xs0, ys0, xs1, ys1 = zip(*(g.bounds for g in gs.values()))
+        bx0, bx1, by0, by1 = min(xs0), max(xs1), min(ys0), max(ys1)
+        k = math.cos(math.radians((by0 + by1) / 2))
+        s = min(w / ((bx1 - bx0) * k or 1e-6), h / ((by1 - by0) or 1e-6))
+        P = lambda x, y: (x0 + (x - bx0) * k * s, y0 + (by1 - y) * s)  # noqa: E731
+        for code, g in gs.items():
+            d = CA._trace_relatif(CA._anneaux(g), P)
+            if d:
+                el.append(f'<path data-code="{code}" d="{d}" fill-rule="evenodd" stroke="var(--contour, #FFFFFF)" '
+                          f'stroke-width="1.2" stroke-linejoin="round"/>')
+
+    dessine({k: g for k, g in regs.items() if k not in {r for r, _ in om}}, 8, 8, L - 16, L - 40)
+    y = L - 20
+    w = (L - 16) / len(OUTRE_MER)
+    for i, (r, d_) in enumerate(om):
+        dessine({r: regs[r]}, 8 + i * w + 6, y, w - 12, 70)
+        txt.append(f'<text x="{8 + i * w + w / 2:.0f}" y="{y + 84}" text-anchor="middle" font-size="8.3" '
+                   f'fill="var(--muted, #5B6275)">{d_}</text>')
+    H = y + 90
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {L} {H:.0f}" role="img" '
+            f'font-family="Work Sans, system-ui, sans-serif">' + "".join(el) + "".join(txt) + "</svg>")
+
+
+def acces_territoires(site_data: dict, dernier: Path) -> dict:
+    """Accès aux fiches et aux rapports de chaque région et de chaque département (maquette validée le 15 décembre
+    2026, prototypes/acces_territoires_2026-12-15/) : la ligne « Fiches et rapports par territoire » de l'accueil, la
+    recherche (panneau « Chercher » et champ de l'accueil), la barre d'outils des fiches et la carte des régions.
+
+    docs : pour chaque territoire, [fiche, dossier complet, rapport santé mentale, rapport santé], adresses depuis la
+    racine du site ; les rapports à leur adresse stable (site._territoires), lus dans l'index des rapports de la
+    version, None quand le rapport n'existe pas. Une région d'un seul département (l'outre-mer) a pour rapports ceux de
+    son département, comme sur la page Territoires.
+    regions : chaque région, rangée par nom, avec ses départements ([code, nom], dans l'ordre des codes) ; seul, vrai
+    pour une région d'un seul département."""
+    from .fiche_courte import adresse_complet
+    from .util import norm
+    niv = site_data["niveaux"]
+    reg_de = _region_de(site_data)
+    deps: dict[str, list] = {}
+    for u in niv["dep"]["units"]:
+        deps.setdefault(reg_de.get(u["c"]), []).append([u["c"], courbe(u["nm"])])
+    f = dernier / "territoires" / "index.json"
+    index = json.loads(f.read_text(encoding="utf-8")) if f.exists() else []
+    fichiers = {(t["niveau"], t["code"]): t.get("fichiers") or {} for t in index}
+
+    def rapports(lv, c):
+        if lv == "reg" and not fichiers.get((lv, c)) and len(deps.get(c, [])) == 1:
+            lv, c = "dep", deps[c][0][0]
+        fi = fichiers.get((lv, c)) or {}
+        return [f"territoires/{lv}-{c}-{k}.html" if k in fi else None for k in ("sante-mentale", "sante")]
+
+    docs = {lv: {u["c"]: [f"territoire/{lv}/{u['c']}.html", f"territoire/{lv}/{adresse_complet(u['c'])}",
+                          *rapports(lv, u["c"])] for u in niv[lv]["units"]} for lv in ("reg", "dep")}
+    regions = sorted(({"c": u["c"], "nm": courbe(u["nm"]), "deps": deps.get(u["c"], []),
+                       "seul": len(deps.get(u["c"], [])) == 1} for u in niv["reg"]["units"]),
+                     key=lambda r: norm(r["nm"]))
+    return {"docs": docs, "regions": regions}
+
+
 def _json(f: Path, o) -> Path:
     f.write_text(json.dumps(o, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     return f
@@ -269,6 +394,8 @@ def ecrire_carte(site_data: dict, dernier: Path, site: Path, fiches: dict | None
         "signal_mayotte": courbe(CA.SIGNAL_MAYOTTE),
         # la phrase du « mais » de chaque sens, à chaque niveau (affichage.cle_contraire)
         "contraire": {lv: {s: courbe(AF.cle_contraire(s, lv)) for s in AF.CLE_CONTRAIRE} for lv in NIVEAUX},
+        # la fiche, le dossier complet et les deux rapports de chaque région et de chaque département (15 décembre 2026)
+        "acces": acces_territoires(site_data, dernier),
         "total": len(avec_page(AF.catalogue(site_data, dernier), fiches))}))
     svg = dernier / "graphiques" / "carte_dep_sm.svg"
     if svg.exists():
@@ -280,6 +407,9 @@ def ecrire_carte(site_data: dict, dernier: Path, site: Path, fiches: dict | None
     if fond.exists():
         (dossier / "carte_epci.svg").write_text(carte_epci(site_data, fond), encoding="utf-8")
         ecrits.append(dossier / "carte_epci.svg")
+        # fond des régions, réunion des départements du même fond (maquette du 15 décembre 2026)
+        (dossier / "carte_reg.svg").write_text(carte_reg(site_data, fond), encoding="utf-8")
+        ecrits.append(dossier / "carte_reg.svg")
     return ecrits
 
 

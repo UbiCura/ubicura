@@ -21,9 +21,11 @@ FICHIERS = [
      "publique, certification de la HAS, Sirene), pour dire si la conclusion tient sans les structures non confirmées."),
     (r"^double_eloignement\.csv$", lambda m: "Part des habitants qui vivent dans une intercommunalité sans professionnel "
      "déclaré du champ et à plus de 20 km à vol d'oiseau d'une structure du même champ, France, régions et départements."),
-    (r"^charge_cmp_sae\.csv$", lambda m: "File active ambulatoire et psychiatres salariés en temps plein rapportés aux CMP "
-     "que les établissements déclarent à la statistique annuelle des établissements de santé (SAE), par discipline. "
-     "Département du siège de l'établissement. La file active ambulatoire compte aussi les patients vus hors CMP "
+    (r"^charge_cmp_sae\.csv$", lambda m: "File active ambulatoire (patients suivis seulement en ambulatoire dans "
+     "l'année, sans prise en charge à temps complet ni à temps partiel) et psychiatres salariés en temps plein rapportés "
+     "aux CMP déclarés à la statistique annuelle des établissements de santé (SAE), par discipline, sur les seuls "
+     "établissements qui déclarent à la fois des CMP et cette file active. "
+     "Département où l'établissement exerce son activité, d'après la SAE. La file active ambulatoire compte aussi les patients vus hors CMP "
      "(CATTP, consultations, liaison)."),
     (r"^rpps_equipes_structures\.csv$", lambda m: "Équipes des structures de psychiatrie dans le répertoire RPPS, par "
      "type de structure, en France et par département : structures où le répertoire permet la mesure (numéro FINESS "
@@ -64,8 +66,9 @@ FICHIERS = [
     (r"^gestes_jeunes_departements\.csv$", lambda m: "Moins de 18 ans hospitalisés en hôpital général pour un geste "
                                                      "auto-infligé, par département, en 2019 et la dernière année, taux "
                                                      "brut pour 100 000 moins de 18 ans, évolution et lecture au regard du "
-                                                     "hasard (Santé publique France, Odissé). Un effectif que Santé "
-                                                     "publique France masque est laissé vide."),
+                                                     "hasard (Santé publique France, Odissé). Un effectif qui peut être "
+                                                     "inférieur à 5 est laissé vide, avec son taux ; un effectif en ,5 "
+                                                     "contient l'effectif masqué d'un sexe, de 1 à 4."),
     (r"^gestes_jeunes_distances\.csv$", lambda m: "Corrélations de rang entre départements du taux de moins de 18 ans "
                                                   "hospitalisés et des distances médianes aux lieux de soins pour enfants, "
                                                   "brutes et à densité de population égale, avec la règle de lien du site."),
@@ -209,7 +212,8 @@ FICHIERS = [
     (r"^honoraires\.csv$", lambda m: "Honoraires des libéraux et dépassements réellement facturés, par spécialité, en "
                                      "France, par région et par département (Assurance Maladie, dernière année)."),
     (r"^age_professionnels\.csv$", lambda m: "Part des professionnels de 60 ans et plus, par profession, en France et "
-                                             "par département, première et dernière année des séries de la DREES."),
+                                             "par département, première et dernière année des séries de la DREES. Dans un département de moins de 10 "
+                                             "professionnels, la part des 60 ans et plus est laissée vide."),
     (r"^psychiatrie_hopital\.csv$", lambda m: "Psychiatrie à l'hôpital d'après la SAE de la DREES (lits, places, CMP, "
                                               "temps plein de psychiatres et psychologues, file active), par "
                                               "département, région et pour la France."),
@@ -289,6 +293,25 @@ FICHIERS = [
                                                "activité déclarée, sans lieu d'exercice, avec un lieu, n'exerçant qu'en "
                                                "téléconsultation ou sans soins à la population, et comptées dans les "
                                                "densités des territoires."),
+    # fiches de profession, partie « Selon la source, l'année et le mode d'exercice » (17 décembre 2026)
+    (r"^series_drees_professions\.csv$", lambda m: "Séries nationales de la DREES (démographie des professionnels de "
+     "santé), de la première à la dernière année publiée, par série et par mode d'exercice, « Ensemble » compris. "
+     "Chaque personne est rangée dans un seul mode, et les modes s'additionnent à l'ensemble. Le champ de chaque série "
+     "est celui de la DREES (ADELI : actifs de moins de 62 ans ; RPPS : actifs inscrits à l'ordre)."),
+    (r"^combinaisons_modes\.csv$", lambda m: "Personnes par combinaison des modes d'exercice déclarés au RPPS dans "
+     "toutes leurs activités en métropole et dans les DROM, par profession. Les combinaisons d'une profession "
+     "s'additionnent à son effectif national (effectifs_france.csv)."),
+    (r"^parcours_etapes\.csv$", lambda m: "Du répertoire aux densités, une ligne par profession et par étape, dans "
+     "l'ordre des figures du site : inscrits (quand la profession a un libellé propre au RPPS), avec une activité, "
+     "en métropole ou dans les DROM (l'effectif national), avec une activité dans une commune, comptés dans les "
+     "densités. Chaque ligne dit combien de personnes sont écartées à cette étape, et pourquoi."),
+    (r"^part_liberale_dep\.csv$", lambda m: "Part des professionnels de chaque département qui y déclarent au moins "
+     "une activité libérale, par profession. Une personne qui exerce dans deux départements compte dans chacun. Pas "
+     f"de part sous {config.PART_LIBERAL_EFFECTIF_MIN} professionnels dans le département."),
+    (r"^references_publiees\.csv$", lambda m: "Chiffres publiés par d'autres (rapports, organisations de la "
+     "profession), rapprochés des comptes du site sur les fiches de profession. Une ligne par repère, avec sa valeur "
+     "relue sur le document, son champ, sa source, sa page, son adresse et sa date de lecture. Ces chiffres n'ont pas "
+     "le même champ que ceux du site et ne s'additionnent jamais à eux."),
     (r"^inscrits_sans_activite\.csv$", lambda m: "Personnes inscrites au RPPS (hors étudiants) et personnes ayant au "
                                                  "moins une activité déclarée, par profession. Sans activité déclarée ne "
                                                  "veut pas dire sans exercice, le fichier ne dit rien de ces inscrits."),
@@ -311,7 +334,8 @@ FICHIERS = [
 # planche_7_telecharger) : (thème, ce qu'il réunit, motif sur le nom du fichier). Un fichier ajouté prend place de
 # lui-même ; la règle se lit dans cet ordre : les références, puis les contrôles (hors fichiers _odbl), puis les thèmes
 # ci-dessous, le premier dont le motif convient ; les analyses réunissent le reste.
-THEME_REFERENCES = ("Références", "libellés, liste des indicateurs, professions", r"^(libelles|liste_indicateurs|professions)\.")
+THEME_REFERENCES = ("Références", "libellés, liste des indicateurs, professions, chiffres publiés",
+                    r"^(libelles|liste_indicateurs|professions|references_publiees)\.")
 THEME_CONTROLES = ("Contrôles, concordances et sensibilité", "ce qui vérifie les chiffres publiés",
                    r"^(concordance|controle|sensibilite|robustesse|relecture|verdicts|sirene_sans|structures_non_retenues|"
                    r"structures_gardees|etablissements_verifies|comparaison_|declares_|rpps_equipes|charge_cmp|inscrits_sans|"
@@ -319,7 +343,7 @@ THEME_CONTROLES = ("Contrôles, concordances et sensibilité", "ce qui vérifie 
 THEMES_FICHIERS = [
     ("Professionnels", "effectifs, densités, âge, modes et lieux d’exercice, évolution",
      r"^(effectifs|professions|age_prof|feminisation|activites_part|exercice|parcours|diplomes|secteurs\.|evolution|"
-     r"composition|porte_offre)"),
+     r"composition|porte_offre|series_drees|combinaisons_modes|part_liberale)"),
     ("Structures de soins", "lieux où les patients sont reçus, catégories, public, psychiatrie à l’hôpital",
      r"^(lieux_soins|structures_princ|categories|cmp_par|public_cible|psychiatrie_hopital|typologie_lieux|secteurs_psy)"),
     ("Distances et temps d’accès", "distance à vol d’oiseau, temps par la route, accessibilité",
@@ -377,7 +401,7 @@ COLONNES = [
     (r"^cmp_sae$", "CMP déclarés à la SAE par les établissements de la discipline."),
     (r"^file_active_ambulatoire$", "Patients vus au moins une fois dans l'année en ambulatoire, déclarés à la SAE."),
     (r"^etp_psychiatres$", "Psychiatres salariés en équivalents temps plein, déclarés à la SAE."),
-    (r"^patients_par_cmp$", "File active ambulatoire rapportée au nombre de CMP déclarés."),
+    (r"^patients_par_cmp$", "File active ambulatoire (patients suivis seulement en ambulatoire) rapportée au nombre de CMP déclarés par les mêmes établissements."),
     (r"^etp_psychiatres_par_cmp$", "Psychiatres salariés en temps plein rapportés au nombre de CMP déclarés."),
     (r"^type_structure$", "Type de structure dont la distance est étudiée."),
     (r"^zone$", "Zone d'éloignement groupé (intercommunalité éloignée entourée d'intercommunalités éloignées), de "
@@ -385,7 +409,7 @@ COLONNES = [
     (r"^(moran_global|p_moran_global)$", "Indice de Moran global des distances et sa p-valeur par permutations."),
     (r"^sae_(cmp|adultes|enfants)$", "CMP déclarés à la SAE (bordereau psychiatrie), en tout, en psychiatrie générale "
                                      "(adultes) ou infanto-juvénile (enfants et adolescents), dans le département ou la "
-                                     "région du siège de l'établissement."),
+                                     "région de l'activité de l'établissement."),
     (r"^unites_ror$", "Unités déclarées comme CMP dans le ROR, avant leur réunion en lieux (plusieurs unités d'un même "
                       "CMP, ou des CMP déclarés à l'adresse de leur hôpital, ne font qu'une structure)."),
     (r"^ecart_relatif$", "Écart relatif entre les structures recensées ici (CMP ou CATTP selon le fichier) et celles "
@@ -456,11 +480,11 @@ COLONNES = [
                    "son type réel ou sous un autre type, retirée par une vérification à la main, ou réunie à une "
                    "structure du même type de la commune."),
     (r"^ej$", "Numéro FINESS de l'entité juridique (l'hôpital ou l'association gestionnaire)."),
-    (r"^dep_siege$", "Département du siège de l'établissement d'après la SAE."),
+    (r"^dep_siege$", "Département où l'établissement exerce son activité, d'après la SAE."),
     (r"^ici_(cmp|adultes|enfants|cattp)$", "CMP (tous, pour adultes, pour enfants) ou CATTP recensés ici et rattachés à "
                                           "l'établissement."),
-    (r"^sae_cattp$", "CATTP déclarés à la SAE, par l'établissement ou dans le territoire (département ou région du "
-                     "siège de l'établissement)."),
+    (r"^sae_cattp$", "CATTP déclarés à la SAE, par l'établissement ou dans le territoire (département ou région de "
+                     "l'activité de l'établissement)."),
     (r"^sae_cattp_(adultes|enfants)$", "CATTP déclarés à la SAE en psychiatrie générale (adultes) ou "
                                        "infanto-juvénile (enfants et adolescents)."),
     (r"^personnes$", "Personnes distinctes."),
@@ -503,6 +527,10 @@ COLONNES = [
     (r"^emplacement$", "Précision de l'emplacement, coordonnées de FINESS, du ROR, adresse géocodée (numéro, rue ou "
                        "lieu-dit), établissement de rattachement ou centre de la commune."),
     (r"^provenance$", "FINESS et ROR, FINESS seul ou ROR seul."),
+    (r"^ferme_dans_finess$", "Date de fermeture de l'établissement dans FINESS (« oui » sans date), vide s'il est "
+                             "ouvert. La structure reste comptée dans le doute : une réorganisation ferme souvent un "
+                             "numéro sans fermer le service. Les EHPAD font exception : seuls les établissements "
+                             "ouverts de leur catégorie sont comptés."),
     (r"^categories_ror$", "Codes des catégories du ROR des unités réunies dans le lieu (nomenclature TRE_R244 de l'ANS)."),
     (r"^categorie_finess$", "Code de catégorie FINESS de l'établissement, quand le lieu y est présent."),
     (r"^age_(min|max)$", "Âge minimal ou maximal des patients déclaré dans le ROR, en années."),
@@ -550,7 +578,8 @@ COLONNES = [
     (r"^antennes$", "CMP dont le nom dit qu'il s'agit d'une antenne ou d'une permanence (en mairie, en CCAS, en maison "
                     "de santé), comptés parmi les CMP et signalés comme tels."),
     (r"^lieux_pour_100000$", "Nombre de structures de soins de ce type pour 100 000 habitants."),
-    (r"^distance_mediane_km$", "Distance médiane des habitants à la structure la plus proche, en km, à vol d'oiseau, cherchée sur le même territoire (Hexagone, Corse ou département d'outre-mer), vide quand ce territoire n'en compte aucune."),
+    (r"^distance_mediane_km$", "Distance médiane des habitants à la structure la plus proche, en km, à vol d'oiseau, cherchée sur le même territoire (Hexagone, Corse ou département d'outre-mer), vide quand ce territoire n'en compte aucune ou que le territoire est retiré pour ce type (distance_non_publiee)."),
+    (r"^distance_non_publiee$", "Raison d'une distance vide : territoire retiré pour ce type parce que moins de la moitié des structures que la SAE y déclare sont inscrites dans FINESS et le ROR. Vide sinon."),
     (r"^part_plus_(20|30)_km$", "Part des habitants à plus de 20 ou 30 km de la structure la plus proche."),
     (r"^recensement_complet$", "Vrai quand ce type de structure est recensé dans au moins 90 % des départements. Faux, "
                                "les distances sont trop longues, la structure existant souvent sans être inscrite sous "
@@ -586,8 +615,10 @@ COLONNES = [
     (r"^rho_tous$", "Corrélation de rang avec tous les départements."),
     (r"^rho_sans_ile_de_france$", "Corrélation de rang sans les huit départements d'Île-de-France."),
     (r"^libelle_officiel$", "Libellé officiel de l'affection dans la liste des ALD."),
+    # « secret » de ald_departements.csv ; celui de la patientèle (seuil de 5) est décrit dans section (SECRET_PATIENTELE)
     (r"^secret$", "Vrai si l'effectif est inférieur à 10 et n'est pas publié par l'Assurance Maladie."),
-    (r"^taux_standardise$", "Personnes en ALD pour 100 000 personnes protégées du régime général, taux standardisé sur l'âge."),
+    (r"^taux_standardise$", "Personnes en ALD pour 100 000 personnes protégées du régime général, taux standardisé sur "
+                            "l'âge et le sexe."),
     (r"^mois$", "Mois de référence des données de la CAF (décembre)."),
     (r"^annee_debut$|^annee_fin$", "Première et dernière année de la période d'évolution."),
     (r"^effectif_debut$|^effectif_fin$", "Effectif de la profession au 1er janvier de la première et de la dernière année (DREES)."),
@@ -617,6 +648,9 @@ COLONNES = [
     (r"^sans_soins_seulement$", "Personnes dont toutes les activités localisées sont sans soins à la population "
                                 "(sièges, contrôle médical, industrie, recherche...), sans téléconsultation. Retirées "
                                 "des densités, comptées dans l'effectif national."),
+    (r"^hors_champ_seulement$", "Personnes qui n'exercent que dans une collectivité d'outre-mer hors du référentiel "
+                                "(Saint-Pierre-et-Miquelon, Saint-Barthélemy, Saint-Martin, Pacifique). Comptées parmi "
+                                "les personnes sans lieu, écartées de l'effectif national."),
     (r"^dans_densites$", "Personnes ayant au moins une activité localisée de soins ou pour un public particulier, "
                          "comptées dans la densité d'au moins un territoire."),
     (r"^nous$", "Effectif calculé ici, personnes ayant au moins une activité dans l'extraction du RPPS."),
@@ -682,11 +716,10 @@ COLONNES = [
                        "secret statistique (moins de 5 libéraux) ou sans libéral."),
     (r"^patients_mt$", "Nombre moyen de patients qui ont déclaré le libéral comme médecin traitant (généralistes et "
                        "pédiatres seulement), vide sinon."),
-    (r"^secret$", "Vrai quand l'Assurance Maladie ne publie pas la valeur, moins de 5 libéraux (secret statistique)."),
     (r"^aucun$", "Vrai quand le territoire ne compte aucun libéral de la profession."),
     (r"^plus_60$", "Professionnels de 60 ans et plus (DREES)."),
     (r"^somme_tranches$", "Somme des tranches d'âge, contrôle face à l'effectif publié."),
-    (r"^part_60$", "Part des professionnels de 60 ans et plus."),
+    (r"^part_60$", "Part des professionnels de 60 ans et plus, vide dans un département de moins de 10 professionnels."),
     (r"^nombre$", "Nombre brut (lits, places, CMP, équivalents temps plein ou patients selon l'indicateur)."),
     (r"^categorie$", "Catégorie d'établissement, libellé d'affichage."),
     (r"^categorie_libelle_officiel$", "Catégorie d'établissement, libellé officiel de la nomenclature FINESS."),
@@ -953,6 +986,60 @@ COLONNES_VOITURE = {
     "part_sans_voiture": "Part des ménages sans voiture, entre 0 et 1.",
     "part_80_ans_et_plus": "Part des habitants de 80 ans et plus, personnes vivant en établissement comprises, entre 0 et 1.",
 }
+COLONNES_PROFESSIONS = {   # fichiers des modes d'exercice (pipeline/modes_exercice.py, 17 décembre 2026)
+    "series_drees_professions.csv": {
+        "libelle": "Nom de la série de la DREES.",
+        "professions": "Profession ou professions du site que la série couvre (« psychiatre + pedopsychiatre » : la "
+                       "DREES compte la psychiatrie, psychiatres de l'enfant compris).",
+        "mode": "Clé du mode d'exercice (ensemble, liberal_ou_mixte, liberal, mixte, salarie_hopital, autre_salarie).",
+        "mode_drees": "Mode d'exercice tel que la DREES le nomme.",
+        "libelle_mode": "Mode d'exercice tel que le site le nomme.",
+        "definition": "Ce que le mode recouvre.",
+        "annee": "Année ; les effectifs sont ceux du 1er janvier.",
+        "effectif": "Personnes, d'après la DREES.",
+        "champ": "Champ de la série de la DREES.",
+        "fichier_drees": "Titre du classeur de la DREES.",
+        "maj_source": "Date de mise à jour du classeur, d'après le site de la DREES.",
+        "source": "Adresse du jeu de données de la DREES."},
+    "combinaisons_modes.csv": {
+        "prof": "Identifiant de la profession.",
+        "combinaison": "Clé de la combinaison des modes déclarés (salarie_seul, liberal_seul, benevole_seul, "
+                       "liberal_et_salarie, benevole_et_liberal, benevole_et_salarie, les_trois).",
+        "libelle_combinaison": "Combinaison des modes déclarés, en clair ; « bénévole » est le mode « autre » du RPPS.",
+        "plusieurs_modes": "Vrai quand la combinaison réunit plusieurs modes.",
+        "personnes": "Personnes distinctes dont les activités en métropole et dans les DROM déclarent cette "
+                     "combinaison de modes."},
+    "parcours_etapes.csv": {
+        "prof": "Identifiant de la profession.", "libelle": "Nom de la profession.",
+        "ordre": "Rang de l'étape.",
+        "etape": "Clé de l'étape (inscrits, avec_activite, france, avec_lieu, dans_densites).",
+        "libelle_etape": "Étape, en clair.",
+        "personnes": "Personnes distinctes à cette étape.",
+        "ecartees": "Personnes écartées entre l'étape précédente et celle-ci (vide pour la première).",
+        "raison": "Raison de l'écart."},
+    "part_liberale_dep.csv": {
+        "prof": "Identifiant de la profession.", "code": "Code du département.", "nom": "Nom du département.",
+        "personnes": "Professionnels qui exercent dans le département (effectifs_dep_all.csv).",
+        "dont_liberal": "Dont ceux qui y déclarent au moins une activité libérale (effectifs_dep_lib.csv).",
+        "part_liberale": "Part des professionnels qui déclarent une activité libérale, entre 0 et 1 ; vide sous "
+                         f"{config.PART_LIBERAL_EFFECTIF_MIN} professionnels."},
+    "references_publiees.csv": {
+        "prof": "Identifiant de la profession.",
+        "serie": "Clé de la série (adeli_giredep, drees_tous_ages, estimation).",
+        "libelle_serie": "Nom de la série, tel que la figure le montre.",
+        "annee": "Année du chiffre.",
+        "date_dans_l_annee": "Date dans l'année quand le document la donne, sinon « non précisée » (le point est "
+                             "alors placé au milieu de l'année).",
+        "valeur": "Chiffre publié, relu sur le document.",
+        "champ": "Ce que le chiffre compte.",
+        "organisme": "Organisme ou document qui publie le chiffre, en bref.",
+        "annee_document": "Année de publication du document.",
+        "source": "Document qui publie le chiffre.",
+        "page": "Page du document.",
+        "adresse": "Adresse du document.",
+        "lu_le": "Date à laquelle le chiffre a été relu sur le document.",
+        "reserve": "Réserve sur le chiffre, d'après le document ou la relecture."},
+}
 COLONNES_EQUIPES_ETAB = {
     "niveau": "Niveau : fr pour la ligne France, etablissement pour un établissement gestionnaire.",
     "ej": "Numéro FINESS de l'entité juridique actuelle de l'établissement, FR pour la France.",
@@ -979,8 +1066,11 @@ COLONNES_EQUIPES_ETAB = {
     "activites_numero_partage_structure": "Activités déclarées sous un numéro que plusieurs CMP, CATTP ou hôpitaux de "
                                           "jour partagent dans la même commune.",
     "activites_autre_site": "Activités déclarées sous un autre numéro.",
-    "dep_siege": "Département du siège de l'établissement d'après la SAE.",
+    "dep_siege": "Département où l'établissement exerce son activité, d'après la SAE.",
 }
+
+
+SECRET_PATIENTELE = "Vrai quand l'Assurance Maladie ne publie pas la valeur, moins de 5 libéraux (secret statistique)."
 
 
 def section(p: Path, ctx: dict | None = None) -> list[str]:
@@ -1002,13 +1092,19 @@ def section(p: Path, ctx: dict | None = None) -> list[str]:
             for c in f.readline().rstrip("\r\n").split(";"):
                 m = re.fullmatch(r"(jeunes|taux)_(\d{4})", c)
                 if m and c not in local:
-                    local[c] = (f"Moins de 18 ans hospitalisés en {m.group(2)} ; vide quand Santé publique France masque "
-                                "l'effectif (1 à 4)." if m.group(1) == "jeunes" else
-                                f"Taux brut pour 100 000 moins de 18 ans en {m.group(2)}.")
+                    local[c] = (f"Moins de 18 ans hospitalisés en {m.group(2)} ; vide quand l'effectif peut être "
+                                "inférieur à 5, une valeur en ,5 contenant l'effectif masqué d'un sexe (1 à 4)."
+                                if m.group(1) == "jeunes" else
+                                f"Taux brut pour 100 000 moins de 18 ans en {m.group(2)} ; vide quand l'effectif peut "
+                                "être inférieur à 5.")
+    if nom.startswith("patientele_liberaux"):
+        # la colonne « secret » de la patientèle a son seuil, 5 libéraux, pas celui des ALD (audit du 16 décembre 2026)
+        local["secret"] = SECRET_PATIENTELE
     if p.name == "menages_sans_voiture_temps_route.csv":
         local.update(COLONNES_VOITURE)
     if p.name == "rpps_equipes_etablissements.csv":
         local.update(COLONNES_EQUIPES_ETAB)
+    local.update(COLONNES_PROFESSIONS.get(p.name, {}))
     return _section_suite(p, desc, local)
 
 

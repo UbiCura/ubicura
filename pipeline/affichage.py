@@ -86,6 +86,9 @@ NATURE_REPERE = {
     "mediane_habitants": "distance médiane de tous les habitants des territoires du niveau",
     # sans « moyenne » : le repère s'appelle partout « Ensemble des … » (règles du projet, partie 5, relecture du 1er novembre)
     "ponderee": "somme des valeurs des territoires du niveau pondérées par leurs habitants, rapportée au total des habitants",
+    # part ou taux dont la source donne le numérateur et le dénominateur de chaque territoire (audit du 16 décembre
+    # 2026) : le repère est calculé comme la valeur d'un territoire, sur tous les territoires du niveau réunis
+    "rapport": "valeur de tous les territoires du niveau réunis, somme des numérateurs rapportée à la somme des dénominateurs",
     "surface": "somme des habitants rapportée à la somme des surfaces des territoires du niveau",
     "mediane_territoires": "médiane des territoires du niveau, l'indicateur ne s'additionnant pas",
 }
@@ -497,8 +500,7 @@ class Affichage:
             kind, sens, rep = "dist", "acces", "mediane_habitants"
         else:
             kind, sens = "ctx", "contexte"
-            agr, tv = c.get("agregation") or "", c.get("type_valeur") or ""
-            rep = "ponderee" if agr.startswith("moyenne_ponderee") else "surface" if tv == "densité" else "mediane_territoires"
+            rep = "rapport" if c.get("ensemble") else _repere_regle(c)
         return {"id": ident, "kind": kind, "fac": 100000 if kind == "lieux" else 1, "unite": c.get("unite") or "",
                 "genre": genre(c.get("unite"), ident), "sens": sens, "repere": rep}
 
@@ -613,7 +615,14 @@ class Affichage:
             if (c.get("etat") or "").startswith("estim"):
                 S.st = [s or ("estime" if v is not None else None) for s, v in zip(S.st, S.v)]
             ok = [(v, p) for v, p in zip(S.v, pops) if v is not None and p]
-            if S.ref_type == "ponderee":
+            ens = ((c.get("ensemble") or {}).get(lv) or {}) if S.ref_type == "rapport" else {}
+            if S.ref_type == "rapport" and ens.get("valeur") is None:
+                S.ref_type = _repere_regle(c)   # niveau sans ensemble donné par la source
+            if S.ref_type == "rapport":
+                # rapport des sommes du numérateur et du dénominateur, calculé par le module source sur tous les
+                # territoires du niveau, ceux dont la valeur n'est pas publiée compris (audit du 16 décembre 2026)
+                S.ref = ens["valeur"]
+            elif S.ref_type == "ponderee":
                 S.ref = sum(v * p for v, p in ok) / sum(p for _, p in ok) if ok else None
             elif S.ref_type == "surface":
                 surf = sum(p / v for v, p in ok if v > 0)
@@ -636,6 +645,24 @@ class Affichage:
             S.coul = [couleur(k, v, S.ref, b, S.fac) if not s_ else None
                       for k, v, b, s_ in zip(S.n, S.v, S.base, S.st)]
         return S
+
+    def hors_repere(self, ident: str, lv: str) -> list[str]:
+        """Noms des territoires du niveau laissés hors du repère « Ensemble des … » ou de la médiane : ceux que la source
+        écarte de son rapport des sommes, sinon ceux qui n'ont pas de valeur (audit du 16 décembre 2026 : la page disait
+        « sauf Mayotte » sans regarder les autres territoires sans valeur, Guadeloupe, Martinique et Guyane pour
+        Filosofi, la Corse pour la PCH et l'ASE). Une distance se compare à la France, aucun territoire n'est écarté."""
+        S = self.serie(ident, lv)
+        if S is None or S.kind == "dist":
+            return []
+        us = self.niv[lv]["units"]
+        if S.ref_type == "rapport":
+            hors = set(((self.ctx[ident][1].get("ensemble") or {}).get(lv) or {}).get("hors") or [])
+            return [u["nm"] for u in us if u["c"] in hors]
+        if S.kind == "prof":
+            return [u["nm"] for u, n in zip(us, S.n) if n is None]
+        if S.kind == "lieux":
+            return [u["nm"] for u, v, n, b in zip(us, S.v, S.n, S.base) if v is None or n is None or not b]
+        return [u["nm"] for u, v in zip(us, S.v) if v is None]
 
     def _manque(self, lv, code, u):
         return code in self.manques or f"{lv}:{code}" in self.manques or (lv == "epci" and u.get("p") in self.manques)
@@ -820,6 +847,22 @@ class Affichage:
         return [arrondi(S.v[k], S.genre) for k in garde]
 
 
+def _repere_regle(c: dict) -> str:
+    """Repère d'un indicateur du profil d'après sa règle d'agrégation (indicateurs.AGREGATION), quand sa source ne donne
+    pas l'ensemble : moyenne des territoires pondérée par les habitants, total rapporté à la surface, ou médiane."""
+    agr, tv = c.get("agregation") or "", c.get("type_valeur") or ""
+    return "ponderee" if agr.startswith("moyenne_ponderee") else "surface" if tv == "densité" else "mediane_territoires"
+
+
+def phrase_hors_repere(noms: list[str], raison: str = "") -> str:
+    """« Tous les territoires du niveau sont comptés, sauf Corse-du-Sud, Haute-Corse et Mayotte. », d'après
+    Affichage.hors_repere ; la raison, quand elle est donnée, suit la liste."""
+    if not noms:
+        return "Tous les territoires du niveau sont comptés."
+    liste = noms[0] if len(noms) == 1 else ", ".join(noms[:-1]) + " et " + noms[-1]
+    return f"Tous les territoires du niveau sont comptés, sauf {liste}" + (f", {raison}" if raison else "") + "."
+
+
 def pour_js() -> dict:
     """Mots et règles partagés avec presentation/chiffres.js."""
     return {"statuts": {CODES[k]: v for k, v in STATUTS.items()}, "aucune": AUCUNE_STRUCTURE, "zero": ZERO,
@@ -858,7 +901,9 @@ CHAMPS_CATALOGUE = ("id", "nom_court", "nom_long", "domaine", "sous_theme", "uni
                     "phrase")
 # limite en une ligne d'un indicateur sans limite propre, ce que toute valeur de sa nature ne dit pas
 LIMITE_NATURE = {
-    "prof": "Une densité de personnes ne dit ni le temps de travail, ni les délais de rendez-vous, ni le reste à charge.",
+    # une personne compte dans chaque territoire où elle exerce (lecture.DEFINITIONS["densite"], audit du 16 décembre 2026)
+    "prof": ("Une densité de personnes ne dit ni le temps de travail, ni les délais de rendez-vous, ni le reste à charge. "
+             "Une personne qui exerce dans plusieurs territoires compte dans chacun."),
     "lieux": "Une structure est comptée là où les patients sont reçus, sans sa capacité ni ses horaires.",
     "dist": "Distance à vol d'oiseau depuis le centre de la commune des habitants, pas un temps de trajet.",
     "ctx": "Décrit les habitants du territoire, ne mesure pas un besoin de soins.",
@@ -896,6 +941,18 @@ def population_insee(ident: str, kind: str, definition: dict | None = None) -> s
     if ident in {i[0] for i in config.SAE_INDICATEURS} | {i[0] for i in config.CAF_INDICATEURS}:
         return config.POPULATION_INSEE
     return None
+
+
+def annee_dans_texte(texte: str) -> str | None:
+    """Année ou période écrite dans un texte : « année 2024 », « années 2016 à 2024 », « millésime 2023 », « au 1er
+    janvier 2025 », « décembre 2024 », ou « en 2024, d'après » (âge des infirmières libérales de la DREES, actives dans
+    l'année). None sans année reconnue."""
+    r = re.search(r"[Aa]nnées? (\d{4})(?: à (\d{4}))?|millésime (\d{4})|au 1er \w+ (\d{4})|(?:janvier|février|mars|"
+                  r"avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre) (\d{4})|\ben (\d{4}), d'après",
+                  texte or "")
+    if not r:
+        return None
+    return r.group(1) + (f" à {r.group(2)}" if r.group(2) else "") if r.group(1) else next(g for g in r.groups()[2:] if g)
 
 
 def catalogue(sd: dict, dernier: Path | None = None) -> list[dict]:
@@ -942,10 +999,7 @@ def catalogue(sd: dict, dernier: Path | None = None) -> list[dict]:
         for texte in (c.get("explication") or "", det.get(nom_src, "") if nom_src else ""):
             if an is not None:
                 break
-            r = re.search(r"[Aa]nnées? (\d{4})(?: à (\d{4}))?|millésime (\d{4})|au 1er \w+ (\d{4})|(?:janvier|février|mars|"
-                          r"avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre) (\d{4})", texte)
-            if r:
-                an = r.group(1) + (f" à {r.group(2)}" if r.group(2) else "") if r.group(1) else next(g for g in r.groups()[2:] if g)
+            an = annee_dans_texte(texte)
         if an is None and m["kind"] in ("lieux", "dist") and srcs.get("FINESS (Finess+)"):
             an = srcs["FINESS (Finess+)"][:4]
         niv = [x for x in (c.get("niveaux_codes") or [NIVEAU_CODE.get(n) for n in c.get("niveaux", [])]) if x != "com"]

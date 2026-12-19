@@ -1,6 +1,6 @@
 """Les hospitalisations des jeunes pour geste auto-infligé ont-elles augmenté partout ? (maquette validée le
 13 décembre 2026, prototypes/gestes_jeunes_2026-12-13/, après deux relectures indépendantes ; audit
-docs/audit_inedits_lot1_2026-12-12.md, parties 3.1 à 3.3).
+docs/archives/audits/audit_inedits_lot1_2026-12-12.md, parties 3.1 à 3.3).
 
 - France, hôpital général, par classe d'âge, depuis 2012 (DREES) : courbe.
 - Départements, moins de 18 ans, de A0 à la dernière année (Santé publique France, Odissé) : évolution mesurée là où le
@@ -44,6 +44,30 @@ FICHIER_DISTANCES = "gestes_jeunes_distances.csv"
 def cinq(s: pd.Series) -> pd.Series:
     """Valeur masquée (2,5 tient lieu d'un effectif de 1 à 4) ou somme qui en contient une."""
     return (s % 1).round(2) == .5
+
+
+def petit(s: pd.Series) -> pd.Series:
+    """Effectif qui peut être inférieur à 5 (odisse.effectif_petit), la règle unique des taux de Santé publique France,
+    la même que les pages (audit du 16 décembre 2026) : ni taux ni évolution. Un effectif masqué en partie (12,5, soit
+    11 à 14) garde son taux."""
+    from .sources.odisse import effectif_petit
+    return s.map(lambda x: bool(pd.notna(x) and effectif_petit(x))).astype(bool)
+
+
+def effectif_txt(n: float) -> str:
+    """Effectif écrit tel qu'il peut être : « 26 », ou « 25 à 28 » quand Santé publique France en masque une part."""
+    from .sources.odisse import bornes_effectif
+    lo, hi = bornes_effectif(n)
+    return nombre(lo) if lo == hi else f"{nombre(lo)} à {nombre(hi)}"
+
+
+def p_binomial(n1: float, n0: float, q0: float, q1: float) -> float:
+    """Probabilité du test binomial, la plus forte sur les effectifs possibles derrière un effectif masqué en partie
+    (odisse.bornes_effectif) : une évolution n'est dite au-delà du hasard que si elle l'est quelle que soit la valeur
+    masquée."""
+    from .sources.odisse import bornes_effectif
+    return max(stats.binomtest(a, a + b, q1 / (q0 + q1)).pvalue
+               for a in sorted(set(bornes_effectif(n1))) for b in sorted(set(bornes_effectif(n0))))
 
 
 def signe(x, dec=0) -> str:
@@ -94,10 +118,10 @@ def calculer(src: dict | None, ref, out: Path) -> dict | None:
     noms = ref.deps.set_index("code")["nom"]
     dep = pd.DataFrame({"nom": [noms.get(c, c) for c in w.index], "n0": n0, "n1": n1, "t0": t0, "t1": t1})
     dep["masque"] = cinq(n0) | cinq(n1)
-    dep["mesure"] = (n0 >= SEUIL) & ~dep["masque"]
+    dep["mesure"] = (n0 >= SEUIL) & ~petit(n0) & ~petit(n1) & n1.notna()
     dep["pop0"], dep["pop1"] = n0 / t0 * 1e5, n1 / t1 * 1e5
     dep["evol"] = dep["t1"] / dep["t0"] - 1
-    dep["p"] = [stats.binomtest(int(a), int(a + b), q1 / (q0 + q1)).pvalue if ok else np.nan
+    dep["p"] = [p_binomial(a, b, q0, q1) if ok else np.nan
                 for a, b, q0, q1, ok in zip(dep["n1"], dep["n0"], dep["pop0"], dep["pop1"], dep["mesure"])]
     me = dep[dep["mesure"]]
     dep.loc[me.index, "q"] = A.benjamini_hochberg(me["p"].to_numpy())
@@ -105,8 +129,8 @@ def calculer(src: dict | None, ref, out: Path) -> dict | None:
                                                            "gris"))
     me = dep[dep["mesure"]]
     ens0, ens1 = me["n0"].sum() / me["pop0"].sum() * 1e5, me["n1"].sum() / me["pop1"].sum() * 1e5
-    # dernière année : tous les départements sans valeur masquée, l'ensemble calculé comme eux
-    d1 = dep[~cinq(dep["n1"])]
+    # dernière année : tous les départements dont le taux est publié, l'ensemble calculé comme eux
+    d1 = dep[~petit(dep["n1"]) & dep["n1"].notna()]
     ens_d1 = d1["n1"].sum() / d1["pop1"].sum() * 1e5
     # croisement avec les distances médianes publiées dans la même version
     dist = pd.read_csv(Path(out) / "distances_lieux_dep.csv", sep=";", decimal=",", dtype={"code": str},
@@ -145,8 +169,8 @@ def fichiers(C: dict, out: Path) -> None:
             for a, v, n in C["serie"][l]]
     pd.DataFrame(rows).to_csv(out / FICHIER_FRANCE, sep=";", index=False, decimal=",", encoding="utf-8-sig")
     d, a1 = C["dep"].reset_index().rename(columns={"index": "code"}), C["a1"]
-    d = d.assign(**{f"jeunes_{A0}": d["n0"].where(~cinq(d["n0"])), f"jeunes_{a1}": d["n1"].where(~cinq(d["n1"])),
-                    f"taux_{A0}": d["t0"].where(~cinq(d["n0"])).round(1), f"taux_{a1}": d["t1"].where(~cinq(d["n1"])).round(1),
+    d = d.assign(**{f"jeunes_{A0}": d["n0"].where(~petit(d["n0"])), f"jeunes_{a1}": d["n1"].where(~petit(d["n1"])),
+                    f"taux_{A0}": d["t0"].where(~petit(d["n0"])).round(1), f"taux_{a1}": d["t1"].where(~petit(d["n1"])).round(1),
                     "evolution": d["evol"].where(d["mesure"]).round(4), "q_bh": d["q"].round(4), "lecture": d["sens"]})
     d[["code", "nom", f"jeunes_{A0}", f"taux_{A0}", f"jeunes_{a1}", f"taux_{a1}", "evolution", "q_bh", "lecture"]].to_csv(
         out / FICHIER_DEPARTEMENTS, sep=";", index=False, decimal=",", encoding="utf-8-sig")
@@ -209,7 +233,7 @@ def textes(C: dict) -> dict:
     lire_m = (f"Chaque département est coloré selon l’évolution, de {A0} à {a1}, du nombre de moins de 18 ans hospitalisés "
               "rapporté au nombre de moins de 18 ans qui y vivent. La couleur marque une évolution plus grande que ce que "
               "le hasard des petits nombres explique, après correction des tests multiples. Un département qui comptait "
-              f"moins de {SEUIL} jeunes hospitalisés en {A0}, ou dont Santé publique France masque l’effectif, est hachuré. "
+              f"moins de {SEUIL} jeunes hospitalisés en {A0}, ou dont l’effectif peut être inférieur à 5, est hachuré. "
               "Ces taux, rapportés à tous les moins de 18 ans, jeunes enfants compris, ne se comparent pas à celui de la "
               f"courbe, rapporté aux 6 à 17 ans : en {a1}, {nombre(C['ens1'])} pour l’ensemble des {len(me)} départements où "
               "elle se mesure, "
@@ -230,8 +254,10 @@ def textes(C: dict) -> dict:
               "du codage, pas seulement à plus de gestes ; le test ne mesure que le hasard des petits nombres, pas ces "
               "changements ni les variations d’une année à l’autre. 2020 est une année à part, les hospitalisations ayant baissé au "
               f"premier confinement. Dans {len(bas)} départements, le taux de {A0} était sous 40 pour 100 000 ; la hausse en "
-              "pourcentage y paraît d’autant plus forte. Les petits effectifs que Santé publique France masque, et les "
-              "sommes qui en contiennent, ne sont jamais utilisés.")
+              "pourcentage y paraît d’autant plus forte. Aucun taux n’est publié quand l’effectif peut être inférieur "
+              "à 5, la règle de tous les taux de Santé publique France sur le site. Quand Santé publique France masque "
+              "l’effectif d’un des deux sexes (de 1 à 4), l’évolution n’est dite au-delà du hasard que si elle l’est "
+              "quelle que soit la valeur masquée.")
     return {"resultat": resultat, "distance": distance, "lire_c": lire_c, "lire_m": lire_m, "repere": repere,
             "savoir": savoir}
 

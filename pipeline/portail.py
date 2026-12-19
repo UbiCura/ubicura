@@ -99,6 +99,9 @@ def pages_recherche(site: Path) -> list[list[str]]:
            ["Atlas", "atlas.html", "outil", "la carte de chaque profession et le profil de chaque territoire"],
            ["Indicateurs", "indicateurs.html", "page", "tous les indicateurs, avec la recherche et les filtres"],
            ["Territoires", "territoires/index.html", "page", "les fiches et les rapports de chaque territoire"],
+           # la liste région par région de la page Territoires (accès aux fiches et aux rapports, 15 décembre 2026)
+           ["Rapports par région et par département", "territoires/index.html#toutes", "page",
+            "la fiche et les deux rapports de chaque région et de chaque département"],
            ["Rapports nationaux", "rapports.html", "page", "santé mentale et santé, archivés avec leur DOI"],
            ["Télécharger les données", "methode-fichiers.html", "page", "les fichiers, leur dictionnaire et leur licence"],
            ["Sources des données", "donnees-sources.html", "page", "chaque jeu de données, son producteur et sa date"],
@@ -280,6 +283,9 @@ def contexte_accueil(commun: dict, dernier: Path, site_data: dict, site: Path, g
                 src_rpps=config.SRC_RPPS[0], n_questions_sm=len(QUESTIONS["sm"]), n_questions_sante=len(QUESTIONS["sante"]),
                 # renvois vers les sections de la page Santé mentale, lus dans la table unique des questions
                 ancres=ancres_accueil(),
+                # la ligne « Fiches et rapports par territoire » sous le champ, liste écrite dans la page (maquette
+                # validée le 15 décembre 2026, variante A)
+                acces=AC.acces_territoires(site_data, dernier),
                 # aucune date de l'édition suivante : son annonce est suspendue jusqu'à la fin des chantiers de
                 # structure (décision du 8 décembre 2026, au moins une édition par mois sans date annoncée)
                 doi=doi,
@@ -324,6 +330,10 @@ def construire(env, commun: dict, dernier: Path, site_data: dict, site: Path, ga
     # mots du lecteur (étape 4 des portes d'entrée, table validée le 23 novembre 2026)
     from . import mots_lecteur
     donnees_r["mots"] = mots_lecteur.donnees({i[0] for i in donnees_r["indicateurs"]}, donnees_r["pages"], A["ind"])
+    # la fiche, le dossier complet et les deux rapports de chaque région et de chaque département, et l'édition, pour
+    # « rapport », « fiche » ou « dossier » suivis d'un lieu (maquette validée le 15 décembre 2026)
+    from . import accueil as AC
+    donnees_r["acces"] = dict(AC.acces_territoires(site_data, dernier), edition=commun["date_longue"])
     (dossier / "recherche.json").write_text(json.dumps(donnees_r, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     # réponses directes de la recherche de l'en-tête, un fichier par territoire, chiffres de la règle d'affichage unique
     from . import reponses

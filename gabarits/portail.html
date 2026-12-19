@@ -11,6 +11,18 @@
   <p class="chapo chapeau">La santé mentale d’abord, et toute l’offre de soins&#8239;: où exercent les professionnels, où sont les structures, qui vit autour. {{ sommaire.total }} indicateurs tirés des bases publiques, chacun avec sa source et ses limites.</p>
   <div class="champ-grand"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="M11 11l4 4"/></svg><input id="q" type="search" autocomplete="off" placeholder="Un indicateur, un lieu…" aria-label="Chercher un indicateur, un département, ou les deux"></div>
   <div class="puces"><span>Essayer&#8239;:</span><button type="button" data-q="psychologues Rhône">psychologues Rhône</button><button type="button" data-q="Lozère">Lozère</button><button type="button" data-q="distance CMP adultes">distance au CMP pour adultes</button><button type="button" data-q="médecins généralistes Creuse">médecins généralistes Creuse</button><button type="button" data-q="niveau de vie">niveau de vie</button></div>
+  {#- la fiche et les deux rapports d'une région ou d'un département, en un choix et un clic (maquette validée le
+      15 décembre 2026, prototypes/acces_territoires_2026-12-15/, variante A) : la liste est écrite dans la page, rangée
+      par région, l'outre-mer à part ; presentation/accueil.js écrit les quatre liens du territoire choisi #}
+  {%- if acces %}
+  <div class="acces-terr" id="acces-terr">
+    <p class="t" id="acces-titre">Fiches et rapports par territoire</p>
+    <select id="selAcces" aria-labelledby="acces-titre"><option value="">Une région ou un département</option>
+      {%- for r in acces.regions if not r.seul %}<optgroup label="{{ r.nm }}"><option value="reg:{{ r.c }}">{{ r.nm }} (région)</option>{% for d in r.deps %}<option value="dep:{{ d[0] }}">{{ d[0] }} · {{ d[1] }}</option>{% endfor %}</optgroup>{% endfor %}
+      {%- set om = acces.regions|selectattr('seul')|list %}{% if om %}<optgroup label="Outre-mer, département et région">{% for r in om %}<option value="dep:{{ r.deps[0][0] }}">{{ r.deps[0][0] }} · {{ r.nm }}</option>{% endfor %}</optgroup>{% endif %}</select>
+    <p class="acces-liens" id="acces-liens" aria-live="polite"><a class="fleche" href="territoires/index.html#toutes">Toutes les fiches et tous les rapports, région par région</a><a class="fleche" href="rapports.html">Rapports nationaux</a></p>
+  </div>
+  {%- endif %}
   <section class="reponse" id="reponse" aria-live="polite" hidden></section>
 </section>
 
@@ -19,9 +31,9 @@
   <div class="usages">
     <div class="usage">
       <h3>Voir la carte d’un indicateur</h3>
-      <p class="quoi">Chaque indicateur a sa carte, par département ou par intercommunalité. Un clic sur un territoire situe son département parmi les autres.</p>
-      <div class="reglages"><div class="chI" style="flex:3 1 240px"><span class="chI-lib" id="lbI">Indicateur</span><button type="button" id="btI" class="chI-bouton" aria-haspopup="listbox" aria-expanded="false" aria-controls="panI" aria-labelledby="lbI btI"><span id="valI"></span><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="chI-panneau" id="panI" hidden><input id="chI" type="search" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="lstI" aria-label="Chercher un indicateur" autocomplete="off" spellcheck="false" placeholder="Chercher&#8239;: psychiatres, CMP, revenu…"><p class="chI-n" id="nI" aria-live="polite"></p><ul id="lstI" role="listbox" aria-label="Indicateurs"></ul></div><select id="selI" hidden aria-hidden="true" tabindex="-1"></select></div><label style="flex:1 1 150px">Niveau<select id="selN"><option value="dep">Départements</option><option value="epci">Intercommunalités</option></select></label></div>
-      <div id="carteA" class="carte" data-acc-figure></div><div id="carteE" class="carte" hidden></div><p class="cle" id="noteN" hidden></p>
+      <p class="quoi">Chaque indicateur a sa carte, par région, par département ou par intercommunalité. Un clic sur un département le situe parmi les autres&#8239;; sur une région, il mène à sa fiche et à ses rapports.</p>
+      <div class="reglages"><div class="chI" style="flex:3 1 240px"><span class="chI-lib" id="lbI">Indicateur</span><button type="button" id="btI" class="chI-bouton" aria-haspopup="listbox" aria-expanded="false" aria-controls="panI" aria-labelledby="lbI btI"><span id="valI"></span><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><div class="chI-panneau" id="panI" hidden><input id="chI" type="search" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="lstI" aria-label="Chercher un indicateur" autocomplete="off" spellcheck="false" placeholder="Chercher&#8239;: psychiatres, CMP, revenu…"><p class="chI-n" id="nI" aria-live="polite"></p><ul id="lstI" role="listbox" aria-label="Indicateurs"></ul></div><select id="selI" hidden aria-hidden="true" tabindex="-1"></select></div><label style="flex:1 1 150px">Niveau<select id="selN"><option value="reg">Régions</option><option value="dep" selected>Départements</option><option value="epci">Intercommunalités</option></select></label></div>
+      <div id="carteA" class="carte" data-acc-figure></div><div id="carteE" class="carte" hidden></div><div id="carteR" class="carte" hidden></div><p class="cle" id="noteN" hidden></p>
       <div class="leg" id="legA"></div>
       <p class="lire-court" id="lectA"></p>
       <p class="lire-court choix-e" id="choixE"></p>

@@ -195,12 +195,35 @@
   // case de la carte à deux indicateurs, jetons --bv0 à --bv8 de la feuille du site (les mêmes que l'atlas et les
   // rapports) : i tiers de l'axe horizontal (indigo), j tiers de l'axe vertical (corail)
   function bivar(i, j) { return jeton("--bv" + (i * 3 + j)); }
-  function seq(k) { return jeton(["--r0", "--r1", "--r2", "--r3", "--r4"][k]); }
+  // cinq classes d'un seul indicateur : la rampe des cartes d'indicateur du site (pipeline/cartes_presentation.CLASSES,
+  // r0, r1, r2, r3, r5) ; r4 est la couleur d'action, plus claire que r3, et la cinquième classe paraissait plus basse
+  // que la quatrième (maquette du 16 décembre 2026)
+  function seq(k) { return jeton(["--r0", "--r1", "--r2", "--r3", "--r5"][k]); }
   function quantiles(vals, q) {
     var a = vals.filter(function (v) { return v != null; }).sort(function (p, r) { return p - r; });
     var b = []; for (var k = 1; k < q; k++) b.push(a[Math.floor(k * a.length / q)]); return b;
   }
   function classe(v, b) { var k = 0; while (k < b.length && v >= b[k]) k++; return k; }
+  // Bornes des classes d'une carte ou des points du nuage : q classes de taille voisine. Quand beaucoup de territoires
+  // partagent la plus petite valeur (40 % des intercommunalités sans psychiatre inscrit), la première borne vaudrait ce
+  // minimum : la première classe serait vide et la légende écrirait « moins de 0 ». Les territoires au minimum forment
+  // alors leur propre classe (b.z), les q − 1 suivantes se partagent les autres territoires, et une borne répétée est
+  // retirée : jamais de classe vide. Chaque borne est une valeur de territoire, plus grande que le minimum.
+  function bornesClasses(vals, q) {
+    var a = vals.filter(function (v) { return v != null; }).sort(function (p, r) { return p - r; });
+    var b = quantiles(a, q), z = false;
+    if (a.length && b.length && b[0] <= a[0]) {
+      var reste = a.filter(function (v) { return v > a[0]; });
+      z = true;
+      b = reste.length ? [reste[0]].concat(quantiles(reste, q - 1)) : [];
+    }
+    var out = [];
+    b.forEach(function (v) { if (v > (out.length ? out[out.length - 1] : a[0])) out.push(v); });
+    out.z = z; out.min = a.length ? a[0] : null;
+    return out;
+  }
+  // teinte d'une classe k parmi m (cinq teintes, ou trois pour les tiers) : la classe la plus haute garde la plus foncée
+  function teinte(k, m, n) { return m >= n ? k : m <= 1 ? 0 : Math.round(k * (n - 1) / (m - 1)); }
 
   function graduations(lo, hi, n) {
     var pas = Math.pow(10, Math.floor(Math.log10((hi - lo) / n || 1))), e = (hi - lo) / n / pas;
@@ -208,10 +231,28 @@
     var out = []; for (var v = Math.ceil(lo / pas) * pas; v <= hi + 1e-9; v += pas) out.push(Math.round(v / pas) * pas || 0); return out;
   }
 
-  // Titre d'axe passé à la ligne mot à mot, trois lignes au plus, au-delà de la place disponible
-  // (environ 6,6 pixels par caractère à la taille des titres d'axe).
+  // Titre d'axe avec son unité (« Taux de pauvreté, en % ») ; le nom court est gardé pour l'axe trop étroit, l'unité
+  // restant alors dans la tuile de l'axe et la légende des repères (maquette du 16 décembre 2026).
+  var AXE_COURT = {};
+  function axeU(i) {
+    var u = uTitre(i), t = (court(i) + (u ? (/^%/.test(u) ? ", en " + u : ", " + u) : "")).replace(/(\d) (\d)/g, "$1 $2");
+    AXE_COURT[t] = court(i); return t;
+  }
+  // Titre d'axe sur deux lignes au plus, équilibrées ; s'il n'y tient pas, le nom seul ; à défaut, passé à la ligne mot à
+  // mot, trois lignes au plus (environ 7,4 pixels par caractère à la taille des titres d'axe, 14 px).
   function lignesAxe(t, place) {
-    var max = Math.max(12, Math.floor(place / 6.6)), l = [""];
+    var maxM = Math.max(12, Math.floor(place / 7.4));
+    function equil(s) {
+      if (s.length <= maxM) return [s];
+      var m = s.split(" "), best = null;
+      for (var k = 1; k < m.length; k++) {
+        var a = m.slice(0, k).join(" "), b = m.slice(k).join(" ");
+        if (a.length <= maxM && b.length <= maxM && (!best || Math.abs(a.length - b.length) < best[0])) best = [Math.abs(a.length - b.length), [a, b]];
+      }
+      return best && best[1];
+    }
+    var e = equil(t) || (AXE_COURT[t] && equil(AXE_COURT[t])); if (e) return e;
+    var max = maxM, l = [""]; t = AXE_COURT[t] || t;
     t.split(" ").forEach(function (m) {
       var c = l[l.length - 1];
       if (c && (c + " " + m).length > max) l.push(m); else l[l.length - 1] = c ? c + " " + m : m;
@@ -323,7 +364,8 @@
   }
 
   function dessinerNuage(pts, refx, refy) {
-    var svg = $("nuage"), W = Math.round(Math.max(320, Math.min(700, svg.parentNode.clientWidth - 24 || 560))), H = Math.round(W < 500 ? W * 0.95 : Math.min(460, W * 0.68)), ml = 52, mr = 14, mt = 14, mb = 52;
+    // le nuage prend toute la zone à droite des réglages, jusqu'à 1 000 px (maquette du 16 décembre 2026, variante B)
+    var svg = $("nuage"), W = Math.round(Math.max(320, Math.min(1000, svg.parentNode.clientWidth - 24 || 560))), H = Math.round(W < 500 ? W * 0.95 : Math.min(460, W * 0.68)), ml = 52, mr = 14, mt = 14, mb = 52;
     svg.setAttribute("viewBox", "0 0 " + W + " " + H);
     var lg = S.e === "log" && logPossible(pts);
     var dd = pts.filter(function (p) { return p.dedans; });
@@ -336,14 +378,14 @@
     if (lg) { y0 /= 1.15; y1 *= 1.15; } else { y0 -= py; y1 += py; }
     // Marge gauche à la mesure des graduations, pour que « 25 000 » ne touche jamais le titre de l'axe.
     var gy = lg ? gradLog(y0, y1) : graduations(y0, y1, W < 500 ? 5 : 6);
-    ml = Math.max(52, 32 + Math.max.apply(null, gy.map(function (v) { return f(v).length; })) * 6.4) +
-      15 * (lignesAxe(court(IND[eff(S.y)]), H - mt - mb).length - 1);
-    mb = 52 + 15 * (lignesAxe(court(IND[eff(S.x)]), W - ml - mr).length - 1);
+    ml = Math.max(52, 32 + Math.max.apply(null, gy.map(function (v) { return f(v).length; })) * 7.6) +
+      17 * (lignesAxe(axeU(IND[eff(S.y)]), H - mt - mb).length - 1);
+    mb = 52 + 17 * (lignesAxe(axeU(IND[eff(S.x)]), W - ml - mr).length - 1);
     var l0 = Math.log(y0), l1 = Math.log(y1);
     var sx = function (v) { return ml + (v - x0) / (x1 - x0) * (W - ml - mr); };
     var sy = lg ? function (v) { return H - mb - (Math.log(v) - l0) / (l1 - l0) * (H - mt - mb); } : function (v) { return H - mb - (v - y0) / (y1 - y0) * (H - mt - mb); };
     var vu = function (v) { return v != null && (!lg || v > 0); };
-    var Z = S.z && dispo(S.z, S.lv) ? IND[eff(S.z)] : null, zv = pts.map(function (p) { return p.z; }), zb = Z && S.zm === "c" ? quantiles(zv, 5) : null;
+    var Z = S.z && dispo(S.z, S.lv) ? IND[eff(S.z)] : null, zv = pts.map(function (p) { return p.z; }), zb = Z && S.zm === "c" ? bornesClasses(zv, 5) : null;
     var zmax = Math.max.apply(null, (Z && S.zm === "t" ? zv : pts.map(function (p) { return p.u.pop; })).filter(function (v) { return v != null && v > 0; }));
     var rmax = S.lv === "epci" ? 11 : S.lv === "dep" ? 15 : 22;
     var s = "";
@@ -353,11 +395,11 @@
     s += "</g>";
     var ix = IND[eff(S.x)], iy = IND[eff(S.y)];
     // Titres d'axe sur deux lignes au plus quand ils dépassent la place, jamais coupés au bord du cadre.
-    var lx = lignesAxe(court(ix), W - ml - mr), ly = lignesAxe(court(iy), H - mt - mb);
-    s += '<text class="lab" x="' + (ml + (W - ml - mr) / 2) + '" y="' + (H - 12 - 15 * (lx.length - 1)) + '" text-anchor="middle">' +
-      lx.map(function (t, k) { return '<tspan x="' + (ml + (W - ml - mr) / 2) + '" dy="' + (k ? 15 : 0) + '">' + esc(t) + "</tspan>"; }).join("") + "</text>";
+    var lx = lignesAxe(axeU(ix), W - ml - mr), ly = lignesAxe(axeU(iy), H - mt - mb);
+    s += '<text class="lab" x="' + (ml + (W - ml - mr) / 2) + '" y="' + (H - 12 - 17 * (lx.length - 1)) + '" text-anchor="middle">' +
+      lx.map(function (t, k) { return '<tspan x="' + (ml + (W - ml - mr) / 2) + '" dy="' + (k ? 17 : 0) + '">' + esc(t) + "</tspan>"; }).join("") + "</text>";
     s += '<text class="lab" transform="translate(14,' + (mt + (H - mt - mb) / 2) + ') rotate(-90)" text-anchor="middle">' +
-      ly.map(function (t, k) { return '<tspan x="0" dy="' + (k ? 15 : 0) + '">' + esc(t) + "</tspan>"; }).join("") + "</text>";
+      ly.map(function (t, k) { return '<tspan x="0" dy="' + (k ? 17 : 0) + '">' + esc(t) + "</tspan>"; }).join("") + "</text>";
     if (refx) s += '<line class="ref" x1="' + sx(refx.v) + '" x2="' + sx(refx.v) + '" y1="' + mt + '" y2="' + (H - mb) + '"/>';
     if (refy && vu(refy.v)) s += '<line class="ref" x1="' + ml + '" x2="' + (W - mr) + '" y1="' + sy(refy.v) + '" y2="' + sy(refy.v) + '"/>';
     var tri = pts.slice().sort(function (a, b) { return (b.z != null && S.zm === "t" ? b.z : b.u.pop) - (a.z != null && S.zm === "t" ? a.z : a.u.pop); });
@@ -368,7 +410,7 @@
     tri.forEach(function (p) {
       if (!vu(p.y)) { if (p.dedans) horsLog++; return; }
       var t = Z && S.zm === "t" ? p.z : p.u.pop, r = t != null && t > 0 ? Math.max(2.2, Math.sqrt(t / zmax) * rmax) : 2.2;
-      var col = zb ? (p.z == null ? jeton("--nodata") : seq(classe(p.z, zb))) : jeton("--r3");
+      var col = zb ? (p.z == null ? jeton("--nodata") : seq(teinte(classe(p.z, zb), zb.length + 1, 5))) : jeton("--r3");
       s += '<circle class="pt' + (p.dedans ? "" : " hors") + (S.sel === p.u.c ? " sel" : "") + '" data-c="' + p.u.c + '" cx="' + sx(p.x).toFixed(1) + '" cy="' + sy(p.y).toFixed(1) + '" r="' + r.toFixed(1) + '" fill="' + col + '" fill-opacity="' + (zb ? 0.95 : 0.7) + '"/>';
       if (signalT(p.u)) sig.push({ x: sx(p.x), y: sy(p.y), r: r });
     });
@@ -392,10 +434,12 @@
     var courbe = courbeEtNoms(svg, W, [ml, W - mr, mt, H - mb], noms, sensible);
     // légendes des deux repères en texte de page, au-dessus du dessin, le même libellé sur ordinateur et au téléphone
     // (structure validée le 26 novembre 2026, planche 6) : un court trait en tirets, horizontal ou vertical, puis le nom
-    $("leg-reperes").innerHTML = (refy && vu(refy.v) ? '<span><i class="ech-h" aria-hidden="true"></i><span>' + esc(refy.t) + ", trait horizontal</span></span>" : "") +
-      (refx ? '<span><i class="ech-v" aria-hidden="true"></i><span>' + esc(refx.t) + ", trait vertical</span></span>" : "");
+    // avec la valeur du repère et son unité (maquette du 16 décembre 2026)
+    $("leg-reperes").innerHTML = (refy && vu(refy.v) ? '<span><i class="ech-h" aria-hidden="true"></i><span>' + esc(refy.t) + ", " + esc(valU(refy.v, iy)) + ", trait horizontal</span></span>" : "") +
+      (refx ? '<span><i class="ech-v" aria-hidden="true"></i><span>' + esc(refx.t) + ", " + esc(valU(refx.v, ix)) + ", trait vertical</span></span>" : "");
     var leg = "";
-    if (zb) leg = '<span>' + esc(court(Z)) + '</span><span class="seq">' + [0, 1, 2, 3, 4].map(function (k) { return '<i style="background:' + seq(k) + '"></i>'; }).join("") + "</span><span>du cinquième le plus bas au plus haut, de " + f(Math.min.apply(null, zv.filter(function (v) { return v != null; }))) + " à " + f(Math.max.apply(null, zv.filter(function (v) { return v != null; }))) + "</span>";
+    if (zb) leg = '<span>' + esc(court(Z)) + '</span><span class="seq">' + zb.concat([0]).map(function (_, k) { return '<i style="background:' + seq(teinte(k, zb.length + 1, 5)) + '"></i>'; }).join("") + "</span><span>" +
+      (zb.z ? "d’abord la classe « " + esc(motZero(Z, zb.min)) + " », puis les autres " + NIV_PL[S.lv] + " en classes de taille voisine" : "du cinquième le plus bas au plus haut") + ", de " + f(Math.min.apply(null, zv.filter(function (v) { return v != null; }))) + " à " + f(Math.max.apply(null, zv.filter(function (v) { return v != null; }))) + "</span>";
     else leg = "<span>Taille des points selon " + (Z && S.zm === "t" ? esc(court(Z)) : "la population") + "</span>";
     if (S.traj && (trajSerie(S.x, S.lv) || trajSerie(S.y, S.lv))) leg += '<span>Trait gris, chemin depuis le début de la série</span>';
     if (lg) leg += "<span>Axe vertical en échelle logarithmique" + (horsLog ? ", " + fr0.format(horsLog) + " " + (horsLog > 1 ? NIV_PL[S.lv] : NIV_SING[S.lv]) + " à 0 hors du dessin, compté" + (horsLog > 1 ? "s" : "") + " dans le calcul" : "") + "</span>";
@@ -411,14 +455,18 @@
     svg.setAttribute("viewBox", "0 0 " + A.W + " " + A.H);
     var parC = {}; pts.forEach(function (p) { parC[p.u.c] = p; });
     var dd = pts.filter(function (p) { return p.dedans; });
-    var bx = quantiles(dd.map(function (p) { return p.x; }), 3), by = quantiles(dd.map(function (p) { return p.y; }), 3);
-    var b1 = S.v === "x" ? quantiles(dd.map(function (p) { return p.x; }), 5) : S.v === "y" ? quantiles(dd.map(function (p) { return p.y; }), 5) : null;
-    var s = "";
+    var bx = bornesClasses(dd.map(function (p) { return p.x; }), 3), by = bornesClasses(dd.map(function (p) { return p.y; }), 3);
+    var b1 = S.v === "x" ? bornesClasses(dd.map(function (p) { return p.x; }), 5) : S.v === "y" ? bornesClasses(dd.map(function (p) { return p.y; }), 5) : null;
+    var mx = bx.length + 1, my = by.length + 1, m1 = b1 ? b1.length + 1 : 0;
+    // sans donnée ou écarté : le hachuré des cartes du site (pipeline/cartes_presentation.DEFS), distinct de la case
+    // « bas et bas », grise (maquette du 16 décembre 2026) ; couleurs écrites en clair pour l'export
+    var s = '<defs><pattern id="hachure-croiser" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">' +
+      '<rect width="5" height="5" fill="' + jeton("--nodata") + '"/><line x1="0" y1="0" x2="0" y2="5" stroke="' + jeton("--muted") + '" stroke-width="1"/></pattern></defs>';
     Object.keys(G).forEach(function (c) {
       var p = parC[c], col = null, cls = "terr";
-      if (!p) cls += " vide";
+      if (!p) { cls += " vide"; col = "url(#hachure-croiser)"; }
       else {
-        col = S.v === "b" ? bivar(classe(p.x, bx), classe(p.y, by)) : seq(classe(S.v === "x" ? p.x : p.y, b1));
+        col = S.v === "b" ? bivar(teinte(classe(p.x, bx), mx, 3), teinte(classe(p.y, by), my, 3)) : seq(teinte(classe(S.v === "x" ? p.x : p.y, b1), m1, 5));
         if (!p.dedans) cls += " hors";
       }
       if (S.sel === c) cls += " sel";
@@ -427,19 +475,158 @@
     // le territoire repéré passe au premier plan pour que son contour ne soit pas recouvert
     svg.innerHTML = s;
     var sel = S.sel && svg.querySelector('path[data-c="' + S.sel + '"]'); if (sel) svg.appendChild(sel);
-    var leg;
-    if (S.v === "b") {
-      // légende de 120 pixels, les deux axes écrits le long de la grille (point I12)
-      var cases = ""; for (var j = 2; j >= 0; j--) for (var i = 0; i < 3; i++) cases += '<i style="background:' + bivar(i, j) + '"></i>';
-      leg = '<span class="bivar-cadre"><span class="bivar-y">' + esc(court(IND[eff(S.y)])) + ', valeur plus élevée&nbsp;→</span><span class="bivar" aria-hidden="true">' + cases + '</span><span class="bivar-x">' + esc(court(IND[eff(S.x)])) + ", valeur plus élevée&nbsp;→</span></span><span>Chaque indicateur en trois tiers de territoires</span>";
-    } else {
-      leg = '<span class="seq">' + [0, 1, 2, 3, 4].map(function (k) { return '<i style="background:' + seq(k) + '"></i>'; }).join("") + "</span><span>" + esc(court(IND[eff(S.v === "x" ? S.x : S.y)])) + ", en cinq parts égales de territoires</span>";
+    legendeCarte(pts, dd, bx, by, b1);
+  }
+
+  // Légende chiffrée de la carte (maquette du 16 décembre 2026, variante B) : nombre de territoires dans chaque case ou
+  // classe, bornes des tiers ou des cinquièmes en chiffres et en toutes lettres, territoires hachurés selon leur nombre.
+  // Les classes, les bornes et les nombres sont ceux de la carte elle-même (quantiles, classe), sur les territoires
+  // montrés.
+  // Bornes : ce sont des valeurs de territoires. Une seule précision pour toutes les bornes d'un même indicateur, celle
+  // de la page (Chiffres.decimales), ou la plus petite qui ne fait paraître aucun territoire dans une autre classe que la
+  // sienne (3,05 écrit 3,1 rangerait en apparence un territoire à 3,07 au-dessus de la borne).
+  function arrondiA(v, d) { var m = Math.pow(10, d); return Math.round(v * m) / m; }
+  function precisionBornes(b, vals, i) {
+    if (!b.length) return { d: 0, d0: 0 };
+    var d0 = Math.max.apply(null, b.map(function (v) { return Chiffres.decimales(v, genre(i)); }));
+    for (var d = d0; d <= 4; d++) {
+      var rb = b.map(function (v) { return arrondiA(v, d); });
+      var ok = rb.every(function (v, k) { return k === 0 || v > rb[k - 1]; }) &&
+        vals.every(function (v) { return classe(v, b) === classe(v, rb); });
+      if (ok) return { d: d, d0: d0 };
     }
-    leg += '<span>Gris, sans donnée ou écarté' + (lv !== "reg" ? ", Mayotte comprise" : "") + "</span>";
-    $("leg-carte").innerHTML = leg;
+    return { d: 4, d0: d0 };
+  }
+  var FB = {};
+  function borne(v, d) {
+    if (v === 0) return "0";   // zéro sans décimale, comme Chiffres.fmt
+    var nf = FB[d] || (FB[d] = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: d, maximumFractionDigits: d }));
+    return nf.format(v).replace(/[  ]/g, " ").replace("-", "−");
+  }
+  var MOTS_D = ["sans décimale", "à une décimale", "à deux décimales", "à trois décimales", "à quatre décimales"];
+  // classe des territoires au minimum (bornesClasses, b.z) : jamais un 0 seul, le mot du zéro du site (pipeline/affichage.py
+  // STATUTS et AUCUNE_STRUCTURE, accueil.js motZero), « 0 » pour un autre indicateur
+  function motZero(i, v, d) {
+    if (v !== 0) return borne(v, d == null ? Chiffres.decimales(v, genre(i)) : d) + pc(i);
+    return i.type === "prof" ? "aucun inscrit" : /^lieux_/.test(i.id) ? "aucune structure" : "0" + pc(i);
+  }
+  function bornesTxt(b, i, d) {
+    var u = pc(i);
+    if (!b.length) return [motZero(i, b.min, d)];
+    var out = [b.z ? motZero(i, b.min, d) : "moins de " + borne(b[0], d) + u];
+    for (var k = 1; k < b.length; k++) out.push("de " + borne(b[k - 1], d) + " à moins de " + borne(b[k], d) + u);
+    out.push(borne(b[b.length - 1], d) + u + " et plus");
+    return out;
+  }
+  var NB_MOTS = ["une", "deux", "trois", "quatre", "cinq"];
+  function motClasse(b, k, i, d) {
+    var m = b.length + 1;
+    if (b.z && !k) return "la classe « " + motZero(i, b.min, d) + " »";
+    if (!b.z && m === 3) return ["le tiers le plus bas", "le tiers du milieu", "le tiers le plus haut"][k];
+    return k === m - 1 ? "la classe la plus haute" : "la classe " + (k + 1) + " sur " + m;
+  }
+  // phrase des classes sous la carte : bornes en toutes lettres, et nombre réel de territoires par classe
+  function classesTxt(b, i, d, vals, q) {
+    var niv = NIV_PL[S.lv], m = b.length + 1, n = []; for (var k = 0; k < m; k++) n.push(0);
+    vals.forEach(function (v) { n[classe(v, b)]++; });
+    var tete = '<p class="tiers"><b>' + esc(court(i)) + "</b>, ";
+    if (!b.z && q === "tiers" && m === 3) return tete + "en tiers : " + bornesTxt(b, i, d).join(" ; ") + ".</p>";
+    return tete + (!b.z && q === "cinq" && m === 5 ? "en cinq classes de taille voisine" : "en " + NB_MOTS[m - 1] + " classe" + (m > 1 ? "s" : "")) +
+      " (" + n.map(function (v) { return fr0.format(v); }).join(", ") + " " + niv + ") : " + bornesTxt(b, i, d).join(" ; ") + "." +
+      (b.z ? " La classe « " + motZero(i, b.min, d) + " » réunit à part " + (n[0] > 1 ? "les " + fr0.format(n[0]) + " " + niv : "l’unique " + NIV_SING[S.lv]) + " à cette valeur ; les autres se partagent les classes suivantes à parts voisines." : "") + "</p>";
+  }
+  function pourquoiD(P, i, niv) {
+    return P.d > P.d0 ? '<p class="note">Bornes de l’indicateur « ' + esc(low(court(i))) + " » écrites " + MOTS_D[P.d] +
+      " : arrondies " + MOTS_D[P.d0] + ", elles feraient paraître des " + niv + " dans la mauvaise classe.</p>" : "";
+  }
+  // chiffre d'une case : l'encre, le blanc ou le noir, le plus contrasté sur sa couleur
+  function lum(c) { return hex(c).map(function (v) { return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }).reduce(function (s, v, k) { return s + v * [0.2126, 0.7152, 0.0722][k]; }, 0); }
+  function contraste(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+  function chiffreSur(fond) {
+    return [jeton("--ink") || "#0F1424", "#FFFFFF", "#000000"].map(function (c) { return [c, contraste(fond, c)]; })
+      .sort(function (a, b) { return b[1] - a[1]; })[0][0];
+  }
+  // territoires hachurés, dits selon leur nombre : Mayotte, écartée des croisements, et les territoires sans donnée
+  function hachures(pts) {
+    var lv = S.lv, avec = {}, unites = {};
+    pts.forEach(function (p) { avec[p.u.c] = 1; }); A.units[lv].forEach(function (u) { unites[u.c] = 1; });
+    var ecartes = Object.keys(A.geo[lv]).filter(function (c) { return !unites[c]; }).length;
+    var sans = A.units[lv].filter(function (u) { return !avec[u.c]; }), parts = [];
+    if (ecartes) parts.push(lv === "epci"
+      ? fr0.format(ecartes) + (ecartes > 1 ? " intercommunalités de Mayotte, écartées" : " intercommunalité de Mayotte, écartée") + " des croisements faute de données comparables"
+      : "Mayotte, écartée des croisements faute de données comparables");
+    if (sans.length) parts.push((sans.length > 1 ? fr0.format(sans.length) + " " + NIV_PL[lv] : (lv === "dep" ? "un " : "une ") + NIV_SING[lv]) +
+      " sans donnée pour l’un des deux indicateurs" + (sans.length <= 5 ? " (" + sans.map(function (u) { return esc(u.nm); }).join(", ") + ")" : ""));
+    return { txt: parts.length ? "Hachuré : " + parts.join(" ; ") + "." : "", n: ecartes + sans.length };
+  }
+  function legendeCarte(pts, dd, bx, by, b1) {
+    var lv = S.lv, niv = NIV_PL[lv], ix = IND[eff(S.x)], iy = IND[eff(S.y)], H = hachures(pts), hors = pts.length - dd.length;
+    var nom = function (i) { return esc(court(i)) + (i.u ? ", " + esc(uPhrase(i)) : ""); };
+    var nb = function (n) { return fr0.format(n) + " " + (n > 1 ? niv : NIV_SING[lv]); };
+    // accord et élision : « Nombre d’intercommunalités », « les régions montrées »
+    var fe = lv === "dep" ? "" : "e", deNiv = /^[aeiouéè]/i.test(niv) ? "d’" + niv : "de " + niv;
+    var haut, bas, ia = null;
+    if (dd.length < 5) { haut = ""; bas = ""; ia = S.v === "y" ? iy : ix; }
+    else if (S.v === "b") {
+      var xs = dd.map(function (p) { return p.x; }), ys = dd.map(function (p) { return p.y; });
+      var px = precisionBornes(bx, xs, ix), py = precisionBornes(by, ys, iy), mx = bx.length + 1, my = by.length + 1;
+      var n = []; for (var i0 = 0; i0 < mx; i0++) { n.push([]); for (var j0 = 0; j0 < my; j0++) n[i0].push(0); }
+      dd.forEach(function (p) { n[classe(p.x, bx)][classe(p.y, by)]++; });
+      var mots = [], cases = "";
+      for (var j = my - 1; j >= 0; j--) for (var i = 0; i < mx; i++) {
+        var fd = bivar(teinte(i, mx, 3), teinte(j, my, 3));
+        cases += '<span data-n="' + n[i][j] + '" style="background:' + fd + ";color:" + chiffreSur(fd) + '">' + n[i][j] + "</span>";
+        mots.push(nb(n[i][j]) + " dans " + motClasse(bx, i, ix, px.d) + " de l’axe horizontal et " + motClasse(by, j, iy, py.d) + " de l’axe vertical");
+      }
+      haut = '<p class="leg-t">Nombre ' + deNiv + " dans chaque case</p>" +
+        '<div class="bv" role="img" aria-label="' + esc(mots.join(" ; ")) + '">' +
+        '<p class="bv-y">↑ ' + nom(iy) + "</p>" +
+        '<div class="bv-yb" aria-hidden="true">' + by.map(function (v, k) { var r = my - 2 - k; return '<span style="top:calc(' + (r + 1) + " * var(--case) + " + (2 * r + 1) + 'px)">' + borne(v, py.d) + "</span>"; }).join("") + "</div>" +
+        '<div class="bv-g" aria-hidden="true"' + (mx !== 3 ? ' style="grid-template-columns:repeat(' + mx + ',var(--case))"' : "") + ">" + cases + "</div>" +
+        '<div class="bv-xb" aria-hidden="true">' + bx.map(function (v, k) { return '<span style="left:calc(' + (k + 1) + " * var(--case) + " + (2 * k + 1) + 'px)">' + borne(v, px.d) + "</span>"; }).join("") + "</div>" +
+        '<p class="bv-x">' + nom(ix) + " →</p></div>";
+      bas = classesTxt(bx, ix, px.d, xs, "tiers") + classesTxt(by, iy, py.d, ys, "tiers") + pourquoiD(px, ix, niv) + pourquoiD(py, iy, niv);
+    } else {
+      ia = S.v === "x" ? ix : iy;
+      var va = dd.map(function (p) { return S.v === "x" ? p.x : p.y; }), m1 = b1.length + 1, n5 = [], p1 = precisionBornes(b1, va, ia);
+      for (var k0 = 0; k0 < m1; k0++) n5.push(0);
+      va.forEach(function (v) { n5[classe(v, b1)]++; });
+      haut = '<p class="leg-t">Nombre ' + deNiv + " dans chaque classe</p>" +
+        '<div class="bv un" role="img" aria-label="' + esc(n5.map(function (v, k) { return nb(v) + " dans la classe " + (k + 1) + " sur " + m1 + (b1.z && !k ? ", " + motZero(ia, b1.min, p1.d) : ""); }).join(" ; ")) + '">' +
+        '<div class="bv-g" aria-hidden="true">' + n5.map(function (v, k) { var fd = seq(teinte(k, m1, 5)); return '<span data-n="' + v + '" style="background:' + fd + ";color:" + chiffreSur(fd) + '">' + v + "</span>"; }).join("") + "</div>" +
+        '<div class="bv-xb" aria-hidden="true">' + b1.map(function (b, k) { return '<span style="left:calc(' + (k + 1) + " * (var(--case) + 2px) - 1px)\">" + borne(b, p1.d) + "</span>"; }).join("") + "</div>" +
+        '<p class="bv-x">' + nom(ia) + " →</p></div>";
+      bas = classesTxt(b1, ia, p1.d, va, "cinq") + pourquoiD(p1, ia, niv);
+    }
+    bas += (H.txt ? '<p class="gris"><i aria-hidden="true"></i><span>' + H.txt + "</span></p>" : "") +
+      (hors ? '<p class="note">' + nb(hors) + " hors des territoires montrés, en couleur pâlie, " + (hors > 1 ? "ne sont pas compté" + fe + "s" : "n’est pas compté" + fe) + ".</p>" : "") +
+      '<p class="note">Les classes et les nombres sont ceux des ' + niv + " montré" + fe + "s" + (S.r ? ", dans " + esc(REGNOM[S.r]) : "") + " ; ils changent avec « Territoires montrés ».</p>";
+    $("leg-carte").innerHTML = haut;
+    $("leg-carte-bas").innerHTML = bas;
+    // le « Comment lire » de la carte suit la vue choisie
+    $("lire-carte").innerHTML = "<strong>Comment lire.</strong> " + (S.v === "b"
+      ? "La carte des deux indicateurs range chaque territoire en trois tiers pour chacun. L’indigo monte avec l’axe horizontal, le corail avec l’axe vertical, les deux ensemble donnent la teinte sombre." +
+        (bx.z || by.z ? " Quand beaucoup de territoires ont la plus petite valeur, ils forment à eux seuls la classe la plus basse." : "")
+      : b1 && b1.z ? "La carte range les territoires pour l’indicateur « " + esc(low(court(ia))) + " » : ceux de la classe « " + motZero(ia, b1.min) + " » à part, les autres en classes de taille voisine, de l’indigo le plus clair, la classe la plus basse, au plus foncé, la plus haute."
+      : "La carte range chaque territoire en cinq classes de taille voisine pour l’indicateur « " + esc(low(court(ia))) + " », de l’indigo le plus clair, la classe la plus basse, au plus foncé, la plus haute.") +
+      " Les classes sont celles des territoires montrés, elles ne disent pas un niveau souhaitable. Les territoires hachurés n’ont pas de donnée pour l’un des indicateurs ou sont écartés des croisements.";
   }
 
   function court(i) { return i.lab.replace(/, pour 100 000 .*$/, "").replace(/^Distance à la structure la plus proche, /, "Distance, "); }
+  // genre de l'indicateur pour l'écriture des nombres (pipeline/affichage.py, publié dans A.aff.ind), et son unité :
+  // « 16,2 % » quand l'unité commence par « % », « 2,3 pour 100 000 habitants » sinon (unité du catalogue)
+  function genre(i) { return (A.aff.ind[i.id] || {}).g || "taux"; }
+  function pct(i) { return /^%/.test(i.u || ""); }
+  function pc(i) { return pct(i) ? " %" : ""; }
+  function valU(v, i) { return Chiffres.fmt(v, genre(i)) + (pct(i) ? " %" : i.u ? " " + i.u : ""); }
+  function uPhrase(i) { var u = uTitre(i); return !u ? "" : pct(i) ? "en " + u : u; }
+  // unité écrite après le nom de l'indicateur, sans répéter son premier mot quand l'unité du catalogue le reprend (une
+  // unité « mesures pour 100 … » après le nom « Mesures … », maquette du 16 décembre 2026) ; la valeur garde l'unité
+  // entière
+  function uTitre(i) {
+    var u = i.u || "", m = /^(\S+)\s+(.+)$/.exec(u);
+    return m && !pct(i) && court(i).split(/\s/)[0].toLowerCase() === m[1].toLowerCase() ? m[2] : u;
+  }
   // Phrase de limite d'un territoire. Les régions sont rangées sous « reg: » (une région et un département
   // peuvent porter le même code), une intercommunalité hérite d'une limite posée sur son département.
   var MOT_TYPE = { "lieu_cmp_adultes": "CMP pour adultes", "lieu_cmp_enfants": "CMP pour enfants", "lieu_cattp": "CATTP", "lieu_hdj_psy_enfants": "jour en psychiatrie pour enfants", "lieu_hdj_psy_adultes": "jour en psychiatrie pour adultes" };
@@ -486,45 +673,135 @@
   }
   function low(s) { return /^[A-Z]{2}/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1); }
 
-  function mesures(st, fa) {
-    if (st.trop) { $("mesures").innerHTML = ""; return; }
-    var lien = fa ? (Lien.est(fa.rho, fa.q) ? ", lien " + force(fa.rho) : ", sous le seuil du lien") : "";
-    $("mesures").innerHTML =
-      '<div><span class="n">' + r2(st.r) + '</span><span class="l">corrélation de rang' + (st.partiel ? " partielle" : "") + lien + "</span></div>" +
-      '<div><span class="n">' + r2(st.ic[0]) + " à " + r2(st.ic[1]) + '</span><span class="l">intervalle de confiance à 95 %</span></div>' +
-      (fa ? '<div><span class="n">' + fp(fa.q) + '</span><span class="l">probabilité corrigée publiée, ' + esc(fa.nom) + " (" + fr0.format(fa.n) + " couples)</span></div>"
-          : '<div><span class="n">sans verdict</span><span class="l">' + (S.lv === "reg" ? "entre régions, aucun lien n’est dit" : "ce couple n’appartient à aucune famille de tests publiée") + "</span></div>") +
-      '<div><span class="n">' + fr0.format(st.n) + '</span><span class="l">' + NIV_PL[S.lv] + " dans le calcul" + (S.r ? ", dans " + esc(REGNOM[S.r]) : "") + "</span></div>";
+  // Trois tuiles chiffrées sous la phrase de lecture (maquette validée le 16 décembre 2026, variante B) : le lien, puis
+  // chaque axe avec son repère, la médiane et la moitié centrale des territoires, la réglette du site, la définition, la
+  // source, la licence et la première limite ; le troisième indicateur et sa limite en dessous. Rien n'est recalculé :
+  // corrélation, intervalle, effectif et verdict sont ceux du calcul de l'atelier (publiés pour une famille de tests) ;
+  // repère, médiane, quartiles (affichage.echelle, ceux de la réglette des fiches), valeur, statut et position viennent
+  // de A.aff par Chiffres.cellule, comme la fiche et Comparer ; la réglette, de A.rg (affichage.histogramme).
+  function maj1(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  function annee(i) { if (i.an) return i.an; var m = /Année (\d{4})/.exec(i.exp || ""); return m ? m[1] : ""; }
+  function premiereLimite(i) { return i.lim ? i.lim.split(/(?<=\.)\s/)[0] : ""; }
+  // la corrélation de rang expliquée dans la tuile du lien, tirée du glossaire du site (sa première, sa deuxième et sa
+  // dernière phrase, celles qui ne parlent pas que des professionnels), avec le vrai signe moins
+  var GLOSS = null, DERNIER = null;
+  function glossaire() {
+    if (GLOSS !== null || !window.fetch) return;
+    GLOSS = "";
+    fetch("presentation/glossaire.json").then(function (r) { return r.json(); }).then(function (g) {
+      var t = g["Corrélation de rang (Spearman)"] || "", ph = t.split(/(?<=\.)\s/);
+      GLOSS = (ph.length > 2 ? [ph[0], ph[1], ph[ph.length - 1]].join(" ") : t).replace(/(^|[\s(])-(\d)/g, "$1−$2");
+      if (DERNIER) tuiles(DERNIER[0], DERNIER[1]);
+    }).catch(function () {});
+  }
+  function tuileLien(st, fa) {
+    var niv = NIV_PL[S.lv], h = '<p class="t-axe">Le lien entre les deux indicateurs</p>';
+    if (st.trop) return h + '<p class="t-nom">Trop peu de ' + niv + " ont les deux indicateurs pour mesurer un lien (" + st.n + ").</p>";
+    h += '<p class="t-v">' + nb2(st.r) + "</p>" +
+      '<p class="t-l">corrélation de rang' + (st.partiel ? " partielle" : "") + "</p>" +
+      '<p class="t-l">intervalle de confiance à 95 %, de ' + nb2(st.ic[0]) + " à " + nb2(st.ic[1]) + "</p>" +
+      '<p class="t-l">' + fr0.format(st.n) + " " + niv + " dans le calcul" + (S.r ? ", dans " + esc(REGNOM[S.r]) : "") + "</p>";
+    if (fa) h += '<p class="t-verdict">' + (Lien.est(fa.rho, fa.q) ? "Lien " + force(fa.rho) : "Sous le seuil du lien") + ", probabilité corrigée publiée " + fp(fa.q) + "</p>" +
+      '<p class="t-n">' + esc(maj1(fa.nom)) + " (" + fr0.format(fa.n) + " couples).</p>";
+    else h += '<p class="t-verdict">Sans verdict : ' + (S.lv === "reg" ? "entre régions, aucun lien n’est dit" : "ce couple n’appartient à aucune famille de tests publiée") + ".</p>";
+    if (GLOSS) h += '<p class="t-n t-gloss"><b>Corrélation de rang.</b> ' + esc(GLOSS) + "</p>";
+    return h;
+  }
+  // réglette du site (classes .rg de la fiche, histogramme de A.rg) ; le territoire repéré y est posé
+  function cote(x) { return x < 14 ? "g" : x > 86 ? "d" : "c"; }
+  function reglette(i, k) {
+    var lv = S.lv, R = A.rg[lv] && A.rg[lv][i.id]; if (!R) return "";
+    var X = function (v) { return +Math.max(0, Math.min(100, (v - R.b) / (R.h - R.b || 1) * 100)).toFixed(2); };
+    var s = '<span class="rg-piste" aria-hidden="true"><svg class="rg-hist" viewBox="0 0 ' + R.nb + ' 18" preserveAspectRatio="none" aria-hidden="true"><path d="' + R.c + '"/></svg><span class="rg-axe"></span>' + (R.k ? '<span class="rg-chev"></span>' : "");
+    if (R.r != null) s += '<span class="rg-ens" style="left:' + R.r + '%"></span><span class="rg-lab haut lab-' + cote(R.r) + '" style="left:' + R.r + '%">ensemble ' + R.rt + "</span>";
+    if (R.m != null) s += '<span class="rg-med" style="left:' + R.m + '%"></span><span class="rg-lab bas lab-' + cote(R.m) + '" style="left:' + R.m + '%">médiane ' + R.mt + "</span>";
+    // la part des territoires sans inscrit, sur sa propre ligne sous l'étiquette de la médiane, comme dans Comparer
+    if (R.al) s += '<span class="rg-lab bas lab-g rg-sans" style="left:0%;top:100px">' + R.al + "</span>";
+    var cls = "", v = k >= 0 ? A.val[lv][i.id][k] : null;
+    if (v != null) {
+      var c = Chiffres.cellule(A, i.id, lv, k, v); cls = c && c.couleur ? " " + c.couleur : "";
+      s += '<span class="rg-pt" style="left:' + X(v) + '%"></span>';
+    }
+    // sans territoire repéré, la réglette n'a pas de point : marquée « sans », comme la réglette type
+    return '<div class="fiche"><div class="rg petite t-rg' + cls + (v == null ? " sans" : "") + (R.al ? " avec-aucun" : "") + '" role="img" aria-label="Répartition des ' + NIV_PL[lv] + ", " + esc(R.ax) + '">' + s + "</span></div></div>";
+  }
+  function tuileInd(axe, id, k) {
+    var lv = S.lv, i = IND[eff(id)], serie = S.traj && trajSerie(id, lv), a = !serie && A.aff.lv[lv] && A.aff.lv[lv][i.id], niv = NIV_PL[lv], g = genre(i);
+    var h = '<p class="t-axe">' + axe + "</p>" +
+      '<p class="t-nom">' + esc(court(i)) + (i.u ? ", " + esc(uPhrase(i)) : "") + (annee(i) ? ", " + esc(annee(i)) : "") + "</p>";
+    if (a && a.r != null) {
+      var med = a.m === 0 && /^(prof|lieux)$/.test((A.aff.ind[i.id] || {}).k) ? "la moitié des " + niv + " sans " + ((A.aff.ind[i.id] || {}).k === "prof" ? "inscrit" : "structure")
+        : esc(A.aff.mediane[lv]) + " " + Chiffres.fmt(a.m, g) + pc(i);
+      h += '<p class="t-v">' + Chiffres.fmt(a.r, g) + pc(i) + "</p>" + '<p class="t-l">' + esc((a.t === "mediane_territoires" ? A.aff.mediane : A.aff.ensemble)[lv]) + "</p>" +
+        '<p class="t-n t-disp">' + [a.t !== "mediane_territoires" && a.m != null ? med : "", a.qt ? "la moitié des " + niv + " entre " + a.qt[0] + " et " + a.qt[1] + pc(i) : ""].filter(Boolean).join(" ; ") + "</p>" +
+        reglette(i, k);
+    } else if (serie) {
+      // série annuelle du répertoire : le repère du nuage, la médiane des territoires de la série
+      var ref = reference(id, lv, valeurs(id, lv));
+      if (ref) h += '<p class="t-v">' + f(ref.v) + pc(i) + '</p><p class="t-l">' + esc(maj1(ref.t)) + ", série annuelle du répertoire</p>";
+    }
+    if (k >= 0) {
+      var v = valeurs(id, lv)[k], c = a && v != null ? Chiffres.cellule(A, i.id, lv, k, v) : null;
+      h += '<p class="t-n t-ici"><i class="t-pt" aria-hidden="true"></i><span>' + esc(A.units[lv][k].nm) + ", " +
+        (c ? (c.txt ? c.txt + pc(i) + (c.statut ? ", " + esc(c.statut) : "") + (c.pos_txt ? " ; " + esc(c.pos_txt) : "") : esc(c.statut || "sans donnée"))
+           : v != null ? f(v) + pc(i) : "sans donnée") + "</span></p>";
+    }
+    var lim = premiereLimite(i);
+    h += '<div class="t-def"><p>' + esc(i.exp || "") + "</p><p>Source : " + esc(i.src) + ", " + esc(i.lic) + ".</p>" +
+      (lim ? '<p class="limite"><b>!</b><span>' + esc(lim) + "</span></p>" : "") +
+      (i.fi ? '<p><a href="indicateur/' + i.fi + '.html">Fiche de l’indicateur</a></p>' : "") + "</div>";
+    return h;
+  }
+  function tuiles(st, fa) {
+    DERNIER = [st, fa];
+    var lv = S.lv, k = -1;
+    if (S.sel) A.units[lv].forEach(function (u, j) { if (u.c === S.sel) k = j; });
+    var z = "";
+    if (S.z && dispo(S.z, lv)) {
+      var iz = IND[eff(S.z)], az = !(S.traj && trajSerie(S.z, lv)) && A.aff.lv[lv] && A.aff.lv[lv][iz.id], limz = premiereLimite(iz);
+      var role = S.zm === "c" ? "en couleur" : S.zm === "p" ? "tenu égal" : "en taille";
+      z = '<div class="t-z"><p>Troisième indicateur, ' + role + " : " + esc(court(iz)) + (iz.u ? ", " + esc(uPhrase(iz)) : "") +
+        (az && az.r != null ? " ; " + esc((az.t === "mediane_territoires" ? A.aff.mediane : A.aff.ensemble)[lv].toLowerCase()) + " " + Chiffres.fmt(az.r, genre(iz)) + pc(iz) : "") + ".</p>" +
+        '<p class="limite">' + (limz ? "<b>!</b>" : '<b style="visibility:hidden">!</b>') + "<span>Source : " + esc(iz.src) + ", " + esc(iz.lic) + (limz ? ". " + esc(limz) : ".") +
+        (iz.fi ? ' <a href="indicateur/' + iz.fi + '.html">Fiche de l’indicateur</a>' : "") + "</span></p></div>";
+    }
+    $("tuiles").innerHTML = '<div class="tuile t-lien">' + tuileLien(st, fa) + "</div>" +
+      '<div class="tuile t-x">' + tuileInd("Axe horizontal", S.x, k) + "</div>" +
+      '<div class="tuile t-y">' + tuileInd("Axe vertical", S.y, k) + "</div>" + z;
+    // étiquettes gardées dans leur réglette, comme la fiche et Comparer (figures.js)
+    if (window.etiquettesReglettes) requestAnimationFrame(window.etiquettesReglettes);
   }
 
-  function limites() {
-    var out = "", vus = {};
-    [S.x, S.y, S.z].forEach(function (id) {
-      if (!id) return; var i = IND[eff(id)]; if (!i || vus[i.id]) return; vus[i.id] = 1;
-      var lim = i.lim ? i.lim.split(/(?<=\.)\s/)[0] : "";
-      out += '<p class="limite">' + (lim ? "<b>!</b>" : '<b style="visibility:hidden">!</b>') + "<span><strong>" + esc(court(i)) + "</strong>, " + esc(i.src) + ", " + esc(i.lic) + (lim ? ". " + esc(lim) : ".") + (i.fi ? ' <a href="indicateur/' + i.fi + '.html">Fiche de l’indicateur</a>' : "") + "</span></p>";
-    });
-    $("limites").innerHTML = out;
-  }
-
+  // Le territoire repéré, juste sous le nuage (maquette du 16 décembre 2026) : valeur, repère, écart et position en mots
+  // de chaque indicateur, écrits comme sur la fiche (Chiffres.cellule) ; un tableau sur ordinateur, une liste au
+  // téléphone. Son nom est écrit parce que c'est le lecteur qui l'a choisi, même avec un indicateur sensible (aucun
+  // territoire n'est nommé d'office dans le nuage, courbeEtNoms). Le tableau, réécrit à chaque clic, ne reçoit pas le
+  // « Citer et exporter » des tableaux du site (figures.js, data-cite) : il se cite par les données du croisement.
   function carteTerr(pts, rx, ry) {
     var p = pts.filter(function (q) { return q.u.c === S.sel; })[0];
-    if (!p) { $("terr").innerHTML = '<h3>Territoire repéré</h3><p class="vide-txt">Cliquez un point ou un territoire de la carte.</p>'; return; }
+    if (!p) { $("terr").innerHTML = '<h3>Territoire repéré</h3><p class="vide-txt">' + (telephone() ? "Touchez" : "Cliquez sur") + " un point du nuage ou un territoire de la carte : ses valeurs s’écrivent ici.</p>"; return; }
+    var rows = "", liste = "";
     function ligne(id, v, ref) {
       var i = IND[eff(id)], c = !(S.traj && trajSerie(id, S.lv)) ? Chiffres.cellule(A, i.id, S.lv, p.k, v) : null;
-      // statut sous le nom de l'indicateur, la colonne des valeurs ne passant pas à la ligne (il touchait le repère au
-      // téléphone) ; sans valeur, le statut tient lieu de valeur
-      var txt = c ? c.txt || c.statut : f(v), st = c && c.txt && c.statut ? "<br><small>" + esc(c.statut) + "</small>" : "", rt = c ? c.ref_txt : ref ? f(ref.v) : "";
-      var e = c ? c.ecart : ref && ref.v ? Chiffres.ecart(v, ref.v) : null;
-      return '<tr><th scope="row">' + esc(court(i)) + st + '</th><td class="v">' + txt + '</td><td class="v m">' + rt + '</td><td class="v">' + (e ? e.t : "") + "</td></tr>";
+      // statut sous le nom de l'indicateur, la colonne des valeurs ne passant pas à la ligne ; sans valeur, le statut
+      // tient lieu de valeur
+      var ici = c ? (c.txt ? c.txt + pc(i) : esc(c.statut)) : f(v) + pc(i), st = c && c.txt && c.statut ? esc(c.statut) : "";
+      var rep = c ? (c.ref_txt ? c.ref_txt + pc(i) : "") : ref ? f(ref.v) + pc(i) : "", lib = c ? c.ref_lib.toLowerCase() : ref ? ref.t.toLowerCase() : "";
+      var e = c ? c.ecart : ref && ref.v ? Chiffres.ecart(v, ref.v) : null, ec = e ? e.t : "", pos = c ? c.pos_txt : "", u = i.u && !pct(i) ? esc(i.u) : "";
+      rows += '<tr><th scope="row">' + esc(court(i)) + (u ? "<small>" + u + "</small>" : "") + (st ? "<small>" + st + "</small>" : "") + '</th><td class="v">' + ici +
+        '</td><td class="v">' + rep + "<small>" + esc(lib) + '</small></td><td class="v">' + ec + "</td><td>" + esc(pos) + "</td></tr>";
+      liste += "<li><b>" + esc(court(i)) + "</b> : " + ici + (c && c.txt && u ? " " + u : "") + (st ? " (" + st + ")" : "") + (rep ? ", " + esc(lib) + " " + rep : "") +
+        (ec ? ", " + ec : "") + (pos ? " ; " + esc(pos) : "") + "</li>";
     }
-    var rows = ligne(S.x, p.x, rx) + ligne(S.y, p.y, ry);
-    if (S.z && p.z != null) { var zz = valeurs(S.z, S.lv); rows += ligne(S.z, p.z, reference(S.z, S.lv, zz)); }
+    ligne(S.x, p.x, rx); ligne(S.y, p.y, ry);
+    if (S.z && p.z != null) ligne(S.z, p.z, reference(S.z, S.lv, valeurs(S.z, S.lv)));
     var sig = signalT(p.u);
-    var fiche = '<a href="territoire/' + S.lv + "/" + encodeURIComponent(p.u.c) + '.html">Ouvrir la fiche du territoire</a>';
-    $("terr").innerHTML = "<h3>" + esc(p.u.nm) + "</h3><table><thead><tr><th scope=\"col\">Indicateur</th><th scope=\"col\" class=\"v\">Ici</th><th scope=\"col\" class=\"v\">Repère</th><th scope=\"col\" class=\"v\">Écart</th></tr></thead><tbody>" + rows + "</tbody></table>" +
-      (sig ? '<p class="limite"><b>!</b><span>' + esc(sig) + "</span></p>" : "") + '<p class="discret" style="margin-top:8px">Repère, ' + esc(low(rx ? rx.t : "médiane des " + NIV_PL[S.lv])) + ". " + fiche + "</p>";
+    $("terr").innerHTML = "<h3>" + esc(p.u.nm) + "</h3>" +
+      '<table class="terr-t" data-cite="1"><thead><tr><th scope="col">Indicateur</th><th scope="col" class="v">Ici</th><th scope="col" class="v">Repère</th><th scope="col" class="v">Écart</th><th scope="col">Position</th></tr></thead><tbody>' + rows + "</tbody></table>" +
+      '<ul class="terr-tel">' + liste + "</ul>" + (sig ? '<p class="limite"><b>!</b><span>' + esc(sig) + "</span></p>" : "") +
+      '<p class="terr-liens"><a href="territoire/' + S.lv + "/" + encodeURIComponent(p.u.c) + '.html">Ouvrir la fiche du territoire</a><button type="button" id="effacer-terr">Effacer</button></p>';
   }
+  function telephone() { return matchMedia("(max-width: 760px)").matches; }
 
   function histo() {
     var c = cle();
@@ -629,7 +906,7 @@
     pe.hidden = !(autre && !st.trop);
     if (autre && !st.trop) pe.innerHTML = "La corrélation dit si l’offre monte régulièrement avec le niveau de vie, d’un territoire à l’autre. L’escalier d’Explorer range les habitants en dix tranches de niveau de vie et compare les tranches entre elles, il peut montrer un écart entre les extrêmes sans lien régulier. <a href=\"explorer.html#iFenEscalier?fam=" + (IND[eff("prof:" + esc1[1] + ":all")] && IND[eff("prof:" + esc1[1] + ":all")].sm ? "sm" : "sante") + "&iProf=" + esc1[1] + "\">Voir l’escalier dans Explorer</a>.";
     PTS = pts;
-    mesures(st, fa); limites(); dessinerNuage(pts, rx, ry); dessinerCarte(pts); carteTerr(pts, rx, ry); histo(); tableTerr(); citer();
+    tuiles(st, fa); dessinerNuage(pts, rx, ry); dessinerCarte(pts); carteTerr(pts, rx, ry); histo(); tableTerr(); citer();
     $("t-carte").textContent = S.v === "b" ? "Carte des deux indicateurs" : "Carte, " + low(court(IND[eff(S.v === "x" ? S.x : S.y)]));
     try { history.replaceState(null, "", "#" + etat()); } catch (e) {}
     PTS = pts;
@@ -647,8 +924,20 @@
     var val = function (p) { return TRI.k === "nm" ? p.u.nm : TRI.k === "pop" ? p.u.pop : TRI.k === "x" ? p.x : p.y; };
     var rows = d.filter(function (p) { return !q || norm(p.u.nm).indexOf(q) >= 0; }).sort(function (a, b) {
       var u = val(a), v = val(b); return (typeof u === "string" ? u.localeCompare(v, "fr") : u - v) * (TRI.asc ? 1 : -1); });
-    var th = function (k, t, u, num) { return '<th scope="col"' + (num ? ' class="num"' : "") + '><button type="button" data-tri="' + k + '" aria-label="Trier par ' + esc(t) + '">' + esc(t) + (TRI.k === k ? (TRI.asc ? " ▲" : " ▼") : "") + (u ? '<span class="u">' + esc(u) + "</span>" : "") + "</button></th>"; };
-    $("table-terr").innerHTML = "<thead><tr>" + th("nm", NIV_SING[S.lv].charAt(0).toUpperCase() + NIV_SING[S.lv].slice(1)) + th("pop", "Habitants", "", true) + th("x", court(ix), ix.u, true) + th("y", court(iy), iy.u, true) + "</tr></thead><tbody>" +
+    // le repère de chaque indicateur, celui du nuage, nommé sous l'en-tête et écrit en tête du tableau (maquette du
+    // 16 décembre 2026)
+    var rx = reference(S.x, S.lv, valeurs(S.x, S.lv)), ry = reference(S.y, S.lv, valeurs(S.y, S.lv));
+    var vRep = function (r, id) { var i = IND[eff(id)]; return !r ? "" : S.traj && trajSerie(id, S.lv) ? f(r.v) : Chiffres.fmt(r.v, genre(i)); };
+    // au téléphone, le nom des repères passe des en-têtes à la ligne du repère : « intercommunalités » répété sous trois
+    // en-têtes faisait déborder le tableau de 57 px (contrôle du 16 décembre 2026)
+    var repTel = function (a, b) {
+      var t = [a && a.t, b && b.t].map(function (x) { return x ? x.toLowerCase() : ""; });
+      var h = t[0] && t[0] === t[1] ? t[0] : [t[0] ? "horizontal : " + t[0] : "", t[1] ? "vertical : " + t[1] : ""].filter(Boolean).join(" ; ");
+      return h ? '<span class="rep-tel">' + esc(h) + "</span>" : "";
+    };
+    var th = function (k, t, u, num, r) { return '<th scope="col"' + (num ? ' class="num"' : "") + '><button type="button" data-tri="' + k + '" aria-label="Trier par ' + esc(t) + '">' + esc(t) + (TRI.k === k ? (TRI.asc ? " ▲" : " ▼") : "") + (u ? '<span class="u">' + esc(u) + "</span>" : "") + (r ? '<span class="u rep-nom">repère : ' + esc(r.t.toLowerCase()) + "</span>" : "") + "</button></th>"; };
+    $("table-terr").innerHTML = "<thead><tr>" + th("nm", NIV_SING[S.lv].charAt(0).toUpperCase() + NIV_SING[S.lv].slice(1)) + th("pop", "Habitants", "", true) + th("x", court(ix), ix.u, true, rx) + th("y", court(iy), iy.u, true, ry) + "</tr></thead><tbody>" +
+      '<tr class="rep"><td>Repère' + repTel(rx, ry) + '</td><td class="num"></td><td class="num">' + esc(vRep(rx, S.x)) + '</td><td class="num">' + esc(vRep(ry, S.y)) + "</td></tr>" +
       rows.slice(0, TOUT || q ? rows.length : PREMIERES).map(function (p) { return "<tr><td>" + esc(p.u.nm) + '<span class="pop-tel">' + fr0.format(p.u.pop) + " habitants</span>" + '</td><td class="num">' + fr0.format(p.u.pop) + '</td><td class="num">' + esc(fv(S.x, S.lv, p.k, p.x)) + '</td><td class="num">' + esc(fv(S.y, S.lv, p.k, p.y)) + "</td></tr>"; }).join("") + "</tbody>";
     var vus = TOUT || q ? rows.length : Math.min(PREMIERES, rows.length);
     $("note-terr").textContent = (vus < n ? (q ? fr0.format(vus) + " sur " : "Les " + fr0.format(vus) + " premières lignes des ") : "") + fr0.format(n) + " " + (n > 1 ? NIV_PL[S.lv] : NIV_SING[S.lv]) + " du croisement" + (S.r ? ", dans " + REGNOM[S.r] : "") + ". Un clic sur l’en-tête d’une colonne la trie ; le tableau complet se filtre, se montre en entier et se télécharge en CSV par « Citer et exporter ».";
@@ -782,8 +1071,17 @@
   function pistes(id, L) { $(id).innerHTML += L.map(function (q, k) { return '<button type="button" data-q="' + id + ":" + k + '">' + esc(q[0]) + "</button>"; }).join(""); }
 
   // événements
+  // la ligne « Plus bas » fait défiler la page sans changer son adresse, qui porte le réglage du croisement
+  document.addEventListener("click", function (ev) {
+    var a = ev.target.closest && ev.target.closest("[data-aller]"); if (!a) return;
+    var c = $(a.getAttribute("data-aller")); if (!c) return;
+    ev.preventDefault();
+    window.scrollTo(0, c.getBoundingClientRect().top + window.scrollY - ((navS && navS.offsetHeight) || 64) - 16);
+    var cible = c.querySelector("h2,h3,strong") || c; if (cible.focus) { cible.setAttribute("tabindex", "-1"); cible.focus({ preventScroll: true }); }
+  });
   document.addEventListener("click", function (ev) {
     var t = ev.target.closest("button,path.terr,circle.pt"); if (!t) return;
+    if (t.id === "effacer-terr") { S.sel = null; rendre(); return; }
     if (t.matches("[data-axe]")) return ouvrirMenu(t.getAttribute("data-axe"));
     if (t.matches("[data-dom]")) { domOuvert = t.getAttribute("data-dom"); if (!domOuvert && axeOuvert === "z") { S.z = ""; $("menu").close(); rendre(); return; } $("menu-q").value = ""; listeMenu(); return; }
     if (t.matches("[data-nivf]")) { nivF = t.getAttribute("data-nivf"); listeMenu(); return; }
@@ -884,7 +1182,7 @@
     if (!ouvert && p) { o.setAttribute("aria-expanded", "true"); p.hidden = false; }
   });
   pistes("pistes", QUESTIONS); pistes("pistes2", INATTENDUS); questions();
-  lireEtat(); rendre();
+  lireEtat(); glossaire(); rendre();
   var tempo; addEventListener("resize", function () { clearTimeout(tempo); tempo = setTimeout(rendre, 200); });
   new MutationObserver(function () { rendre(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   // hauteur réelle de l'en-tête, pour que la barre des réglages s'y colle sans jour (relecture du 5 novembre 2026,

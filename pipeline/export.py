@@ -367,7 +367,7 @@ def _lieux_csv(agg, noms, lab, out: Path, contexte: dict | None = None):
         "classe_confirmation": x.get("confirmation", pd.Series(index=x.index, dtype=object)).map(conf_mod.classe)
         .map(conf_mod.CLASSES),
         "confirmation": x.get("confirmation", pd.Series(index=x.index, dtype=object)).map(conf_mod.libelle),
-        "meme_adresse_que": x.get("meme_adresse_que"),
+        "meme_adresse_que": x.get("meme_adresse_que"), "ferme_dans_finess": x.get("ferme_dans_finess"),
         "site_certification_has": x.get("confirmee_has"), "siret_sirene": x.get("siret_sirene"),
         "enseigne_sirene": x.get("enseigne_sirene"), "adresse_sirene": x.get("adresse_sirene"),
         "role": x.get("role_structure", pd.Series(index=x.index, dtype=object)).map(lieux_mod.ROLES),
@@ -470,7 +470,9 @@ def _lieux_csv(agg, noms, lab, out: Path, contexte: dict | None = None):
         n = c.reindex(base.index).fillna(0)
         # mêmes taux que le site, chaque type rapporté à son public et retiré là où la SAE montre que les bases en
         # inscrivent moins de la moitié (lieux.taux_publics, audit du 30 octobre 2026 au soir) ; les nombres restent
-        taux, retire = lieux_mod.taux_publics(n, base["population"], (contexte or {}).get(niv), L.get("manques_sae"), niv)
+        # au niveau des régions, sans les départements où le taux n'est pas publié (audit du 16 décembre 2026)
+        taux, retire = lieux_mod.taux_publics(n, base["population"], (contexte or {}).get(niv), L.get("manques_sae"), niv,
+                                              champ=lieux_mod.champ_departements(L, noms["dep"], (contexte or {}).get("dep")))
         # raison de chaque taux vide : manques de la SAE, ou part du public inconnue (Mayotte, 14 décembre 2026)
         non_pub = lieux_mod.raisons_non_publies(n, taux, retire, types)
         w = pd.concat([base, n.add_prefix("n_"), taux.add_prefix("pour_100000_"),
@@ -495,6 +497,12 @@ def _lieux_csv(agg, noms, lab, out: Path, contexte: dict | None = None):
         if isinstance(d, pd.DataFrame):
             d = d.assign(libelle_type=d["type"].map(types), nom=d["code"].map(noms[niv].set_index("code")["nom"]),
                          recensement_complet=d["type"].map(complet).fillna(False).astype(bool))
+            # distance vide d'un territoire retiré pour ce type : sa raison écrite, recensement_complet valant pour le
+            # type dans toute la France (vérification des chiffres corrigés, 17 décembre 2026)
+            ret = [bool(retire.at[c, t]) if c in retire.index and t in retire.columns else False
+                   for c, t in zip(d["code"], d["type"])]
+            d["distance_non_publiee"] = np.where(d["distance_mediane_km"].isna() & np.array(ret, dtype=bool),
+                                                 lieux_mod.MOTIF_NON_PUBLIE, "")
             _csv(_sans_non_recenses(d), out / f"distances_lieux_{niv}.csv")
     JOURNAL.controle("Structures de soins, taux des fichiers de structures par territoire égaux à ceux du site (attendu, aucun écart)",
                      "; ".join(controle))

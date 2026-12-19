@@ -170,7 +170,7 @@ def bandes(ctx: dict) -> list[dict]:
                             "sont ceux de son département, situé parmi les départements.") if au_dep else None,
                      "note": None if au_dep else (f"Lits, places, CMP, personnels et patients suivis des établissements "
                                                   f"autorisés en psychiatrie, situés parmi les {niv}."),
-                     "lire": "Le total est déclaré par les établissements autorisés en psychiatrie dont le siège est dans le "
+                     "lire": "Le total est déclaré par les établissements autorisés en psychiatrie dont l'activité est dans le "
                              "territoire, en équivalents temps plein pour les personnels. Un territoire voisin peut accueillir "
                              "une partie de ses habitants.",
                      "source": "Sources : DREES, statistique annuelle des établissements de santé (SAE). Licence Ouverte 2.0.",

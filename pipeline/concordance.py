@@ -58,7 +58,7 @@ def _explication(motif, annee, jour, attendu, champ=""):
 
 def _explication_base(motif, annee, jour, attendu):
     if "adeli" in motif:
-        return (f"Champs différents. La DREES compte les inscrits au répertoire Adeli, actifs de moins de 62 ans, au "
+        return (f"Champs différents. La DREES compte les inscrits au répertoire ADELI, actifs de moins de 62 ans, au "
                 f"1er janvier {annee}, dernière année publiée avant le passage au RPPS. Ici, toutes les personnes ayant "
                 f"au moins une activité au RPPS le {jour:%d/%m/%Y}, sans limite d'âge.")
     if "liberales" in motif:
@@ -97,14 +97,16 @@ def limite_psychologues(t: pd.DataFrame) -> None:
 
     a, e, t_ = x["annee_drees"], sens(x["ecart"]), sens(x["ecart_a_l_attendu"])
     champ = str(x.get("champ_drees") or "").replace("Adeli", "ADELI")
+    # date de la bascule relue sur la page de l'Agence du numérique en santé le 17 décembre 2026 (config.SRC_ANS_BASCULE)
     config.LIMITES["prof:psychologue"] = dict(config.LIMITES["prof:psychologue"], texte=(
-        "Les psychologues sont inscrits au RPPS depuis la reprise du répertoire ADELI. Leur nombre est "
+        "Les psychologues inscrits au répertoire ADELI sont passés au RPPS le 3 juin 2024 (Agence du numérique en "
+        "santé, « Bascule des professionnels ADELI dans le RPPS »). Leur nombre est "
         f"{e} au dernier chiffre publié par la DREES ({a}{', ' + champ if champ else ''})"
         + (f" et {t_} à sa tendance prolongée jusqu'à la date de l'extraction" if t_ else "")
         + ". Les deux comptages ne portent pas sur le même champ, l'écart est détaillé dans la page méthode."))
     ec, tc = sens(x["ecart"], True), sens(x["ecart_a_l_attendu"], True)
     config.LIMITES_COURT["prof:psychologue"] = (
-        f"Les psychologues sont inscrits au RPPS depuis la reprise d'ADELI, leur nombre est {ec} celui de la DREES "
+        f"Les psychologues sont passés d'ADELI au RPPS le 3 juin 2024, leur nombre est {ec} celui de la DREES "
         f"({a})" + (f" et {tc} sa tendance prolongée" if tc else "") + ".")
 
 

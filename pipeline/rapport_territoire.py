@@ -18,7 +18,6 @@ import json
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
 from . import affichage as AF, cartes, config, indicateurs, limites, rapport_bases
 from . import libelles as L_
@@ -28,6 +27,7 @@ from .rapport import (EQ_PHRASE, MENTION_ODBL, PRINCIPALES, SANTE, SM, Contexte,
                       _aucun_accorde, _plus_loin, compte_effectif as _compte_effectif, _tableau, entete_densite, graphique, ligne_source,
                       signe_moins)
 from .util import JOURNAL, log, norm
+from .fourchette import MIN_INSCRITS, garwood
 
 CLE = {SM: "sante-mentale", SANTE: "sante"}
 COURT = {SM: "sm", SANTE: "sante"}
@@ -61,11 +61,11 @@ def est_nd(v):
 NIVEAU_NOM = {"dep": "département", "reg": "région"}
 
 
-def ic_poisson(n, pop, niveau=.95):
-    """Intervalle de confiance exact (Garwood) d'une densité pour 10 000 habitants."""
-    a = 1 - niveau
-    lo = stats.chi2.ppf(a / 2, 2 * n) / 2 if n > 0 else 0.0
-    hi = stats.chi2.ppf(1 - a / 2, 2 * n + 2) / 2
+def ic_poisson(n, pop):
+    """Fourchette à 95 % d'une densité pour 10 000 habitants, par le calcul unique des fiches (fourchette.garwood). Les
+    rapports ne l'écrivent qu'à partir de fourchette.MIN_INSCRITS inscrits, comme les fiches (décision du 10 décembre
+    2026, audit du 16 décembre 2026)."""
+    lo, hi = garwood(n)
     return lo / pop * 1e4, hi / pop * 1e4
 
 
@@ -390,8 +390,9 @@ def _professions(B, T, famille, cle_fig):
             r["semblables"] = d.loc[sem, p].median() if sem else np.nan
         else:
             r["regions"] = d[p].median()
-        lo, hi = ic_poisson(x, pop[code])
-        ics.append(f"{B.lab[p]}, de {B.C.dens_txt(p, lo)} à {B.C.dens_txt(p, hi)}" + (" pour 100 000" if B.C.fac(p) == 100000 else ""))
+        if x >= MIN_INSCRITS:
+            lo, hi = ic_poisson(x, pop[code])
+            ics.append(f"{B.lab[p]}, de {B.C.dens_txt(p, lo)} à {B.C.dens_txt(p, hi)}" + (" pour 100 000" if B.C.fac(p) == 100000 else ""))
         lignes.append(r)
         if p in PRINCIPALES[famille][:6] or (famille == SM and p in ("psychologue", "psychiatre", "pedopsychiatre")):
             q1, q3 = np.nanpercentile(d[p], [25, 75])
@@ -471,9 +472,10 @@ def _professions(B, T, famille, cle_fig):
     elif niv == "dep" and code in config.DEPS_DROM:
         plus.append("Les départements d'outre-mer ont un profil trop différent de celui de l'Hexagone pour qu'on "
                     "leur associe des départements semblables. Ils sont comparés entre eux dans le rapport national.")
-    plus.append("Fourchettes à 95 % des densités, qui tiennent compte des petits effectifs (loi de Poisson, "
-                "intervalle exact), " + "; ".join(ics) + ". Quand la fourchette est large, une ou deux arrivées "
-                "ou départs suffisent à changer nettement la densité.")
+    if ics:
+        plus.append("Fourchettes à 95 % des densités, qui tiennent compte des petits effectifs (loi de Poisson, "
+                    "intervalle exact), données à partir de 5 inscrits, " + "; ".join(ics) + ". Quand la fourchette "
+                    "est large, une ou deux arrivées ou départs suffisent à changer nettement la densité.")
     plus += _public_particulier(B, T, famille)
     L += _plus_loin(plus)
     if famille == SM:
@@ -908,18 +910,18 @@ def _sae(B, T):
         r = cs[(cs["niveau"] == niv) & (cs["code"] == code)]
         if len(r):
             r = r.iloc[0]
-            cmp_txt = (f"Les établissements dont le siège est dans le territoire déclarent {nombre(r['sae_cmp'])} CMP à la "
+            cmp_txt = (f"Les établissements dont l'activité est dans le territoire déclarent {nombre(r['sae_cmp'])} CMP à la "
                        f"SAE, alors que la partie « Structures de soins » compte {nombre(r['cmp'])} CMP situés dans le "
                        f"territoire, quel que soit l'établissement qui les gère"
                        + (f", et que le ROR y décrit {nombre(r['unites_ror'])} unités de CMP" if "unites_ror" in r and
                           pd.notna(r["unites_ror"]) else "")
-                       + ". Les trois comptes ne mesurent pas la même chose. La SAE range les CMP au siège de leur "
+                       + ". Les trois comptes ne mesurent pas la même chose. La SAE range les CMP au département de l'activité de leur "
                          "établissement et peut compter plusieurs équipes installées au même endroit, la partie « Structures "
                          "de soins » compte des structures distinctes (deux structures à la même adresse comptent pour deux, "
                          "une même structure déclarée deux fois ne compte qu'une fois), et le ROR décrit des unités, parfois déclarées à "
                          "l'adresse de l'hôpital plutôt qu'à celle du CMP.")
     L += _comment_lire(
-        "Le nombre est le total déclaré par les établissements autorisés en psychiatrie dont le siège est dans le "
+        "Le nombre est le total déclaré par les établissements autorisés en psychiatrie dont l'activité est dans le "
         "territoire, en équivalents temps plein pour les personnels. Les colonnes suivantes le rapportent à la "
         "population, dans l'unité indiquée entre parenthèses, pour le territoire, sa région, le territoire médian et "
         "l'ensemble des territoires, qui somme tous les établissements de France. Un territoire voisin peut accueillir une partie de ses habitants.",
@@ -1334,7 +1336,7 @@ def _verification_cmp(L, T):
             ant = int(rc_.at[code, "antennes"]) if code in rc_.index else 0
             dont = f", dont {nombre(ant)} antenne{'s' if ant > 1 else ''} ou permanence{'s' if ant > 1 else ''}" if ant else ""
             out += [f"Concordance des sources pour les CMP, {r['concordance']} ({nombre(r['cmp'])} structures recensées ici{dont}, "
-                    f"{nombre(r['sae_cmp'])} CMP déclarés à la SAE par les établissements dont le siège est dans le "
+                    f"{nombre(r['sae_cmp'])} CMP déclarés à la SAE par les établissements dont l'activité est dans le "
                     f"territoire).", ""]
     if not isinstance(ce, pd.DataFrame) or ce.empty:
         return out
@@ -1407,7 +1409,9 @@ def _lieux(B, T, famille):
         from . import lieux as lieux_mod, lieux_profil
         cn = B.ctx.get(niv) if isinstance(B.ctx, dict) else None
         taux = lieux_mod.taux_publics(pd.DataFrame({tid: [n]}, index=[code]), pd.Series([pop], index=[code]),
-                                      cn, None, niv)[0].at[code, tid] if pop and not sans_mesure else None
+                                      cn, None, niv, champ=lieux_mod.champ_departements(
+                                          L, B.ref, B.ctx.get("dep") if isinstance(B.ctx, dict) else None)
+                                      )[0].at[code, tid] if pop and not sans_mesure else None
         public = lieux_profil.denominateur(tid)[1]
         lib = lib + (f", pour 100 000 {public}" if public else "")
         lignes.append({"libelle": lib, "n": n, "p100k": None if taux is None or pd.isna(taux) else float(taux),

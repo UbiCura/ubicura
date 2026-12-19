@@ -211,8 +211,13 @@ def sae(R: Path, I: dict, ref: dict):
     p = pd.read_csv(B / "sae" / "psy.csv", sep=";", encoding="latin-1", low_memory=False, dtype={"FI": str})
     i = pd.read_csv(B / "sae" / "id.csv", sep=";", encoding="latin-1", low_memory=False, dtype=str)
     i.columns = [c.lower() for c in i.columns]
-    dep = i.drop_duplicates("fi").set_index("fi")["dep"].str.strip().replace(config.SAE_DEPARTEMENTS_OUTRE_MER)
-    p["dep"] = p["FI"].map(dep)
+    # département du lieu réel de l'activité (DEP_DIFF, documentation des bases statistiques de la SAE 2025), DEP à
+    # défaut, recalculé ici sans le code du site (audit du 16 décembre 2026)
+    u = i.drop_duplicates("fi").set_index("fi")
+    dep = u["dep"].str.strip()
+    if "dep_diff" in u:
+        dep = u["dep_diff"].str.strip().replace("", np.nan).fillna(dep)
+    p["dep"] = p["FI"].map(dep.replace(config.SAE_DEPARTEMENTS_OUTRE_MER))
     cat = {d["id"]: d for d in json.loads((R / "site_data.json").read_text(encoding="utf-8"))["contexte"]}
     pub = lire(R, "contexte_dep.csv")
     if pub is None:
@@ -281,11 +286,17 @@ def odisse(R: Path):
         r = pd.to_numeric(b.set_index(code)[val].str.replace(",", "."), errors="coerce")
         # effectif masqué par Santé publique France (2,5 tient lieu de 1 à 4, toute somme qui en contient finit en ,5) :
         # aucun taux publié, règle de la source écrite dans config.ODISSE (« masque », 13 décembre 2026)
+        # effectif publié à côté du taux (décès, personnes hospitalisées) : aucun taux quand l'effectif réel peut être
+        # inférieur à 5, la somme des deux sexes en ,5 contenant un sexe masqué (1 à 4), 5 pouvant être deux sexes
+        # masqués (16 décembre 2026, le taux de suicide de Mayotte reposait sur 1 à 4 décès). Règle refaite ici, sans
+        # le programme.
         masque = next((i.get("masque") for i in config.ODISSE if i.get("id") == iid), None)
+        masque = masque or next((c for c in ("nombre_de_deces", "nombre_de_patients") if c in b.columns), None)
         attendus = None
         if masque and masque in b.columns:
             n = pd.to_numeric(b.set_index(code)[masque].str.replace(",", "."), errors="coerce")
-            attendus = n.index[n.isna() | ((n % 1).round(2) == .5)]
+            bas = n.where((n % 1).round(2) != .5, n - 1.5).where(n != 5, 2)
+            attendus = n.index[n.isna() | (bas < 5)]
         comparer(f"Santé publique France, {iid}, {'départements' if niv == 'dep' else 'régions'}", pub[iid],
                  r.reindex(pub.index), .051, vides_attendus=attendus)
 

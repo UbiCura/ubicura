@@ -278,6 +278,22 @@ def executer(args):
             mises_a_jour.restaurer(journal_avant)
         raise
     chrono.tour("écriture des résultats")
+    # professions selon la source, l'année et le mode d'exercice (partie de fiche validée le 17 décembre 2026) : séries
+    # de la DREES par mode, combinaisons des modes du RPPS, parcours dans l'ordre des figures, part de libéraux par
+    # département et table des références publiées, écrits après les résultats dont ils sont tirés, puis décrits
+    try:
+        from pipeline import dictionnaire
+        if config.PARTIE_PROFESSIONS:
+            from pipeline import modes_exercice
+            modes_exercice.ecrire(Path(out), act=act, hors_ligne=args.hors_ligne)
+        dictionnaire.completer(Path(out))
+        # les contrôles de cette étape rejoignent le journal de la version, écrit avec les résultats
+        import json
+        (Path(out) / "journal.json").write_text(json.dumps(JOURNAL.to_dict(), ensure_ascii=False, indent=1),
+                                                encoding="utf-8")
+    except Exception as e:  # noqa: BLE001
+        logging.exception("modes d'exercice")
+        JOURNAL.note("Modes d'exercice des professions", "erreur", str(e)[:300])
     # en brouillon tant que l'auteur n'a pas validé la présentation (config.POPULATION_CONCERNEE_PUBLIEE)
     pc_ = (lieux_res or {}).get("population_concernee")
     if pc_ is not None and not pc_.empty and (args.brouillons or config.POPULATION_CONCERNEE_PUBLIEE):

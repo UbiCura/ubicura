@@ -41,7 +41,10 @@ GLOSSAIRE = [
      "Nombre de professionnels rapporté à la population. Une densité de 5 signifie 5 professionnels pour 10 000 "
      "habitants, soit environ un pour 2 000 habitants. Pour une profession rare, moins d'un professionnel pour 10 000 "
      "habitants en France, la densité est donnée pour 100 000 habitants, pour garder des chiffres lisibles. C'est la "
-     "mesure qui permet de comparer un petit territoire et une grande ville.", ""),
+     "mesure qui permet de comparer un petit territoire et une grande ville. Une personne qui exerce dans plusieurs "
+     "territoires compte dans chacun : pour les spécialités souvent exercées sur plusieurs sites (anatomopathologie, "
+     "radiologie, ophtalmologie, médecine nucléaire, radiothérapie...), une bonne part des professionnels comptés dans "
+     "un petit département peut exercer aussi dans un autre, et la densité y paraît plus haute que l'offre réelle.", ""),
     # « Comment lire » de la mesure « Évolution » de l'atlas, qui renvoyait à la seule densité (relevé le 25 novembre 2026)
     ("evolution", "Évolution de la densité",
      "Écart relatif entre la densité de la dernière année et celle de la première année des séries de la DREES. "
@@ -108,7 +111,7 @@ GLOSSAIRE = [
      "Part des habitants qui vivent dans un territoire où personne de la profession ne déclare exercer. "
      "Cela ne veut pas dire qu'ils n'y ont pas accès, le professionnel le plus proche peut être juste à côté.", ""),
     ("correlation", "Corrélation de rang (Spearman)",
-     "Indique si deux choses varient ensemble d'un territoire à l'autre. Elle va de -1 à +1. Positive, les "
+     "Indique si deux choses varient ensemble d'un territoire à l'autre. Elle va de −1 à +1. Positive, les "
      "territoires où l'indicateur est élevé ont plutôt plus de professionnels. Négative, plutôt moins. Proche de 0, "
      "pas de lien visible. On l'appelle « de rang » parce qu'elle compare des classements, ce qui la rend peu "
      "sensible aux valeurs extrêmes.", ""),
@@ -129,7 +132,7 @@ GLOSSAIRE = [
     ("concentration", "Indice de concentration",
      "Résume en un nombre la répartition des professionnels entre territoires modestes et aisés. Il vaut 0 si les "
      "professionnels suivent la population, il est positif s'ils sont plus présents dans les territoires aisés et "
-     "négatif s'ils le sont dans les territoires modestes. Il va de -1 à +1.", ""),
+     "négatif s'ils le sont dans les territoires modestes. Il va de −1 à +1.", ""),
     ("entonnoir", "Diagramme en entonnoir",
      "Dans un petit territoire, quelques arrivées ou départs font beaucoup varier la densité. Le diagramme place "
      "chaque territoire selon sa population et sa densité, et trace autour de l'ensemble des territoires des limites qui "
@@ -167,7 +170,7 @@ GLOSSAIRE = [
     ("acp", "Analyse en composantes principales",
      "Méthode qui résume plusieurs densités en quelques axes. Chaque axe réunit les professions qui varient ensemble "
      "d'un territoire à l'autre, et sa part indique combien des différences entre territoires il résume. La "
-     "corrélation d'une profession avec un axe, de -1 à +1, dit combien elle y pèse. Les axes décrivent des "
+     "corrélation d'une profession avec un axe, de −1 à +1, dit combien elle y pèse. Les axes décrivent des "
      "territoires et ne disent rien d'une cause.", ""),
     ("moran", "Ressemblance entre voisins (indice de Moran)",
      "Indique si les territoires voisins se ressemblent. Positif, les territoires bien dotés ont tendance à être "
@@ -232,16 +235,24 @@ EXPLICATIONS_CONTEXTE = {
                    "retraités compris dans le dénominateur.",
     "part_ouvriers": "Part des ouvriers parmi les 15 ans ou plus, retraités compris dans le dénominateur.",
     "part_monoparentales": "Part des familles composées d'un seul parent avec au moins un enfant.",
-    "part_seuls": "Part des personnes de 15 ans ou plus qui vivent seules dans leur logement.",
+    # population des ménages (FAM_G2), hors EHPAD et autres établissements (audit du 16 décembre 2026, D3)
+    "part_seuls": "Part des personnes de 15 ans ou plus qui vivent seules dans leur logement, parmi celles qui vivent "
+                  "dans un logement ordinaire (hors EHPAD, foyers et autres établissements).",
     "taux_emploi": "Part des personnes de 15 à 64 ans qui ont un emploi.",
-    "salaire_moyen": "Salaire net mensuel moyen des salariés qui habitent le territoire, en équivalent temps plein.",
+    # salaire au lieu de travail, salariés du privé, depuis le millésime 2023 (INSEE, page 9035813 ; audit du
+    # 16 décembre 2026, D1)
+    "salaire_moyen": "Salaire net mensuel moyen, en équivalent temps plein, des emplois du secteur privé situés dans le "
+                     "territoire (au lieu de travail), hors agriculture et particuliers employeurs. Il décrit les emplois "
+                     "du territoire, pas le revenu de ses habitants.",
     "part_sans_diplome": "Part des personnes de 15 ans ou plus sorties de l'école sans diplôme ou avec le seul "
                          "certificat d'études.",
     "part_emplois_precaires": "Part des personnes en emploi qui ont un contrat à durée limitée (CDD, intérim, "
                               "emplois aidés, apprentissage, stage), selon le recensement de l'INSEE.",
     "part_logements_suroccupes": "Part des résidences principales qui comptent moins de pièces que le nombre "
-                                 "jugé nécessaire pour le ménage.",
-    "part_80p_seuls": "Part des personnes de 80 ans ou plus qui vivent seules, un repère de l'isolement des plus âgés.",
+                                 "jugé nécessaire pour le ménage selon la norme de l'INSEE, qui compte toujours "
+                                 "comme suroccupé un logement d'une pièce, même occupé par une personne seule.",
+    "part_80p_seuls": "Part des personnes de 80 ans ou plus qui vivent seules, parmi celles qui vivent dans un logement "
+                      "ordinaire (hors EHPAD et autres établissements), un repère de l'isolement des plus âgés.",
     "part_logement_social": "Part des résidences principales louées dans le parc social (HLM).",
     "part_minima_sociaux": "Part des minima sociaux (RSA, minimum vieillesse, AAH...) dans le revenu disponible des "
                            "habitants.",

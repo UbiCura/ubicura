@@ -349,7 +349,7 @@ const C_REPLI = ["#B473A4", "#2E672F", "#998E3B", "#3F8C93", "#564D8F", "#8C8270
 const couleurP = j => `var(--c${j + 1}, ${C_REPLI[j]})`;
 // second codage des professions 4 à 6 (sarcelle, violet, lin), dont les couleurs ne se distinguent pas seules
 const tiretP = j => [null, null, null, "7 3", "2 3", "9 3 2 3"][j] || null;
-const SOURCES = {ADELI: "série tirée du répertoire ADELI, qui s'arrête en 2024 et compte les actifs occupés de moins de 62 ans, avec des effectifs plus élevés que le RPPS pour la même profession",
+const SOURCES = {ADELI: "série tirée du répertoire ADELI, qui s'arrête en 2024 et compte les actifs occupés de moins de 62 ans, sur un champ différent du RPPS : ses effectifs ne se comparent pas directement à ceux du RPPS pour la même profession",
                  SNDS: "infirmiers libéraux ayant eu une activité remboursée dans l'année (SNDS), jusqu'en 2023",
                  "INSEE, base Tous salariés": "infirmiers salariés en poste principal au 31 décembre (base Tous salariés de l'INSEE), jusqu'en 2023"};
 // la ligne des numéros d'aide juste après le résultat, quand la variable choisie est un indicateur de suicide ou de geste
@@ -462,7 +462,7 @@ function trajectoires() {
   // limites des sources, écrites seulement pour les professions choisies
   const srcs = [...new Set(ETAT.tProfs.map(p => DT.profs[p].source))].filter(s => SOURCES[s]);
   document.getElementById("tSavoir").innerHTML = `<strong>À savoir.</strong> ` + srcs.map(s => `${cap(ETAT.tProfs.filter(p => DT.profs[p].source === s).map(p => nomT(p).toLowerCase()).join(", "))}, ${SOURCES[s]}.`).join(" ")
-    + (srcs.length ? " " : "") + `La DREES compte chaque professionnel une fois, dans le département de son activité principale, ce qui diffère des comptages par lieu d'exercice du reste du site. Mayotte est exclue. Sources, DREES, démographie des professionnels de santé, INSEE, estimations de population et Filosofi.`;
+    + (srcs.length ? " " : "") + `La DREES compte chaque professionnel une fois, dans le département de son activité la plus récente, ce qui diffère des comptages par lieu d'exercice du reste du site. Mayotte est exclue. Sources, DREES, démographie des professionnels de santé, INSEE, estimations de population et Filosofi.`;
   donneesFigure("figTraj", "trajectoires.csv", [["profession", "groupe", "pour_habitants", ...A], ...export_]);
   document.getElementById("tTable").innerHTML = `<table><caption>Densité ${export_.some(r => r[2] === 1e5) ? "pour 10 000 habitants, pour 100 000 pour les professions rares" : "pour 10 000 habitants"}${parProf ? ", " + nomGroupeLong(ETAT.tG) : ", par groupe de départements selon " + ARTICLE[ETAT.tV]}</caption><thead><tr><th>Profession</th><th>Groupe</th>${A.map(a => `<th>${a}</th>`).join("")}</tr></thead><tbody>`
     + export_.map(r => `<tr><td>${r[0]}${r[2] === 1e5 ? " (pour 100 000)" : ""}</td><td>${r[1]}</td>${r.slice(3).map(x => `<td>${fd(x)}</td>`).join("")}</tr>`).join("") + "</tbody></table>";

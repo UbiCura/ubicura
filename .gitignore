@@ -28,3 +28,8 @@ __pycache__/
 # Fichiers temporaires de téléchargement
 *.part
 *.verif.*
+
+# Figures de l'article du Bulletin de psychologie, préparées en local, jamais publiées avec le code
+article_bulletin/
+# Analyses et figures de l'article sur la répartition territoriale des psychologues, local seulement
+article_territoires/

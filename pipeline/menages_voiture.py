@@ -1,5 +1,5 @@
 """Les ménages sans voiture et le temps de route jusqu'aux structures de soins psychiques (maquette validée le
-12 décembre 2026, prototypes/menages_sans_voiture_2026-12-12/ ; docs/audit_inedits_ensemble_2026-12-11.md, proposition
+12 décembre 2026, prototypes/menages_sans_voiture_2026-12-12/ ; docs/archives/audits/audit_inedits_ensemble_2026-12-11.md, proposition
 3.3).
 
 Pour chaque type de structure, les communes sont rangées en tranches selon le temps de route médian de leurs habitants

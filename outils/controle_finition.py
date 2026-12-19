@@ -128,10 +128,11 @@ def _lancer(exe: str, url: str, largeur: int, hauteur: int, *options) -> subproc
     # le navigateur ne joint que le serveur local : une tuile du fond de carte de l'IGN restée en attente arrêtait sa
     # durée virtuelle, et l'atlas passait de 7 à 135 s (12 décembre 2026) ; aucune visite n'est envoyée à GoatCounter
     with tempfile.TemporaryDirectory() as profil:
-        return subprocess.run([exe, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run",
-                               "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1",
-                               f"--user-data-dir={profil}", f"--window-size={largeur},{hauteur}",
-                               "--virtual-time-budget=45000", *options, url],
+        from pipeline.site import commande_navigateur
+        return subprocess.run(commande_navigateur(exe, "--hide-scrollbars", "--no-first-run",
+                                                  "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1",
+                                                  f"--user-data-dir={profil}", f"--window-size={largeur},{hauteur}",
+                                                  "--virtual-time-budget=45000", *options, url),
                               capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=180)
 
 
@@ -163,6 +164,13 @@ def _effacer(f: Path) -> None:
             time.sleep(0.5 * (k + 1))
 
 
+# « ResizeObserver loop » est un avis du navigateur, pas une erreur de la page : rien ne s'arrête (dossier complet,
+# 16 décembre 2026 au soir)
+ECOUTE_ERREURS = ('<script>window.__erreursJS=[];window.addEventListener("error",function(e){'
+                  'if(/^ResizeObserver loop/.test(e.message||""))return;window.__erreursJS.push((e.message||"erreur")+((e.filename||"").split("/").pop()?" ("+'
+                  '(e.filename||"").split("/").pop().split("?")[0]+", ligne "+e.lineno+")":""))});</script>')
+
+
 def controler(site: Path, page: str, exe: str, serveur, largeur: int, hauteur: int, theme: str | None = None,
               suffixe: str = "") -> dict:
     """Résultat du contrôle d'une page à une largeur, lu dans la page elle-même (outils/controle_finition.js). suffixe
@@ -191,6 +199,9 @@ def controler(site: Path, page: str, exe: str, serveur, largeur: int, hauteur: i
                             "else document.addEventListener('uc:domaines',f)})()</script></body>", 1)
     elif theme:
         html = html.replace("<head>", f"<head><script>try{{localStorage.setItem('fond','{theme}')}}catch(e){{}}</script>", 1)
+    # erreurs de script relevées dès le début de la page, avant ses propres scripts (16 décembre 2026 : une apostrophe
+    # manquante arrêtait tout Croiser) ; l'écoute sur la fenêtre ne reçoit pas les ressources introuvables
+    html = re.sub(r"<head([^>]*)>", lambda m: f"<head{m.group(1)}>{ECOUTE_ERREURS}", html, count=1)
     tmp.write_text(html.replace("</body>", f"<script>{script}</script></body>", 1), encoding="utf-8")
     cadre = _cadre(tmp, largeur, hauteur, "controle-finition", ancre)
     try:

@@ -1468,6 +1468,51 @@ def test_structures_analyses():
     assert c[(c["niveau"] == "dep") & (c["code"] == "01")]["patients_par_cmp"].iloc[0] == 500
 
 
+def test_charge_cmp_sur_les_lignes_qui_declarent_cmp_et_file_active():
+    """Audit du 16 décembre 2026 : « 910 patients par CMP pour adultes » rapportait la file active de tous les
+    établissements aux CMP de tous les établissements, y compris des CMP dont l'établissement ne déclare aucune file
+    active, et gardait Saint-Pierre-et-Miquelon (9E). Numérateur et dénominateur portent désormais sur les mêmes lignes
+    (établissement et discipline qui déclarent au moins un CMP et une file active non nulle), dans le référentiel."""
+    import pandas as pd
+    from pipeline.sources import sae
+    q = pd.DataFrame({"FI": ["a", "b", "c", "d", "e"], "dep": ["01", "01", "01", "9E", "02"],
+                      "DIS": ["GEN", "GEN", "GEN", "GEN", "INF"],
+                      "FIL_AMB": [1000., None, 500., 0., 300.], "NB_CMP_SEUL": [2., 3., 0., 1., 1.],
+                      "ETPSAL_PKT": [4., 5., 1., 0.5, 2.]})
+    c, ecartes = sae.charge_par_discipline(q, ["01", "02"])
+    g = c[(c["dep"] == "01") & (c["DIS"] == "GEN")].iloc[0]
+    # seule la ligne a compte : b n'a pas de file active, c pas de CMP, d hors du référentiel
+    assert (g["FIL_AMB"], g["NB_CMP_SEUL"], g["ETPSAL_PKT"]) == (1000., 2., 4.)
+    assert "9E" not in set(c["dep"])
+    assert ecartes["GEN"] == 3 and ecartes["INF"] == 0   # CMP de b (3) ; ceux de d sont hors du référentiel
+    # sur la SAE en cache : aucune ligne gardée sans file active ni CMP, et la moyenne nationale des adultes est le
+    # rapport des sommes de ces seules lignes (881 environ pour la SAE 2025, contre 910 publié le 14 décembre)
+    from pathlib import Path
+    racine = Path(__file__).resolve().parent.parent
+    p = pd.read_csv(racine / "donnees" / "brut" / "sae" / "psy.csv", sep=";", encoding="latin-1", dtype=str)
+    if "AN" in p:
+        p = p[p["AN"] == p["AN"].max()]
+    p = p[p["DIS"].isin(["GEN", "INF"])].copy()
+    for col in ("FIL_AMB", "NB_CMP_SEUL", "ETPSAL_PKT"):
+        p[col] = pd.to_numeric(p[col], errors="coerce")
+    p["dep"] = "01"
+    c, _ = sae.charge_par_discipline(p, ["01"])
+    a = c[c["DIS"] == "GEN"].iloc[0]
+    ok = p[(p["DIS"] == "GEN") & (p["NB_CMP_SEUL"] > 0) & (p["FIL_AMB"] > 0)]
+    assert a["NB_CMP_SEUL"] == ok["NB_CMP_SEUL"].sum() and a["FIL_AMB"] == ok["FIL_AMB"].sum()
+    assert 850 < a["FIL_AMB"] / a["NB_CMP_SEUL"] < 950
+
+
+def test_ordre_alphabetique_sans_casse_ni_accents():
+    """Audit du 16 décembre 2026 : le tableau des jeunes hospitalisés pour geste auto-infligé, « par ordre
+    alphabétique », mettait Alpes-Maritimes avant Alpes-de-Haute-Provence (majuscules rangées d'abord)."""
+    import pandas as pd
+    from pipeline.rapport import cle_alphabetique
+    noms = pd.Series(["Alpes-Maritimes", "Ariège", "Alpes-de-Haute-Provence", "Aisne", "Hautes-Alpes", "Haute-Corse"])
+    assert noms.sort_values(key=cle_alphabetique).tolist() == [
+        "Aisne", "Alpes-de-Haute-Provence", "Alpes-Maritimes", "Ariège", "Haute-Corse", "Hautes-Alpes"]
+
+
 def test_verdicts_appliques():
     """Verdicts de la vérification à la main. Un doublon est retiré avec sa ligne par public, une unité qui n'est pas
     un CMP est rangée dans son type réel, un CMP qui existe passe au niveau « examinée à la main », un CMP écarté par
@@ -2155,6 +2200,38 @@ def test_parcours():
     # a soigne (compté), b et e sans lieu, c seulement téléconsultation, d seulement industrie
     assert (t["avec_activite"], t["sans_lieu"], t["avec_lieu"], t["dans_densites"]) == (5, 2, 3, 1)
     assert (t["a_distance_seulement"], t["sans_soins_seulement"]) == (1, 1)
+
+
+def test_parcours_nomme_les_activites_hors_du_champ():
+    """Une personne qui n'exerce que dans une collectivité d'outre-mer hors du référentiel (rpps.hors_champ) est
+    comptée parmi les activités déclarées, sans lieu, et nommée à part : l'effectif national l'écarte (audit du
+    16 décembre 2026), le parcours le dit (relecture du 17 décembre 2026, 81 914 au parcours face à 81 900)."""
+    import pandas as pd
+    from pipeline import build, rapport
+    act = pd.DataFrame({"id": ["a", "b", "c", "c", "d"], "prof": ["psychologue"] * 5,
+                        "com": ["75056", None, None, "69123", "75056"], "secteur": ["Cabinet"] * 4 + ["Industrie"],
+                        "hors_champ": [False, True, True, False, False]})
+    cat = pd.Series(["soins"] * 4 + ["sans_soins"], index=act.index)
+    loc = act[act["com"].notna() & cat.eq("soins")]
+    t = build.parcours(act, cat, loc).set_index("prof").loc["psychologue"]
+    # b n'exerce qu'hors du champ ; c a aussi une activité en France, il reste dans l'effectif national
+    assert (t["avec_activite"], t["sans_lieu"], t["hors_champ_seulement"]) == (4, 1, 1)
+    assert t["avec_activite"] - t["hors_champ_seulement"] == act.loc[~act["hors_champ"], "id"].nunique()
+
+
+def test_parcours_publie_egal_effectif_national():
+    """Le parcours publié retrouve l'effectif national de chaque profession : personnes avec une activité, moins
+    celles qui n'exercent que hors du champ (relecture du 17 décembre 2026 : 81 914 psychologues au parcours, 81 900
+    dans l'effectif national, la phrase « Tous restent dans l'effectif national » devenue fausse)."""
+    d = _dernier_resultats()
+    p = _csv(d, "parcours_activites.csv").set_index("prof")
+    nat = _csv(d, "effectifs_france.csv")
+    nat = nat[nat["mode"] == "all"].set_index("prof")["n"]
+    assert "hors_champ_seulement" in p, "colonne hors_champ_seulement absente du parcours"
+    communs = p.index.intersection(nat.index)
+    assert "psychologue" in communs
+    ecart = (p.loc[communs, "avec_activite"] - p.loc[communs, "hors_champ_seulement"] - nat[communs]).abs()
+    assert not ecart.any(), ecart[ecart > 0].to_dict()
 
 
 def test_journal_meme_jour():
@@ -3128,6 +3205,30 @@ def _csv(dossier, nom, **kw):
     return pd.read_csv(f, sep=";", decimal=",", encoding="utf-8-sig", low_memory=False, **kw)
 
 
+def _champ_regions(d):
+    """Champ des régions refait depuis les fichiers publiés des départements (audit du 16 décembre 2026) : un
+    département dont le taux d'un type n'est pas publié pour manque de la SAE sort, pour ce type, des nombres et du
+    public de sa région. Même forme que lieux.champ_departements, pour lieux.taux_publics."""
+    import json
+    from pipeline.sources import referentiel
+    v = _csv(d, "lieux_soins_dep.csv", dtype={"code": str}).set_index("code")
+    cn = _csv(d, "contexte_dep.csv", dtype={"code": str}).set_index("code")
+    sd = json.loads((d / "site_data.json").read_text(encoding="utf-8"))
+    # départements seuls (les régions sont nommées « reg:01 », qu'il ne faut pas lire comme l'Ain)
+    manque = {k for k in ((sd.get("limites") or {}).get("manque_sae") or {}).get("territoires") or {} if ":" not in k}
+    types = [c[2:] for c in v.columns if c.startswith("n_")]
+    exclus = {tp: {c for c in v.index if c in manque and f"lieux_{tp}" in cn and pd_isna(cn[f"lieux_{tp}"].get(c))
+                   and v[f"n_{tp}"].get(c) == v[f"n_{tp}"].get(c)} for tp in types}
+    region = referentiel.charger(True).deps.set_index("code")["reg"]
+    return {"comptes": v[[f"n_{t}" for t in types]].set_axis(types, axis=1), "pop": v["population"].astype(float),
+            "contexte": cn, "region": region, "exclus": {t: e for t, e in exclus.items() if e}}
+
+
+def pd_isna(x):
+    import pandas as pd
+    return bool(pd.isna(x))
+
+
 def test_lieux_profil_forme():
     """Le registre est bien formé (types connus, clés, analyses, champs de double éloignement) et ses analyses sont
     cohérentes : une sensibilité suppose une confirmation, une charge suppose une référence de la SAE, un public
@@ -3901,7 +4002,19 @@ def test_structures_rapportees_a_leur_public():
             if f"lieux_{tp}" not in c or f"n_{tp}" not in n:
                 continue
             cible = n["population"] * (c[parts].sum(axis=1).reindex(n.index) / 100 if parts else 1)
-            attendu = (n[f"n_{tp}"] / cible.where(cible > 0) * 1e5).reindex(c.index)
+            nombre = n[f"n_{tp}"]
+            if niv == "reg":
+                # départements retirés pour ce type (manques de la SAE) : hors des nombres et du public de leur région
+                # (audit du 16 décembre 2026), refait ici depuis les fichiers des départements
+                ch = _champ_regions(d)
+                deps = sorted(ch["exclus"].get(tp, set()))
+                if deps:
+                    cd_ = ch["contexte"]
+                    pub = ch["pop"].reindex(deps) * (cd_[parts].sum(axis=1).reindex(deps) / 100 if parts else 1)
+                    rg = ch["region"].reindex(deps)
+                    nombre = nombre - ch["comptes"][tp].reindex(deps).groupby(rg).sum().reindex(n.index).fillna(0)
+                    cible = cible - pub.groupby(rg).sum().reindex(n.index).fillna(0)
+            attendu = (nombre / cible.where(cible > 0.5) * 1e5).reindex(c.index)
             # un taux absent est permis là où la règle des manques de la SAE le retire (audit, constat 7, test_manques_sae)
             ok = np.isclose(c[f"lieux_{tp}"], attendu, rtol=1e-3, equal_nan=True) | attendu.isna() | c[f"lieux_{tp}"].isna()
             assert ok.all(), f"{niv}, {tp} : {(~ok).sum()} territoires ne sont pas rapportés aux {public or 'habitants'}"
@@ -5127,6 +5240,9 @@ def test_lieux_soins_csv_memes_taux_que_le_site():
         cn = _csv(d, f"contexte_{niv}.csv", dtype={"code": str}).set_index("code")
         types = [c[2:] for c in v.columns if c.startswith("n_")]
         n = v[[f"n_{t}" for t in types]].set_axis(types, axis=1)
+        champ = _champ_regions(d) if niv == "reg" else None
+        # cases vides cherchées sans le champ : une région d'un seul département retiré n'a plus rien dans son champ,
+        # son taux y serait déjà vide et la case ne serait pas vue comme retirée pour manque de la SAE
         t0, _ = lieux.taux_publics(n, v["population"], cn, None, niv)
         mq = pd.DataFrame([{"niveau": niv, "type": tp, "code": c, "manque": True} for tp in types if f"lieux_{tp}" in cn
                            for c in n.index[cn[f"lieux_{tp}"].reindex(n.index).isna() & t0[tp].notna()]],
@@ -5135,7 +5251,7 @@ def test_lieux_soins_csv_memes_taux_que_le_site():
             # une région d'outre-mer n'a qu'un département : ses cases vides viennent de la limite de ce département
             dom = {"01": "971", "02": "972", "03": "973", "04": "974", "06": "976"} if niv == "reg" else {}
             assert {dom.get(c, c) for c in mq["code"]} <= manque, f"{niv} : cases vides hors de la limite des manques de la SAE"
-        t1, _ = lieux.taux_publics(n, v["population"], cn, mq, niv)
+        t1, _ = lieux.taux_publics(n, v["population"], cn, mq, niv, champ=champ)
         for tp in types:
             if f"lieux_{tp}" in cn:
                 ok = np.isclose(t1[tp], cn[f"lieux_{tp}"].reindex(n.index), rtol=1e-4, equal_nan=True)
@@ -5149,6 +5265,99 @@ def test_lieux_soins_csv_memes_taux_que_le_site():
             # raison de la SAE seulement (la part du public inconnue, à Mayotte, a sa propre raison, 14 décembre 2026)
             sae = v["taux_non_publies"].fillna("").astype(str).str.contains(lieux.MOTIF_NON_PUBLIE, regex=False)
             assert set(v.index[sae]) == set(mq["code"]), f"{niv} : colonne taux_non_publies incomplète"
+
+
+def test_lieu_ferme_dans_finess_avec_successeur_au_meme_endroit():
+    """Un lieu rattaché à un établissement que FINESS dit fermé reste compté, avec sa date de fermeture (règle du doute) ;
+    quand un établissement ouvert du même gestionnaire, du même type, est compté à moins de 100 m, il est seulement
+    signalé, à vérifier un par un : la relecture du 17 décembre 2026 a montré que ce voisin est souvent un autre
+    service du même site (consultations d'un hôpital, SSIAD et SPASAD d'un même siège). Ni les CMP, réunis par
+    adresse ailleurs, ni les lieux placés au centre de la commune ne sont signalés."""
+    import pandas as pd
+    from pipeline import lieux as L
+    fin = pd.DataFrame({"nofinesset": ["F1", "O1", "F2", "F3", "O3", "F4", "O4"],
+                        "nofinessej": ["E", "E", "E", "E", "E", "E", "E"],
+                        "actif": [False, True, False, False, True, False, True]})
+    x = pd.DataFrame({
+        "lieu": ["a", "b", "c", "d", "e", "f", "g"],
+        "type": ["lieu_sessad", "lieu_sessad", "lieu_sessad", "lieu_esat", "lieu_esat", "lieu_cmp", "lieu_cmp"],
+        "finess": ["F1", "O1", "F2", "F3", "O3", "F4", "O4"],
+        "lat": [48.85, 48.8503, 48.90, 45.0, 45.0, 44.0, 44.0],
+        "lon": [2.35, 2.35, 2.35, 5.0, 5.0, 3.0, 3.0],
+        "precision": ["adresse"] * 3 + ["chef_lieu", "commune"] + ["finess"] * 2})
+    y, signales = L.fermes_avec_successeur(x, fin)
+    # tous gardés ; a : fermé, voisin ouvert à 33 m, signalé ; c : aucun voisin proche ; d : centre de la commune ;
+    # f : CMP
+    assert sorted(y["lieu"]) == list("abcdefg")
+    assert [r["finess"] for r in signales] == ["F1"] and "fermé dans FINESS" in signales[0]["raison"]
+    # les lieux fermés gardés le disent (colonne ferme_dans_finess), les ouverts non
+    z = y.set_index("lieu")["ferme_dans_finess"].fillna("")
+    assert z["a"] and z["c"] and z["d"] and z["f"] and not z["b"] and not z["e"]
+
+
+def test_ehpad_sans_etablissement_ferme():
+    """Un type défini par sa catégorie FINESS (EHPAD) ne compte aucune unité du ROR rattachée à un établissement que
+    FINESS dit fermé (vérification des chiffres corrigés, 17 décembre 2026 : 31 unités du ROR seul, fermées entre 2015
+    et 2026, parfois déjà comptées sous leur nouveau numéro). Les autres types gardent la règle du doute."""
+    from pipeline import lieux
+    from pipeline.sources import finess
+    x = _csv(_dernier_resultats(), "lieux_soins.csv", dtype=str)
+    if x is None:
+        raise Ignore("lieux_soins.csv absent")
+    fi = finess.charger(True).drop_duplicates("nofinesset").set_index("nofinesset")["actif"]
+    for t in lieux.TYPES_PAR_CATEGORIE_FINESS:
+        e = x[x["type"] == t]
+        assert len(e) > 1000, t
+        fermes = e.loc[e["finess"].map(fi).eq(False), "finess"]
+        assert fermes.empty, f"{t} : {len(fermes)} lieux d'un établissement fermé dans FINESS, {sorted(fermes)[:5]}"
+
+
+def test_lieux_fermes_dans_finess_restent_comptes():
+    """Dans le fichier publié, tout lieu rattaché à un établissement fermé dans FINESS porte ferme_dans_finess, et ceux
+    qu'un établissement ouvert du même gestionnaire et du même type côtoie à moins de 100 m restent comptés (règle du
+    doute, relecture du 17 décembre 2026 : 52 cas, dont des services distincts d'un même site). Coordonnées lues avec
+    la virgule décimale du fichier."""
+    import pandas as pd
+    from pipeline import lieux as L
+    from pipeline.sources import finess
+    x = _csv(_dernier_resultats(), "lieux_soins.csv", dtype=str)
+    if x is None:
+        raise Ignore("lieux_soins.csv absent")
+    fin = finess.charger(True)
+    fi = fin.drop_duplicates("nofinesset").set_index("nofinesset")
+    assert "ferme_dans_finess" in x, "colonne ferme_dans_finess absente"
+    ferme = x["finess"].map(fi["actif"]).eq(False)
+    assert x.loc[ferme, "ferme_dans_finess"].notna().all() and x.loc[~ferme, "ferme_dans_finess"].isna().all()
+    num = {c: pd.to_numeric(x[c].str.replace(",", "."), errors="coerce") for c in ("latitude", "longitude")}
+    assert num["latitude"].notna().mean() > 0.95, "coordonnées illisibles, le test ne vérifierait rien"
+    prec = {v: k for k, v in L.PRECISIONS.items()}
+    y = x.assign(lat=num["latitude"], lon=num["longitude"], precision=x["emplacement"].map(prec), verifiee=False)
+    z, signales = L.fermes_avec_successeur(y, fin)
+    assert len(z) == len(y), "un lieu fermé dans FINESS a été retiré"
+    assert signales, "aucun cas signalé, le test ne vérifie plus rien"
+    assert all(r["finess"] in set(x["finess"]) for r in signales), "un lieu signalé manque au fichier publié"
+
+
+def test_distances_vides_disent_leur_raison():
+    """Une distance vidée parce que le département est retiré pour ce type (manque de la SAE) dit sa raison dans le
+    fichier des distances, recensement_complet valant pour le type dans toute la France (vérification des chiffres
+    corrigés, 17 décembre 2026 : 12 départements sans distance au CATTP marqués seulement « recensement complet »)."""
+    import pandas as pd
+    from pipeline import lieux
+    d = _dernier_resultats()
+    lv = _csv(d, "lieux_soins_dep.csv", dtype={"code": str}).set_index("code")
+    di = _csv(d, "distances_lieux_dep.csv", dtype={"code": str})
+    assert "distance_non_publiee" in di, "colonne distance_non_publiee absente"
+    # retrait par département et par type : le motif nomme les types retirés (l'Ariège l'est pour le CATTP, et sa
+    # distance à une PMI est vide pour une autre raison, contrôle complet du 17 décembre 2026)
+    motifs = lv["taux_non_publies"].dropna().astype(str)
+    retire = [c in motifs.index and any(m.startswith(lieux.MOTIF_NON_PUBLIE) and t in m.split(" : ", 1)[-1].split(", ")
+                                        for m in motifs[c].split("; "))
+              for c, t in zip(di["code"], di["libelle_type"].astype(str).str.split(", ").str[0])]
+    vides = di[di["distance_mediane_km"].isna() & pd.Series(retire, index=di.index)]
+    assert len(vides), "aucune distance vide d'un département retiré, le test ne vérifie plus rien"
+    assert vides["distance_non_publiee"].fillna("").str.startswith(lieux.MOTIF_NON_PUBLIE).all()
+    assert not di.loc[di["distance_mediane_km"].notna(), "distance_non_publiee"].fillna("").astype(bool).any()
 
 
 def test_sans_caractere_de_controle():
@@ -5335,7 +5544,11 @@ def test_age_professionnels():
     t = r["table"]
     fr = t[t["niveau"] == "france"]
     assert ((fr["somme_tranches"] - fr["effectif"]).abs() <= fr["effectif"] * .005).all()
-    assert t["part_60"].between(0, 1).all()
+    # sous le seuil, pas de part dans le fichier téléchargeable, comme sur les pages (vérification des chiffres
+    # corrigés, 17 décembre 2026 : la Creuse à 25 % pour 4 pédiatres restait dans le CSV) ; les nombres restent
+    petit = (t["niveau"] == "dep") & (t["effectif"] < dd.AGE_EFFECTIF_MIN)
+    assert petit.any() and t.loc[petit, "part_60"].isna().all() and t.loc[petit, "plus_60"].notna().all()
+    assert t.loc[~petit, "part_60"].between(0, 1).all()
     assert t.loc[t["niveau"] == "dep", "code"].str.fullmatch(r"\d{2}|2A|2B|97\d").all()
     adeli = {p for x in config.DREES_DEMOGRAPHIE if x[5] == config._ADELI for p in x[3]}
     assert not any(d["id"] == f"age60_{p}" for d in r["defs"] for p in adeli), "série d'Adeli gardée"
@@ -5345,7 +5558,8 @@ def test_age_professionnels():
 
 def test_taux_depassement():
     """Taux de dépassement des libéraux de secteur 2 (montants des honoraires de l'Assurance Maladie, 28 octobre
-    2026). Repris tel que publié, sauf sous secret statistique (« NS », le jeu écrit alors 0) et dans un territoire sans
+    2026). Repris tel que publié, même quand les montants sont « NS » (audit du 16 décembre 2026, D5,
+    test_taux_depassement_publies_sous_secret) ; non publié sous 5 libéraux de secteur 2, donc dans un territoire sans
     libéral de secteur 2, où il reste une valeur manquante, jamais un faux 0."""
     import pandas as pd
     from pipeline import config
@@ -5358,7 +5572,7 @@ def test_taux_depassement():
     assert h is not None and len(h) and {f"taux_depassement_{i}" for _p, i, _l, _f in config.AMELI_SECTEURS_PROFESSIONS} <= {d["id"] for d in r["defs"]}
     ns = brut["depassements_totaux"].fillna("").str.strip().isin(["NS", ""])
     assert ns.any(), "aucun montant sous secret dans le jeu, le test ne vérifie plus rien"
-    assert h.loc[h["depassements_totaux"].isna(), "taux_depassement_s2"].isna().all()
+    assert (h.loc[h["taux_depassement_s2"].isna(), "n_secteur_2"] < config.AMELI_SECTEURS_EFFECTIF_MIN).all()
     s2 = s.set_index(["niveau", "code", "prof"])["secteur_2"]
     sans = s2.reindex(pd.MultiIndex.from_frame(h[["niveau", "code", "prof"]])).to_numpy() == 0
     assert h.loc[sans, "taux_depassement_s2"].isna().all()
@@ -8483,6 +8697,41 @@ def test_etiquettes_placees_attendues():
     assert [x for x in jamais["reglettes"] if "étiquettes jamais placées" in x], jamais["reglettes"]
 
 
+def test_erreur_de_script_est_un_defaut():
+    """Le contrôle de mise en page signale une page dont un script ne se lit pas ou s'arrête sur une erreur (16 décembre
+    2026 : une apostrophe manquante dans atelier.js arrêtait tout l'outil Croiser, et le contrôle ne voyait que le texte
+    d'aide resté long au téléphone). Un script externe en erreur est nommé, une page saine n'a pas ce défaut."""
+    import tempfile
+    from outils import controle_finition as CF
+    try:
+        exe = CF._navigateur()
+    except RuntimeError:
+        raise Ignore("aucun navigateur pour le contrôle de finition")
+    page = ('<!doctype html><html lang="fr"><head><meta charset="utf-8"></head><body><main><p>Texte.</p></main>'
+            'SCRIPT</body></html>')
+    with tempfile.TemporaryDirectory() as d:
+        site = Path(d)
+        (site / "casse.js").write_text('var a = "x" + "</td><td class="num">";', encoding="utf-8")
+        (site / "casse.html").write_text(page.replace("SCRIPT", '<script src="casse.js"></script>'), encoding="utf-8")
+        (site / "arret.html").write_text(page.replace("SCRIPT", "<script>pasDefinie();</script>"), encoding="utf-8")
+        (site / "saine.html").write_text(page.replace("SCRIPT", "<script>var b = 1;</script>"), encoding="utf-8")
+        # message du navigateur sans erreur de la page (dossier complet, contrôle du 16 décembre 2026 au soir)
+        (site / "observateur.html").write_text(page.replace("SCRIPT", '<script>window.dispatchEvent(new ErrorEvent("error",'
+                                               '{message: "ResizeObserver loop completed with undelivered notifications."}));'
+                                               "</script>"), encoding="utf-8")
+        srv = CF._serveur(site)
+        try:
+            r = {n: CF.controler(site, f"{n}.html", exe, srv, *CF.LARGEURS["ordinateur"])
+                 for n in ("casse", "arret", "saine", "observateur")}
+        finally:
+            srv.shutdown()
+    js = {n: [x for x in v.get("defauts", []) if x.startswith("erreur de script")] for n, v in r.items()}
+    assert js["casse"] and "casse.js" in js["casse"][0], r["casse"]
+    assert js["arret"], r["arret"]
+    assert not js["saine"], r["saine"]
+    assert not js["observateur"], r["observateur"]
+
+
 def test_serveur_du_controle_sans_connexion_refusee():
     """Le serveur local du contrôle de mise en page garde une longue file d'attente des connexions : celle de Python
     (5) était dépassée par trois navigateurs qui chargent chacun une dizaine de fichiers, et une feuille de style ou une
@@ -9295,6 +9544,9 @@ from test_decisions import *  # noqa: E402,F401,F403
 from test_audit3_site import *  # noqa: E402,F401,F403
 from test_code_public import *  # noqa: E402,F401,F403
 from test_veille import *  # noqa: E402,F401,F403
+from test_audit_2026_12_16_sae_structures import *  # noqa: E402,F401,F403
+from test_audit_2026_12_16_reperes_seuils import *  # noqa: E402,F401,F403
+from test_audit_2026_12_16_textes_limites import *  # noqa: E402,F401,F403
 
 
 def test_reseaux_republier():
@@ -11363,6 +11615,25 @@ def test_liste_indicateurs_csv():
     assert "liste_indicateurs.csv" in dico and all(f"<code>{c}</code>" in dico for c in lignes[0])
 
 
+def test_liste_indicateurs_a_jour_dans_l_archive_zenodo():
+    """L'archive préparée pour Zenodo porte la liste des indicateurs du catalogue publié, avec ses noms du jour
+    (16 décembre 2026 : la version corrigée du 14 décembre, refaite dans le même dossier, gardait la liste du 14, où
+    les ETP de psychiatres étaient encore « en temps plein »)."""
+    import csv
+    import zipfile
+    from pipeline import config
+    site, C, _h, _brut, _l, ddir = _etendue_publiee()
+    z = config.DONNEES / "zenodo" / ddir.name / f"donnees_{ddir.name}.zip"
+    if not z.exists():
+        raise Ignore("aucune archive préparée pour Zenodo")
+    with zipfile.ZipFile(z) as zz:
+        lignes = list(csv.reader(zz.read("liste_indicateurs.csv").decode("utf-8-sig").splitlines(), delimiter=";"))
+    assert {r[0]: r[1] for r in lignes[1:]} == {e["id"]: e["nom"] for e in C}, \
+        "liste des indicateurs de l'archive Zenodo différente du catalogue publié"
+    assert (ddir / "liste_indicateurs.csv").read_bytes() == zipfile.ZipFile(z).read("liste_indicateurs.csv"), \
+        "liste des indicateurs du site différente de celle de l'archive Zenodo"
+
+
 def test_liste_indicateurs_dans_l_archive():
     """La liste des indicateurs part dans l'archive des données (relecture indépendante du 24 novembre 2026 : écrite
     sur le site seulement, elle manquait au zip, que archive_donnees fait depuis le dossier de la version). Une version
@@ -12591,8 +12862,9 @@ def test_croiser_famille_publiee_option_b():
     js = (g / "presentation" / "atelier.js").read_text(encoding="utf-8")
     assert "HISTO" not in js and "function bh(" not in js and "padj" not in js and "de la visite</span>" not in js
     assert "Lien.est(fa.rho, fa.q)" in js and js.count("Lien.est(") == js.count("Lien.est(fa.rho, fa.q)")
-    assert "n’appartiennent à aucune famille de tests publiée" in js and ">sans verdict<" in js
-    assert "probabilité corrigée publiée, " in js and "intervalle de confiance à 95 %" in js
+    # tuile du lien (maquette validée le 16 décembre 2026) : verdict et probabilité publiée, ou « Sans verdict » et pourquoi
+    assert "n’appartiennent à aucune famille de tests publiée" in js and "'<p class=\"t-verdict\">Sans verdict : '" in js
+    assert "probabilité corrigée publiée \" + fp(fa.q)" in js and "intervalle de confiance à 95 %" in js
     h = (g / "croiser.html").read_text(encoding="utf-8")
     assert '<script src="presentation/atelier_familles.js"></script>' in h and "à force d'essais" not in h
     assert 'atelier_familles.js' in (config.RACINE / "pipeline" / "atelier.py").read_text(encoding="utf-8")
@@ -12633,6 +12905,226 @@ def test_croiser_reprend_la_fenetre_d_explorer():
     assert len(cb) == len(sd.get("croisements_bases") or []) >= 20
     assert all(r["lo"] <= r["rho"] <= r["hi"] for r in cb if r["lo"] is not None)
     assert any(r["x"] == "prof:psychiatre:lib" for r in cb)
+
+
+def _atelier_essai():
+    """Données de l'atelier Croiser fabriquées par pipeline/atelier.donnees sur le dernier dossier de résultats complet."""
+    import json
+    from pipeline import atelier as AT, config
+    d = _resultats_complets()
+    fond = AT.fond_carte(config.RACINE / "site")
+    if fond is None or not Path(fond).exists():
+        raise Ignore("fond de carte absent")
+    sd = json.loads((d / "site_data.json").read_text(encoding="utf-8"))
+    return sd, d, AT.donnees(sd, d, fond, config.RACINE / "docs" / "veille" / "registre_bases.csv", d.name, None)
+
+
+def test_croiser_composition_variante_b():
+    """Croiser selon la maquette validée le 16 décembre 2026, variante B (prototypes/croiser_2026-12-16/) : réglages à
+    gauche, collés, sur 256 px, qui défilent seuls ; sous la phrase, trois tuiles chiffrées, puis le nuage, le territoire
+    repéré juste dessous, puis la carte et sa légende chiffrée, l'un sous l'autre sur toute la zone (plus de deux
+    colonnes au-delà de 1 500 px) ; « Plus bas » à la place des faux onglets ; « Comment lire » à la taille des encadrés ;
+    « Cliquez sur » à l'ordinateur, « Touchez » au téléphone ; signe moins dans « −1 à +1 » ; cinquième classe de la
+    carte d'un seul indicateur en --r5 (la rampe des cartes d'indicateur), plus en --r4, la couleur d'action."""
+    import re
+    from pipeline import config
+    g = config.RACINE / "gabarits"
+    h = (g / "croiser.html").read_text(encoding="utf-8")
+    js = (g / "presentation" / "atelier.js").read_text(encoding="utf-8")
+    css, corps = h[:h.index("</style>")], h[h.index("</style>"):]
+    assert "main.croiser .atelier{display:grid;grid-template-columns:256px minmax(0,1fr)" in css
+    reg = re.search(r"main\.croiser \.reglages\{([^}]*)\}", css).group(1)
+    assert "position:sticky" in reg and "overflow-y:auto" in reg and "max-height:calc(100vh" in reg
+    assert "min-width:1500px" not in css and "main.croiser .figs{display:grid;grid-template-columns:minmax(0,1fr)" in css
+    # ordre : réglages, titre, phrase, tuiles, nuage, territoire repéré, carte, légende de la carte, « Plus bas »
+    ordre = ['id="reglages"', 'id="titre"', 'id="phrase"', 'id="tuiles"', 'id="t-nuage"', 'id="nuage"', 'id="terr"',
+             'id="lire-nuage"', 'id="t-carte"', 'id="carte"', 'id="leg-carte"', 'id="leg-carte-bas"', 'id="lire-carte"',
+             'class="plus-bas"', 'id="donnees-terr"', 'id="questions-prep"', 'id="croisements-vus"']
+    pos = [corps.index(m) for m in ordre]
+    assert pos == sorted(pos), [m for m, p in zip(ordre, pos)]
+    assert 'id="mesures"' not in corps and 'id="limites"' not in corps and "onglets-cr" not in h
+    assert re.search(r'class="plus-bas">Plus bas : <a data-aller="donnees-terr" href="#donnees-terr">', corps)
+    assert "main.croiser .af-fen .comment-lire{font-size:var(--t-note)" in css
+    assert '"Touchez" : "Cliquez sur"' in js and "Cliquez un point" not in js
+    assert '.replace(/(^|[\\s(])-(\\d)/g, "$1−$2")' in js
+    assert 'jeton(["--r0", "--r1", "--r2", "--r3", "--r5"][k])' in js and '"--r4"][k]' not in js
+    assert "Math.min(1000, svg.parentNode.clientWidth" in js
+    # la carte et le tableau des cases lisent les mêmes classes que la carte (quantiles et classe de dessinerCarte)
+    assert "legendeCarte(pts, dd, bx, by, b1)" in js and "n[classe(p.x, bx)][classe(p.y, by)]++" in js
+    # les tuiles écrivent le repère, la médiane et les quartiles publiés, la valeur et la position par Chiffres.cellule
+    assert "a.qt[0]" in js and "Chiffres.cellule(A, i.id, lv, k, v)" in js and 'id="tuiles"' in corps
+
+
+def test_croiser_tuiles_egales_aux_fiches():
+    """Les tuiles de Croiser écrivent, pour un couple et un territoire, les chiffres de la fiche du territoire : repère et
+    sa nature, médiane, moitié centrale des territoires (quartiles de la réglette, affichage.echelle), valeur et position
+    en mots. Couple de la capture qui a lancé l'audit du 16 décembre 2026 (taux de pauvreté et mesures d'aide sociale à
+    l'enfance, par département), territoire touché : le Nord. Les données de la page (pipeline/atelier.py, A.aff) sont
+    comparées à la règle d'affichage de la fiche (affichage.Affichage.cellule et reglette), chiffre écrit par chiffre
+    écrit ; le libellé et l'unité viennent du catalogue."""
+    from pipeline import affichage as AF
+    sd, d, A = _atelier_essai()
+    T = AF.Affichage(sd, d)
+    lv, code = "dep", "59"
+    k = [u["c"] for u in A["units"][lv]].index(code)
+    for ident in ("taux_pauvrete", "ase_mesures", "prof:psychiatre:all"):
+        a, cel = A["aff"]["lv"][lv][ident], T.cellule(ident, lv, code)
+        g = cel["genre"]
+        assert A["aff"]["ind"][ident]["g"] == g
+        assert AF.nombre(a["r"], g) == cel["ref_txt"] and AF.nombre(a["m"], g) == cel["med_txt"], (ident, a["r"], cel["ref_txt"])
+        lib = (A["aff"]["mediane"] if a["t"] == "mediane_territoires" else A["aff"]["ensemble"])[lv]
+        assert lib == cel["ref_lib"], (ident, lib, cel["ref_lib"])
+        info = T.reglette(ident, lv, code, cel)["info"]
+        assert info == f"la moitié des {AF.NIV_PLURIEL[lv]} entre {a['qt'][0]} et {a['qt'][1]}", (ident, info, a["qt"])
+        assert AF.nombre(A["val"][lv][ident][k], g) == cel["v_txt"], ident
+        # position écrite par presentation/chiffres.js (posTxt) depuis le nombre publié
+        q = a["q"][k]
+        mot = "plus bas que " if q < 0 else "plus haut que "
+        txt = mot + ("tous les autres " + AF.NIV_PLURIEL[lv] if abs(q) == 100 else f"{abs(q)} % des {AF.NIV_PLURIEL[lv]}")
+        assert txt == cel["pos_txt"], (ident, txt, cel["pos_txt"])
+    # libellé et unité du catalogue, jamais écrits dans la page
+    i = next(e for e in A["ind"] if e["id"] == "ase_mesures")
+    assert i["lab"] == "Mesures d'aide sociale à l'enfance" and i["u"]
+    js = (Path(__file__).resolve().parent.parent / "gabarits" / "presentation" / "atelier.js").read_text(encoding="utf-8")
+    assert "jeunes de 0 à 20 ans" not in js and "pour 100 jeunes" not in js
+
+
+def _quantiles_atelier(v, q):
+    """presentation/atelier.js, quantiles() : bornes prises parmi les valeurs des territoires."""
+    a = sorted(v)
+    return [a[(k * len(a)) // q] for k in range(1, q)]
+
+
+def _bornes_atelier(v, q):
+    """presentation/atelier.js, bornesClasses() : q classes de taille voisine ; quand la première borne vaudrait le
+    minimum (beaucoup de territoires à 0), les territoires au minimum forment leur propre classe et les q - 1 suivantes
+    se partagent les autres ; une borne répétée est retirée. Rend (bornes, classe à part ou non, minimum)."""
+    a = sorted(v)
+    b, z = _quantiles_atelier(a, q), False
+    if a and b and b[0] <= a[0]:
+        reste = [x for x in a if x > a[0]]
+        z = True
+        b = [reste[0]] + _quantiles_atelier(reste, q - 1) if reste else []
+    out = []
+    for x in b:
+        if x > (out[-1] if out else a[0]):
+            out.append(x)
+    return out, z, a[0]
+
+
+def _classe_atelier(v, b):
+    """presentation/atelier.js, classe()."""
+    k = 0
+    while k < len(b) and v >= b[k]:
+        k += 1
+    return k
+
+
+def test_croiser_legende_carte_effectifs_et_bornes():
+    """Légende chiffrée de la carte de Croiser (maquette validée le 16 décembre 2026) : les nombres des neuf cases (ou
+    des cinq classes) font, avec les territoires hachurés, tous les territoires du fond de carte ; les bornes écrites,
+    à une seule précision par indicateur (celle de la page, ou la plus petite qui ne change la classe d'aucun
+    territoire), sont croissantes et rangent chaque territoire dans la même classe que la carte. Repris en Python de
+    presentation/atelier.js (bornesClasses, classe, precisionBornes), sur les vraies données, pour cinq couples dont deux
+    par intercommunalité et une restriction à une région. Jamais de classe vide ni de borne « moins de 0 » : quand
+    beaucoup de territoires valent 0 (psychiatres par intercommunalité), ils forment leur propre classe, nommée avec le
+    mot du zéro du site (« aucun inscrit »), et la légende donne les effectifs réels."""
+    from decimal import Decimal, ROUND_HALF_UP
+    from pipeline import affichage as AF
+    sd, d, A = _atelier_essai()
+
+    def arr(v, dd):
+        return float(Decimal(repr(v)).quantize(Decimal(1).scaleb(-dd), rounding=ROUND_HALF_UP))
+
+    def precision(b, vals, ident):
+        g = A["aff"]["ind"].get(ident, {}).get("g", "taux")
+        d0 = max(AF.decimales(v, g) for v in b)
+        for dd in range(d0, 5):
+            rb = [arr(v, dd) for v in b]
+            if all(rb[j] > rb[j - 1] for j in range(1, len(rb))) and all(_classe_atelier(v, b) == _classe_atelier(v, rb) for v in vals):
+                return dd
+        return 4
+
+    reg_de = {}
+    for u in A["units"]["dep"]:
+        reg_de[u["c"]] = u.get("p")
+    couples = [("taux_pauvrete", "ase_mesures", "dep", None), ("part_monoparentales", "prof:psychiatre:all", "dep", None),
+               ("revenu_median", "prof:psychologue:all", "epci", None), ("taux_pauvrete", "prof:psychiatre:all", "dep", "Occitanie"),
+               ("prof:psychiatre:all", "taux_pauvrete", "epci", None)]
+    vus = 0
+    for x, y, lv, region in couples:
+        X, Y, U = A["val"][lv].get(x), A["val"][lv].get(y), A["units"][lv]
+        if X is None or Y is None:
+            continue
+        pts = [(u, a, b) for u, a, b in zip(U, X, Y) if a is not None and b is not None]
+        dedans = [(a, b) for u, a, b in pts if region is None or reg_de.get(u["c"]) == region]
+        assert len(dedans) >= 10, (x, y, lv, region)
+        (bx, zx, _m), (by, zy, _m) = _bornes_atelier([p[0] for p in dedans], 3), _bornes_atelier([p[1] for p in dedans], 3)
+        n = [[0] * (len(bx) + 1) for _ in range(len(by) + 1)]
+        for a, b in dedans:
+            n[_classe_atelier(b, by)][_classe_atelier(a, bx)] += 1
+        # chaque tiers d'un axe compte au moins un territoire
+        assert all(sum(r) for r in n) and all(sum(r[k] for r in n) for k in range(len(bx) + 1)), (x, y, lv, n)
+        # les cases font les territoires montrés ; avec ceux qui sont pâlis (hors de la région) et les hachurés (écartés
+        # des croisements, comme Mayotte, ou sans donnée pour l'un des deux), tout le fond de carte (atelier.js, hachures)
+        codes = {u["c"] for u in U}
+        ecartes, sans = len(set(A["geo"][lv]) - codes), len(U) - len(pts)
+        assert codes <= set(A["geo"][lv]) and ecartes >= 1, (lv, ecartes)   # Mayotte au moins
+        assert sum(map(sum, n)) == len(dedans), (x, y, lv)
+        assert sum(map(sum, n)) + (len(pts) - len(dedans)) + ecartes + sans == len(A["geo"][lv]), (x, y, lv)
+        for b, vals, ident in ((bx, [p[0] for p in dedans], x), (by, [p[1] for p in dedans], y)):
+            dd = precision(b, vals, ident)
+            rb = [arr(v, dd) for v in b]
+            assert all(rb[j] > rb[j - 1] for j in range(1, len(rb))), (ident, rb)
+            assert all(_classe_atelier(v, b) == _classe_atelier(v, rb) for v in vals), (ident, rb)
+        # carte d'un seul indicateur, de chacun des deux : cinq classes de taille voisine, ou la classe à part des
+        # territoires au minimum puis quatre classes ; aucune classe vide, la première borne au-dessus du minimum
+        for k_axe, ident in ((0, x), (1, y)):
+            vals = [p[k_axe] for p in dedans]
+            b5, z5, mini = _bornes_atelier(vals, 5)
+            n5 = [0] * (len(b5) + 1)
+            for v in vals:
+                n5[_classe_atelier(v, b5)] += 1
+            assert sum(n5) == len(dedans) and all(n5), (ident, lv, n5)
+            assert b5 and b5[0] > mini, (ident, lv, b5)
+            if z5:
+                assert n5[0] == sum(1 for v in vals if v == mini), (ident, n5)
+            if ident == "prof:psychiatre:all" and lv == "epci":
+                # 40 % des intercommunalités sans psychiatre inscrit : la classe « aucun inscrit » à part, les autres
+                # territoires en quatre classes voisines
+                assert z5 and mini == 0 and len(n5) == 5 and n5[0] > 0.3 * len(vals), n5
+                assert max(n5[1:]) - min(n5[1:]) <= 0.1 * sum(n5[1:]), n5
+                dd = precision(b5, vals, ident)
+                assert arr(b5[0], dd) > 0, (b5, dd)
+        vus += 1
+    assert vus == len(couples), vus
+    # la carte et le nuage prennent leurs bornes de bornesClasses, jamais des quantiles bruts ; la classe à part porte le
+    # mot du zéro du site, jamais « moins de 0 »
+    import re
+    js = (Path(__file__).resolve().parent.parent / "gabarits" / "presentation" / "atelier.js").read_text(encoding="utf-8")
+    assert js.count("bornesClasses(") >= 4 and not re.search(r"(?<!function )quantiles\((?:zv|dd)", js)
+    assert '"aucun inscrit"' in js and '"aucune structure"' in js and "b.z ? motZero(" in js
+
+
+def test_croiser_aucun_nom_d_extreme_avec_un_indicateur_sensible():
+    """Décision du 10 décembre 2026, reprise par la maquette du 16 décembre : aucun territoire n'est nommé d'office dans
+    le nuage quand est croisé un indicateur sensible ou de la famille du suicide (marque « sens » des données de
+    l'atelier), ni sur la figure ni dans la légende ; les tuiles et le bloc du territoire repéré n'écrivent un nom que
+    pour le territoire que le lecteur a touché (S.sel)."""
+    from pipeline import aide, config
+    js = (config.RACINE / "gabarits" / "presentation" / "atelier.js").read_text(encoding="utf-8")
+    f = js[js.index("function courbeEtNoms("):js.index("function dessinerNuage(")]
+    assert f.index("if (sensible) return ailleurs;") < f.index("nom-extreme") and f.index("if (sensible) return ailleurs;") < f.index("ailleurs.push(")
+    assert "var sensible = [S.x, S.y, S.z].some(function (i) { var e = i && IND[eff(i)]; return !!(e && e.sens); });" in js
+    t = js[js.index("function tuiles("):js.index("function carteTerr(")]
+    assert "if (u.c === S.sel) k = j;" in t and ".nm" not in t
+    ti = js[js.index("function tuileInd("):js.index("function tuiles(")]
+    assert ti.count(".nm") == 1 and "A.units[lv][k].nm" in ti and "if (k >= 0)" in ti
+    c = js[js.index("function carteTerr("):js.index("function telephone(")]
+    assert "pts.filter(function (q) { return q.u.c === S.sel; })[0]" in c and c.count(".nm") == 1
+    sd, d, A = _atelier_essai()
+    sens = {e["id"] for e in A["ind"] if e.get("sens")}
+    assert {i for i in aide.FAMILLE if any(e["id"] == i for e in A["ind"])} <= sens, sens
 
 
 def test_comparer_structure_26_novembre():
@@ -14341,7 +14833,8 @@ def test_accueil_zero_jamais_seul():
                 if c is None:
                     continue
                 if c["va"] == 0 and c["kind"] in ("prof", "lieux", "dist"):
-                    assert o["st"][k] or o["note"][k], (i["id"], lv, u["c"])
+                    # la carte des régions écrit aussi le mot d'un zéro (z), comme la fiche (15 décembre 2026)
+                    assert o["st"][k] or o["note"][k] or (o.get("z") or [""] * (k + 1))[k], (i["id"], lv, u["c"])
                 if c["statut"] in ("petit", "non_publie", "non_recense", "non_diffuse") and o.get("cl") is not None:
                     assert o["cl"][k] in (CA.GRIS, None), (i["id"], lv, u["c"], o["cl"][k])
 
@@ -16415,21 +16908,24 @@ def test_drees_gestes_par_age_somme_filles_et_garcons():
 
 
 def test_odisse_jeunes_valeurs_masquees_ecartees():
-    """Départements (maquette du 13 décembre 2026) : un effectif que Santé publique France remplace par 2,5 (1 à 4)
-    n'est jamais utilisé, ni dans une évolution, ni dans l'ensemble ; 85 départements mesurés, 77 en hausse au-delà du
-    hasard et aucun en baisse ; le fichier publié laisse vides les effectifs masqués."""
+    """Départements (maquette du 13 décembre 2026, règle unique de Santé publique France depuis l'audit du 16 décembre
+    2026) : un effectif qui peut être inférieur à 5 (odisse.effectif_petit) n'est jamais utilisé, ni dans une
+    évolution, ni dans l'ensemble ; un effectif masqué en partie (20,5, soit 19 à 22) l'est, et son test retient la
+    plus forte probabilité. 88 départements mesurés, 77 en hausse au-delà du hasard et aucun en baisse (85 et 77 avec
+    l'ancienne règle, qui écartait tout effectif en ,5) ; le fichier publié laisse vides les effectifs qui peuvent être
+    inférieurs à 5."""
     import pandas as pd
     from pipeline import gestes_jeunes as GJ
     C, tmp = _jeunes_calcul()
     dep = C["dep"]
-    assert not dep[dep["mesure"]]["masque"].any()
+    assert not GJ.petit(dep[dep["mesure"]]["n1"]).any() and not GJ.petit(dep[dep["mesure"]]["n0"]).any()
     assert (dep[dep["mesure"]]["n0"] >= GJ.SEUIL).all()
     n = dep["sens"].value_counts()
-    assert int(dep["mesure"].sum()) == 85, int(dep["mesure"].sum())
+    assert int(dep["mesure"].sum()) == 88, int(dep["mesure"].sum())
     assert int(n.get("hausse", 0)) == 77 and int(n.get("baisse", 0)) == 0, dict(n)
-    assert not GJ.cinq(C["d1"]["n1"]).any()
+    assert not GJ.petit(C["d1"]["n1"]).any()
     f = pd.read_csv(tmp / GJ.FICHIER_DEPARTEMENTS, sep=";", decimal=",", dtype={"code": str}, encoding="utf-8-sig")
-    masques = dep.index[GJ.cinq(dep["n0"])]
+    masques = dep.index[GJ.petit(dep["n0"])]
     assert f.set_index("code").loc[list(masques), f"jeunes_{GJ.A0}"].isna().all()
     assert set(f["lecture"]) <= {"hausse", "baisse", "gris", "nd"}
     # la précision du dossier complet relit le fichier et retrouve l'ensemble du calcul
@@ -16443,9 +16939,10 @@ def test_odisse_jeunes_valeurs_masquees_ecartees():
 
 def test_gestes_jeunes_regle_de_lien():
     """Croisement avec les distances (maquette du 13 décembre 2026) : la règle du site (|rho| >= 0,3 et q < 0,05, BH
-    sur les cinq distances fixées avant le calcul, maisons des adolescents exclues) ; trois distances liées en brut
-    (CMPP, hospitalisation et hôpital de jour pour enfants), aucune à densité de population égale, et la phrase le dit
-    sans écrire « aucun lien »."""
+    sur les cinq distances fixées avant le calcul, maisons des adolescents exclues). Avec la règle unique des taux de
+    Santé publique France (audit du 16 décembre 2026), les sept départements dont un sexe était masqué rejoignent le
+    croisement (100 départements au lieu de 93) : aucune distance n'atteint plus le seuil (CMPP 0,30 au lieu de 0,38),
+    et la phrase le dit sans écrire « aucun lien »."""
     from pipeline import gestes_jeunes as GJ, regle_lien as R
     C, _tmp = _jeunes_calcul()
     cr = C["cr"]
@@ -16453,10 +16950,10 @@ def test_gestes_jeunes_regle_de_lien():
     for r in cr.itertuples():
         assert r.v == R.verdict(r.rho, r.q) and r.v_p == R.verdict(r.rho_p, r.q_p)
     liees = set(cr.loc[cr["v"] != "sous le seuil", "type"])
-    assert liees == {"lieu_cmpp", "lieu_hc_psy_enfants", "lieu_hdj_psy_enfants"}, liees
+    assert liees == set(), liees
     assert (cr["v_p"] == "sous le seuil").all()
     T = GJ.textes(C)
-    assert "aucune des cinq distances n’atteint le seuil de lien retenu par le site" in T["distance"]
+    assert "n’est lié à aucune des cinq distances" in T["distance"], T["distance"]
     assert "aucun lien" not in " ".join(T.values()).lower()
     # aucun nom de territoire dans la tête (règle 13)
     noms = set(C["dep"]["nom"])
@@ -16999,6 +17496,134 @@ def test_mayotte_taux_par_age_absent_signale():
                 assert st["ligne"].get("limite"), (lv, code, st["id"])
                 assert st["ligne"]["limite"].get("cle") in ("mayotte", "manque_sae"), (lv, code, st["ligne"]["limite"])
     assert vus >= 2, vus
+
+
+def test_impression_pdf_ecrite_avant_le_retour():
+    """Edge 159 se relance par une couche de compatibilité et rend la main avant d'avoir écrit le PDF : la page à
+    imprimer était effacée trop tôt et aucun rapport ne s'imprimait (16 décembre 2026)."""
+    import tempfile
+    from pipeline import site as S
+    exe = S.navigateur()
+    if not exe:
+        raise Ignore("aucun navigateur")
+    with tempfile.TemporaryDirectory() as d:
+        html = Path(d) / "essai.html"
+        html.write_text("<html><body>" + "<p>Essai d'impression.</p>" * 400 + "</body></html>", encoding="utf-8")
+        pdf = Path(d) / "essai.pdf"
+        assert S.imprimer_pdf(html, pdf, exe), "le PDF n'est pas écrit quand le navigateur rend la main"
+
+
+def test_navigateur_lance_par_une_seule_commande():
+    """Chaque lancement du navigateur sans fenêtre passe par site.commande_navigateur, qui empêche Edge de se relancer
+    en arrière-plan (16 décembre 2026)."""
+    from pipeline import site as S
+    racine = Path(__file__).resolve().parents[1]
+    assert "--edge-skip-compat-layer-relaunch" in S.commande_navigateur("x")
+    fautifs = [str(f) for dossier in ("pipeline", "outils") for f in (racine / dossier).rglob("*.py")
+               if '"--headless' in f.read_text(encoding="utf-8", errors="replace")
+               and f.resolve() != Path(S.__file__).resolve()]
+    assert not fautifs, f"lancement du navigateur hors de site.commande_navigateur : {fautifs}"
+
+
+def test_taux_region_sans_public_pas_dite_retiree_par_la_sae():
+    """Une région au public inconnu (Mayotte, répartition par âge absente) n'est pas dite retirée pour manque de la SAE
+    parce qu'un département d'une autre région l'est : le fichier des régions donnait cette raison à Mayotte pour les CMP
+    pour enfants (16 décembre 2026)."""
+    import pandas as pd
+    from pipeline import lieux
+    c = pd.DataFrame({"lieu_cmp_enfants": [40.0, 3.0]}, index=["84", "06"])
+    pop = pd.Series([8e6, 3e5], index=["84", "06"])
+    cn = pd.DataFrame({"part_moins_15": [17.0, 0.0]}, index=["84", "06"])
+    champ = {"comptes": pd.DataFrame({"lieu_cmp_enfants": [10.0, 3.0]}, index=["63", "976"]),
+             "pop": pd.Series([6e5, 3e5], index=["63", "976"]),
+             "contexte": pd.DataFrame({"part_moins_15": [15.0, 0.0]}, index=["63", "976"]),
+             "region": pd.Series(["84", "06"], index=["63", "976"]), "exclus": {"lieu_cmp_enfants": {"63"}}}
+    import pipeline.lieux_profil as lp
+    parts = lp.denominateur("lieu_cmp_enfants")[0]
+    cn = cn.rename(columns={"part_moins_15": parts[0]}) if parts else cn
+    champ["contexte"] = champ["contexte"].rename(columns={"part_moins_15": parts[0]}) if parts else champ["contexte"]
+    t, retire = lieux.taux_publics(c, pop, cn, None, "reg", champ=champ)
+    assert not retire.at["06", "lieu_cmp_enfants"], "Mayotte dite retirée pour manque de la SAE"
+    assert abs(t.at["84", "lieu_cmp_enfants"] - 30 / (8e6 * .17 - 6e5 * .15) * 1e5) < 1e-9
+
+
+# ---------------------------------------------------------------- professions selon la source et le mode d'exercice
+# Partie de fiche validée le 17 décembre 2026 (« Sinon je valide », prototypes/psychologues_2026-12-17).
+
+def _espaces(s: str) -> str:
+    """Texte d'une figure, espaces insécables ramenées à l'espace simple, pour y chercher un nombre."""
+    return s.replace(" ", " ").replace(" ", " ")
+
+
+def test_parcours_figure_ecarte_d_abord_le_hors_champ():
+    """La figure « Du répertoire aux densités » de Santé mentale suit l'ordre de la figure de la fiche : 81 914 avec une
+    activité, 81 900 en métropole ou dans les DROM, puis 3 237 sans commune, jamais 3 251."""
+    from types import SimpleNamespace
+    from pipeline import graphiques
+    d = _dernier_resultats()
+    p = _csv(d, "parcours_activites.csv")
+    nat = _csv(d, "effectifs_france.csv")
+    nat = nat[nat["mode"] == "all"].set_index("prof")["n"]
+    if "hors_champ_seulement" not in p:   # résultats d'avant la correction du 16 décembre 2026
+        p["hors_champ_seulement"] = p["avec_activite"] - p["prof"].map(nat)
+    agg = SimpleNamespace(parcours=p.drop(columns=["libelle", "inscrits"]), inscrits_par_prof={"psychologue": 121457})
+    s = _espaces(graphiques.parcours(agg, {"psychologue": "Psychologue"}, "psychologue"))
+    assert "3 237" in s and "3 251" not in s, s
+    i = [s.index(x) for x in ("121 457", "81 914", "81 900", "78 663", "78 317")]
+    assert i == sorted(i), i
+    assert "métropole ou dans les DROM" in s
+
+
+def test_parcours_rapport_dit_les_chiffres_de_la_figure():
+    """La phrase du rapport sous la figure « Du répertoire aux densités » suit les étapes de la figure : 81 900 en
+    métropole ou dans les DROM, puis 3 237 sans commune d'exercice, jamais 3 251 (relecture du 17 décembre 2026)."""
+    from types import SimpleNamespace
+    from pipeline import rapport
+    d = _dernier_resultats()
+    p = _csv(d, "parcours_activites.csv")
+    nat = _csv(d, "effectifs_france.csv")
+    nat = nat[nat["mode"] == "all"].set_index("prof")["n"]
+    if "hors_champ_seulement" not in p:
+        p["hors_champ_seulement"] = p["avec_activite"] - p["prof"].map(nat)
+    agg = SimpleNamespace(parcours=p.drop(columns=["libelle", "inscrits"]))
+    ins = _csv(d, "inscrits_sans_activite.csv")
+    C = SimpleNamespace(agg=agg, inscrits=ins, lab={"psychologue": "Psychologue"})
+    texte = _espaces(" ".join(rapport._parcours(C, rapport.SM)))
+    assert "81 900" in texte and "3 237" in texte and "3 251" not in texte, texte
+    assert "Tous restent" not in texte
+
+
+def test_partie_professions_retenue():
+    """Décision du 17 décembre 2026 : la partie « Selon la source, l'année et le mode d'exercice », ses fichiers, la table
+    des références et les figures au format d'une revue sont réservées pour une édition suivante ; tant que
+    config.PARTIE_PROFESSIONS est faux, rien n'en paraît sur le site ni dans l'archive."""
+    from pipeline import config, questions
+    assert config.PARTIE_PROFESSIONS is False
+    autres = [q.get("autre") for qs in questions.FAMILLES.values() for q in qs]
+    assert not any(a and "#t-temps" in a[0] for a in autres), "renvoi vers une partie absente"
+    racine = Path(__file__).resolve().parent.parent
+    meth = (racine / "gabarits" / "methode.html").read_text(encoding="utf-8")
+    i = meth.find("Du répertoire aux personnes en activité")
+    assert i < 0 or "partie_professions" in meth[max(0, i - 200):i], "renvoi de la page Méthode non retenu"
+    site = racine / "site"
+    p = site / "indicateur" / "prof-psychologue.html"
+    if p.exists():
+        h = p.read_text(encoding="utf-8")
+        assert 'id="t-temps"' not in h and "series_drees_professions" not in h
+    d = _dernier_resultats()
+    for nom in ("series_drees_professions.csv", "combinaisons_modes.csv", "parcours_etapes.csv",
+                "part_liberale_dep.csv", "references_publiees.csv"):
+        assert not (d / nom).exists(), f"{nom} écrit dans la version"
+    assert not any((d / "figures_revue").glob("*")), "figures au format d'une revue dans la version"
+    if (site / "donnees").exists():
+        assert not list((site / "donnees").glob("*/figures_revue*")), "figures au format d'une revue sur le site"
+
+
+# tests de la partie réservée des fiches de profession, dans un fichier à part tant que son code n'est pas dans ce
+# dépôt (17 décembre 2026)
+_PRIVE = Path(__file__).with_name("test_professions.py")
+if _PRIVE.exists():
+    exec(compile(_PRIVE.read_text(encoding="utf-8"), str(_PRIVE), "exec"), globals())
 
 
 if __name__ == "__main__":

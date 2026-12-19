@@ -1155,6 +1155,7 @@
     });
     sortie.tailles_texte = Object.entries(role).map(([px, exemple]) => ({ px: +px, exemple })).sort((a, b) => a.px - b.px);
   }
+  (window.__erreursJS || []).forEach(m => sortie.defauts.push(`erreur de script : ${m}`));
   sortie.defauts = [...new Set(sortie.defauts)].slice(0, 60);
   sortie.defilements = [...new Set(sortie.defilements)].slice(0, 20);
   const pre = document.createElement("pre"); pre.id = "controle-finition"; pre.hidden = true;

@@ -567,6 +567,28 @@ def _lieux_ror(u: pd.DataFrame, classes: pd.DataFrame, fin: pd.DataFrame) -> pd.
     structure de rattachement est un établissement de FINESS, sinon la structure du ROR et la commune."""
     x = classes.merge(u, on="cle", how="left")
     x = x[x["commune"].notna()]
+    # un type que sa catégorie FINESS définit (TYPES_PAR_CATEGORIE_FINESS) ne prend une unité du ROR que si
+    # l'établissement de rattachement est de cette catégorie (audit du 16 décembre 2026 : 510 accueils de jour,
+    # résidences autonomie, USLD et EHPA comptés parmi les EHPAD)
+    # et seulement si FINESS ne le dit pas fermé : un EHPAD existe par son autorisation (vérification des chiffres
+    # corrigés, 17 décembre 2026 : 31 unités du ROR seul rattachées à des EHPAD fermés de 2015 à 2026)
+    fin_u = fin.drop_duplicates("nofinesset").set_index("nofinesset")
+    cat_ror = x["finess_ror"].map(fin_u["categetab"])
+    ferme_ror = (x["finess_ror"].map(fin_u["actif"]).eq(False) if "actif" in fin_u
+                 else pd.Series(False, index=x.index))
+    propres_ = _categories_propres()
+    hors_cat = pd.Series([t in TYPES_PAR_CATEGORIE_FINESS and (c not in propres_.get(t, set()) or f)
+                          for t, c, f in zip(x["type"], cat_ror, ferme_ror)], index=x.index, dtype=bool)
+    if hors_cat.any():
+        lib_ = {t[0]: t[1] for t in config.LIEUX_TYPES}
+        motif = cat_ror.astype(object).where(~ferme_ror, "fermé dans FINESS").fillna("absent de FINESS")
+        for t, g in motif[hors_cat].groupby(x.loc[hors_cat, "type"]):
+            JOURNAL.controle(f"ROR, unités rangées parmi « {lib_.get(t, t)} » dont l'établissement n'est pas de sa "
+                             "catégorie FINESS ou y est fermé, non comptées",
+                             f"{len(g)} : " + ", ".join(f"catégorie {k} {v}" if k not in ("absent de FINESS", "fermé dans FINESS")
+                                                         else f"{k} {v}"
+                                                         for k, v in g.value_counts().items()))
+        x = x[~hors_cat]
     eg = set(fin["nofinesset"])
     ej_de = fin.set_index("nofinesset")["nofinessej"]
     est_eg = x["finess_ror"].isin(eg)
@@ -629,6 +651,13 @@ def _lieux_ror(u: pd.DataFrame, classes: pd.DataFrame, fin: pd.DataFrame) -> pd.
                 origine_commune=("origine_commune", "first")))
     agg["dans_ror"] = True
     return agg
+
+
+# Types que leur catégorie FINESS définit à elle seule : une unité du ROR n'y entre que si son établissement de
+# rattachement est de cette catégorie. Les catégories 21 à 26 du ROR (hébergement pour personnes âgées) couvrent aussi
+# les accueils de jour (catégorie FINESS 207), les résidences autonomie (202), les USLD (362) et les EHPA (501, 502) :
+# 7 950 « EHPAD » pour 7 411 établissements ouverts de la catégorie 500 (audit du 16 décembre 2026)
+TYPES_PAR_CATEGORIE_FINESS = {"lieu_ehpad"}
 
 
 def _categories_propres() -> dict:
@@ -1371,13 +1400,17 @@ def distances(lieux: pd.DataFrame, ref, centres: dict) -> pd.DataFrame:
     return pd.DataFrame(out, index=com["code"].to_numpy())
 
 
-def resumer_distances(dist: pd.DataFrame, ref, niveaux=("epci", "dep", "reg")) -> dict:
+def resumer_distances(dist: pd.DataFrame, ref, niveaux=("epci", "dep", "reg"), exclus: dict | None = None) -> dict:
     """Par territoire et par type, distance médiane des habitants et part à plus de 20 et 30 km. Un habitant dont le
     territoire n'a aucune structure de ce type compte au-delà de 20 et de 30 km, et la médiane reste vide quand elle
-    tombe sur lui (analyses.mediane_ponderee)."""
+    tombe sur lui (analyses.mediane_ponderee). exclus, {type: départements} dont la distance n'est pas publiée
+    (departements_retires) : la région et la France sont calculées sans leurs communes pour ce type, le même champ
+    qu'aux départements (audit du 16 décembre 2026, CATTP de la France à 2,99 km avec les départements retirés, 2,60 km
+    sans eux) ; une région dont tous les départements sont retirés reste vide pour ce type."""
     from .analyses import mediane_ponderee
+    exclus = {t: set(v) for t, v in (exclus or {}).items() if v}
     sans = np.isinf(dist.to_numpy())
-    if sans.any():
+    if sans.any() and not exclus:
         com_dep = ref.communes.set_index("code")["dep"].reindex(dist.index)
         par = {t: sorted(set(com_dep[np.isinf(dist[t].to_numpy())])) for t in dist.columns if np.isinf(dist[t]).any()}
         JOURNAL.controle("Distances aux structures, types absents du territoire de la commune (Corse et chaque "
@@ -1387,16 +1420,23 @@ def resumer_distances(dist: pd.DataFrame, ref, niveaux=("epci", "dep", "reg")) -
                              for dep in sorted({d for v in par.values() for d in v})))
     com = ref.communes.set_index("code").reindex(dist.index)
     pop = com["pop"].astype(float).fillna(0)
+    garde = {t: ~com["dep"].isin(v).to_numpy() for t, v in exclus.items() if t in dist.columns}
     res = {}
     for niv in niveaux + ("fr",):
         grp = pd.Series("FR", index=dist.index) if niv == "fr" else com[niv]
+        champ = garde if niv in ("reg", "fr") else {}
         lignes = []
         for code, idx in grp.groupby(grp).groups.items():
-            w = pop.loc[idx].to_numpy()
-            if w.sum() <= 0:
+            pos = dist.index.get_indexer(idx)
+            w0 = pop.to_numpy()[pos]
+            if w0.sum() <= 0:
                 continue
             for tid in dist.columns:
-                d = dist.loc[idx, tid].to_numpy()
+                d = dist[tid].to_numpy()[pos]
+                w = w0 * champ[tid][pos] if tid in champ else w0
+                if w.sum() <= 0:
+                    lignes.append((code, tid, np.nan, np.nan, np.nan))
+                    continue
                 lignes.append((code, tid, mediane_ponderee(d, w), float(w[d > 20].sum() / w.sum()),
                                float(w[d > 30].sum() / w.sum())))
         res[niv] = pd.DataFrame(lignes, columns=["code", "type", "distance_mediane_km", "part_plus_20_km",
@@ -1931,8 +1971,9 @@ def concordance_sae(L: dict, sae: dict | None, ref) -> pd.DataFrame | None:
     """CMP recensés ici (FINESS et ROR réunis) confrontés aux CMP que les établissements déclarent à la SAE de la DREES,
     psychiatrie générale (adultes) et infanto-juvénile (enfants et adolescents), par département et par région
     (demande du 12 octobre 2026, vérifier par d'autres sources). La SAE range tous les CMP d'un établissement
-    dans le département de son siège, les écarts départementaux tiennent donc en partie aux établissements qui
-    gèrent des CMP dans un département voisin, la comparaison régionale les efface en grande partie."""
+    dans le département de son activité (DEP_DIFF, sources/sae.py), les écarts départementaux tiennent donc en partie
+    aux établissements qui gèrent des CMP dans un département voisin, la comparaison régionale les efface en grande
+    partie."""
     if not L or not sae or not isinstance(sae.get("cmp_disciplines"), pd.DataFrame):
         return None
     s = sae["cmp_disciplines"].rename(columns={"GEN": "sae_adultes", "INF": "sae_enfants"})
@@ -1970,7 +2011,7 @@ def concordance_sae(L: dict, sae: dict | None, ref) -> pd.DataFrame | None:
 def concordance_cattp(L: dict, sae: dict | None, ref) -> pd.DataFrame | None:
     """CATTP recensés ici (FINESS et ROR réunis) confrontés aux CATTP que les établissements déclarent à la SAE,
     psychiatrie générale et infanto-juvénile, par département, région et France (16 octobre 2026). Même lecture que
-    pour les CMP, la SAE range les CATTP d'un établissement dans le département de son siège."""
+    pour les CMP, la SAE range les CATTP d'un établissement dans le département de son activité."""
     if not L or not sae or not isinstance(sae.get("cattp_disciplines"), pd.DataFrame):
         return None
     s = sae["cattp_disciplines"].rename(columns={"GEN": "sae_cattp_adultes", "INF": "sae_cattp_enfants"})
@@ -2016,7 +2057,7 @@ def niveau_concordance(ecart) -> str | None:
 
 # Types que la SAE permet de recouper, par département (audit des chiffres du 30 octobre 2026, constats 2 et 4) : table
 # de la SAE et discipline (GEN adultes, INF enfants et adolescents, None les deux). Les CMP et les CATTP sont des
-# nombres déclarés par établissement, rangés au département de son siège ; les hôpitaux de jour se comptent par les
+# nombres déclarés par établissement, rangés au département de son activité ; les hôpitaux de jour se comptent par les
 # sites qui déclarent des places d'hôpital de jour (un site peut porter plusieurs hôpitaux de jour, le compte de la SAE
 # est donc un minimum).
 SAE_RECOUPE = {"lieu_cmp_adultes": ("cmp_disciplines", "GEN"), "lieu_cmp_enfants": ("cmp_disciplines", "INF"),
@@ -2033,6 +2074,21 @@ def _dep_finess(n: str) -> str:
     du quatrième chiffre (970100012, Guadeloupe 971 ; 9703 Guyane, 9704 La Réunion, 9706 Mayotte)."""
     n = str(n).strip().zfill(9)
     return "97" + n[3] if n.startswith("970") else n[:2]
+
+
+def departement_sae(fis, sae: dict | None) -> list:
+    """Département de l'activité de chaque établissement de la SAE (numéro FI), tel que la SAE le déclare
+    (sae["dep_sites"], DEP_DIFF du fichier d'identification), le numéro FINESS seulement à défaut. Une seule règle de
+    rattachement pour les indicateurs de la SAE et pour le masquage des structures : jusqu'au 16 décembre 2026, le
+    masquage lisait le numéro FINESS de l'entité qui répond (75 pour la Fondation Saint-Jean-de-Dieu, dont l'activité
+    est dans les Côtes-d'Armor)."""
+    deps = (sae or {}).get("dep_sites") or {}
+    out = []
+    for fi in fis:
+        k = str(fi).strip().zfill(9)
+        d = deps.get(k)
+        out.append(d if isinstance(d, str) and d else _dep_finess(k))
+    return out
 
 
 def annee_source(source: str, adresse: str) -> int | None:
@@ -2074,7 +2130,7 @@ def manques_sae(L: dict, sae: dict | None, ref) -> pd.DataFrame | None:
         if table == "hdj_sites":
             if not isinstance(s, dict) or dis not in s:
                 continue
-            dec = pd.Series([_dep_finess(n) for n in s[dis]], dtype=object).value_counts()
+            dec = pd.Series(departement_sae(sorted(s[dis]), sae), dtype=object).value_counts()
         else:
             if not isinstance(s, pd.DataFrame):
                 continue
@@ -2113,13 +2169,9 @@ def manques_sae(L: dict, sae: dict | None, ref) -> pd.DataFrame | None:
         # en déclarent 15 à la SAE sur 34, aucun inscrit, et Saint-Louis aurait été montrée sans CMP)
         etab = sae.get("etablissements")
         if isinstance(etab, pd.DataFrame) and len(etab):
-            # département lu dans le numéro FINESS, sauf outre-mer où il n'en donne que deux chiffres (« 98 » pour
-            # Mayotte, 976) : alors celui du siège déclaré à la SAE (relecture du 17 novembre 2026)
-            dep_f = pd.Series([_dep_finess(f) for f in etab.index], index=etab.index)
-            dep_s = (etab["dep_siege"].astype("string").str.strip() if "dep_siege" in etab
-                     else pd.Series(pd.NA, index=etab.index, dtype="string"))
-            om = dep_f.astype(str).str.match(r"^9[78]") & dep_s.fillna("").str.match(r"^9[78]\d$")
-            et = etab.assign(dep=dep_f.where(~om, dep_s))
+            # département de l'activité déclaré à la SAE (DEP_DIFF), comme les indicateurs ; le numéro FINESS seulement
+            # à défaut (audit du 16 décembre 2026 ; il ne donnait que « 98 » pour Mayotte, relecture du 17 novembre 2026)
+            et = etab.assign(dep=departement_sae(etab.index, sae))
             for tid, col in (("lieu_cmp_adultes", "sae_adultes"), ("lieu_cmp_enfants", "sae_enfants")):
                 pub = tid.rsplit("_", 1)[1]
                 ver = [pub in publics.get(str(j), set()) or pub in publics.get(str(f), set())
@@ -2149,15 +2201,53 @@ def manques_sae(L: dict, sae: dict | None, ref) -> pd.DataFrame | None:
     return out
 
 
+def departements_retires(mq: pd.DataFrame | None) -> dict:
+    """{type: départements} où ni la distance ni le nombre pour 100 000 ne sont publiés (manques_sae), pour calculer la
+    région et la France sans eux (audit du 16 décembre 2026)."""
+    if not isinstance(mq, pd.DataFrame) or mq.empty:
+        return {}
+    m = mq[(mq["niveau"] == "dep") & mq["manque"].fillna(False).astype(bool)]
+    return {t: set(g["code"]) for t, g in m.groupby("type")}
+
+
+def communes_gardees(L: dict, ref, index) -> dict:
+    """{type: tableau vrai/faux des communes (dans l'ordre de index) gardées} pour les analyses nationales qui
+    s'appuient sur les distances des communes (escalier, inégalités de distance, typologie) : les communes des
+    départements retirés pour un type (departements_retires) en sortent pour ce type seulement, le même champ que la
+    France des distances (resumer_distances, exclus=) et que les régions (audit du 16 décembre 2026). Un type absent
+    du dictionnaire garde toutes ses communes."""
+    exclus = departements_retires((L or {}).get("manques_sae"))
+    if not exclus:
+        return {}
+    com_dep = ref.communes.set_index("code")["dep"].reindex(index)
+    return {t: ~com_dep.isin(v).to_numpy() for t, v in exclus.items()}
+
+
 def masquer_manques(L: dict, ref) -> dict:
     """Retire des distances par territoire (L["distances"]) les mesures des territoires où les bases inscrivent moins de
     la moitié des structures que la SAE déclare (manques_sae, rangé dans L["manques_sae"]). La distance médiane et les
-    parts à plus de 20 et 30 km y deviennent vides. Renvoie la limite à ajouter à config.LIMITES (une seule, « manque_sae »,
-    avec une phrase par territoire qui nomme chaque type touché et ses nombres), sa phrase courte et les alias des
-    indicateurs."""
+    parts à plus de 20 et 30 km y deviennent vides. La région et la France sont refaites sans les communes de ces
+    départements, pour le type touché seulement (même champ à tous les niveaux, audit du 16 décembre 2026). Renvoie la
+    limite à ajouter à config.LIMITES (une seule, « manque_sae », avec une phrase par territoire qui nomme chaque type
+    touché et ses nombres), sa phrase courte et les alias des indicateurs."""
     m = L.get("manques_sae")
     if not isinstance(m, pd.DataFrame) or not m["manque"].any():
         return {}
+    exclus = departements_retires(m)
+    dc = L.get("distances_communes")
+    if exclus and isinstance(dc, pd.DataFrame) and isinstance(L.get("distances"), dict):
+        avant = L["distances"].get("fr")
+        champ = resumer_distances(dc, ref, niveaux=("reg",), exclus=exclus)
+        L["distances"]["reg"], L["distances"]["fr"] = champ["reg"], champ["fr"]
+        lab_ = {t[0]: t[1] for t in config.LIEUX_TYPES}
+        if isinstance(avant, pd.DataFrame):
+            a_ = avant.set_index("type")["distance_mediane_km"]
+            n_ = champ["fr"].set_index("type")["distance_mediane_km"]
+            JOURNAL.controle("Distances de la France sans les départements où elles ne sont pas publiées (même champ que "
+                             "les départements), distance médiane avant et après",
+                             "; ".join(f"{_court(lab_[t], t)} {nombre(a_.get(t), 2)} km puis {nombre(n_.get(t), 2)} km "
+                                       f"({len(exclus[t])} départements retirés)" for t in sorted(exclus)
+                                       if t in lab_))
     m = m[m["manque"]]
     for niv in ("epci", "dep", "reg"):
         d = (L.get("distances") or {}).get(niv)
@@ -2200,6 +2290,22 @@ def masquer_manques(L: dict, ref) -> dict:
         terr[f"reg:{code}" if niv == "reg" else code] = ("FINESS et le Répertoire opérationnel des ressources inscrivent moins de la moitié des structures que "
                       "les établissements déclarent à la statistique annuelle des établissements de santé (SAE) pour "
                       f"{liste(items)}{ou}. Leur distance et leur nombre pour 100 000 n'y sont pas publiés.")
+    # régions publiées mais calculées sans un ou plusieurs de leurs départements (même champ à tous les niveaux)
+    dep_reg = ref.deps.set_index("code")["reg"]
+    masquees = set(zip(m.loc[m["niveau"] == "reg", "code"], m.loc[m["niveau"] == "reg", "type"]))
+    par_reg = {}
+    for tid, deps_ in exclus.items():
+        for d in sorted(deps_):
+            r_ = dep_reg.get(d)
+            if r_ is not None and (r_, tid) not in masquees:
+                par_reg.setdefault(r_, {}).setdefault(tid, []).append(noms_dep.get(d, d))
+    for r_, types_ in par_reg.items():
+        items = [f"{liste(ds)} pour les {noms.get(t, _court(lab[t], t))}" for t, ds in sorted(types_.items())]
+        phrase = ("La distance et le nombre pour 100 000 de la région sont calculés sans ses départements où FINESS "
+                  "et le Répertoire opérationnel des ressources inscrivent moins de la moitié des structures déclarées à "
+                  f"la SAE : {' ; '.join(items)}.")
+        cle = f"reg:{r_}"
+        terr[cle] = (terr[cle] + " " + phrase) if cle in terr else phrase
     limites_ = {"manque_sae": {
         "risque": "recensement incomplet",
         "nom": "Structures déclarées à la SAE et absentes des bases",
@@ -2208,7 +2314,9 @@ def masquer_manques(L: dict, ref) -> dict:
                   "chaque établissement, déclare bien plus de CMP, de CATTP ou de sites d'hôpital de jour que FINESS et le "
                   "Répertoire opérationnel des ressources n'en inscrivent (moins de la moitié). Une distance mesurée là "
                   "irait jusqu'aux structures des départements voisins, elle n'est donc pas publiée, pas plus que le "
-                  "nombre pour 100 000. La SAE range les structures d'un établissement au département de son siège."),
+                  "nombre pour 100 000. La région et la France sont calculées sans ces départements, pour le même "
+                  "champ à tous les niveaux. La SAE range les structures d'un établissement au département où il "
+                  "exerce, pas toujours à celui de chacune d'elles."),
         "sources": [config.SRC_DREES_SAE],
         "territoires": terr}}
     alias = {f"{p}{tid}": "manque_sae" for tid in m["type"].unique() for p in ("lieux_", "dist_")}
@@ -2412,6 +2520,10 @@ def population_concernee(L: dict, ref, publics: pd.DataFrame | None) -> pd.DataF
     pub = pub.fillna(0)
     complets = set(L["couverture"].loc[L["couverture"]["complet"], "type"]) if "couverture" in L else set(dist.columns)
     publies = L.get("distances") or {}
+    # région et France sans les départements où la distance n'est pas publiée, comme les distances de tous les habitants
+    # (resumer_distances, audit du 16 décembre 2026)
+    exclus = departements_retires(L.get("manques_sae"))
+    hors = {t: com["dep"].isin(v).to_numpy() for t, v in exclus.items()}
     lignes = []
     for niv in ("epci", "dep", "reg", "fr"):
         grp = pd.Series("FR", index=dist.index) if niv == "fr" else com[niv]
@@ -2424,9 +2536,12 @@ def population_concernee(L: dict, ref, publics: pd.DataFrame | None) -> pd.DataF
             if not cle or tid not in complets or cle not in pub:
                 continue
             d_all = dist[tid].to_numpy(float)
+            retire = hors.get(tid) if niv in ("reg", "fr") else None
             for code, idx in grp.groupby(grp).groups.items():
                 m = dist.index.get_indexer(idx)
                 d, wt, wp = d_all[m], tous[m], pub[cle].to_numpy(float)[m]
+                if retire is not None:
+                    wt, wp = np.where(retire[m], 0.0, wt), np.where(retire[m], 0.0, wp)
                 if wt.sum() <= 0 or wp.sum() <= 0:
                     continue
                 vide = (code, tid) in vides
@@ -2467,11 +2582,13 @@ def escalier_distances(L: dict, ref, revenu_epci: pd.Series | None) -> pd.DataFr
     garde = rev.notna() & (par_epci > 0)
     dec = pd.Series(deciles_population(rev[garde], par_epci[garde]), index=rev[garde].index)
     d_com = com["epci"].map(dec)
+    garde_ = communes_gardees(L, ref, dist.index)
     lignes = []
     for tid in types:
+        p_t = pop.to_numpy() * garde_[tid] if tid in garde_ else pop.to_numpy()
         for d in range(1, 11):
             m = (d_com == d).to_numpy()
-            w, x = pop.to_numpy()[m], dist[tid].to_numpy()[m]
+            w, x = p_t[m], dist[tid].to_numpy()[m]
             if w.sum() <= 0:
                 continue
             r = rev[dec.index[dec == d]]
@@ -2488,13 +2605,22 @@ def _types_comparables(L: dict) -> list:
 
 
 def _par_epci(L: dict, ref, types):
-    """Population et habitants-kilomètres (population de chaque commune fois sa distance) par intercommunalité."""
+    """Population et habitants-kilomètres (population de chaque commune fois sa distance) par intercommunalité, et
+    population par intercommunalité et type sur les seules communes gardées pour ce type (communes_gardees)."""
     dist = L["distances_communes"]
     com = ref.communes.set_index("code").reindex(dist.index)
     pop = com["pop"].astype(float).fillna(0)
-    # vide pour une intercommunalité dont le territoire n'a aucune structure de ce type (lieux.distances)
-    hk = dist[types].replace(np.inf, np.nan).mul(pop, axis=0)
-    return pop.groupby(com["epci"]).sum(), hk.groupby(com["epci"]).sum(min_count=1)
+    garde_ = communes_gardees(L, ref, dist.index)
+    # vide pour une intercommunalité dont le territoire n'a aucune structure de ce type (lieux.distances), ou dont
+    # toutes les communes sont dans un département retiré pour ce type
+    hk = dist[types].replace(np.inf, np.nan)
+    pop_t = pd.DataFrame({t: pop * garde_[t] if t in garde_ else pop for t in types}, index=dist.index)
+    for t in types:
+        if t in garde_:
+            hk[t] = hk[t].where(garde_[t])
+    hk = hk.mul(pop, axis=0)
+    return (pop.groupby(com["epci"]).sum(), hk.groupby(com["epci"]).sum(min_count=1),
+            pop_t.groupby(com["epci"]).sum())
 
 
 def inegalites_distances(L: dict, ref, ctx_epci: pd.DataFrame | None, rng, cle: str = "toutes") -> dict | None:
@@ -2515,7 +2641,8 @@ def inegalites_distances(L: dict, ref, ctx_epci: pd.DataFrame | None, rng, cle: 
     dist = L["distances_communes"]
     com = ref.communes.set_index("code").reindex(dist.index)
     pop_c = com["pop"].astype(float).fillna(0)
-    pop_e, hk_e = _par_epci(L, ref, types)
+    pop_e, hk_e, pop_te = _par_epci(L, ref, types)
+    garde_ = communes_gardees(L, ref, dist.index)
     dens = ctx_epci["densite_pop"].reindex(pop_e.index) if "densite_pop" in ctx_epci else None
     classes, tests, conc = [], [], []
     de = (L.get("distances") or {}).get("epci")
@@ -2526,9 +2653,10 @@ def inegalites_distances(L: dict, ref, ctx_epci: pd.DataFrame | None, rng, cle: 
         cl_c = com["epci"].map(cl_e)
         for tid in types:
             groupes = []
+            p_t = pop_c.to_numpy() * garde_[tid] if tid in garde_ else pop_c.to_numpy()
             for _a, _b, lab in CLASSES_DENSITE:
                 m = (cl_c == lab).to_numpy()
-                w, x = pop_c.to_numpy()[m], dist[tid].to_numpy()[m]
+                w, x = p_t[m], dist[tid].to_numpy()[m]
                 if w.sum() <= 0:
                     continue
                 classes.append({"type": tid, "classe": lab, "population": w.sum(),
@@ -2547,8 +2675,8 @@ def inegalites_distances(L: dict, ref, ctx_epci: pd.DataFrame | None, rng, cle: 
         rev = ctx_epci["revenu_median"].reindex(pop_e.index)
         ok = rev.notna() & (pop_e > 0)
         for tid in types:
-            ok_t = ok & hk_e[tid].notna()
-            y, w, r = hk_e.loc[ok_t, tid].to_numpy(), pop_e[ok_t].to_numpy(), rev[ok_t].to_numpy()
+            ok_t = ok & hk_e[tid].notna() & (pop_te[tid] > 0)
+            y, w, r = hk_e.loc[ok_t, tid].to_numpy(), pop_te.loc[ok_t, tid].to_numpy(), rev[ok_t].to_numpy()
             ci, *_ = indice_concentration(y, w, r)
             bs, g = [], tirage("concentration_distances", cle, tid)
             for _ in range(config.BOOTSTRAP):
@@ -2584,6 +2712,11 @@ def typologie_lieux(affect: pd.DataFrame | None, L: dict, ref) -> pd.DataFrame |
     com = ref.communes.set_index("code").reindex(dist.index)
     pop_c = com["pop"].astype(float).fillna(0)
     n_e = L["comptes"]["epci"].pivot_table(index="code", columns="type", values="n", aggfunc="sum").fillna(0)
+    # départements retirés pour un type : leurs communes sortent des distances, et les intercommunalités dont ils
+    # portent l'essentiel de la population sortent des nombres et des habitants, pour ce type (communes_gardees)
+    garde_ = communes_gardees(L, ref, dist.index)
+    retires_ = departements_retires(L.get("manques_sae"))
+    dep_epci = ref.epci.set_index("code")["dep"] if "dep" in ref.epci else pd.Series(dtype=object)
     lignes = []
     for fam, g in affect.groupby("famille"):
         voulus = [t for t in lieux_profil.types_avec("typologie", fam) if t in types]
@@ -2594,12 +2727,15 @@ def typologie_lieux(affect: pd.DataFrame | None, L: dict, ref) -> pd.DataFrame |
         for tid in voulus:
             if tid not in n:
                 continue
-            nat = n[tid].sum() / pop_e.sum() * 1e5
+            dedans = ~dep_epci.reindex(cl.index).isin(retires_.get(tid, set())).to_numpy()
+            n_t, pe_t = n[tid].where(dedans, 0), pop_e.where(dedans, 0)
+            p_t = pop_c.to_numpy() * garde_[tid] if tid in garde_ else pop_c.to_numpy()
+            nat = n_t.sum() / pe_t.sum() * 1e5
             for k in sorted(cl.unique()):
                 m = cl == k
-                taux = n.loc[m, tid].sum() / pop_e[m].sum() * 1e5 if pop_e[m].sum() else np.nan
+                taux = n_t[m].sum() / pe_t[m].sum() * 1e5 if pe_t[m].sum() else np.nan
                 mc = (cl_c == k).to_numpy()
-                w, x = pop_c.to_numpy()[mc], dist[tid].to_numpy()[mc]
+                w, x = p_t[mc], dist[tid].to_numpy()[mc]
                 med = mediane_ponderee(x, w) if w.sum() else np.nan
                 lignes.append({"famille": fam, "classe": int(k), "type": tid, "lieux_pour_100000": taux,
                                "indice_vs_national": 100 * taux / nat if nat else np.nan,
@@ -2610,23 +2746,67 @@ def typologie_lieux(affect: pd.DataFrame | None, L: dict, ref) -> pd.DataFrame |
 MOTIF_NON_PUBLIE = "non publié, moins de la moitié des structures de la SAE inscrites dans FINESS et le ROR"
 
 
+def champ_departements(L: dict, ref, cn_dep: pd.DataFrame | None = None) -> dict | None:
+    """Ce qu'il faut à taux_publics pour calculer une région sans ses départements retirés (departements_retires) :
+    nombres par département et type, population des départements, contexte des départements (parts par âge) et
+    région de chaque département. None quand aucun département n'est retiré. À passer, au niveau des régions, partout
+    où une densité de structures est calculée (site, fichiers, rapports), pour un même chiffre partout. ref, le
+    référentiel ou sa table des départements (code, reg, pop)."""
+    if not L or not departements_retires(L.get("manques_sae")):
+        return None
+    cd = L["comptes"]["dep"]
+    cd = cd.pivot_table(index="code", columns="type", values="n", aggfunc="sum", fill_value=0) if "type" in cd else cd
+    d = (ref.deps if hasattr(ref, "deps") else ref).set_index("code")
+    return {"comptes": cd, "pop": d["pop"].astype(float), "contexte": cn_dep, "region": d["reg"],
+            "exclus": departements_retires(L.get("manques_sae"))}
+
+
 def taux_publics(c: pd.DataFrame, pop: pd.Series, cn: pd.DataFrame | None, mq: pd.DataFrame | None,
-                 niv: str) -> tuple[pd.DataFrame, pd.DataFrame]:
+                 niv: str, champ: dict | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Structures pour 100 000 personnes de leur public, la même règle pour le site (indicateurs) et pour les fichiers
     lieux_soins_<niveau>.csv (export), qui rapportaient tout à la population et ne masquaient rien jusqu'au 30 octobre
     2026 (audit du soir, CA Colmar Agglomération). c, nombres par territoire (lignes) et type (colonnes) ; pop, population
     des territoires ; cn, contexte du niveau (parts de la population par âge, lieux_profil.denominateur), sans quoi le
-    type est rapporté à toute la population ; mq, manques de la SAE (manques_sae), qui vident le taux. Renvoie les taux
-    et un tableau vrai/faux des taux retirés par les manques."""
+    type est rapporté à toute la population ; mq, manques de la SAE (manques_sae), qui vident le taux ; champ, au niveau
+    des régions (champ_departements), retire des nombres et du public les départements où le taux n'est pas publié,
+    pour le même champ à tous les niveaux (audit du 16 décembre 2026, CATTP de Nouvelle-Aquitaine). Renvoie les taux et
+    un tableau vrai/faux des taux retirés par les manques."""
     t = c.div(pop.astype(float).where(pop > 0), axis=0) * 1e5
+    retire = pd.DataFrame(False, index=t.index, columns=t.columns)
     # structures d'un public particulier rapportées à ce public (dénominateur du registre, 15 octobre 2026)
     for tp in c.columns:
         parts = lieux_profil.denominateur(tp)[0]
-        if parts and isinstance(cn, pd.DataFrame) and all(p_ in cn for p_ in parts):
-            pp = pop.astype(float) * cn[parts].sum(axis=1).reindex(pop.index) / 100
+        a_part = bool(parts) and isinstance(cn, pd.DataFrame) and all(p_ in cn for p_ in parts)
+        pp = (pop.astype(float) * cn[parts].sum(axis=1).reindex(pop.index) / 100 if a_part
+              else pop.astype(float))
+        if a_part:
             t[tp] = c[tp] / pp.where(pp > 0) * 1e5
+        retires = (champ or {}).get("exclus", {}).get(tp) if niv == "reg" else None
+        if retires:
+            # nombres et public des départements retirés, ôtés de leur région
+            cd, pd_, cnd, reg = champ["comptes"], champ["pop"], champ["contexte"], champ["region"]
+            deps = sorted(d for d in retires if d in reg.index)
+            n_ret = (cd[tp].reindex(deps).fillna(0) if tp in cd else pd.Series(0.0, index=deps)).groupby(reg.reindex(deps)).sum()
+            if a_part:
+                if not (isinstance(cnd, pd.DataFrame) and all(p_ in cnd for p_ in parts)):
+                    # public des départements inconnu : pas de taux plutôt qu'un champ approché
+                    touchees = t.index.isin(set(reg.reindex(deps).dropna()))
+                    t.loc[touchees, tp] = np.nan
+                    retire.loc[touchees, tp] = True
+                    continue
+                p_dep = pd_.reindex(deps) * cnd[parts].sum(axis=1).reindex(deps) / 100
+            else:
+                p_dep = pd_.reindex(deps)
+            p_ret = p_dep.groupby(reg.reindex(deps)).sum()
+            n_c = c[tp] - n_ret.reindex(c.index).fillna(0)
+            p_c = pp - p_ret.reindex(pp.index).fillna(0)
+            t[tp] = n_c / p_c.where(p_c > 0.5) * 1e5
+            # région dont tous les départements sont retirés : vide, pour la même raison qu'eux ; seulement une région qui
+            # a des départements retirés (Mayotte, au public inconnu, était dite retirée pour manque de la SAE dès qu'un
+            # département d'une autre région l'était, 16 décembre 2026)
+            vide_ = (p_c <= 0.5) & p_c.index.isin(set(reg.reindex(deps).dropna()))
+            retire.loc[vide_.reindex(t.index).fillna(False).to_numpy(), tp] = True
     # territoires où les bases inscrivent moins de la moitié des structures que la SAE déclare (manques_sae)
-    retire = pd.DataFrame(False, index=t.index, columns=t.columns)
     if isinstance(mq, pd.DataFrame):
         for r in mq[(mq["niveau"] == niv) & mq["manque"]].itertuples():
             if r.type in t.columns and r.code in t.index:
@@ -2667,11 +2847,12 @@ def indicateurs(L: dict, ref, ctx: dict | None = None) -> dict | None:
     # 2026 les structures d'un public particulier (EHPAD, CMP pour enfants, CMPP, CAMSP...) étaient rapportées à toute la
     # population sous un libellé qui annonçait leur public (signalé, EHPAD de la Sologne des Étangs)
     sortie = {}
+    champ = champ_departements(L, ref, (ctx or {}).get("dep"))
     for niv, pop in pops.items():
         c = L["comptes"][niv].pivot_table(index="code", columns="type", values="n", fill_value=0)
         c = c.reindex(index=pop.index, columns=types).fillna(0)
         cn = (ctx or {}).get(niv)
-        t = taux_publics(c, pop, cn, L.get("manques_sae"), niv)[0]
+        t = taux_publics(c, pop, cn, L.get("manques_sae"), niv, champ=champ)[0]
         t = t.add_prefix("lieux_")
         d = (L.get("distances") or {}).get(niv)
         if isinstance(d, pd.DataFrame):
@@ -2851,6 +3032,61 @@ def _distance_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     p1, p2 = np.radians(lat1), np.radians(lat2)
     a = np.sin((p2 - p1) / 2) ** 2 + np.cos(p1) * np.cos(p2) * np.sin(np.radians(lon2 - lon1) / 2) ** 2
     return float(2 * 6371000 * np.arcsin(np.sqrt(a)))
+
+
+SUCCESSEUR_MEME_LIEU_KM = 0.1
+
+
+def fermes_avec_successeur(lieux: pd.DataFrame, fin: pd.DataFrame) -> tuple[pd.DataFrame, list]:
+    """Un lieu rattaché à un établissement que FINESS dit fermé reste compté (dans le doute), et dit sa date de
+    fermeture (colonne ferme_dans_finess). Quand un établissement ouvert du même gestionnaire, du même type, est
+    compté à moins de SUCCESSEUR_MEME_LIEU_KM, il est seulement signalé, à vérifier un par un avec sa source
+    (verdicts_structures) : ce voisin est parfois le même lieu sous un nouveau numéro, parfois un autre service du
+    même site (relecture indépendante du 17 décembre 2026, 52 cas, dont des consultations d'un même hôpital et des
+    SSIAD d'un même siège). Ni les CMP, réunis par adresse ailleurs, ni les lieux placés au centre de la commune, ni
+    les lieux déjà vérifiés ne sont signalés. Rend les lieux, aucun retiré, et les cas signalés."""
+    if lieux.empty or "finess" not in lieux:
+        return lieux, []
+    fi = fin.drop_duplicates("nofinesset").set_index("nofinesset")
+    x = lieux
+    if "actif" not in fi:
+        return lieux.assign(ferme_dans_finess=None), []
+    actif = x["finess"].map(fi["actif"])
+    ej = x["finess"].map(fi["nofinessej"])
+    lat = pd.to_numeric(x["lat"], errors="coerce")
+    lon = pd.to_numeric(x["lon"], errors="coerce")
+    prec = x["precision"].fillna("").astype(str) if "precision" in x else pd.Series("", index=x.index)
+    precis = ~prec.str.startswith(("commune", "chef_lieu")) & lat.notna() & lon.notna()
+    hors_cmp = ~x["type"].astype(str).str.startswith("lieu_cmp")
+    verif = x["verifiee"].fillna(False).astype(bool) if "verifiee" in x else pd.Series(False, index=x.index)
+    ferme = actif.eq(False) & precis & hors_cmp & ~verif & ej.notna()
+    ouvert = actif.eq(True) & precis & ej.notna()
+    # les lieux fermés dans FINESS qui restent comptés le disent (date de fermeture, ou « oui » sans date)
+    dates = pd.to_datetime(x["finess"].map(fi["date_fermeture"]) if "date_fermeture" in fi else pd.Series(index=x.index),
+                           errors="coerce")
+    lieux = lieux.assign(ferme_dans_finess=np.where(actif.eq(False),
+                                                    dates.dt.strftime("%d/%m/%Y").fillna("oui"), None))
+    if not ferme.any() or not ouvert.any():
+        return lieux, []
+    ouv = pd.DataFrame({"type": x["type"], "ej": ej, "lat": lat, "lon": lon})[ouvert]
+    groupes = {k: g for k, g in ouv.groupby(["type", "ej"])}
+    signales = []
+    for i in x.index[ferme]:
+        g = groupes.get((x.at[i, "type"], ej.at[i]))
+        if g is None:
+            continue
+        d = np.hypot((g["lat"] - lat.at[i]) * 111.2,
+                     (g["lon"] - lon.at[i]) * 111.2 * np.cos(np.radians(lat.at[i])))
+        if (d <= SUCCESSEUR_MEME_LIEU_KM).any():
+            r = lieux.loc[i]
+            quand = f" le {r['ferme_dans_finess']}" if r["ferme_dans_finess"] not in (None, "oui") else ""
+            signales.append({"ej": ej.at[i], "etablissement": None, "type": r["type"],
+                             "nom": r.get("nom_affiche") if isinstance(r.get("nom_affiche"), str) else r.get("nom"),
+                             "commune": r.get("commune"), "nom_commune": None, "finess": r["finess"],
+                             "provenance": r.get("provenance"),
+                             "raison": f"fermé dans FINESS{quand}, un établissement ouvert du même gestionnaire et du "
+                                       f"même type est compté au même endroit, à vérifier"})
+    return lieux, signales
 
 
 def un_lieu_par_adresse_cmp(lieux: pd.DataFrame) -> tuple[pd.DataFrame, list]:
@@ -3207,6 +3443,12 @@ def calculer(ror: dict | None, fin: pd.DataFrame | None, act: pd.DataFrame, ref,
         verif["non_retenues"] = list(verif["non_retenues"]) + verif["verdicts_structures"]["retirees"]
         _releve("Sources des établissements", "Structures autres que les CMP inscrites deux fois ou fermées, d'après "
                 "une vérification à la main sourcée", len(verif["verdicts_structures"]["retirees"]), "Retirées")
+    # lieu fermé dans FINESS : gardé avec sa date de fermeture ; signalé, à vérifier un par un, quand un établissement
+    # ouvert du même gestionnaire et du même type est compté au même endroit (relecture du 17 décembre 2026)
+    lieux, fermes_succ = fermes_avec_successeur(lieux, fin)
+    JOURNAL.controle("Lieux fermés dans FINESS, gardés, dont un établissement ouvert du même gestionnaire et du même "
+                     "type est compté au même endroit (à vérifier un par un avec sa source)",
+                     f"{len(fermes_succ)} : " + ", ".join(f"{r['finess']} {r['nom']}" for r in fermes_succ[:60]))
     # un lieu de CMP, c'est une adresse et un public (décision 1 du chantier des structures, 16 novembre 2026)
     if config.CMP_UN_LIEU_PAR_ADRESSE:
         lieux, reunis = un_lieu_par_adresse_cmp(lieux)

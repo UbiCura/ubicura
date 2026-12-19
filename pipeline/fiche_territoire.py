@@ -1758,6 +1758,10 @@ def construire(env, commun: dict, dernier: Path, site_data: dict, site: Path, re
     version_script_fiche = copier_script_fiche(site)
     version_domaines = DD.copier_script(site)
     gabarit_courte = env.get_template("fiche_courte.html")
+    # les deux rapports d'une région ou d'un département dans la barre d'outils de sa fiche (maquette validée le
+    # 15 décembre 2026), aux adresses que donnent aussi l'accueil et la recherche
+    from .accueil import acces_territoires
+    docs_terr = acces_territoires(site_data, dernier)["docs"]
     from . import fiche_courte as FC
     from . import aide as AIDE
     france = FC.france_professions(dernier, site_data)
@@ -2003,6 +2007,7 @@ def construire(env, commun: dict, dernier: Path, site_data: dict, site: Path, re
                 liens_fiche=liens, comparer=comparer, confiance_france=confiance_ensemble(lv), sources_fiche=sources,
                 zone=f"../../zone.html#epci={u['c']}" if lv == "epci" else None, niveaux=niveaux,
                 limite_sae=(lim_sae or {}).get("territoire"), venir=venir, limites_papier=limites_papier,
+                rapports_terr=(docs_terr.get(lv) or {}).get(u["c"], [None] * 4)[2:],
                 aide_html=AIDE.html(), aide_ids=list(AIDE.FAMILLE),
                 doi_donnees=doi, doi_toutes=doi == config.DOI_DONNEES, terr_id=comp, adresse_fiche=adr, menu_six=True,
                 temps_bornes=TEMPS_BORNES, version_script_fiche=version_script_fiche, src_route=config.SRC_INSEE_ROUTE[0], lim_route=config.LIMITES_COURT.get("route"),

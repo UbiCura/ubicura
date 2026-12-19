@@ -153,9 +153,10 @@ départements. Données du {date_longue(iso)}.</p></div><div class="carte">{cart
     source = Path(tempfile.mkdtemp(prefix="apercu_")) / "apercu.html"
     source.write_text(page, encoding="utf-8")
     try:
-        subprocess.run([exe, "--headless=new", "--disable-gpu", f"--user-data-dir={profil}", "--no-first-run",
-                        "--hide-scrollbars", f"--window-size={LARGEUR_APERCU},{HAUTEUR_APERCU}",
-                        "--virtual-time-budget=4000", f"--screenshot={cible}", source.as_uri()],
+        from .site import commande_navigateur
+        subprocess.run(commande_navigateur(exe, f"--user-data-dir={profil}", "--no-first-run", "--hide-scrollbars",
+                                           f"--window-size={LARGEUR_APERCU},{HAUTEUR_APERCU}",
+                                           "--virtual-time-budget=4000", f"--screenshot={cible}", source.as_uri()),
                        capture_output=True, timeout=120, check=False)
     except Exception as e:  # noqa: BLE001
         log.warning("image d'aperçu impossible : %s", e)

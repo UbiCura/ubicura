@@ -163,8 +163,8 @@ def double_eloignement(agg, L: dict, ref) -> pd.DataFrame | None:
 
 
 def charge_cmp(sae: dict | None, ref) -> pd.DataFrame | None:
-    """File active ambulatoire et psychiatres salariés en temps plein par CMP déclaré à la SAE, par département (du
-    siège de l'établissement), région et France, adultes (psychiatrie générale) et enfants (infanto-juvénile)."""
+    """File active ambulatoire et psychiatres salariés en temps plein par CMP déclaré à la SAE, par département (de
+    l'activité de l'établissement, DEP_DIFF de la SAE), région et France, adultes (psychiatrie générale) et enfants (infanto-juvénile)."""
     if not sae or not isinstance(sae.get("charge_disciplines"), pd.DataFrame):
         return None
     c = sae["charge_disciplines"].copy()
@@ -182,8 +182,10 @@ def charge_cmp(sae: dict | None, ref) -> pd.DataFrame | None:
                            "etp_psychiatres_par_cmp": r.ETPSAL_PKT / ncmp if ncmp and ncmp > 0 else np.nan})
     out = pd.DataFrame(lignes)
     fr = out[out["niveau"] == "fr"]
-    JOURNAL.controle("Charge par CMP déclaré à la SAE (file active ambulatoire, psychiatres en temps plein)",
-                     ", ".join(f"{r.public} {r.patients_par_cmp:,.0f} patients et {r.etp_psychiatres_par_cmp:.1f} ETP "
+    JOURNAL.controle("Charge par CMP déclaré à la SAE (file active ambulatoire, psychiatres en équivalents temps plein)",
+                     # arrondi à la dizaine, comme le texte du rapport : 910 et 911 se lisaient dans le même document
+                     # (audit du 16 décembre 2026)
+                     ", ".join(f"{r.public} {round(r.patients_par_cmp, -1):,.0f} patients et {r.etp_psychiatres_par_cmp:.1f} ETP "
                                f"de psychiatres par CMP".replace(",", " ").replace(".", ",") for r in fr.itertuples()))
     return out
 

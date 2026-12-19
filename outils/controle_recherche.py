@@ -15,6 +15,11 @@ aucun zéro sans la note de la fiche, la limite de la fiche reprise, aucun pluri
 élidé, l'article et le sigle facultatifs dans un nom de lieu, Paris par son code postal comme par son nom, les homonymes
 proposés, l'indicateur et le lieu proposés séparément quand la phrase n'a pas de réponse directe, le repli sur la région.
 
+Accès aux fiches et aux rapports (maquette validée le 15 décembre 2026) : « rapport Nord », « rapport 59 », « rapport du
+Nord », « rapports Hauts-de-France », « fiche Bretagne » répondent par ce territoire et ses quatre pages ; « rapport » seul
+ne place jamais un indicateur en tête ; « rapportés » trouve toujours les dépassements ; une région ou un département
+trouvé porte son dossier complet et ses deux rapports.
+
 Second contre-audit : les 45 arrondissements de Paris, Lyon et Marseille trouvés et menant à la fiche de leur commune,
 « en » devant un département féminin qui commence par une consonne (« en Lozère », mais « dans la Manche »,
 reponses.DANS_LA), une commune hors intercommunalité écrite « à Ouessant », jamais « dans Ouessant » ni « dont Ouessant
@@ -155,6 +160,28 @@ RENDUS = [
     # le mot le plus long, « psychiatre », passe devant
     ("où trouver un psychiatre", [r"Résultats approchants, pour « psychiatre »", r"Indicateurs\s*Psychiatre"], ["Rien ne porte ce nom"]),
     ("xqzwv blorptane", ["Rien ne porte ce nom"], ["approchants", "Indicateurs"]),
+    # accès aux fiches et aux rapports d'une région ou d'un département (maquette validée le 15 décembre 2026) :
+    # « rapport », « fiche » ou « dossier » suivis d'un lieu répondent par ce territoire et ses quatre pages, dans
+    # l'ordre du mot tapé ; « rapport » seul mène aux pages des rapports, jamais aux dépassements « rapportés », que
+    # « rapportés » trouve toujours ; chaque région et chaque département trouvés portent leurs trois liens
+    ("rapport Nord", [r"^Nord \(59\), département\s*Rapport santé mentale", "Sa région",
+                      "territoires/dep-59-sante-mentale.html", "territoires/dep-59-sante.html", "territoire/dep/59.html",
+                      "territoire/dep/59-complet.html", "territoires/reg-32-sante-mentale.html"], ["(?i)dépassement"]),
+    ("rapport 59", [r"^Nord \(59\), département", "territoires/dep-59-sante-mentale.html"], ["(?i)dépassement"]),
+    ("rapport du Nord", [r"^Nord \(59\), département", "territoires/dep-59-sante-mentale.html"], ["(?i)dépassement"]),
+    ("rapports Hauts-de-France", [r"^Hauts-de-France, région", "Ses départements", "territoires/reg-32-sante-mentale.html",
+                                  "territoires/reg-32-sante.html", "territoires/dep-02-sante.html"], ["(?i)dépassement"]),
+    ("fiche Bretagne", [r"^Bretagne, région\s*La fiche\s*Le dossier complet", "territoire/reg/53.html"], []),
+    ("rapport Mayotte", [r"^Mayotte \(976\), département", "territoires/dep-976-sante-mentale.html"], []),
+    ("rapport", [r"^Pages et outils\s*Rapports par région et par département", "Rapports nationaux",
+                 "territoires/index.html#toutes"], ["(?i)dépassement"]),
+    ("rapportés", ["(?i)dépassement"], []),
+    ("rapport xqzwv", [r"^Aucune région ni aucun département ne porte ce nom\.$"], ["(?i)dépassement", "Rien ne porte ce nom"]),
+    ("59", ["Nord", "territoire/dep/59-complet.html", "territoires/dep-59-sante-mentale.html",
+            "territoires/dep-59-sante.html"], ["Rien ne porte ce nom"]),
+    ("Nord", ["territoires/dep-59-sante-mentale.html", "territoires/dep-59-sante.html"], []),
+    ("Hauts-de-France", ["territoire/reg/32-complet.html", "territoires/reg-32-sante-mentale.html",
+                         "territoires/reg-32-sante.html"], ["Rien ne porte ce nom"]),
 ]
 
 
@@ -266,7 +293,7 @@ def essais() -> list[tuple[str, str]]:
         'var a=UbiChercher.analyser(q);return a?[q,a.ind[0].c,a.terr.t,a.terr.c]:[q,"aucune",null,null]}),vus={};'
         'vus.__accueil=A.map(function(q){var r=Recherche.chercher(q);return r.length?r[0].c:null});'
         'function un(k){if(k>=R.length){document.getElementById("sortie").textContent=JSON.stringify([out,vus]);return}'
-        'UbiChercher.chercher(R[k]);setTimeout(function(){vus[R[k]]=document.getElementById("res-tete").innerText+" "+Array.prototype.map.call(document.querySelectorAll("#res-tete a"),function(a){return a.getAttribute("href")}).join(" ");un(k+1)},1500)}'
+        'UbiChercher.chercher(R[k]);setTimeout(function(){vus[R[k]]=(document.getElementById("res-tete").innerText+" "+Array.prototype.map.call(document.querySelectorAll("#res-tete a"),function(a){return a.getAttribute("href")}).join(" ")).trim();un(k+1)},1500)}'
         'un(0)})})();</script>'
         '</body></html>', encoding="utf-8")
     serveur = CF._serveur(SITE)
@@ -275,7 +302,7 @@ def essais() -> list[tuple[str, str]]:
         # 1,5 s de temps simulé par rendu, plus la lecture des index : un budget fixe de 60 s coupait l'essai à partir de
         # 40 rendus, et le contrôle croyait à une erreur de script (24 novembre 2026)
         budget = 1500 * len(RENDUS) + 30000
-        dom = subprocess.run([exe, "--headless=new", "--disable-gpu", f"--virtual-time-budget={budget}", "--dump-dom", url],
+        dom = subprocess.run(S.commande_navigateur(exe, f"--virtual-time-budget={budget}", "--dump-dom", url),
                              capture_output=True, text=True, encoding="utf-8", timeout=300).stdout
     finally:
         serveur.shutdown()

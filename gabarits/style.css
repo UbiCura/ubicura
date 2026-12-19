@@ -2141,6 +2141,12 @@ main table.fichiers td.f-niveau{white-space:nowrap}
 .fiche table.indicateurs.ligne-type.avec-evol col.col-eff{width:11%}
 .fiche table.indicateurs.ligne-type.avec-evol col.col-val{width:9%}
 .fiche table.indicateurs.ligne-type.avec-evol col.col-pos{width:19%}
+/* de 900 à 1 180 px, « Psychothérapeutes → ! », d'un seul tenant, débordait de la colonne du nom sur l'effectif : deux
+   points pris à la position, qui s'écrit sur une ligne de plus (contrôle du 16 décembre 2026) */
+@media (min-width:900px) and (max-width:1180px){
+  .fiche table.indicateurs.ligne-type.avec-evol col.col-nom{width:22%}
+  .fiche table.indicateurs.ligne-type.avec-evol col.col-pos{width:17%}
+}
 .fiche table.indicateurs.ligne-type td.pos{font-size:var(--t-note);line-height:1.4}
 /* les clés en mots sous les tuiles et sous les tableaux sont des notes de deux ou trois lignes : à gauche, comme les
    légendes ; justifiées, leur dernier mot long (« intercommunalités », jamais coupé) étirait l'avant-dernière ligne */
@@ -2339,6 +2345,15 @@ nav.site .chercher[aria-expanded="true"]{border-bottom-color:var(--ink)}
 .panneau-recherche .reponse .t{font-size:var(--t-texte);line-height:1.4}
 .panneau-recherche .reponse .r,.panneau-recherche .reponse .s{font-size:var(--t-note);color:var(--muted);margin-top:4px}
 .panneau-recherche .reponse .l{font-size:var(--t-note);display:flex;gap:6px 18px;flex-wrap:wrap;margin-top:8px}
+/* sous une région ou un département, son dossier complet et ses deux rapports ; « rapport », « fiche » ou « dossier »
+   suivis d'un lieu répondent par ses quatre pages (maquette validée le 15 décembre 2026) */
+.panneau-recherche li .docs{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:3px;color:inherit}
+.panneau-recherche li .docs a{font-size:var(--t-note)}
+.panneau-recherche .rep-terr{grid-template-columns:minmax(0,1fr)}
+.panneau-recherche .rep-terr .t{font-family:var(--serif);font-size:var(--t-encadre);line-height:1.3}
+.panneau-recherche .rep-terr .l{font-size:var(--t-texte);gap:6px 22px}
+.panneau-recherche .rep-terr .l a{font-weight:500}
+.panneau-recherche .rep-terr .l a::after{content:" →"}
 @media (max-width:1000px){.panneau-recherche .groupes{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:640px){.panneau-recherche .groupes{grid-template-columns:minmax(0,1fr)}.panneau-recherche{padding:0 16px 24px}}
 
@@ -2673,6 +2688,17 @@ main.accueil-ab{--e1:4px;--e2:8px;--e3:16px;--e4:24px;--e5:48px;--e6:96px;--gout
 .accueil-ab .puces button{all:unset;cursor:pointer;font-size:var(--t-note);color:var(--ink);border:1px solid var(--line-fort);border-radius:999px;padding:5px 12px}
 .accueil-ab .puces button:hover{border-color:var(--ink)}
 .accueil-ab .puces button:focus-visible{outline:2px solid var(--lien);outline-offset:2px}
+/* « Fiches et rapports par territoire », sous les exemples du champ (maquette validée le 15 décembre 2026, variante A) :
+   un filet fin, le titre en petites capitales, la liste à choix, puis ses liens */
+.accueil-ab .acces-terr{max-width:690px;margin-top:var(--e4);padding-top:var(--e3);border-top:1px solid var(--line)}
+.accueil-ab .acces-terr .t{margin:0 0 var(--e2)}
+.accueil-ab .acces-terr select{height:44px;font-size:var(--t-texte);max-width:420px;padding:0 12px}
+.accueil-ab .acces-liens{display:flex;flex-wrap:wrap;gap:8px 22px;margin:12px 0 0;font-size:var(--t-note);text-align:left}
+/* réponse du champ pour une région : ses quatre pages, puis ses départements */
+.accueil-ab .deps-region{display:flex;flex-wrap:wrap;gap:6px 18px;margin:var(--e3) 0 0;font-size:var(--t-note);text-align:left}
+.accueil-ab .deps-region span{color:var(--muted);width:100%}
+@media (max-width:640px){.accueil-ab .acces-terr select{max-width:none;font-size:var(--t-note)}
+.accueil-ab .acces-liens,.accueil-ab .deps-region{gap:8px 18px}}
 .accueil-ab .reponse{margin-top:var(--e4);border-top:2px solid var(--ink);padding-top:var(--e3)}
 .accueil-ab .reponse[hidden]{display:none}
 .accueil-ab .rep-tete{display:flex;justify-content:space-between;gap:16px;align-items:baseline;flex-wrap:wrap}
@@ -2713,8 +2739,10 @@ main.accueil-ab{--e1:4px;--e2:8px;--e3:16px;--e4:24px;--e5:48px;--e6:96px;--gout
 .accueil-ab .formes{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:var(--t-note);margin-bottom:6px}
 .accueil-ab .formes span{display:inline-flex;align-items:center;gap:6px}
 .accueil-ab .mesure{font-size:var(--t-note);margin:8px 0 0;line-height:1.5}
-.accueil-ab #carteA,.accueil-ab #carteE,.accueil-ab .carte.grande{max-width:560px}
-.accueil-ab #carteA svg,.accueil-ab #carteE svg{width:100%;height:auto;display:block}
+.accueil-ab #carteA,.accueil-ab #carteE,.accueil-ab #carteR,.accueil-ab .carte.grande{max-width:560px}
+.accueil-ab #carteA svg,.accueil-ab #carteE svg,.accueil-ab #carteR svg{width:100%;height:auto;display:block}
+/* carte des régions : les liens de la région choisie, sous la carte (maquette validée le 15 décembre 2026) */
+.accueil-ab .choix-liens a{margin-right:16px;white-space:nowrap}
 .accueil-ab #carteE svg path[data-code].vu{stroke-width:2.6!important}
 .accueil-ab [hidden]{display:none!important}
 .accueil-ab .reglages.pile label{flex-basis:100%}

@@ -431,6 +431,12 @@ Position parmi les {{ {'epci': 'intercommunalités', 'dep': 'départements', 're
       <button type="button" class="lien-outil" onclick="window.print()">PDF</button>
       {%- else %}
       <a class="lien-outil" href="{{ adresse_complet }}#imprimer" data-pdf="complet">PDF</a>
+      {#- les deux rapports d'une région ou d'un département, après « PDF » (maquette validée le 15 décembre 2026) ;
+          une intercommunalité n'a pas de rapport -#}
+      {%- if rapports_terr and rapports_terr[0] %}
+      <a class="lien-outil" href="{{ racine }}{{ rapports_terr[0] }}">Rapport santé mentale</a>{% endif %}
+      {%- if rapports_terr and rapports_terr[1] %}
+      <a class="lien-outil" href="{{ racine }}{{ rapports_terr[1] }}">Rapport santé</a>{% endif %}
       {%- endif %}
     </p>
   </div>

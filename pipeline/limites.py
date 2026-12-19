@@ -53,7 +53,7 @@ NOMS = {"age_drees": "Âge des professionnels", "taux_depassement": "Dépassemen
         "prof:psychologue": "Psychologues", "route": "Temps de trajet par la route",
         "sae": "Psychiatrie à l'hôpital (SAE)", "ald": "Affections de longue durée",
         "sae_etp_psychologues": "Psychologues à l'hôpital, déclarations écartées (SAE)",
-        "caf": "Allocations de la CAF", "evolution": "Évolution depuis 2016 (séries de la DREES)",
+        "caf": "Allocations de la CAF", "ase": "Aide sociale à l'enfance, mesures comptées", "evolution": "Évolution depuis 2016 (séries de la DREES)",
         "mayotte": "Mayotte", "prof:medecin_travail": "Médecins du travail",
         "prof:medecin_sante_publique": "Médecins de santé publique", "prof:orthophoniste": "Orthophonistes, tous les âges",
         "prof:psychomotricien": "Psychomotriciens, tous les âges",
@@ -78,7 +78,10 @@ NOMS = {"age_drees": "Âge des professionnels", "taux_depassement": "Dépassemen
 def specialites_salariees(national, professions) -> dict:
     """Précision « exercice surtout salarié » pour chaque spécialité médicale dont moins d'un tiers des médecins exercent
     en libéral (config.SEUIL_LIBERAL_SPECIALITE, validé le 11 octobre 2026), calculée sur l'effectif
-    national de l'exécution. Ajoutée à config.LIMITES, elle suit le chiffre partout où il est montré."""
+    national de l'exécution. Ajoutée à config.LIMITES, elle suit le chiffre partout où il est montré. Pour une
+    spécialité comptée sur la seule spécialité ordinale (config.SPECIALITE_ORDINALE_SEULE, gériatre et urgentiste), le
+    texte de la spécialité ordinale suit, puisque cette limite masque toute autre écrite plus tard (audit du 16 décembre
+    2026)."""
     if national is None or professions is None or not len(national):
         return {}
     t = national.pivot_table(index="prof", columns="mode", values="n", aggfunc="sum")
@@ -95,8 +98,15 @@ def specialites_salariees(national, professions) -> dict:
                 "texte": (f"Pour cette spécialité ({r['libelle'].lower()}), {round(part * 100)} % seulement des médecins "
                           "exercent en libéral. La plupart sont salariés, le plus souvent à l'hôpital, si bien que leur "
                           "densité par territoire montre surtout où se trouvent les établissements, pas l'accès des "
-                          "habitants, qui consultent souvent dans un territoire voisin."),
+                          "habitants, qui consultent souvent dans un territoire voisin.")
+                         + (" " + config.SPECIALITE_ORDINALE_SEULE[p] if p in config.SPECIALITE_ORDINALE_SEULE else ""),
                 "sources": [config.SRC_RPPS], "nom": f"{r['libelle']}, exercice surtout salarié"}
+    # spécialité ordinale seule sans exercice surtout salarié ni limite écrite : sa limite propre
+    libs = professions.drop_duplicates("id").set_index("id")["libelle"]
+    for p, texte in config.SPECIALITE_ORDINALE_SEULE.items():
+        if f"prof:{p}" not in sortie and f"prof:{p}" not in config.LIMITES and p in libs.index:
+            sortie[f"prof:{p}"] = {"risque": "champ limité", "texte": texte, "sources": [config.SRC_RPPS],
+                                   "nom": f"{libs[p]}, spécialité ordinale seule"}
     return sortie
 
 

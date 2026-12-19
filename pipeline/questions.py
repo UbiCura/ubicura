@@ -16,6 +16,8 @@ from __future__ import annotations
 
 import re
 
+from . import config
+
 # titres unifiés entre les pages de famille et Explorer (le plus précis des deux, notes.md, partie 1)
 NIVEAU_DE_VIE = "L’offre suit-elle le niveau de vie des habitants ?"
 DISTANCE = "À quelle distance sont les structures de soins ?"
@@ -49,8 +51,12 @@ FAMILLES = {
     "sm": [
         {"titre": "Combien de professionnels, et où exercent-ils ?", "intertitre": "Les professions de santé mentale",
          "figures": ["carte_dep_sm", "lorenz_sm"], "autre": None, "reglage": ("explorer", "qInegalites", "iFenConcentration")},
+        # renvoi vers la partie des sources et des modes d'exercice de la fiche (validée le 17 décembre 2026)
         {"titre": "Qui est compté dans les densités ?", "intertitre": "Du répertoire aux densités",
-         "figures": ["parcours_sm"], "autre": None, "reglage": None},
+         "figures": ["parcours_sm"], "reglage": None,
+         "autre": ("indicateur/prof-psychologue.html#t-temps",
+                   "Les effectifs selon chaque source, et leur évolution : fiche des psychologues")
+         if config.PARTIE_PROFESSIONS else None},
         {"titre": NIVEAU_DE_VIE, "intertitre": "Offre selon le niveau de vie des territoires",
          "figures": ["escalier_sm"], "autre": None, "reglage": ("explorer", "qInegalites", "iFenEscalier")},
         {"titre": DISTANCE_SM, "intertitre": "Distance aux structures de soins selon le niveau de vie et le type de territoire",

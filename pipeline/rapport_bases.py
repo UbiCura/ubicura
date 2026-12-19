@@ -59,6 +59,14 @@ def _une_evolution(v, d=1):
     return ("une hausse de " if v > 0 else "une baisse de ") + nombre(abs(v) * 100, d) + " %"
 
 
+def nom_serie(libelle: str) -> str:
+    """Nom d'une série de la DREES dans une phrase, avec son champ (« psychiatres, y compris psychiatres de l'enfant, »)
+    : couper à la virgule perdait le champ, alors que la tuile voisine des psychiatres l'exclut (audit du 16 décembre
+    2026, D5)."""
+    nom_, _, champ = str(libelle).partition(", ")
+    return nom_.lower() + (f", {champ}," if champ else "")
+
+
 def phrase_evolution(C, prof):
     """Une phrase d'« En bref » sur l'évolution de la densité d'une profession, sans nom de territoire."""
     ev = C.R.get("evolution_offre_resume")
@@ -67,7 +75,7 @@ def phrase_evolution(C, prof):
     fr = ev[(ev["niveau"] == "FR") & (ev["prof"] == prof)].iloc[0]
     nb, n = departements_en_baisse(ev[(ev["niveau"] == "dep") & (ev["prof"] == prof)])
     return (f"D'après les séries de la DREES, de {int(fr['annee_debut'])} à {int(fr['annee_fin'])}, la densité de "
-            f"{fr['libelle'].split(',')[0].lower()} {_a_evolue(fr['evolution_densite'])} en France, et elle a "
+            f"{nom_serie(fr['libelle'])} {_a_evolue(fr['evolution_densite'])} en France, et elle a "
             f"baissé de plus de 1 % dans {nb} départements sur {n}.")
 
 
@@ -98,7 +106,7 @@ def evolution(C, famille):
     # deux valeurs qui s'écrivent pareil après arrondi (« de 2,3 à 2,3 (+3,2 %) ») : la phrase dit l'évolution et la
     # densité commune, sans décimale de plus, une décimale à partir de 1 (relecture du 17 novembre 2026)
     d0, d1 = _dens(r["debut"]), _dens(r["fin"])
-    lib = r['libelle'].split(',')[0].lower()
+    lib = nom_serie(r['libelle'])
     tete = (f"D'après les séries de la DREES, de {r['periode']}, la densité de {lib} est passée de "
             f"{d0} à {d1} {r['unite']} en France ({_signe(r['evolution'])}). " if d0 != d1 else
             f"D'après les séries de la DREES, de {r['periode']}, la densité de {lib} {_a_evolue(r['evolution'])} en "
@@ -226,7 +234,11 @@ def allocations(C, famille):
         dep = t[(t["niveau"] == "dep") & (t["indicateur"] == d["id"])]
         if x.empty:
             continue
-        fr = dep["effectif"].sum() / dep["population"].sum() * (100 if d["unite"] == "%" else 1000)
+        # chiffre de l'ensemble des départements, calculé une fois par caf.charger, le même que les pages (audit du 16
+        # décembre 2026)
+        fr = ((d.get("ensemble") or {}).get("dep") or {}).get("valeur")
+        if fr is None:
+            continue
         lignes.append({"libelle": d["libelle"], "unite": d["unite"], "effectif": dep["effectif"].sum(), "france": fr,
                        "q1": x["valeur"].quantile(.1), "q9": x["valeur"].quantile(.9)})
     if not lignes:
@@ -272,7 +284,7 @@ def territoire_phrase_evolution(B, T, prof):
     if x.empty or fr.empty or pd.isna(x.iloc[0]["evolution_densite"]):
         return ""
     x, fr = x.iloc[0], fr.iloc[0]
-    return (f"D'après les séries de la DREES, la densité de {x['libelle'].split(',')[0].lower()} "
+    return (f"D'après les séries de la DREES, la densité de {nom_serie(x['libelle'])} "
             f"{_a_evolue(x['evolution_densite'])} de {int(x['annee_debut'])} à {int(x['annee_fin'])}, contre "
             f"{_une_evolution(fr['evolution_densite'])} en France.")
 

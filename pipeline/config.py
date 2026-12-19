@@ -111,7 +111,9 @@ INSEE_MESURES.update({
 })
 CONTEXTE_VULNERABILITE = [
     ("taux_emploi", "Taux d'emploi des 15-64 ans", "%", "occupes1564", "pop1564"),
-    ("salaire_moyen", "Salaire net mensuel moyen", "€", "salaire", None),
+    # salaire au lieu de travail, salariés du privé, depuis le millésime 2023 (INSEE, page 9035813, relue le 16 décembre
+    # 2026) : il décrit les emplois situés dans le territoire, pas ses habitants (audit du 16 décembre 2026, D1)
+    ("salaire_moyen", "Salaire net mensuel moyen des emplois privés du territoire", "€", "salaire", None),
     ("part_sans_diplome", "Part des personnes sans diplôme", "%", "sans_diplome", "non_scolarises"),
     ("part_emplois_precaires", "Part des emplois à durée limitée", "%", "emplois_precaires", "actifs_occupes"),
     ("part_logements_suroccupes", "Part des logements suroccupés", "%", "suroccupes", "logements_occupation"),
@@ -166,11 +168,16 @@ CONTEXTE = [
 AMELI_DATAGOUV = "effectif-de-patients-par-pathologie-sexe-classe-dage-et-territoire-departement-region"
 AMELI_API = "https://data.ameli.fr/api/explore/v2.1/catalog/datasets/effectifs"
 AMELI_LICENCE = "ODbL"
-# code top, identifiant, libellé d'affichage, explication. Libellé officiel conservé dans les fichiers.
+# code top, identifiant, libellé d'affichage, explication. Libellé officiel conservé dans les fichiers. La prévalence
+# rapporte les patients à la population de la cartographie (champ npop), bénéficiaires de tous régimes qui ont eu au
+# moins une prestation remboursée ou un séjour dans l'année, pas aux habitants (fiche du jeu « effectifs » relue le
+# 16 décembre 2026 ; audit du 16 décembre 2026, D4 : 70 % des habitants en Guyane, 86 % en Moselle).
 AMELI_INDICATEURS = [
     ("PSY_CAT_CAT", "pec_troubles_psy", "Personnes prises en charge pour troubles psychiques",
-     "Part des habitants pris en charge par l'Assurance Maladie pour un trouble psychique repéré (hospitalisation, "
-     "affection de longue durée ou traitement caractéristique), tous troubles confondus."),
+     "Part des personnes prises en charge par l'Assurance Maladie pour un trouble psychique repéré (hospitalisation, "
+     "affection de longue durée ou traitement caractéristique), tous troubles confondus, parmi celles qui ont eu au "
+     "moins un soin remboursé ou un séjour à l'hôpital dans l'année, tous régimes (population de la cartographie de "
+     "l'Assurance Maladie, plus petite que la population recensée, nettement en Guyane ou près des frontières)."),
     ("PSY_PSC_IND", "pec_psychotiques", "Personnes prises en charge pour troubles psychotiques",
      "Dont troubles psychotiques (schizophrénie et troubles apparentés)."),
     ("PSY_TNH_CAT", "pec_humeur", "Personnes prises en charge pour troubles névrotiques et de l'humeur",
@@ -184,8 +191,9 @@ AMELI_INDICATEURS = [
     ("PSY_AUT_IND", "pec_autres_psy", "Personnes prises en charge pour d'autres troubles psychiques",
      "Dont autres troubles psychiques repérés."),
     ("TPS_CAT_EXC", "psychotropes", "Personnes sous traitement psychotrope sans trouble psychique repéré",
-     "Part des habitants qui reçoivent régulièrement des médicaments psychotropes sans qu'un trouble psychique "
-     "soit repéré par ailleurs."),
+     "Part des personnes qui reçoivent régulièrement des médicaments psychotropes sans qu'un trouble psychique "
+     "soit repéré par ailleurs, parmi celles qui ont eu au moins un soin remboursé ou un séjour à l'hôpital dans "
+     "l'année, tous régimes (population de la cartographie de l'Assurance Maladie)."),
     ("TPS_ADR_EXC", "antidepresseurs", "Personnes sous antidépresseurs ou thymorégulateurs, sans trouble repéré",
      "Dont antidépresseurs ou thymorégulateurs."),
     ("TPS_ANX_EXC", "anxiolytiques", "Personnes sous anxiolytiques, sans trouble repéré", "Dont anxiolytiques."),
@@ -222,8 +230,8 @@ AMELI_ALD_API = "https://data.ameli.fr/api/explore/v2.1/catalog/datasets/patient
 # Montants des honoraires des libéraux par profession et territoire (département, région), ODbL, vérifié sur l'API le
 # 28 octobre 2026 (« Professionnels de santé libéraux : montants des honoraires par territoire », mis à jour le
 # 12 octobre 2026, années 2010 à 2025, mêmes libellés de profession que les secteurs conventionnels). Le taux de
-# dépassement des libéraux de secteur 2 est repris tel que publié, sauf quand les montants sont sous secret statistique
-# (« NS »), où le jeu écrit un taux de 0 que l'on garde comme valeur manquante.
+# dépassement des libéraux de secteur 2 est repris tel que publié, même quand les montants sont « NS » ; il n'est pas
+# publié sous AMELI_SECTEURS_EFFECTIF_MIN libéraux de secteur 2 (audit du 16 décembre 2026, D5).
 AMELI_HONORAIRES_API = "https://data.ameli.fr/api/explore/v2.1/catalog/datasets/honoraires"
 # spécialité dans le jeu (libellé exact), identifiant, libellé d'affichage, famille
 AMELI_SECTEURS_PROFESSIONS = [
@@ -293,18 +301,30 @@ SAE_INDICATEURS = [
      "les enfants."),
     ("sae_cmp", "TOT", ["NB_CMP_SEUL"], "Centres médico-psychologiques (CMP)", "pour 100 000 habitants", "tous",
      "Nombre de CMP déclarés par les établissements, adultes et enfants."),
-    ("sae_etp_psychiatres", "TOT", ["ETPSAL_PKT"], "Psychiatres salariés en psychiatrie hospitalière, en temps plein",
-     "ETP pour 100 000 habitants", "tous", "Équivalents temps plein annuels moyens des psychiatres salariés (hors "
-     "internes) qui concourent à l'activité de psychiatrie de l'établissement."),
-    ("sae_etp_psychologues", "TOT", ["ETP_PSY"], "Psychologues en psychiatrie hospitalière, en temps plein",
-     "ETP pour 100 000 habitants", "tous", "Équivalents temps plein annuels moyens des psychologues qui concourent "
-     "à l'activité de psychiatrie de l'établissement."),
+    # depuis la SAE 2022, les ETP sont des équivalents temps plein travaillés, en moyenne sur l'année, des seuls
+    # salariés ; les libéraux ne sont comptés qu'en personnes (guide du bordereau PSY 2024, relu le 16 décembre 2026 ;
+    # audit du 16 décembre 2026, R5)
+    ("sae_etp_psychiatres", "TOT", ["ETPSAL_PKT"],
+     "Psychiatres salariés en psychiatrie hospitalière, en équivalents temps plein",
+     "ETP pour 100 000 habitants", "tous", "Équivalents temps plein travaillés, en moyenne sur l'année, des "
+     "psychiatres salariés (hors internes) qui concourent à l'activité de psychiatrie de l'établissement. Les "
+     "psychiatres libéraux qui y exercent ne sont pas comptés."),
+    ("sae_etp_psychologues", "TOT", ["ETP_PSY"],
+     "Psychologues salariés en psychiatrie hospitalière, en équivalents temps plein",
+     "ETP pour 100 000 habitants", "tous", "Équivalents temps plein travaillés, en moyenne sur l'année, des "
+     "psychologues salariés qui concourent à l'activité de psychiatrie de l'établissement. Les psychologues "
+     "libéraux qui y exercent ne sont pas comptés."),
     ("sae_file_active", "TOT", ["FIL_TOT"], "Patients suivis en psychiatrie hospitalière (file active)",
      "pour 1 000 habitants", "tous", "Patients vus au moins une fois dans l'année par les services de psychiatrie, "
      "comptés une fois par établissement. Un patient suivi par deux établissements compte deux fois."),
     ("sae_infanto", "INF", ["CAP_HTP", "CAP_HDJ", "CAP_HDN"], "Lits et places en psychiatrie de l'enfant et de l'adolescent",
-     "pour 100 000 moins de 15 ans", "moins15", "Lits et places installés en psychiatrie infanto-juvénile, rapportés aux "
-     "moins de 15 ans (le recensement ne publie pas les moins de 18 ans)."),
+     # la psychiatrie de l'enfant et de l'adolescent suit les jeunes de 16 ans au plus (guide du bordereau PSY 2024) ;
+     # le dossier complet de l'INSEE donne les moins de 15 ans, puis les 15 à 24 ans (audit du 16 décembre 2026, R6)
+     "pour 100 000 moins de 15 ans", "moins15", "Lits d'hospitalisation à temps plein et places d'hôpital de jour ou "
+     "de nuit installés en psychiatrie de l'enfant et de l'adolescent, additionnés, rapportés aux moins de 15 ans. "
+     "Ces services suivent les jeunes jusqu'à 16 ans inclus, mais le dossier complet de l'INSEE utilisé ici donne "
+     "les moins de 15 ans, puis les 15 à 24 ans : le taux est donc un peu plus haut que s'il était rapporté aux "
+     "jeunes réellement suivis."),
 ]
 # Soins de psychiatrie hors de l'hospitalisation à temps plein (maquette validée le 12 décembre 2026,
 # prototypes/sae_2026-12-12/) : identifiant, variable, libellé de la ligne du tableau, libellé de l'indicateur, groupe
@@ -383,16 +403,28 @@ GROUPE_ENFANCE_HANDICAP = "Protection de l'enfance et handicap"
 # jeu, identifiant DREES, identifiant ici, libellé, unité, facteur (proportion en %), famille, explication
 DREES_ISD = [
     ("596_enfance-et-jeunesse-en-danger", "ase_tx_mesures_0_20", "ase_mesures", "Mesures d'aide sociale à l'enfance",
-     "% des jeunes de 0 à 20 ans", 100, SANTE_MENTALE,
-     "Enfants et jeunes de 0 à 20 ans qui font l'objet d'une mesure de l'aide sociale à l'enfance (placement ou "
-     "action éducative). Repère de situations de vulnérabilité, à rapprocher de l'offre en psychiatrie de l'enfant."),
+     "mesures pour 100 jeunes de 0 à 20 ans", 100, SANTE_MENTALE,
+     # la DREES compte des mesures, pas des enfants : 405 500 mesures pour 392 600 enfants et jeunes fin 2024 (Les
+     # Dossiers de la DREES n° 138, juin 2026, relu le 16 décembre 2026 ; audit du 16 décembre 2026, D6)
+     "Mesures de l'aide sociale à l'enfance (accueil hors du milieu de vie ou action éducative) en cours au "
+     "31 décembre, rapportées aux jeunes de 0 à 20 ans. Un même jeune peut faire l'objet de plusieurs mesures : le "
+     "taux compte des mesures, un peu plus nombreuses que les jeunes concernés. Repère de situations de "
+     "vulnérabilité, à rapprocher de l'offre en psychiatrie de l'enfant."),
     ("596_enfance-et-jeunesse-en-danger", "ase_tx_mesures_placement_0_20", "ase_placements",
-     "Enfants accueillis à l'aide sociale à l'enfance", "% des jeunes de 0 à 20 ans", 100, SANTE_MENTALE,
-     "Enfants et jeunes de 0 à 20 ans confiés à l'aide sociale à l'enfance et accueillis hors de leur famille."),
+     "Mesures d'accueil de l'aide sociale à l'enfance", "mesures pour 100 jeunes de 0 à 20 ans", 100, SANTE_MENTALE,
+     # libellé de la DREES (« taux de mesures de placement ») : accueil en dehors du milieu de vie habituel, placements
+     # décidés par le juge compris (documentation des ISD ; audit du 16 décembre 2026, D6)
+     "Mesures d'accueil d'enfants et de jeunes de 0 à 20 ans en dehors de leur milieu de vie habituel (en "
+     "établissement, en famille d'accueil ou chez un tiers), qu'ils soient confiés à l'aide sociale à l'enfance ou "
+     "placés directement par le juge, rapportées aux jeunes de 0 à 20 ans."),
     ("627_personnes-en-situation-de-handicap", "ph_tx_benef_pch_actp_1000hab_m60", "handicap_compensation",
-     "Bénéficiaires d'une prestation de compensation du handicap, moins de 60 ans", "pour 1 000 habitants", 1, SANTE,
-     "Personnes de moins de 60 ans qui reçoivent la prestation de compensation du handicap ou l'allocation "
-     "compensatrice pour tierce personne."),
+     # taux rapporté aux habitants de moins de 60 ans : en Creuse, 2024, la DREES publie 10,61 tous âges, 11,99 avant 60
+     # ans et 8,58 après, qui encadrent le taux global au lieu de s'y additionner (API des ISD, relue le 16 décembre
+     # 2026 ; audit du 16 décembre 2026, D2)
+     "Bénéficiaires d'une prestation de compensation du handicap, moins de 60 ans",
+     "pour 1 000 habitants de moins de 60 ans", 1, SANTE,
+     "Personnes de moins de 60 ans bénéficiaires de la prestation de compensation du handicap ou de l'allocation "
+     "compensatrice pour tierce personne, pour 1 000 habitants de moins de 60 ans."),
     ("627_personnes-en-situation-de-handicap", "ph_enfants_tx_equip_etab_1000_m20", "handicap_places_enfants",
      "Places en établissement pour enfants en situation de handicap", "pour 1 000 moins de 20 ans", 1, SANTE,
      "Places en établissement médico-social pour enfants et adolescents en situation de handicap (IME, ITEP...)."),
@@ -427,8 +459,8 @@ ODISSE = [
                     "automutilation, en hôpital général. Les hospitalisations en établissement psychiatrique ne sont "
                     "pas comptées."},
     # moins de 18 ans, taux brut (question des jeunes validée le 13 décembre 2026,
-    # prototypes/gestes_jeunes_2026-12-13/) ; un effectif masqué par Santé publique France (2,5 tient lieu de 1 à 4)
-    # ne donne jamais de taux (« masque »)
+    # prototypes/gestes_jeunes_2026-12-13/) ; pas de taux quand l'effectif peut être inférieur à 5 (« masque »,
+    # odisse.effectif_petit, la même règle que la question des jeunes, gestes_jeunes.petit)
     {"dataset": "gestes-auto-infliges-patients-hospitalises-departement", "niveau": "dep", "code": "num_departement",
      "where": 'classe_d_age="00-17 ans" and sexe="Hommes et Femmes"', "valeur": "taux_brut",
      "masque": "nombre_de_patients",
@@ -447,7 +479,8 @@ ODISSE = [
      "explication": "Part des passages aux urgences motivés par une tentative de suicide, une automutilation ou une "
                     "intoxication médicamenteuse volontaire, parmi les passages dont au moins un diagnostic est "
                     "renseigné. Ce n'est pas un taux rapporté à la population, il dépend aussi de l'usage des urgences "
-                    "et du codage des diagnostics dans le département."},
+                    "et du codage des diagnostics dans le département. Le territoire est le département des urgences "
+                    "fréquentées, pas celui du domicile des patients."},
     # Baromètre 2024 (jeux vérifiés par l'API d'Odissé le 12 novembre 2026, modifiés le 11 décembre 2025, Licence
     # Ouverte 2.0, 18 à 79 ans, France hexagonale et quatre DROM, hors Mayotte ; libellés validés le
     # 12 novembre 2026, docs/chantier_spf_sante_mentale.md). L'épisode dépressif passe à la série 2024, qui remplace
@@ -535,8 +568,11 @@ ODISSE = [
      "where": 'sexe="Hommes et Femmes"', "valeur": "tab_quo_v", "ic_bas": "tab_quo_icb", "ic_haut": "tab_quo_ich",
      "groupe": "Addictions", "id": "tabac_quotidien", "libelle": "Adultes qui fument chaque jour",
      "phrase": "de {min} à {max} % des adultes fument chaque jour ({annee})",
-     "unite": "% des adultes", "source": ODISSE_SOURCE + ", Baromètre de Santé publique France",
-     "explication": "Part des adultes de 18 à 75 ans qui déclarent fumer tous les jours. Mesure déclarée, disponible "
+     # taux standardisé sur la structure croisée sexe par âge de l'Enquête Emploi (fiche du jeu sur Odissé, relue le
+     # 16 décembre 2026 ; audit du 16 décembre 2026, D12)
+     "unite": "% des adultes, standardisé sur le sexe et l'âge", "source": ODISSE_SOURCE + ", Baromètre de Santé publique France",
+     "explication": "Part des adultes de 18 à 75 ans qui déclarent fumer tous les jours, taux standardisé sur le sexe "
+                    "et l'âge pour comparer des régions de structures différentes. Mesure déclarée, disponible "
                     "seulement par région."},
     {"dataset": "tabac-deces-attribuables-au-tabac_reg", "niveau": "reg", "code": "reg",
      "where": 'sexe="Hommes et Femmes"', "valeur": "taux_std", "ic_bas": "taux_std_inf", "ic_haut": "taux_std_sup",
@@ -619,9 +655,13 @@ CAF_INDICATEURS = [
     ("caf_aah", "indben_aah", "Bénéficiaires de l'AAH", "pour 1 000 habitants", 1000, "Protection de l'enfance et handicap",
      "Personnes qui perçoivent l'AAH, l'allocation versée par la CAF aux adultes en situation de handicap, en "
      "décembre, rapportées à la population. Repère de la place du handicap reconnu chez les adultes."),
-    ("caf_aeeh", "indben_aeeh", "Bénéficiaires de l'AEEH", "pour 1 000 habitants", 1000, "Protection de l'enfance et handicap",
-     "Bénéficiaires de l'AEEH, l'allocation versée par la CAF aux parents d'un enfant de moins de 20 ans en "
-     "situation de handicap, rapportés à la population."),
+    # indben_aeeh compte des personnes bénéficiaires, distinctes des foyers (indfoy_aeeh) et plus nombreuses qu'eux :
+    # les enfants pour lesquels l'allocation est versée (API de data.caf.fr relue le 16 décembre 2026 ; audit du
+    # 16 décembre 2026, D7)
+    ("caf_aeeh", "indben_aeeh", "Enfants bénéficiaires de l'AEEH", "pour 1 000 habitants", 1000,
+     "Protection de l'enfance et handicap",
+     "Enfants en situation de handicap pour lesquels la CAF verse l'AEEH (allocation d'éducation de l'enfant) à "
+     "leur famille, en décembre, rapportés à la population. Une famille peut la recevoir pour plusieurs enfants."),
     ("caf_rsa", "indnbp_rsa", "Population couverte par le RSA", "%", 100, "Vulnérabilité psychosociale",
      "Allocataires du revenu de solidarité active (RSA) versé par la CAF, avec leur conjoint et leurs enfants à "
      "charge, rapportés à la population."),
@@ -676,7 +716,7 @@ DREES_DEMOGRAPHIE_PAGE = ("https://data.drees.solidarites-sante.gouv.fr/explore/
 # (motif sur le titre de la pièce jointe sans accents, motif sur la spécialité DREES ou None, mode du programme,
 #  professions du programme, libellé, champ de la DREES). « medecins » désigne toutes les spécialités de médecins.
 _RPPS = "actifs au 1er janvier, inscrits à l'ordre, toutes activités en France"
-_ADELI = "inscrits au répertoire Adeli, actifs occupés au 1er janvier, âgés de moins de 62 ans"
+_ADELI = "inscrits au répertoire ADELI, actifs occupés au 1er janvier, âgés de moins de 62 ans"
 DREES_DEMOGRAPHIE = [
     (r"^medecins rpps", None, "all", ["medecins"], "Médecins, toutes spécialités", _RPPS),
     (r"^medecins rpps", r"medecine generale", "all", ["medecin_generaliste"], "Médecins généralistes", _RPPS),
@@ -723,6 +763,26 @@ DREES_DEMOGRAPHIE = [
      "personnes en poste principal d'infirmière salariée au 31 décembre (base Tous salariés de l'INSEE), "
      "hors Mayotte"),
 ]
+# Modes d'exercice des classeurs de la DREES (colonne « exercice »), libellé sans son numéro et sans accents : (clé,
+# libellé affiché, définition). Libellés de la maquette validée le 17 décembre 2026 ; les classeurs du
+# répertoire ADELI ont trois modes, ceux du RPPS quatre. Un mode absent de cette table écarte la série
+# (drees_demographie.modes), il n'est jamais nommé au hasard.
+MODES_DREES = {
+    "ensemble": ("ensemble", "Ensemble", "toutes les personnes de la série, quel que soit leur mode d'exercice"),
+    "liberaux ou mixtes": ("liberal_ou_mixte", "Libéraux ou mixtes",
+                           "au moins une activité libérale, avec ou sans activité salariée"),
+    "salaries hospitaliers": ("salarie_hopital", "Salariés de l'hôpital seulement",
+                              "toutes leurs activités sont salariées dans un établissement de santé"),
+    "autres salaries": ("autre_salarie", "Salariés hors de l'hôpital seulement",
+                        "toutes leurs activités sont salariées, ailleurs qu'à l'hôpital"),
+    "liberal": ("liberal", "Libéraux seulement", "toutes leurs activités sont libérales"),
+    "mixte": ("mixte", "Libéraux et salariés", "au moins une activité libérale et une salariée"),
+    "salarie hospitalier": ("salarie_hopital", "Salariés de l'hôpital seulement",
+                            "toutes leurs activités sont salariées à l'hôpital"),
+    "autre salarie": ("autre_salarie", "Autres salariés", "toutes leurs activités sont salariées, pas seulement à "
+                      "l'hôpital"),
+}
+ORDRE_MODES_DREES = ["ensemble", "liberal_ou_mixte", "liberal", "mixte", "salarie_hopital", "autre_salarie"]
 
 # ---------------------------------------------------------------- Contours (analyse spatiale, optionnelle)
 # IGN, ADMIN EXPRESS COG CARTO PE (petite échelle), Licence Ouverte 2.0, lu par le service WFS de la
@@ -900,6 +960,21 @@ FT_ROME = {
 # et infirmiers restent en « Santé » au sens strict. Ceux qui travaillent dans un établissement
 # psychiatrique sont repris dans le périmètre élargi (voir FINESS_SANTE_MENTALE).
 FAMILLES = [SANTE_MENTALE, SANTE]
+# partie « Selon la source, l'année et le mode d'exercice » des fiches de profession, et ses figures au format
+# d'une revue (FIGURES_REVUE) : réservée pour une édition suivante (17 décembre 2026) ; son code n'est pas encore
+# dans ce dépôt, et rien n'en paraît tant que PARTIE_PROFESSIONS est faux (test_partie_professions_retenue...)
+FIGURES_REVUE = ["psychologue"]
+PARTIE_PROFESSIONS = False
+# du répertoire aux personnes comptées : colonne de parcours_activites.csv, intitulé de l'étape, raison de l'écart
+# avec l'étape précédente ; mêmes intitulés et même ordre dans la figure du parcours et dans les rapports
+ETAPES_PARCOURS = [("inscrits", "Inscrits au RPPS, hors étudiants", ""),
+                   ("avec_activite", "Avec au moins une activité déclarée", "sans activité déclarée"),
+                   ("france", "Exerçant en métropole ou dans les DROM",
+                    "n'exercent que dans une collectivité d'outre-mer, hors du champ"),
+                   ("avec_lieu", "Avec au moins une activité dans une commune",
+                    "sans commune d'exercice (remplacements, exercice sans site fixe, commune non reconnue)"),
+                   ("dans_densites", "Comptés dans les densités des territoires",
+                    "sans soins aux patients ou en téléconsultation seulement")]
 PROFESSIONS = [
     (r"psychologue", "psychologue", "Psychologue", "Psychologie et psychothérapie", SANTE_MENTALE),
     (r"psychotherapeute", "psychotherapeute", "Psychothérapeute", "Psychologie et psychothérapie", SANTE_MENTALE),
@@ -1946,9 +2021,12 @@ LIMITES = {
         "risque": "répertoire récent",
         # texte refait à chaque exécution avec les écarts de concordance_effectifs.csv (concordance.limite_psychologues),
         # celui-ci ne sert que si la série de la DREES n'a pas pu être lue
-        "texte": ("Les psychologues sont inscrits au RPPS depuis la reprise du répertoire ADELI. Leur nombre diffère "
-                  "des séries ADELI de la DREES, qui ne portent pas sur le même champ, l'écart est détaillé dans la "
-                  "page méthode."),
+        # date de la bascule relue sur la page de l'Agence du numérique en santé le 17 décembre 2026 (« La bascule des
+        # professionnels ADELI dans le RPPS [...] a eu lieu le 3/06/2024 »)
+        "texte": ("Les psychologues inscrits au répertoire ADELI sont passés au RPPS le 3 juin 2024 (Agence du "
+                  "numérique en santé, « Bascule des professionnels ADELI dans le RPPS »). Leur nombre diffère des "
+                  "séries ADELI de la DREES, qui ne portent pas sur le même champ, l'écart est détaillé dans la page "
+                  "méthode."),
         "sources": [SRC_ANS_BASCULE, ("DREES, la démographie des professionnels de santé", DREES_DEMOGRAPHIE_PAGE)]},
     "route": {
         "risque": "champ limité",
@@ -1970,10 +2048,16 @@ LIMITES = {
                   "le garde avec une colonne de fiabilité. La distance au CMP le plus proche, tirée de FINESS et du ROR "
                   "réunis, est plus sûre."),
         "sources": [SRC_INSEE_ROUTE, SRC_FINESS, SRC_ROR]},
+    # quelques entités juridiques répondent à la SAE pour des établissements d'un autre département ; le site range
+    # leurs moyens au département de l'activité (DEP_DIFF du fichier d'identification, sae._dep_fi ; documentation des
+    # bases statistiques de la SAE 2025, page 8 ; audit du 16 décembre 2026, D1)
     "sae": {
         "risque": "rattachement",
         "texte": ("Les moyens de la psychiatrie hospitalière sont déclarés par les établissements et rattachés au "
-                  "département de l'établissement, pas à celui des patients."),
+                  "département où l'établissement exerce son activité, pas à celui des patients. Quand une entité "
+                  "répond pour un établissement situé dans un autre département, ses moyens sont comptés dans le "
+                  "département de l'activité. Les structures d'un établissement (CMP, hôpitaux de jour) situées dans un "
+                  "département voisin restent comptées avec lui."),
         "sources": [SRC_DREES_SAE]},
 }
 # périmètre élargi de la santé mentale, montré sans limite écrite jusqu'au 12 décembre 2026 (relecture de la série
@@ -2026,8 +2110,8 @@ LIMITES_COURT = {
                          "généraux et l'exercice libéral sont hors champ."),
     "prof:esm_infirmier": ("Établissements psychiatriques de FINESS seulement, hors services de psychiatrie des hôpitaux "
                            "généraux, et infirmiers salariés pas tous inscrits au RPPS."),
-    "prof:psychologue": ("Les psychologues sont inscrits au RPPS depuis la reprise d'ADELI, leur nombre diffère des "
-                         "séries de la DREES, sur un champ différent."),
+    "prof:psychologue": ("Les psychologues sont passés d'ADELI au RPPS le 3 juin 2024, leur nombre diffère des séries "
+                         "de la DREES, sur un champ différent."),
     "lieux": "Ni FINESS ni le ROR ne sont complets, certaines structures manquent aux deux bases ou y sont mal classées.",
     "confirmation": ("Une structure à confirmer ou non confirmée n'est pas douteuse pour autant, les listes qui servent "
                      "à confirmer sont incomplètes ou anciennes et beaucoup d'établissements ne publient pas la liste de "
@@ -2056,7 +2140,7 @@ LIMITES_COURT = {
                            "rapportée à toute la population."),
     "prof:psychomotricien": ("Les psychomotriciens soignent aussi des adultes et des personnes âgées, la densité est "
                              "rapportée à toute la population."),
-    "sae": ("Moyens déclarés par les établissements, rattachés au département de l'établissement, pas à celui des "
+    "sae": ("Moyens déclarés par les établissements, rattachés au département de leur activité, pas à celui des "
             "patients."),
 }
 # âge des professionnels (DREES) et dépassements réellement facturés (Assurance Maladie), 28 octobre 2026
@@ -2064,25 +2148,41 @@ LIMITES["age_drees"] = {
     "risque": "définition différente",
     "texte": ("La DREES compte chaque professionnel une fois, dans le département de son activité la plus récente, au "
               "1er janvier, ce qui diffère des comptages par lieu d'exercice du reste du site. Les séries des "
-              "professions longtemps inscrites au répertoire Adeli (psychologues, orthophonistes, psychomotriciens, "
+              "professions longtemps inscrites au répertoire ADELI (psychologues, orthophonistes, psychomotriciens, "
               "ergothérapeutes et autres) ne comptent que les actifs de moins de 62 ans, leur âge n'est donc pas "
-              "montré. L'extraction ouverte du RPPS ne donne pas l'âge."),
+              "montré. L'extraction ouverte du RPPS ne donne pas l'âge. Une part n'est pas publiée quand le "
+              f"département compte moins de {PART_LIBERAL_EFFECTIF_MIN} professionnels."),
     "sources": [("DREES, la démographie des professionnels de santé depuis 2012", DREES_DEMOGRAPHIE_PAGE)]}
 LIMITES["taux_depassement"] = {
     "risque": "champ partiel",
+    # règle appliquée : moins de AMELI_SECTEURS_EFFECTIF_MIN libéraux de secteur 2 (ameli_acces.charger), pas « aucun »
+    # (audit du 16 décembre 2026, D5)
     "texte": ("Le taux ne concerne que les libéraux de secteur 2 et les dépassements facturés à l'Assurance Maladie. "
-              "Il n'est pas publié quand les montants sont couverts par le secret statistique, ni quand le territoire "
-              "ne compte aucun libéral de secteur 2."),
+              f"Il n'est pas publié quand le territoire compte moins de {AMELI_SECTEURS_EFFECTIF_MIN} libéraux de "
+              "secteur 2. Les médecins généralistes de ce "
+              "jeu excluent les médecins à expertise particulière (MEP), que l'Assurance Maladie compte à part."),
     "sources": [("Assurance Maladie, professionnels de santé libéraux, montants des honoraires par territoire",
                  "https://data.ameli.fr/explore/dataset/honoraires/")]}
 LIMITES_COURT["age_drees"] = ("Âge d'après la DREES, au lieu de l'activité la plus récente, psychologues et autres professions "
-                              "d'Adeli absents.")
-LIMITES_COURT["taux_depassement"] = "Libéraux de secteur 2 seulement, taux non publié sous secret statistique."
+                              "d'ADELI absents.")
+LIMITES_COURT["taux_depassement"] = (f"Libéraux de secteur 2 seulement, taux non publié sous "
+                                     f"{AMELI_SECTEURS_EFFECTIF_MIN} libéraux de secteur 2.")
+# l'aide sociale à l'enfance compte des mesures, pas des enfants (Les Dossiers de la DREES n° 138, juin 2026 : 405 500
+# mesures pour 392 600 enfants et jeunes fin 2024 ; audit du 16 décembre 2026, D6)
+LIMITES["ase"] = {
+    "risque": "unité de compte",
+    "texte": ("Le taux compte des mesures en cours au 31 décembre, pas des enfants : un même jeune peut en avoir "
+              "plusieurs, si bien qu'il dépasse un peu la part des jeunes concernés. Les placements décidés directement "
+              "par le juge sont compris."),
+    "sources": [("DREES, indicateurs sociaux départementaux, enfance et jeunesse en danger",
+                 "https://data.drees.solidarites-sante.gouv.fr/explore/dataset/596_enfance-et-jeunesse-en-danger/")]}
+LIMITES_COURT["ase"] = "Compte des mesures, pas des enfants : un même jeune peut en avoir plusieurs."
 LIMITES["file_active"] = {
     "risque": "champ partiel",
     "texte": ("Moyenne des seuls libéraux, comptés au département de leur cabinet principal, quel que soit le domicile "
               "de leurs patients. Elle dit la charge d'un libéral, pas l'accès des habitants, et ne compte ni l'activité "
-              "salariée ni celle des cabinets secondaires. Non publiée sous 5 libéraux (secret statistique)."),
+              "salariée ni celle des cabinets secondaires. Non publiée sous 5 libéraux (secret statistique). Les "
+              "médecins généralistes de ce jeu excluent les médecins à expertise particulière (MEP)."),
     "sources": [("Assurance Maladie, professionnels de santé libéraux, patientèle par territoire",
                  "https://data.ameli.fr/explore/dataset/patientele/"),
                 ("Assurance Maladie, méthode des données sur les professionnels de santé libéraux",
@@ -2101,9 +2201,159 @@ for _k, _c in {"episode_depressif_declare": _BAROMETRE_COURT[:-1] + ", série 20
                "entretien_postnatal_precoce": "Recours aux soins et non besoin, publié depuis 2023, non calculé pour Mayotte."}.items():
     if _k in LIMITES:
         LIMITES_COURT[_k] = LIMITES[_k]["court"] = _c
-LIMITES_ALIAS = {"route:psychiatrie_ambulatoire": "route_psychiatrie_ambulatoire", "prof:" + PREFIXE_ELARGI: "perimetre_elargi",
+# ---- audit de justesse du 16 décembre 2026 : limites des indicateurs dont le texte décrivait mal ce qu'ils mesurent
+# Chaque texte s'appuie sur la documentation officielle relue le 16 décembre 2026, citée dans ses sources.
+SRC_INSEE_SALAIRES = ("INSEE, salaires et revenus d'activité, champ et définitions (Base Tous salariés)",
+                      "https://www.insee.fr/fr/statistiques/9035813?geo=DEP-93")
+SRC_INSEE_SUROCCUPATION = ("INSEE, vivre dans un logement suroccupé, définition de la suroccupation",
+                           "https://www.insee.fr/fr/statistiques/4962864")
+SRC_INSEE_DOSSIER = ("INSEE, dossier complet (recensement de la population)", INSEE_PAGE_DOSSIER)
+SRC_AMELI_SECTEURS = ("Assurance Maladie, effectifs des libéraux par secteur conventionnel",
+                      "https://data.ameli.fr/explore/dataset/demographie-secteurs-conventionnels/")
+SRC_AMELI_ALD_SANS_MT = ("Assurance Maladie, part des patients en affection longue durée sans médecin traitant",
+                         "https://data.ameli.fr/explore/dataset/patients-longueduree-annuelle/")
+SRC_SANTE_FR_ALD_MT = ("Ministère chargé de la santé, personnes en ALD sans médecin traitant dans mon territoire "
+                       "(santé.fr, 9 mai 2023)", "https://www.sante.fr/node/6904111")
+SRC_AMELI_MEDECIN_TRAITANT = ("ameli.fr, choisir et déclarer votre médecin traitant",
+                              "https://www.ameli.fr/assure/droits-demarches/principes/choisir-et-declarer-votre-medecin-traitant")
+SRC_PSYCHOTHERAPEUTE = ("Décret n° 2010-534 du 20 mai 2010 relatif à l'usage du titre de psychothérapeute (Légifrance)",
+                        "https://www.legifrance.gouv.fr/loda/id/JORFTEXT000022244482")
+# salaire au lieu de travail (D1 de la partie sociale) : remplace « Décrit les habitants du territoire » du catalogue
+LIMITES["salaire_moyen"] = {
+    "risque": "lieu de travail", "nom": "Salaire moyen, au lieu de travail",
+    "texte": ("Le salaire est celui des emplois situés dans le territoire, au lieu de travail, et non celui de ses "
+              "habitants : un territoire où se concentrent des emplois qualifiés a un salaire élevé même si ses habitants "
+              "travaillent ailleurs. Il ne porte que sur les salariés du secteur privé, hors agriculture et particuliers "
+              "employeurs, en équivalent temps plein. Jusqu'au millésime 2022, l'INSEE publiait un salaire horaire au "
+              "lieu de résidence : les deux séries ne se comparent pas."),
+    "court": "Salaire des emplois privés situés dans le territoire, au lieu de travail, pas le revenu de ses habitants.",
+    "sources": [SRC_INSEE_SALAIRES]}
+# personnes seules : population des ménages (FAM_G2), hors EHPAD et autres établissements (D3 de la partie sociale)
+_MENAGES = ("Ne compte que les personnes qui vivent dans un logement ordinaire (population des ménages du "
+            "recensement) : celles qui vivent en EHPAD, en foyer ou dans un autre établissement ne sont ni au numérateur "
+            "ni au dénominateur.")
+LIMITES["part_80p_seuls"] = {
+    "risque": "champ limité", "nom": "Personnes de 80 ans et plus vivant seules, population des ménages",
+    "texte": _MENAGES + (" Une part notable des 80 ans et plus vit en établissement, davantage dans les départements où "
+                         "l'hébergement des personnes âgées est fréquent : la part ne décrit pas toutes les personnes de "
+                         "80 ans et plus du territoire."),
+    "court": "Personnes de 80 ans et plus en logement ordinaire seulement, hors EHPAD et autres établissements.",
+    "sources": [SRC_INSEE_DOSSIER]}
+LIMITES["part_seuls"] = {
+    "risque": "champ limité", "nom": "Personnes de 15 ans et plus vivant seules, population des ménages",
+    "texte": _MENAGES,
+    "court": "Personnes de 15 ans et plus en logement ordinaire seulement, hors EHPAD et autres établissements.",
+    "sources": [SRC_INSEE_DOSSIER]}
+# suroccupation : un logement d'une pièce est toujours suroccupé par construction de la norme (D5 de la partie sociale)
+LIMITES["part_logements_suroccupes"] = {
+    "risque": "définition", "nom": "Logements suroccupés, logements d'une pièce",
+    "texte": ("Par construction de la norme de l'INSEE (une pièce de séjour pour le ménage, puis des pièces selon sa "
+              "composition), un logement d'une seule pièce est toujours compté comme suroccupé, même occupé par une "
+              "personne seule. Là où les studios sont nombreux, dans les grandes villes surtout, la part tient en partie "
+              "à ces logements, pas seulement au manque de place des familles."),
+    "court": "Un logement d'une pièce compte toujours comme suroccupé, même occupé par une personne seule.",
+    "sources": [SRC_INSEE_SUROCCUPATION]}
+# patients en ALD sans médecin traitant : la limite des tableaux ALD de data.gouv (« régime général ») lui était
+# rattachée par l'alias ald_ (D3 de la partie Assurance Maladie)
+LIMITES["ald_sans_medecin_traitant"] = {
+    "risque": "déclaration administrative", "nom": "Patients en ALD sans médecin traitant",
+    "texte": ("La part compte les patients en affection de longue durée qui n'ont déclaré aucun médecin traitant à "
+              "l'Assurance Maladie. Un patient peut voir régulièrement un médecin sans l'avoir déclaré comme médecin "
+              "traitant : la part mesure l'absence de déclaration, pas l'absence de suivi. Elle n'est pas publiée par "
+              "âge."),
+    "court": "Absence de médecin traitant déclaré, pas absence de suivi ; part non publiée par âge.",
+    "sources": [SRC_AMELI_ALD_SANS_MT, SRC_SANTE_FR_ALD_MT]}
+# part des libéraux en secteur 2 : décrit des médecins, pas des habitants (D7 et D10 de la partie Assurance Maladie)
+LIMITES["depassements"] = {
+    "risque": "champ partiel", "nom": "Libéraux en secteur 2 ou non conventionnés",
+    "texte": ("La part décrit les médecins libéraux installés dans le département au 31 décembre, selon leur secteur "
+              "conventionnel, pas les habitants, qui peuvent consulter ailleurs. Un médecin de secteur 2 peut pratiquer "
+              "des dépassements sans en facturer à chaque acte. La part n'est pas calculée sous "
+              f"{AMELI_SECTEURS_EFFECTIF_MIN} libéraux. Les médecins généralistes de ce jeu excluent les médecins à "
+              "expertise particulière (MEP), que l'Assurance Maladie compte à part."),
+    "court": (f"Décrit les libéraux installés dans le département, pas les habitants ; non calculée sous "
+              f"{AMELI_SECTEURS_EFFECTIF_MIN} libéraux."),
+    "sources": [SRC_AMELI_SECTEURS]}
+# patientèle « médecin traitant » des pédiatres : 7 patients en moyenne en France en 2016, 100 en 2017 (jeu
+# « patientele » en cache, D9 de la partie Assurance Maladie)
+LIMITES["patients_mt_pediatre"] = {
+    "risque": "série en construction", "nom": "Patientèle « médecin traitant » des pédiatres",
+    "texte": LIMITES["file_active"]["texte"] + (
+        " La déclaration d'un médecin traitant pour les enfants de moins de 16 ans date de 2016 : la patientèle "
+        "« médecin traitant » des pédiatres part de presque rien en 2016 (7 patients en moyenne en France, 100 en "
+        "2017). Dans la série téléchargeable, sa hausse depuis tient d'abord à la diffusion de cette déclaration."),
+    "court": "Libéraux seulement ; déclaration ouverte aux moins de 16 ans en 2016, série à lire à partir de 2017.",
+    "sources": LIMITES["file_active"]["sources"] + [SRC_AMELI_MEDECIN_TRAITANT]}
+# infirmières libérales (SNDS) : cabinet principal et activité facturée dans l'année, pas le lieu de l'activité la plus
+# récente au 1er janvier (feuille « Lisez-moi » du classeur de la DREES en cache ; D4c de la partie professionnels)
+LIMITES["age60_infirmier_liberal"] = {
+    "risque": "définition différente", "nom": "Âge des infirmières libérales (SNDS)",
+    "texte": ("La DREES compte chaque infirmière libérale une fois, dans le département de son cabinet principal, et la "
+              "tient pour active une année si elle a facturé dans l'année un soin remboursé par l'Assurance Maladie "
+              "(SNDS). Ce comptage diffère de celui du répertoire RPPS, qui sert au reste du site. Une part n'est pas "
+              f"publiée quand le département compte moins de {PART_LIBERAL_EFFECTIF_MIN} infirmières libérales."),
+    "court": "Infirmières libérales du SNDS, au cabinet principal, actives si elles ont facturé un soin dans l'année.",
+    "sources": [("DREES, la démographie des professionnels de santé depuis 2012", DREES_DEMOGRAPHIE_PAGE)]}
+# psychothérapeutes et ostéopathes : un titre souvent porté avec une autre profession (activités du RPPS en cache,
+# décembre 2026 : 86,6 % des psychothérapeutes, surtout psychologues, et 27,4 % des ostéopathes, surtout
+# masseurs-kinésithérapeutes ; D1 de la partie professionnels). Les parts écrites sont contrôlées par
+# test_audit1216_titres_et_formations_rpps.
+LIMITES["prof:psychotherapeute"] = {
+    "risque": "double inscription", "nom": "Psychothérapeutes, autre profession",
+    "texte": ("Le titre de psychothérapeute s'ajoute le plus souvent à une autre profession : près de neuf sur dix des "
+              "personnes comptées ici sont aussi inscrites au RPPS sous une autre profession, surtout comme "
+              "psychologues, parfois comme psychiatres ou autres médecins. Ce sont donc pour l'essentiel les mêmes "
+              "personnes que celles comptées à côté, et leurs densités ne s'additionnent pas. L'usage du titre suppose "
+              "l'inscription au registre national des psychothérapeutes, après une formation en psychopathologie "
+              "clinique."),
+    "court": ("Près de neuf psychothérapeutes sur dix sont aussi inscrits sous une autre profession, surtout "
+              "psychologues : les densités ne s'additionnent pas."),
+    "sources": [SRC_RPPS, SRC_PSYCHOTHERAPEUTE]}
+LIMITES["prof:" + PREFIXE_ELARGI + "psychotherapeute"] = {
+    "risque": "champ limité", "nom": "Psychothérapeutes des établissements psychiatriques (périmètre élargi)",
+    "texte": _ELARGI_TEXTE + (" La plupart des psychothérapeutes inscrits au RPPS le sont aussi sous une autre "
+                              "profession, surtout comme psychologues : leur nombre ne s'ajoute pas à celui des "
+                              "psychologues."),
+    "court": ("Établissements psychiatriques de FINESS seulement ; la plupart des psychothérapeutes sont aussi "
+              "psychologues, les nombres ne s'additionnent pas."),
+    "sources": [SRC_RPPS, SRC_FINESS, SRC_PSYCHOTHERAPEUTE]}
+LIMITES["prof:osteopathe"] = {
+    "risque": "double inscription", "nom": "Ostéopathes, autre profession",
+    "texte": ("Plus d'un ostéopathe sur quatre est aussi inscrit au RPPS sous une autre profession, le plus souvent comme "
+              "masseur-kinésithérapeute, parfois comme médecin ou infirmier. Ces personnes sont comptées aussi dans "
+              "leur autre profession, et les densités ne s'additionnent pas."),
+    "court": "Plus d'un ostéopathe sur quatre est aussi kinésithérapeute, médecin ou infirmier.",
+    "sources": [SRC_RPPS]}
+# spécialités comptées sur la seule spécialité ordinale (rpps.specialites_medecins), alors que beaucoup de médecins les
+# exercent avec une capacité, une compétence ou un DESC (fichier des savoir-faire du RPPS du 10 décembre 2026, médecins
+# inscrits : allergologie 572 en spécialité ordinale pour 1 859 par une autre voie seulement, gériatrie et gérontologie
+# 4 144 pour 4 698, médecine d'urgence 3 425 pour 2 005 ; D2 de la partie professionnels). Texte repris par la limite
+# de chaque spécialité. Le gériatre et l'urgentiste reçoivent à l'exécution la limite « exercice surtout salarié »
+# (limites.specialites_salariees), qui doit reprendre ce texte : une limite écrite ici pour eux la masquerait
+# (limites.completer n'ajoute pas une limite déjà écrite).
+_ORDINALE = ("Seuls les médecins inscrits avec la spécialité ordinale de {s} sont comptés. Ceux qui l'exercent avec une "
+             "capacité, une compétence ou un diplôme d'études spécialisées complémentaire (DESC) restent comptés dans "
+             "leur spécialité d'inscription, le plus souvent la médecine générale ; {ampleur}. La densité sous-estime "
+             "donc l'offre de {s}, comme pour la pédopsychiatrie.")
+SPECIALITE_ORDINALE_SEULE = {
+    "allergologue": _ORDINALE.format(s="l'allergologie",
+                                     ampleur="c'est le cas de la plupart des médecins formés à l'allergologie"),
+    "geriatre": _ORDINALE.format(s="la gériatrie", ampleur="c'est le cas d'environ la moitié des médecins formés à la "
+                                                           "gériatrie ou à la gérontologie"),
+    "urgentiste": _ORDINALE.format(s="la médecine d'urgence", ampleur="c'est le cas de plus d'un tiers des médecins "
+                                                                       "formés à la médecine d'urgence"),
+}
+LIMITES["prof:allergologue"] = {
+    "risque": "définition étroite", "nom": "Allergologues, spécialité ordinale seulement",
+    "texte": SPECIALITE_ORDINALE_SEULE["allergologue"],
+    "court": "Spécialité ordinale seulement : la plupart des médecins formés à l'allergologie ne sont pas comptés ici.",
+    "sources": [SRC_RPPS]}
+for _k, _L in list(LIMITES.items()):
+    if _L.get("court") and _k not in LIMITES_COURT:
+        LIMITES_COURT[_k] = _L["court"]
+LIMITES_ALIAS = {"ase_": "ase", "route:psychiatrie_ambulatoire": "route_psychiatrie_ambulatoire", "prof:" + PREFIXE_ELARGI: "perimetre_elargi",
                  "sae_": "sae", "ald_": "ald", "caf_": "caf", "evol:": "evolution", "lieu_": "lieux", "lieux:": "lieux",
-                 "age60_": "age_drees", "taux_depassement_": "taux_depassement",
+                 "age60_": "age_drees", "taux_depassement_": "taux_depassement", "depassements_": "depassements",
                  "file_active_": "file_active", "patients_mt_": "file_active"}
 
 # Les trois listes qui suivent diffèrent à dessein (grille des statistiques du 12 décembre 2026, partie 3.2) : la loi
