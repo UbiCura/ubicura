@@ -35,7 +35,7 @@
 <article class="question th-question" id="{{ q.id }}" aria-labelledby="{{ q.id }}-t">
   <h2 id="{{ q.id }}-t">{{ q.question }}</h2>
   <div>{{ q.html|safe }}</div>
-  <p class="liens-q"><a href="{{ q.section }}">La section du rapport</a></p>
+  {% if q.section %}<p class="liens-q"><a href="{{ q.section }}">La section du rapport</a></p>{% endif %}
 </article>
 {% endfor %}
 {% endblock %}

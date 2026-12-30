@@ -80,12 +80,15 @@
   function valeur(l) {
     // sans valeur et sans aucun professionnel, la note (« aucun inscrit ») tient lieu de valeur, jamais « aucun aucun inscrit »
     var seulNote = !l.val && l.eff === "aucun" && l.note;
-    var val = l.val || (l.eff === "aucun" ? (l.note || "aucun") : ""), t = "<b>" + (val ? e(val) : "non publié") + "</b>", s = [];
+    // une valeur non diffusée avec sa raison (« non diffusé : estimation trop large… », victimes par intercommunalité,
+    // 18 décembre 2026) : « non diffusé » en gras, la raison dessous
+    var nd = !l.val && /^non diffusé : /.test(l.note || "");
+    var val = l.val || (l.eff === "aucun" ? (l.note || "aucun") : ""), t = "<b>" + (val ? e(val) : nd ? "non diffusé" : "non publié") + "</b>", s = [];
     if (l.ic) s.push(e(l.ic));
     if (l.ech !== lv) s.push(HAUT.val + ' <span class="sc">' + e(R.nom) + "</span>");
     if (l.kind === "prof" && l.eff && l.eff !== "aucun") s.push("effectif " + e(l.eff));
     if (l.kind === "lieux" && l.eff && l.eff !== "aucun") s.push(e(l.eff) + (l.eff === "0" || l.eff === "1" ? " lieu" : " lieux"));
-    if (l.note) { if (!seulNote) s.push(e(l.note)); }
+    if (l.note) { if (!seulNote) s.push(e(nd ? l.note.replace(/^non diffusé : /, "") : l.note)); }
     else if (zero(l.val)) s.push(l.kind === "prof" ? "aucun inscrit" : l.kind === "lieux" ? "aucune structure recensée" : "valeur nulle");   // jamais un 0 seul
     return t + s.map(function (x) { return '<span class="tt-n">' + x + "</span>"; }).join("");
   }
@@ -97,6 +100,11 @@
   }
   function domId(d) { return "tt-" + sa(d).split(/[\s,]+/)[0]; }
 
+  // la ligne d'aide des violences sous le tableau d'un domaine qui montre des victimes ou des lieux d'aide (maquette du
+  // 18 décembre 2026, pipeline/aide.py et window.UC_AIDE)
+  var AV = (window.UC_AIDE || {}).victimes || {}, aideV = false;
+  function deV(id) { return (AV.prefixes || []).some(function (p) { return String(id || "").indexOf(p) === 0; }); }
+  function finDom() { var x = "</tbody></table></div>" + (aideV && AV.html ? AV.html : "") + "</details>"; aideV = false; return x; }
   function tableau() {
     var nb = {}, nbs = {}, h = [], dom = null, sous = null;
     lignes.forEach(function (l) { var d = l.x.domaine; nb[d] = (nb[d] || 0) + 1; nbs[d] = nbs[d] || {}; nbs[d][l.x.sous] = (nbs[d][l.x.sous] || 0) + 1; });
@@ -106,7 +114,7 @@
     lignes.forEach(function (l) {
       var d = l.x.domaine;
       if (d !== dom) {
-        if (dom !== null) h.push("</tbody></table></div></details>");
+        if (dom !== null) h.push(finDom());
         dom = d; sous = null;
         var ss = Object.keys(nbs[d]), f = "";
         if (ss.length >= 3) f = '<p class="tt-filtre" role="group" aria-label="Sous-thèmes de ' + e(d) + '"><button type="button" data-sous="" aria-pressed="true">Tous <span>' + nb[d] + "</span></button>" +
@@ -114,6 +122,7 @@
         h.push('<details class="tt-domd" id="' + domId(d) + '" data-titre="Tous les indicateurs, ' + e(d) + '"><summary><h3 class="tt-dom">' + e(d) + "<span>" + nb[d] + " indicateur" + (nb[d] > 1 ? "s" : "") + "</span></h3></summary>" + f +
                '<div class="encadre-outils seul-ecran tt-outils"><button type="button" class="citer-encadre" aria-expanded="false">Citer et exporter</button></div>' + tete);
       }
+      if (deV(l.x.id)) aideV = true;
       if (l.x.sous !== sous) { sous = l.x.sous; h.push('<tr class="tt-sous" data-sous="' + e(sous) + '"><th colspan="4" scope="colgroup">' + e(sous) + "</th></tr>"); }
       var sm = l.x.themes.indexOf("Santé mentale") >= 0 && !l.x.sensible && l.x.sous !== "Santé mentale" ? ' <span class="tt-eti">santé mentale</span>' : "";
       var lim = l.lim ? '<span class="tt-lim"><b aria-hidden="true">!</b>' + e(l.lim) + "</span>" : "";
@@ -122,7 +131,7 @@
       h.push("<tr" + (l.ech !== lv ? ' class="tt-reg"' : "") + ' id="' + idTt(l.x.id) + '" data-sous="' + e(l.x.sous) + '"><th scope="row">' + nomLien(l.x.nom, l.x.page) + sm + lim +
              '</th><td class="v">' + valeur(l) + '</td><td class="rep">' + rep + '</td><td class="pos">' + position(l) + "</td></tr>");
     });
-    if (dom !== null) h.push("</tbody></table></div></details>");
+    if (dom !== null) h.push(finDom());
     return { html: h.join(""), nb: nb };
   }
 
@@ -225,6 +234,8 @@
     // (une seule source, pipeline/aide.py et window.UC_AIDE ; audit du 3 décembre 2026)
     var AI = window.UC_AIDE || {};
     if (AI.html && res.slice(0, 6).some(function (x) { return (AI.ids || []).indexOf(x.i) >= 0; })) h = '<li class="p-aide">' + AI.html + "</li>" + h;
+    var AV = AI.victimes || {};
+    if (AV.html && res.slice(0, 6).some(function (x) { return (AV.prefixes || []).some(function (p) { return String(x.i || "").indexOf(p) === 0; }); })) h = '<li class="p-aide">' + AV.html + "</li>" + h;
     if (!res.length) h = '<li class="p-plus">Aucun indicateur de ce nom dans la fiche. La recherche du site, en haut de page, cherche aussi les lieux et les pages.</li>';
     r.innerHTML = h;
     et.textContent = res.length ? res.length + (res.length > 1 ? " indicateurs trouvés" : " indicateur trouvé") : "Aucun indicateur trouvé";

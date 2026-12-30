@@ -12,6 +12,7 @@ import json
 from pathlib import Path
 
 from . import domaines as D
+from . import themes
 from .regle_lien import ALPHA, NIVEAUX, SEUIL_RHO
 
 # nom court d'en-tête, le nom long reste au survol (audit de contrôle du 30 octobre 2026, point F14)
@@ -44,7 +45,9 @@ def donnees(sd: dict, dernier: Path, version: str, doi: str | None, fiches: dict
             if l["mode"] != "all" or l["niveau"] not in NIVEAUX or l["prof"] not in garde or l["variable"] not in ctx:
                 continue
             dom, _ = D.classer(ctx[l["variable"]])
-            if dom == "offre":
+            # un indicateur sensible (violences, aide aux victimes) n'est jamais rapproché d'office de l'offre ni de la
+            # santé mentale : il reste au croisement libre de Croiser (relecture du 19 décembre 2026)
+            if dom == "offre" or D.PAR_ID.get(dom, {}).get("sensible") or themes.sensible(l["variable"]):
                 continue
             variables.add(l["variable"])
             # [rho, bas, haut, q, rho partiel, bas, haut, q partiel, territoires]
@@ -54,7 +57,7 @@ def donnees(sd: dict, dernier: Path, version: str, doi: str | None, fiches: dict
                 _num(l["q_bh_partiel"]), int(float(l["n"])) if l["n"] else None]
     lignes = []
     for d in D.DOMAINES:
-        if d.get("centre"):
+        if d.get("centre") or d.get("sensible"):
             continue
         ids = [v for v in ctx if v in variables and D.classer(ctx[v])[0] == d["id"]]
         for v in ids:
@@ -66,7 +69,7 @@ def donnees(sd: dict, dernier: Path, version: str, doi: str | None, fiches: dict
                            "dom": "distances" if dist else d["id"], "sm": D.sante_mentale(c), "fiche": fiches.get(v, "")})
     lignes.sort(key=lambda l: l["dom"] == "distances")
     return {"version": version, "doi": doi, "seuil": SEUIL_RHO, "alpha": ALPHA,
-            "domaines": [{"id": d["id"], "nom": d["nom"]} for d in D.DOMAINES if not d.get("centre")]
+            "domaines": [{"id": d["id"], "nom": d["nom"]} for d in D.DOMAINES if not d.get("centre") and not d.get("sensible")]
                         + [{"id": "distances", "nom": "Distances aux structures de soins, l'offre comparée à l'offre"}],
             "colonnes": {k: [{"id": p, "lab": pluriel(profs[p]["libelle"]).capitalize(),
                               "court": COURTS.get(p) or pluriel(profs[p]["libelle"]).capitalize(), "fiche": fiches.get("prof:" + p, "")}

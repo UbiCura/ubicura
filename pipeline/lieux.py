@@ -657,7 +657,29 @@ def _lieux_ror(u: pd.DataFrame, classes: pd.DataFrame, fin: pd.DataFrame) -> pd.
 # rattachement est de cette catégorie. Les catégories 21 à 26 du ROR (hébergement pour personnes âgées) couvrent aussi
 # les accueils de jour (catégorie FINESS 207), les résidences autonomie (202), les USLD (362) et les EHPA (501, 502) :
 # 7 950 « EHPAD » pour 7 411 établissements ouverts de la catégorie 500 (audit du 16 décembre 2026)
-TYPES_PAR_CATEGORIE_FINESS = {"lieu_ehpad"}
+# La catégorie 22 du ROR (« accueil ou hébergement pour personnes âgées autonomes ») couvre de même des EHPAD, des EHPA
+# et des accueils de jour : 2 807 « résidences autonomie » pour 2 384 établissements ouverts de la catégorie 202
+# (contrôle des lieux du grand âge, 19 décembre 2026)
+TYPES_PAR_CATEGORIE_FINESS = {"lieu_ehpad", "lieu_residence_autonomie"}
+
+# Types du grand âge que leurs catégories FINESS décrivent entièrement, comparés à elles par un contrôle permanent
+# (les équipes spécialisées Alzheimer et les plateformes de répit, qui viennent du ROR, ne le sont pas)
+TYPES_GRAND_AGE_FINESS = ("lieu_ehpad", "lieu_residence_autonomie", "lieu_ssiad", "lieu_usld")
+
+
+def ecarts_categories_finess(lieux: pd.DataFrame, fin: pd.DataFrame) -> dict:
+    """Pour chaque type du grand âge, nombre de lieux, nombre d'établissements ouverts de ses catégories FINESS et
+    écart relatif (lieux / établissements - 1)."""
+    propres = _categories_propres()
+    f = fin.drop_duplicates("nofinesset")
+    ouverts = f[f["actif"].ne(False)] if "actif" in f else f
+    out = {}
+    for t in TYPES_GRAND_AGE_FINESS:
+        n_f = int(ouverts["categetab"].isin(propres.get(t, set())).sum())
+        n_l = int((lieux["type"] == t).sum())
+        if n_f:
+            out[t] = {"lieux": n_l, "finess": n_f, "ecart": n_l / n_f - 1}
+    return out
 
 
 def _categories_propres() -> dict:
@@ -3566,6 +3588,11 @@ def calculer(ror: dict | None, fin: pd.DataFrame | None, act: pd.DataFrame, ref,
             perdus.append(f"{labels[tid][1]} {len(attendus - trouves)}")
     JOURNAL.controle("Structures de soins, établissements de FINESS perdus à la réunion (attendu, aucun)",
                      "aucun" if not perdus else ", ".join(perdus))
+    for t, e in ecarts_categories_finess(lieux, fin).items():
+        JOURNAL.controle(f"Structures de soins, {labels[t][1].lower()}, comparées aux établissements ouverts de leur "
+                         "catégorie FINESS (écart attendu sous 10 %)",
+                         f"{nombre(e['lieux'])} lieux, {nombre(e['finess'])} établissements, écart "
+                         f"{e['ecart'] * 100:+.1f} %".replace(".", ","))
     # confrontation aux chiffres publiés (références du registre) et aux lits de la SAE
     refs = []
     for tid, n_pub, date_pub, quoi, (titre, url) in lieux_profil.references():

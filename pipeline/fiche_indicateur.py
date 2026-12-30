@@ -29,6 +29,7 @@ ORDRE = ("epci", "dep", "reg")
 HORS_REPERE_NOMMES = 6
 # limite de Mayotte sous un taux de Santé publique France (config.DEPARTEMENTS_EXCLUS_CROISEMENTS)
 MAYOTTE_TAUX_SPF = "Mayotte est écartée des croisements entre départements."
+MAYOTTE_CROISEMENTS = "Mayotte est écartée des croisements entre départements et entre intercommunalités."
 
 
 def phrase_repere_champ(T, ident: str, lv: str, hors_mayotte: str | None = None, public: bool = False) -> str:
@@ -40,8 +41,16 @@ def phrase_repere_champ(T, ident: str, lv: str, hors_mayotte: str | None = None,
     if public and hors_mayotte and not noms:
         noms = ["Mayotte"]
     if len(noms) > HORS_REPERE_NOMMES:
-        return (f"Tous les territoires du niveau sont comptés, sauf {nombre(len(noms), 'entier')} {AF.NIV_PLURIEL[lv]} sans valeur "
-                "publiée pour cet indicateur.")
+        # les communes sans intercommunalité (codes « C… ») ne sont pas des intercommunalités (relecture du
+        # 19 décembre 2026 : « sauf 1 028 intercommunalités » pour 1 024 et 4 communes)
+        S = T.serie(ident, lv)
+        nc = 0
+        if lv == "epci" and S is not None:
+            dedans = set(noms)
+            nc = sum(1 for u in T.niv[lv]["units"] if u["c"].startswith("C") and u["nm"] in dedans)
+        com = (f" et {nombre(nc, 'entier')} commune{'s' if nc > 1 else ''} sans intercommunalité" if nc else "")
+        return (f"Tous les territoires du niveau sont comptés, sauf {nombre(len(noms) - nc, 'entier')} "
+                f"{AF.NIV_PLURIEL[lv]}{com} sans valeur publiée pour cet indicateur.")
     return AF.phrase_hors_repere(noms, (hors_mayotte or "") if noms == ["Mayotte"] else
                                  "sans valeur publiée pour cet indicateur" if noms else "")
 
@@ -167,6 +176,34 @@ def repartition(vals: list, repere: float | None, nom_niv: str, unite: str, g: s
     return r
 
 
+def valeurs_reparties(S) -> list:
+    """Valeurs d'une série dont la page décrit la répartition : sans les territoires que la source laisse hors des
+    positions et de la médiane (Mayotte pour les violences enregistrées, communes sans intercommunalité), comme les
+    dossiers et les réglettes (relecture du 19 décembre 2026)."""
+    hors = getattr(S, "hors", None) or set()
+    return [v for v, c in zip(S.v, S.codes) if c not in hors]
+
+
+def champ_reparti(S, lv: str) -> dict:
+    """Territoires d'un niveau que montre la page : « montres » (avec une valeur), sur « total » (les communes sans
+    intercommunalité, codes « C… », ne sont pas des intercommunalités), et « hors_lib », ceux qui ont une valeur mais
+    que la répartition laisse de côté (vide s'il n'y en a pas). Comptés comme le contrôle du journal (relecture du
+    19 décembre 2026)."""
+    hors = getattr(S, "hors", None) or set()
+    montres = sum(v is not None for v, c in zip(S.v, S.codes) if not c.startswith("C"))
+    total = sum(not c.startswith("C") for c in S.codes)
+    h = [c for v, c in zip(S.v, S.codes) if c in hors and v is not None]
+    if not h:
+        lib = ""
+    elif all(c.startswith("C") for c in h):
+        lib = f"les {len(h)} communes sans intercommunalité" if len(h) > 1 else "la commune sans intercommunalité"
+    elif lv in ("dep", "reg"):
+        lib = "Mayotte"
+    else:
+        lib = f"les {len(h)} intercommunalités de Mayotte" if len(h) > 1 else "l’intercommunalité de Mayotte"
+    return {"montres": montres, "total": total, "hors_lib": lib, "hors_n": len(h)}
+
+
 def infobulles_zero(r: dict, g: str) -> dict:
     """Infobulle de chaque valeur du tableau « À chaque niveau » écrite « 0 », jamais un 0 seul (règle des chiffres ;
     13 novembre 2026). Une distance arrondie à 0 a la formule des distances (« dans la commune d'au moins la moitié des
@@ -252,8 +289,13 @@ def construire(env, commun: dict, A: dict, sd: dict, dernier: Path, site: Path, 
             S = T.serie(e["id"], lv)
             if S is None or S.med is None:
                 continue
-            par_niv.append({"lv": lv, "nom": NOMS[lv][1], "rep": S.ref, "de": de(NOMS[lv][1]), "rep_lib": S.ref_lib(),
-                            **repartition(S.v, S.ref, NOMS[lv][1], e.get("u") or "", S.genre)})
+            # repère et répartition sur une partie des territoires seulement (« intercommunalités montrées » des victimes
+            # enregistrées), dite comme dans le dossier, avec combien sur combien (relecture du 19 décembre 2026)
+            parmi = ((T.ctx.get(e["id"]) or (0, {}))[1].get("positions_parmi") or {}).get(lv)
+            par_niv.append({"lv": lv, "nom": NOMS[lv][1], "rep": S.ref, "de": de(NOMS[lv][1]),
+                            "rep_lib": T._parmi(e["id"], lv, S.ref_lib(), fin=False), "parmi": parmi,
+                            **{k: v for k, v in champ_reparti(S, lv).items()},
+                            **repartition(valeurs_reparties(S), S.ref, NOMS[lv][1], e.get("u") or "", S.genre)})
         if not par_niv:
             continue
         g = T.serie(e["id"], par_niv[0]["lv"]).genre
@@ -286,10 +328,16 @@ def construire(env, commun: dict, A: dict, sd: dict, dernier: Path, site: Path, 
             limites.append(AF.LIMITE_NATURE["prof"])
         # la limite de Mayotte (densités surestimées, croisements) n'a pas lieu d'être là où Mayotte n'a aucune valeur
         # (indicateurs de Santé publique France, audit du 13 novembre 2026)
-        if mayotte.get("texte") and not public and not (hors_mayotte and code_m):
+        # ni pour les victimes enregistrées et les lieux d'aide, qui ont leurs propres limites et leur phrase sur
+        # Mayotte (la limite générale parlait de densités, d'Assurance Maladie et de CAF ; relecture du 19 décembre 2026)
+        if (mayotte.get("texte") and not public and not (hors_mayotte and code_m)
+                and not e["id"].startswith(("vict_", "aide_victimes_"))):
             # les taux de Santé publique France ne reposent pas sur la population du recensement de 2017 des densités :
             # seule la phrase des croisements vaut pour eux (audit du 16 décembre 2026, D2)
             limites.append(MAYOTTE_TAUX_SPF if config.ODISSE_SOURCE in (e.get("src") or "") else mayotte["texte"])
+        elif e["id"].startswith(("vict_", "aide_victimes_")):
+            # leurs limites disent Mayotte ; la phrase des croisements reste (relecture du 19 décembre 2026)
+            limites.append(MAYOTTE_CROISEMENTS)
         c = ctx.get(e["id"], {})
         insec = insecable_nombres
         f = {"id": e["id"], "slug": slug(e["id"]), "lab": insec(e["lab"]), "u": insec(e.get("u")), "prof": prof,
@@ -297,7 +345,9 @@ def construire(env, commun: dict, A: dict, sd: dict, dernier: Path, site: Path, 
              "exp": e.get("exp") or "", "src": e.get("src") or "", "lic": e.get("lic") or "", "an": e.get("an") or "",
              "niveaux": [NOMS[lv][1] for lv in niveaux], "par_niv": par_niv, "fin": fin, "limites": limites,
              "agregation": c.get("agregation"), "fiche_source": c.get("fiche"), "grp": e.get("grp"), "g": g,
-             "nature_repere": nature, "hors_mayotte": hors_mayotte, "phrase_champ": phrase_champ, "temps": None}
+             "nature_repere": nature, "hors_mayotte": hors_mayotte, "phrase_champ": phrase_champ, "temps": None,
+             # Croiser ne nomme aucun territoire avec un indicateur sensible (décision du 10 décembre 2026)
+             "sens": bool(e.get("sens")), "epci": "epci" in niveaux}
         if prof:
             pid = e["prof"]
             f["n_fr"] = (sd["france"]["n"].get(pid) or [None] * 3)
@@ -396,7 +446,7 @@ def construire(env, commun: dict, A: dict, sd: dict, dernier: Path, site: Path, 
         from . import aide
         html = gabarit.render(dict(commun, racine="../", page="indicateur", titre=f["titre"],
                                    classe_main="indicateur", f=f, version=version, doi=doi, citation=cit,
-                                   aide_html=aide.html() if aide.de_la_famille(f.get("id")) else "",
+                                   aide_html=aide.html_pour(f.get("id")),
                                    # DOI cliquable dans la citation (règle 11), le lien posé ici et non dans le gabarit,
                                    # qui l'échapperait (contre-audit du 6 novembre 2026)
                                    citation_html=_html.escape(cit, quote=False).replace(

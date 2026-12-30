@@ -56,7 +56,7 @@
   {%- if not l.txt or l.code == 'aucun' %}
   <td class="v"><span class="statut">{{ l.statut or 'non publié' }}</span>{% if l.s and l.s.raison %}<span class="note">{{ l.s.raison }}</span>{% endif %}{% if g.unites and l.kind == 'prof' %}<span class="note">ensemble {{ 'pour 100 000 habitants' if l.fac == 100000 else 'pour 10 000 habitants' }}</span>{% endif %}</td>
   {%- else %}
-  <td class="v"><b>{{ l.txt }}{% if l.kind == 'dist' %} km{% endif %}</b>{% if g.unites and l.kind == 'prof' %}<span class="note">{{ 'pour 100 000 habitants' if l.fac == 100000 else 'pour 10 000 habitants' }}</span>{% endif %}{% if l.note %}<span class="note">{{ l.note }}</span>{% endif %}{% if l.ic %}<span class="note ic" data-ic="{{ l.ic[0] }} à {{ l.ic[1] }}">fourchette {{ l.ic[0] }}&nbsp;à&nbsp;{{ l.ic[1] }}</span>{% elif l.fp %}<span class="note ic" data-ic="{{ l.fp.bas }} à {{ l.fp.haut }}">{{ l.fp.texte }}</span>{% endif %}</td>
+  <td class="v"><b>{{ l.txt }}{% if l.kind == 'dist' %} km{% endif %}</b>{% if l.code == 'estime' and l.statut %}<span class="note statut">{{ l.statut }}</span>{% endif %}{% if g.unites and l.kind == 'prof' %}<span class="note">{{ 'pour 100 000 habitants' if l.fac == 100000 else 'pour 10 000 habitants' }}</span>{% endif %}{% if l.note %}<span class="note">{{ l.note }}</span>{% endif %}{% if l.ic %}<span class="note ic" data-ic="{{ l.ic[0] }} à {{ l.ic[1] }}">fourchette {{ l.ic[0] }}&nbsp;à&nbsp;{{ l.ic[1] }}</span>{% elif l.fp %}<span class="note ic" data-ic="{{ l.fp.bas }} à {{ l.fp.haut }}">{{ l.fp.texte }}</span>{% endif %}</td>
   {%- endif %}
   <td class="reg">{{ reglette(l.reg, 'petite') }}</td>
   {#- une position dit toujours son ensemble, en entier dans la cellule : au téléphone l'en-tête du tableau disparaît
@@ -297,6 +297,8 @@ Position parmi les {{ {'epci': 'intercommunalités', 'dep': 'départements', 're
     <summary class="{{ 'pli' if b.contexte else 'seul-tel' }}">{% if b.groupes %}{{ 'Le tableau' if b.contexte else 'Les tableaux' }} du domaine{% if b.contexte %}, {{ b.groupes[0].lignes|rejectattr('sous')|list|length + b.autres_n }} indicateurs{% endif %}{% else %}Les bases annoncées{% endif %}</summary>
     {% if b.contexte %}
     {% for g in b.groupes %}{{ groupe(g, b) }}{% endfor %}
+    {% if b.note_bande %}<p class="small muted">{{ b.note_bande }}</p>{% endif %}
+    {% if b.aide %}{{ b.aide|safe }}{% endif %}
     {% if b.cartes %}<div class="dom-haut dom-carte">{{ carte_bloc(b) }}<div>{{ venir_liste(b.venir) }}</div></div>{% else %}{{ venir_liste(b.venir) }}{% endif %}
     {% else %}
     {% for g in b.groupes %}{% if g.region %}{{ groupe_region(g, b) }}{% else %}{{ groupe(g, b) }}{% endif %}{% endfor %}

@@ -72,6 +72,20 @@ FICHIERS = [
     (r"^gestes_jeunes_distances\.csv$", lambda m: "Corrélations de rang entre départements du taux de moins de 18 ans "
                                                   "hospitalisés et des distances médianes aux lieux de soins pour enfants, "
                                                   "brutes et à densité de population égale, avec la règle de lien du site."),
+    # victimes enregistrées et lieux d'aide aux victimes (lot SSMSI, maquette validée le 18 décembre 2026)
+    (r"^victimes_enregistrees\.csv$", lambda m: "Victimes de violences physiques intrafamiliales, hors cadre familial et "
+     "sexuelles enregistrées par la police et la gendarmerie (SSMSI), par région et département depuis 2016, pour la "
+     "France en somme des départements, et part des violences intrafamiliales parmi les violences physiques ; par "
+     "intercommunalité pour la dernière année, estimées : aux communes que le SSMSI ne diffuse pas, la moyenne publiée "
+     "des communes non diffusées de leur département. La valeur d'une intercommunalité n'est donnée que si la part "
+     "estimée ne dépasse pas le seuil de la méthode ; aucune valeur communale n'est publiée. Faits enregistrés, pas violences "
+     "subies, comptés au lieu des faits."),
+    (r"^lieux_aide_victimes\.csv$", lambda m: "Lieux d'aide aux victimes recensés par l'annuaire de l'administration "
+     "(DILA) : bureaux d'aide aux victimes des tribunaux judiciaires, lieux de CIDFF et associations d'aide aux victimes, "
+     "placés dans leur commune, sans doublon. L'annuaire recense mal les associations et ignore les permanences."),
+    (r"^distances_aide_victimes\.csv$", lambda m: "Distance à vol d'oiseau des habitants au lieu d'aide aux victimes "
+     "recensé le plus proche, depuis le centre de population de leur commune jusqu'à la commune du lieu, par "
+     "intercommunalité, département, région et pour la France."),
     (r"^temps_route_territoires\.csv$", lambda m: "Temps de route en voiture des habitants vers la structure la plus "
                                                    "proche de chaque type, par intercommunalité, département, région et "
                                                    "pour la France, aux deux échelles. " + mention_ign() + "."),
@@ -351,7 +365,7 @@ THEMES_FICHIERS = [
      r"menages_sans_voiture)"),
     ("Profil des habitants", "population, revenus, santé, allocations",
      r"^(contexte_(com|dep|epci|reg)\.|allocataires|ald_|population_conc|sante_mentale_sante|classes_densite|"
-     r"gestes_jeunes)"),
+     r"gestes_jeunes|victimes_enregistrees|lieux_aide_victimes)"),
     ("Assurance Maladie, sous licence ODbL", "fichiers suffixés _odbl, partage à l’identique", r"_odbl"),
     ("Analyses des rapports, d’Explorer et de Croiser", "inégalités, écarts, typologie, croisements, modèles", r"."),
 ]
@@ -975,6 +989,32 @@ COLONNES_JEUNES = {
     "q_p": "Probabilité corrigée, à densité de population égale.",
     "v_p": "Lecture à densité de population égale.",
 }
+COLONNES_VICTIMES = {
+    "niveau": "Niveau géographique (fr France, reg région, dep département, epci intercommunalité).",
+    "code": "Code officiel du territoire (FR pour la France).",
+    "nom": "Nom du territoire.",
+    "annee": "Année d'enregistrement des faits.",
+    "indicateur": "Identifiant de l'indicateur du catalogue (victimes de violences physiques intrafamiliales, hors cadre "
+                  "familial, sexuelles, part des violences intrafamiliales).",
+    "victimes": "Victimes enregistrées dans l'année (estimées en partie pour une intercommunalité, au dixième) ; pour la "
+                "part, victimes de violences physiques intrafamiliales. Vide quand la valeur n'est pas montrée.",
+    "denominateur": "Habitants d'après la base du SSMSI (population municipale de l'INSEE, de 2023 pour 2023 à 2025, "
+                    "de 2017 pour Mayotte) ; pour la part, victimes de violences physiques, intrafamiliales et hors "
+                    "cadre familial.",
+    "valeur": "Victimes pour 1 000 habitants, ou part en %. Vide quand la valeur d'une intercommunalité n'est pas "
+              "montrée.",
+    "part_estimee": "Part des victimes de l'intercommunalité prêtée aux communes que le SSMSI ne diffuse pas (de 0 à 1).",
+    "type": "Type de lieu d'aide (bav bureau d'aide aux victimes, cidf lieu de CIDFF, aav association d'aide aux "
+            "victimes).",
+    "code_commune": "Code de la commune du lieu (arrondissement ramené à sa commune).",
+    "commune": "Nom de la commune du lieu.",
+    "dep": "Code du département de la commune.",
+    "date_annuaire": "Date de lecture de l'annuaire de l'administration.",
+    "distance_mediane_km": "Distance médiane à vol d'oiseau des habitants au lieu d'aide le plus proche, en km.",
+    "part_plus_20_km": "Part des habitants à plus de 20 km du lieu d'aide le plus proche (de 0 à 1).",
+    "part_plus_30_km": "Part des habitants à plus de 30 km du lieu d'aide le plus proche (de 0 à 1).",
+}
+
 COLONNES_VOITURE = {
     "type": "Identifiant du type de structure.",
     "structure": "Type de structure.",
@@ -1102,6 +1142,10 @@ def section(p: Path, ctx: dict | None = None) -> list[str]:
         local["secret"] = SECRET_PATIENTELE
     if p.name == "menages_sans_voiture_temps_route.csv":
         local.update(COLONNES_VOITURE)
+    if p.name in ("victimes_enregistrees.csv", "lieux_aide_victimes.csv", "distances_aide_victimes.csv"):
+        local.update(COLONNES_VICTIMES)
+        if p.name == "lieux_aide_victimes.csv":
+            local["nom"] = "Nom du lieu dans l'annuaire de l'administration (service ou association)."
     if p.name == "rpps_equipes_etablissements.csv":
         local.update(COLONNES_EQUIPES_ETAB)
     local.update(COLONNES_PROFESSIONS.get(p.name, {}))

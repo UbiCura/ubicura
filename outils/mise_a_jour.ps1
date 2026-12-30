@@ -139,6 +139,18 @@ try {
         else { Ecrire "Seulement $libreGo Go de mémoire libre, moins de 6 Go, la mise à jour passe son tour." }
         exit 0
     }
+    # une version attend sa publication (donnees\version_en_attente.json, écrit par la préparation Zenodo, retiré par
+    # publier.ps1) : la tâche passe son tour, pour ne rien écrire dans le site ni dans l'historique de cette version
+    # (18 décembre 2026, la tâche de 11 h avait mêlé les données du jour au site de la version corrigée). La relève
+    # hebdomadaire du RPPS continue par la relève du courrier ; au-delà de sept jours, le porteur du projet est prévenu.
+    $attente = Join-Path $racine "donnees\version_en_attente.json"
+    if (-not $Forcer -and (Test-Path $attente)) {
+        $va = (Get-Content $attente -Raw -Encoding UTF8 | ConvertFrom-Json).version
+        $jours = [math]::Floor(((Get-Date) - (Get-Item $attente).LastWriteTime).TotalDays)
+        Ecrire "La version $va attend sa publication depuis $jours jour(s), la mise à jour passe son tour."
+        if ($jours -ge 7) { Prevenir "La version $va attend sa publication depuis $jours jours. La mise à jour des données reste suspendue tant qu'elle n'est pas en ligne.`n`nVoir $log" }
+        exit 0
+    }
     # nouvelle version archivée sur Zenodo, constatée chaque jour (code 10), sans clé rangée rien n'est fait (code 20)
     if (-not $Simuler) {
         $sortieZ = & $python outils\zenodo.py constater --discret 2>&1 | ForEach-Object { "$_" }

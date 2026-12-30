@@ -66,7 +66,10 @@ def choroplethe(A: dict, lv: str, ind: str, titre: str, unite: str, largeur=660,
                     aucun_t.add(c)
     if len(v) < 10:
         return None
-    tri = sorted(v.values())
+    # bornes des classes sans les territoires hors des positions (Mayotte pour les victimes enregistrées, taux
+    # surestimés ; 18 décembre 2026), qui gardent leur teinte
+    hors = set((((T.ctx.get(ind) or (0, {}))[1].get("hors_positions") or {}).get(lv) or []) if T is not None else set())
+    tri = sorted(x for c, x in v.items() if c not in hors)
     bornes = [tri[int(len(tri) * k / 5)] for k in range(1, 5)]
     # arrondis de la règle unique (affichage.nombre selon le genre de l'indicateur), chaque infobulle nomme son
     # territoire et son unité, un 0 d'une profession s'écrit « aucun inscrit » (audit du 6 novembre 2026)
@@ -89,8 +92,14 @@ def choroplethe(A: dict, lv: str, ind: str, titre: str, unite: str, largeur=660,
             return f"{noms.get(c, c)}, aucun inscrit"
         if v[c] == 0 and ind.startswith("lieux"):
             return f"{noms.get(c, c)}, {AF.AUCUNE_STRUCTURE}"
+        if v[c] == 0 and AF.ZERO_IND.get(ind):
+            # un zéro calculé par le site dit ce qu'il compte (relecture du 19 décembre 2026, « Paris, 0 % » seul)
+            return f"{noms.get(c, c)}, {AF.nombre(0, g)}" + (f" {unite}" if unite else "") + f", {AF.ZERO_IND[ind]}"
+        # un territoire hors des positions le dit, le lecteur trouve sa raison dans les limites (Mayotte, taux des
+        # victimes enregistrées surestimés ; relecture du 19 décembre 2026)
         return (f"{noms.get(c, c)}, {AF.nombre(exacte.get(c, v[c]), g)}" + (f" {unite}" if unite else "")
-                + (f", {notes_t[c]}" if c in notes_t else ""))
+                + (f", {notes_t[c]}" if c in notes_t else "")
+                + (", hors des positions, voir les limites" if c in hors else ""))
 
     def classe(x):
         return sum(1 for b in bornes if x >= b)
@@ -100,12 +109,16 @@ def choroplethe(A: dict, lv: str, ind: str, titre: str, unite: str, largeur=660,
     # data-t, que la page d'indicateur lit au clic et que « Ton territoire partout » cerne (epingle.js)
     aucun = {c for c, x in v.items() if x == 0 and (prof or ind.startswith("lieux"))} | aucun_t
     s = [f'<svg viewBox="0 0 {A["W"]} {A["H"] + 46}" role="img" aria-label="{titre}, par {"département" if lv == "dep" else "intercommunalité"}, en cinq classes">', DEFS]
+    hachures = False   # « non publié » n'est nommé dans la légende que si un territoire l'est (18 décembre 2026)
     for c, chemin in A["geo"][lv].items():
         f = AUCUN if c in aucun else CLASSES[classe(v[c])] if c in v else VIDE
+        hachures = hachures or f == VIDE
         s.append(f'<path data-t="{lv}:{c}" d="{chemin}" fill="{f}" stroke="var(--panel, #FFFFFF)" stroke-width="{0.3 if lv == "epci" else 0.6}">'
                  f'<title>{html.escape(info(c))}</title></path>')
     y = A["H"] + 8
-    lim = [tri[0]] + bornes + [tri[-1]]
+    # bornes extrêmes de la légende sur toutes les valeurs teintées, un territoire hors des positions compris : sa
+    # valeur tient dans la classe qui le teinte (relecture du 19 décembre 2026)
+    lim = [min(tri[0], *v.values())] + bornes + [max(tri[-1], *v.values())]
     s.append('<g class="leg-svg">')
     for k in range(5):
         x = 46 + k * 94   # les cinq classes finissent avant « non publié » et « aucune structure »
@@ -115,19 +128,21 @@ def choroplethe(A: dict, lv: str, ind: str, titre: str, unite: str, largeur=660,
     # « non publié » et « aucune structure » à droite des classes ; le second mot, plus long, tenait hors du cadre
     # (contrôle de mise en page du 15 novembre 2026) : ils commencent assez à gauche pour finir dans la largeur
     xl = A["W"] - 130
-    s.append(f'<rect x="{xl}" y="{y}" width="16" height="12" fill="{VIDE}"/><text x="{xl + 20}" y="{y + 11}" '
-             f'font-size="12" fill="var(--muted, #5B6275)" font-family="Work Sans, sans-serif">non publié</text>')
+    if hachures:
+        s.append(f'<rect x="{xl}" y="{y}" width="16" height="12" fill="{VIDE}"/><text x="{xl + 20}" y="{y + 11}" '
+                 f'font-size="12" fill="var(--muted, #5B6275)" font-family="Work Sans, sans-serif">non publié</text>')
     mot_aucun = "aucun inscrit" if prof else AF.AUCUNE_STRUCTURE
     if aucun:
-        s.append(f'<rect x="{xl}" y="{y + 18}" width="16" height="12" fill="{AUCUN}"/><text x="{xl + 20}" '
-                 f'y="{y + 29}" font-size="12" fill="var(--muted, #5B6275)" font-family="Work Sans, sans-serif">{mot_aucun}</text>')
+        ya = y + 18 if hachures else y
+        s.append(f'<rect x="{xl}" y="{ya}" width="16" height="12" fill="{AUCUN}"/><text x="{xl + 20}" '
+                 f'y="{ya + 11}" font-size="12" fill="var(--muted, #5B6275)" font-family="Work Sans, sans-serif">{mot_aucun}</text>')
     s.append("</g></svg>")
     # au téléphone, la figure réduite rendait la légende illisible (6 px, relecture du 11 novembre 2026, 2.7) : la
     # même légende en texte, à la taille des notes, sous la carte ; la légende dessinée reste pour l'export
     s.append('<ul class="leg-classes" aria-hidden="true">' + "".join(
         f'<li><i style="background:{CLASSES[k]}"></i>{AF.nombre(lim[k], g) or "0"} à {AF.nombre(lim[k + 1], g)}</li>'
         for k in range(5)) + (f'<li><i style="background:{AUCUN}"></i>{mot_aucun}</li>' if aucun else "")
-        + '<li><i class="hachure"></i>non publié</li></ul>')
+        + ('<li><i class="hachure"></i>non publié</li>' if hachures else "") + '</ul>')
     return "".join(s)
 
 

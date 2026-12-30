@@ -72,7 +72,10 @@ NOMS = {"age_drees": "Âge des professionnels", "taux_depassement": "Dépassemen
         "alcool_depassement_reperes": "Dépassement des repères d'alcool (Baromètre 2024)",
         "tabac_quotidien": "Tabac quotidien (Baromètre 2021)",
         "deces_attribuables_tabac": "Décès attribuables au tabac",
-        "entretien_postnatal_precoce": "Entretien postnatal précoce"}
+        "entretien_postnatal_precoce": "Entretien postnatal précoce",
+        # lot SSMSI et DILA (relecture du 19 décembre 2026, la page Méthode montrait « victimes », « aide_victimes »)
+        "victimes": "Victimes de violences enregistrées (SSMSI)",
+        "aide_victimes": "Lieux d'aide aux victimes (annuaire de la DILA)"}
 
 
 def specialites_salariees(national, professions) -> dict:

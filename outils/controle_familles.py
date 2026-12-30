@@ -170,6 +170,9 @@ def structures(R: Path, I: dict, ref: dict):
                     manques.setdefault(ind[len("lieux_"):], set()).update(v.get("territoires") or {})
     if l is None:
         return
+    pub_dep = lire(R, "contexte_dep.csv")
+    pub_dep = pub_dep.set_index("code") if pub_dep is not None else None
+    dep_reg = ref["com"].drop_duplicates("departement").set_index("departement")["region"]
     for niv in ("epci", "dep", "reg"):
         pub = lire(R, f"contexte_{niv}.csv")
         if pub is None:
@@ -177,12 +180,23 @@ def structures(R: Path, I: dict, ref: dict):
         pub = pub.set_index("code")
         for col in [c for c in pub.columns if c.startswith("lieux_lieu_")]:
             tid, unite = col[len("lieux_"):], cat.get(col, {}).get("unite", "")
-            n = l[l["type"] == tid].drop_duplicates("id_structure").groupby(niv).size()
-            den = denominateur(unite, I, ref, niv)
+            # région refaite sans ses départements où la mesure n'est pas publiée faute d'inscrits (limite manque_sae),
+            # au numérateur comme au dénominateur, le même champ à tous les niveaux que le site annonce (audit du 16
+            # décembre 2026) ; un département exclu est un département de la limite dont la valeur publiée est vide
+            exclus = set()
+            if niv == "reg" and pub_dep is not None and col in pub_dep:
+                exclus = {d for d in manques.get(tid, set()) if not d.startswith("reg:") and len(d) <= 3
+                          and d in pub_dep.index and pd.isna(pub_dep.at[d, col])}
+            x = l[(l["type"] == tid) & ~l["dep"].isin(exclus)]
+            n = x.drop_duplicates("id_structure").groupby(niv).size()
+            niv_den = "dep" if niv == "reg" else niv
+            den = denominateur(unite, I, ref, niv_den)
             # pour les publics particuliers, la part de l'INSEE appliquée à la population du référentiel, comme le
             # libellé l'annonce (personnes de 80 ans et plus, enfants de moins de 15 ans)
-            if den is not ref["pop"][niv]:
-                den = ref["pop"][niv] * den / mesure(I, "pop", niv)
+            if den is not ref["pop"][niv_den]:
+                den = ref["pop"][niv_den] * den / mesure(I, "pop", niv_den)
+            if niv == "reg":
+                den = den[~den.index.isin(exclus)].groupby(dep_reg).sum(min_count=1)
             r = n.reindex(pub.index).fillna(0) / den.reindex(pub.index) * facteur(unite)
             comparer(f"structures, {col}, {niv} ({unite})", pub[col], r, .02, relatif=True,
                      vides_attendus=pd.Index(sorted(
@@ -233,7 +247,10 @@ def sae(R: Path, I: dict, ref: dict):
         if par == "moins15":
             den = den * mesure(I, "pop0014", "dep") / mesure(I, "pop", "dep")
         u = cat.get(iid, {}).get("unite", unite)
-        comparer(f"SAE, {iid}, départements ({u})", pub[iid], s / den.reindex(pub.index) * facteur(u), .01, relatif=True)
+        # un département sans aucune déclaration (somme nulle ou absente dans le bordereau brut) n'a pas de valeur, le
+        # site écrit « non déclaré à la SAE », jamais 0 (audit du 16 décembre 2026) : vide attendu
+        comparer(f"SAE, {iid}, départements ({u})", pub[iid], s / den.reindex(pub.index) * facteur(u), .01, relatif=True,
+                 vides_attendus=s.index[s <= 0])
 
 
 # ------------------------------------------------------------------ 5. CAF, tous les départements et intercommunalités

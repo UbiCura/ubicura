@@ -81,6 +81,9 @@ def liste(contexte: dict | None) -> list[dict]:
                  if d.get("registre") else {})
               # repère calculé par la source sur les vrais numérateurs et dénominateurs (audit du 16 décembre 2026)
               | ({"ensemble": d["ensemble"]} if d.get("ensemble") else {})
+              # territoires hors des positions (Mayotte) et valeur estimée d'un territoire avec sa phrase (victimes
+              # enregistrées par intercommunalité, décision du 18 décembre 2026)
+              | {k: d[k] for k in ("hors_positions", "notes", "positions_parmi") if d.get(k)}
               for d in (contexte or {}).get("indicateurs", [])]
     tout = base + vuln + autres
     # licence du registre (libellé affiché tiré du registre), règle d'agrégation, page de la source

@@ -50,10 +50,16 @@ DOMAINES = [
      "sous": ["Distance aux structures", "Temps de trajet et transports"],
      "phares": ["dist_lieu_maternite", "dist_lieu_ehpad", "dist_lieu_centre_sante", "dist_lieu_ime", "dist_lieu_sessad"],
      "croiser": ["Les 80 ans et plus et la distance à l'EHPAD", "x=part_80p&y=dist_lieu_ehpad&lv=epci"]},
+    # domaine sensible (lot SSMSI, maquette validée le 18 décembre 2026) : présenté du côté des personnes victimes, jamais
+    # rapproché d'office de l'offre de soins ni de la santé mentale ; carte et « En bref » au département seulement,
+    # Mayotte hors des quartiles
     {"id": "violences", "nom": "Violences et victimes", "court": "Violences et victimes",
-     "pourquoi": "Les violences subies, intrafamiliales et sexuelles d'abord, et l'aide aux victimes, à mettre en "
-                 "regard de l'offre de soins psychiques.",
-     "sous": ["Violences enregistrées", "Aide aux victimes"]},
+     "pourquoi": "Les personnes victimes de violences enregistrées par la police et la gendarmerie, intrafamiliales et "
+                 "sexuelles d’abord, et les lieux d’aide aux victimes.",
+     "sous": ["Violences enregistrées", "Aide aux victimes"],
+     "phares": ["vict_violences_intrafamiliales", "vict_violences_hors_famille", "vict_violences_sexuelles",
+                "vict_part_intrafamiliales"],
+     "niveau": "dep", "sensible": True},
     {"id": "environnement", "nom": "Environnement et cadre de vie", "court": "Environnement",
      "pourquoi": "Chaleur, espaces verts, urbanisation et sécurité routière décrivent le cadre dans lequel vivent les "
                  "habitants.",
@@ -86,6 +92,12 @@ def classer(ind: dict) -> tuple[str, str]:
         return "offre", "Âge et évolution des professionnels"
     if i.startswith("lieux_"):
         return "offre", "Structures de soins"
+    # victimes de violences enregistrées et lieux d'aide aux victimes (lot SSMSI, 18 décembre 2026), avant la règle des
+    # distances, qui les enverrait dans « Distances et mobilité »
+    if i.startswith("vict_"):
+        return "violences", "Violences enregistrées"
+    if i.startswith("aide_victimes_"):
+        return "violences", "Aide aux victimes"
     if i.startswith(("dist_", "distp_")):
         return "mobilite", "Distance aux structures"
     if i.startswith(("route_", "temps_")) or g.startswith("Temps de trajet"):

@@ -254,3 +254,9 @@ patients_mt_pediatre;Patients qui ont choisi un pédiatre libéral comme médeci
 trouble_anxieux_generalise;Adultes présentant un trouble anxieux généralisé, d'après leurs réponses;sante_mentale;
 satisfaction_vie;Satisfaction de la vie actuelle, score moyen;sante_mentale;
 entretien_postnatal_precoce;Femmes ayant eu un entretien postnatal précoce;sante_mentale;
+vict_violences_intrafamiliales;Victimes de violences physiques intrafamiliales enregistrées;victimologie;oui
+vict_violences_hors_famille;Victimes de violences physiques hors cadre familial enregistrées;victimologie;oui
+vict_violences_sexuelles;Victimes de violences sexuelles enregistrées;victimologie;oui
+vict_part_intrafamiliales;Part des victimes de violences intrafamiliales parmi les victimes de violences physiques enregistrées;victimologie;oui
+aide_victimes_plus_20_km;Part des habitants à plus de 20 km d’un lieu d’aide aux victimes recensé;victimologie;oui
+aide_victimes_plus_30_km;Part des habitants à plus de 30 km d’un lieu d’aide aux victimes recensé;victimologie;oui

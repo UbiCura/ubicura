@@ -316,6 +316,10 @@ def cmd_preparer(args) -> int:
     if all(version_du_depot(x["derniere"]) == etiquette for x in e.values()):
         print(f"La version {etiquette} est déjà publiée sur Zenodo pour les trois dépôts, rien à préparer.")
         return 0
+    # la version attend désormais sa publication : la tâche planifiée passe son tour et le site la construit, même si
+    # un calcul plus récent paraît (18 décembre 2026) ; outils/publier.ps1 retire la marque une fois le site en ligne
+    config.VERSION_EN_ATTENTE.write_text(json.dumps({"version": version, "depuis": dt.datetime.now().isoformat(
+        "T", "seconds")}, ensure_ascii=False), encoding="utf-8")
     etat = lire_etat()
     etat.update({"en_preparation": version, "brouillons": {}, "date_preparation": dt.datetime.now().isoformat("T", "seconds"),
                  "remplace": getattr(args, "remplace", None)})

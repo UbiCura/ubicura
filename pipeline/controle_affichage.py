@@ -113,9 +113,10 @@ def _js_cellule(A: dict, ident: str, lv: str, k: int) -> dict | None:
     st = A["aff"]["statuts"].get(code, "")
     if code == "a" and i.get("k") == "lieux":
         st = A["aff"]["aucune"]
+    st = (a.get("s") or {}).get(str(k), st)
     x = None if code == "r" else (a.get("x") or {}).get(str(k), A["val"][lv][ident][k])
-    if x is not None and AF.arrondi(x, g) == 0 and not st and zero.get(i.get("k")):
-        st = zero[i.get("k")]
+    if x is not None and AF.arrondi(x, g) == 0 and not st:
+        st = ((A.get("aff") or {}).get("zero_ind") or {}).get(ident) or zero.get(i.get("k")) or ""
     return {"v": AF.nombre(x, g), "ref": AF.nombre(a["r"], g), "statut": st}
 
 

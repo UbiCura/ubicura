@@ -51,14 +51,53 @@ def html() -> str:
     return f'<p class="aide-numeros" role="note">{corps}</p>'
 
 
+# la ligne des violences (maquette du lot SSMSI validée le 18 décembre 2026, prototypes/ssmsi_2026-12-18/), sous chaque
+# figure des victimes de violences enregistrées et des lieux d'aide aux victimes : 3919 (Violences Femmes Info), 119
+# (enfance en danger), 116 006 (aide aux victimes), 17 (police secours), 112, 114 par SMS ; numéros gratuits
+PREFIXES_VICTIMES = ("vict_", "aide_victimes_")
+PHRASES_VICTIMES = ("Victime ou témoin de violences. Le {3919} écoute les femmes victimes de violences et leur entourage, "
+                    "le {119} répond pour un enfant en danger, le {116006} oriente toute victime vers une association "
+                    "d’aide.",
+                    "En cas d’urgence, appelez le {17} ou le {112}, ou, si vous ne pouvez pas parler, écrivez au {114} "
+                    "par SMS. Numéros gratuits.")
+LIENS_VICTIMES = {"3919": ("tel:3919", "3919"), "119": ("tel:119", "119"), "116006": ("tel:116006", "116\u202f006"),
+                  "17": ("tel:17", "17"), "112": ("tel:112", "112"), "114": ("sms:114", "114")}
+
+
+def texte_victimes() -> str:
+    """La ligne des violences en texte simple."""
+    return " ".join(_remplir(p, {k: v[1] for k, v in LIENS_VICTIMES.items()}) for p in PHRASES_VICTIMES)
+
+
+def html_victimes() -> str:
+    """La ligne des violences, chaque numéro en lien d'appel ou de SMS ; sa propre classe, à côté de celle des
+    numéros d'aide, pour que les contrôles de la ligne du 3114 ne la comptent pas."""
+    liens = {k: f'<a href="{v[0]}">{v[1]}</a>' for k, v in LIENS_VICTIMES.items()}
+    corps = " ".join(_remplir(p, liens) for p in PHRASES_VICTIMES)
+    corps = corps.replace("Victime ou témoin de violences.", "<strong>Victime ou témoin de violences.</strong>", 1)
+    return f'<p class="aide-numeros aide-victimes" role="note">{corps}</p>'
+
+
+def de_la_famille_victimes(ident: str | None) -> bool:
+    """Un indicateur des victimes de violences ou des lieux d'aide aux victimes ?"""
+    return (ident or "").startswith(PREFIXES_VICTIMES)
+
+
+def html_pour(ident: str | None) -> str:
+    """La ligne d'aide qui suit un indicateur : celle du 3114, celle des violences, ou rien."""
+    return html() if de_la_famille(ident) else html_victimes() if de_la_famille_victimes(ident) else ""
+
+
 def de_la_famille(ident: str | None) -> bool:
     """Un identifiant d'indicateur (« suicides », « prof:… » n'en est jamais) est-il de la famille ?"""
     return (ident or "").split(":")[0] in FAMILLE
 
 
 def donnees_js() -> str:
-    """Les données que lisent les scripts : {"html": …, "ids": […]}, à poser dans la page (window.UC_AIDE)."""
-    return json.dumps({"html": html(), "ids": list(FAMILLE)}, ensure_ascii=False)
+    """Les données que lisent les scripts : {"html": …, "ids": […], "victimes": {"html": …, "prefixes": […]}}, à poser
+    dans la page (window.UC_AIDE)."""
+    return json.dumps({"html": html(), "ids": list(FAMILLE),
+                       "victimes": {"html": html_victimes(), "prefixes": list(PREFIXES_VICTIMES)}}, ensure_ascii=False)
 
 
 def _fin(h: str, i: int, balise: str) -> int:

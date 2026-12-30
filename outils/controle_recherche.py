@@ -131,9 +131,9 @@ RENDUS = [
     ("désert médical", ["Médecin généraliste", "Quelle accessibilité"], ["(?i)désert médical"]),
     ("santé mentale Rhône", ["Rhône : santé mentale", "territoire/dep/69.html#d-sm", "territoire/reg/84.html#d-sm"], []),
     ("nouveautés", ["Journal des mises à jour"], ["Rien ne porte ce nom"]),
-    # le domaine Violences et victimes est masqué tant qu'il n'a pas de base (2 décembre 2026) : la recherche mène à
-    # « À venir », où ses bases sont annoncées
-    ("violences", ["À venir"], ["domaine/violences.html", "Rien ne porte ce nom"]),
+    # le domaine Violences et victimes a ses bases depuis le lot SSMSI (18 décembre 2026) : la recherche mène à sa page
+    # (masqué avant, la recherche menait à « À venir », 2 décembre 2026)
+    ("violences", ["domaine/violences.html"], ["Rien ne porte ce nom"]),
     ("69", ["Rhône"], ["Rien ne porte ce nom"]),
     ("psychiatres 69", ["dans le Rhône"], ["Sur la fiche"]),
     # le nom exact avant un nom plus peuplé à deux lettres près ; un nom de lieu n'appelle pas une cible approchée

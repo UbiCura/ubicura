@@ -34,6 +34,16 @@ LIRE_CONFIRMATION = (
     "et une seule fois dans le total des structures.")
 
 
+
+def _violences(d: dict, lv: str, mois: str) -> dict:
+    """Ce que la bande Violences et victimes ajoute sous ses tableaux (maquette du 18 décembre 2026) : la note de
+    l'estimation sur la fiche d'une intercommunalité, et la ligne d'aide des violences."""
+    if d["id"] != "violences" or not d["rows"]:
+        return {}
+    from . import aide, victimes
+    note = victimes.NOTE_ESTIMATION.format(seuil=int(victimes.SEUIL_ESTIME * 100), mois=mois) if lv == "epci" else ""
+    return {"aide": aide.html_victimes(), "note_bande": note}
+
 def ancre(ident: str) -> str:
     return "l-" + ident.lower().replace(":", "-").replace("_", "-")
 
@@ -216,7 +226,8 @@ def bandes(ctx: dict) -> list[dict]:
                                          "de jugement."}] if d["rows"] else [],
                     "autres": [{"nom": "Autres indicateurs du domaine", "rows": d["autres"],
                                 "parmi": parmi_les(d["autres"], f["niveau"])}] if d["autres"] else [],
-                    "autres_n": sum(1 for r in d["autres"] if not r.get("sous")), "venir": ctx["venir"].get(d["id"]) or []})
+                    "autres_n": sum(1 for r in d["autres"] if not r.get("sous")), "venir": ctx["venir"].get(d["id"]) or [],
+                    **_violences(d, f["niveau"], ctx.get("mois_ssmsi") or "")})
     # « Comment lire » par défaut d'un tableau : au niveau où ses lignes sont situées (valeurs du département sur la
     # fiche d'une intercommunalité ; relecture du 28 novembre 2026), le gabarit ne gardant sa phrase que faute de mieux
     for b in out:

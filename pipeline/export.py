@@ -283,6 +283,13 @@ def ecrire(agg, ref, professions, insee, R, diplomes, jour=None):
     except Exception as e:  # noqa: BLE001
         R["gestes_jeunes"] = None
         JOURNAL.note("Hospitalisations des jeunes pour geste auto-infligé", "erreur", str(e)[:300])
+    # victimes de violences enregistrées et lieux d'aide aux victimes (maquette validée le 18 décembre 2026) : séries
+    # des départements et régions, intercommunalités estimées, lieux et distances ; jamais une valeur communale
+    from . import victimes
+    try:
+        victimes.ecrire((insee or {}).get("victimes"), ref, out)
+    except Exception as e:  # noqa: BLE001
+        JOURNAL.note("Victimes de violences enregistrées, fichiers", "erreur", str(e)[:300])
 
     # --- historique (effectifs départementaux datés)
     # la date de l'extraction du RPPS voyage avec le fichier : l'historique ne garde qu'un point par extraction, à
@@ -887,6 +894,8 @@ def _site(agg, ref, professions, insee, R, serie, jour):
     ctx_def = [{k: d[k] for k in ("id", "label", "unite", "explication", "source", "famille", "licence", "groupe", "niveaux",
                                   "licence_id", "niveaux_codes", "agregation", "type_valeur", "page_source")}
                | ({"non_publies": d["non_publies"]} if d.get("non_publies") else {})
+               # territoires hors des positions et valeurs estimées (victimes enregistrées, 18 décembre 2026)
+               | {k: d[k] for k in ("hors_positions", "notes", "positions_parmi") if d.get(k)}
                # définition courte d'une sous-ligne de fiche (population concernée, 10 novembre 2026)
                | {k: d[k] for k in ("explication_courte", "explication_courte_niveaux") if d.get(k)}
                # champs des descripteurs de la voie légère (domaine, sens...), absents des autres indicateurs

@@ -1114,6 +1114,16 @@ def test_structures_principales_sans_nom_de_professionnel():
     assert "rs_nomme" in a, "activités du RPPS sans la colonne rs_nomme, à reconstruire"
     taille = a.groupby("rs")["id"].nunique()
     nommees = set(a.loc[a["rs_nomme"].fillna(False).astype(bool), "rs"])
+    # la taille d'une structure et son nom repéré ne se jugent qu'avec l'extraction du RPPS de la version : le
+    # 18 décembre 2026, le cache portait celle du 18 et la version celle du 10, et un service de santé au travail
+    # passé sous 50 professionnels (39) était signalé comme nom de personne. Les autres contrôles restent faits.
+    from pipeline import export
+    from pipeline.util import date_version, lire_meta
+    brut = config.BRUT / "rpps_activite.txt"
+    meta = lire_meta(brut) if brut.exists() else None
+    meme_extraction = bool(meta) and (date_version(meta) or "")[:10] == export._date_rpps_du_calcul(eds[-1].name)
+    if not meme_extraction:
+        nommees = set()
     sigles = lambda n: re.sub(r"\b(?:[a-z] )+[a-z]\b", lambda m: m.group().replace(" ", ""), n)  # noqa: E731
     officine = r"\b(?:pharmacies?|pharma|pharm|phie|phcie|officines?)\b"
     fautes = []
@@ -1123,7 +1133,7 @@ def test_structures_principales_sans_nom_de_professionnel():
         reste = re.sub(officine, " ", n)
         # formes écrites ici, pas reprises de la règle : « S.E.L.A.R.L » et « SELURL » passaient le 17 novembre 2026
         societe = reste != n or re.search(r"\b(?:sarl|sas|sasu|sa|societe|sci|sca)\b", n)
-        petite = taille.get(r, 0) < config.RS_NOMMEE_TAILLE_MAX
+        petite = meme_extraction and taille.get(r, 0) < config.RS_NOMMEE_TAILLE_MAX
         if re.search(r"\b(?:sel|selarl|selas|selasu|selafa|selca|seleurl|selurl|selarlu|spfpl|scop|scp|scm|sisa|snc|"
                      r"eurl|ei|eirl|cabinets?)\b", n) or re.match(r"(?:monsieur|madame|mademoiselle|mme|mlle)\b", n) \
                 or ((re.search(config.NOM_PERSONNE, n) or re.search(r"\b(?:pr|mr|madame|monsieur)\b\.?\s", n)
@@ -4164,9 +4174,19 @@ def test_relecture_fiches_bplus_justesse():
     assert vus > 500
     c = dn.T.cellule("prof:psychiatre:all", "epci", "200090561")
     assert c["e_mots"].startswith("45") and "sous" in c["e_mots"], c["e_mots"]
-    # la phrase « marge » suit le rapport plein : Grand Calais, 1,27 fois l'ensemble, n'est pas « dans la marge »
-    f = FT.fiche(dn, "epci", "200090751", r.name)
-    psy = next(k for k in K.constats(dn, f, "epci", "200090751", "62") if k["id"] == "prof:psychiatre:all")
+    # la phrase « marge » suit le rapport plein : une intercommunalité à un peu plus de 1,25 fois l'ensemble n'est pas
+    # « dans la marge » (Grand Calais à 1,27 fois avec le RPPS de novembre ; choisie dans les données depuis le
+    # 19 décembre 2026, son rapport ayant changé avec le répertoire)
+    cand = []
+    for code in dn.pos["epci"]:
+        c = dn.T.cellule("prof:psychiatre:all", "epci", code)
+        if c and c.get("v") and c.get("ref") and 1.25 < c["v"] / c["ref"] < 1.30:
+            cand.append(code)
+    assert cand
+    code = cand[0]
+    f = FT.fiche(dn, "epci", code, r.name)
+    dep = dn.unite("epci", code).get("p")
+    psy = next(k for k in K.constats(dn, f, "epci", code, dep) if k["id"] == "prof:psychiatre:all")
     assert "reste dans la marge" not in psy["phrases"][-1], psy["phrases"][-1]
     # M3 et M4a, sur un échantillon fixe d'intercommunalités, dont Saint-Louis (bases incomplètes dans le Haut-Rhin)
     for code in sorted(dn.pos["epci"])[::25] + ["200066058", "200018083"]:
@@ -7984,6 +8004,197 @@ def test_matrice_des_liens():
     assert 0 < passent < len(tous)
 
 
+def test_fiche_indicateur_repartition_sans_les_territoires_hors_positions():
+    """La page d'un indicateur décrit la répartition des mêmes territoires que les dossiers et les réglettes : ceux que
+    la source laisse hors des positions (Mayotte pour les violences enregistrées, communes sans intercommunalité) n'y
+    comptent pas (relecture du 19 décembre 2026, médiane des violences sexuelles 2,0 sur la page, 1,9 au dossier)."""
+    import json
+    from pipeline import affichage as AF, fiche_indicateur as FI
+    r = _dernier_resultats()
+    if not (r / "site_data.json").exists():
+        raise Ignore("site_data.json absent")
+    T = AF.Affichage(json.loads((r / "site_data.json").read_text(encoding="utf-8")), r)
+    vus = 0
+    for ident in ("vict_violences_sexuelles", "vict_part_intrafamiliales", "aide_victimes_plus_20_km"):
+        for lv in ("epci", "dep", "reg"):
+            S = T.serie(ident, lv)
+            if S is None or S.med is None or not S.hors:
+                continue
+            rep = FI.repartition(FI.valeurs_reparties(S), S.ref, "territoires", "", S.genre)
+            assert abs(rep["med"] - S.med) < 1e-9, (ident, lv, rep["med"], S.med)
+            assert rep["n"] == sum(1 for v, c in zip(S.v, S.codes) if v is not None and c not in S.hors)
+            vus += 1
+    assert vus >= 4, vus
+
+
+def test_victimes_limites_fideles_a_la_documentation_du_ssmsi():
+    """Limites des victimes enregistrées fidèles à la documentation du SSMSI de juillet 2026 (relecture du 19 décembre
+    2026) : une commune est aussi diffusée quand aucun fait n'y est enregistré trois années de suite ; la refonte de 2025
+    ajoute les mineurs de moins de 15 ans ; une intercommunalité est montrée jusqu'à 25 % estimés compris (« <= » du
+    code). La phrase de Mayotte vaut pour son département, sa région et ses intercommunalités, et ne dit pas surestimée
+    la part des violences intrafamiliales, qui ne dépend pas de la population."""
+    from pipeline import config, victimes as VI
+    L = config.LIMITES["victimes"]
+    textes = [L["texte"], VI.REVISION, VI.NOTE_ESTIMATION]
+    assert "aucun fait" in L["texte"] and "moins de 15 ans" in L["texte"] and "moins de 15 ans" in VI.REVISION
+    assert not [t for t in textes if "reste sous" in t]
+    t = L["territoires"]
+    assert {"976", "reg:06", "200050532", "200059871", "200060457", "200060465", "200060473"} <= set(t)
+    for k, p in t.items():
+        assert "pour 1 000" in p.replace("\u202f", " ").replace("\u00a0", " "), (k, p)
+        assert not p.startswith("Taux surestimés"), (k, p)
+    # le chapeau de la page Victimologie ne dit pas les données publiées seulement par département et région : les
+    # violences sont estimées par intercommunalité, les distances aux lieux d'aide publiées par intercommunalité
+    from pipeline import themes
+    ch = next(x for x in themes.THEMES if x["id"] == "victimologie")["chapeau"]
+    assert "intercommunalité" in ch, ch
+
+
+def test_carte_territoire_hors_positions_dans_la_legende_et_signale():
+    """Mayotte, hors des positions des violences enregistrées, garde sa teinte sur la carte : sa valeur tient dans les
+    bornes de la légende et son infobulle dit qu'elle est hors des positions (relecture du 19 décembre 2026, « Mayotte,
+    8,4 pour 1 000 habitants » dans la classe « 3,4 à 7,2 »)."""
+    import json
+    import re
+    from pipeline import affichage as AF
+    from pipeline import controle_affichage as CA
+    from pipeline.cartes_presentation import choroplethe
+    site = Path(__file__).resolve().parent.parent / "site"
+    if not (site / "presentation" / "atelier_donnees.js").exists():
+        raise Ignore("site de la présentation non construit dans cette copie")
+    r = _dernier_resultats()
+    A = CA._atelier(site)
+    T = AF.Affichage(json.loads((r / "site_data.json").read_text(encoding="utf-8")), r)
+    fi = {e["id"]: e for e in A["ind"]}
+    for ind in ("vict_violences_hors_famille", "vict_part_intrafamiliales"):
+        e = fi[ind]
+        svg = choroplethe(A, "dep", ind, e["lab"], e.get("u") or "", T=T) or ""
+        titre = re.search(r'data-t="dep:976"[^>]*><title>([^<]*)</title>', svg).group(1)
+        assert "hors des positions" in titre, titre
+        bornes = [float(b.replace("\u202f", "").replace(",", ".")) for b in
+                  re.findall(r">([\d\u202f]+(?:,\d+)?) à ([\d\u202f]+(?:,\d+)?)</text>", svg)[-1]]
+        x = float(re.search(r"Mayotte, ([\d,]+)", titre).group(1).replace(",", "."))
+        bas = float(re.findall(r">([\d\u202f]+(?:,\d+)?) à ", svg)[0].replace("\u202f", "").replace(",", "."))
+        assert bas <= x <= bornes[1], (ind, x, bas, bornes)
+    # un 0 % des distances aux lieux d'aide dit ce qu'il compte dans l'infobulle (« Paris, 0 % » restait seul)
+    for ind, km in (("aide_victimes_plus_20_km", 20), ("aide_victimes_plus_30_km", 30)):
+        svg = choroplethe(A, "dep", ind, fi[ind]["lab"], fi[ind].get("u") or "", T=T) or ""
+        titre = re.search(r'data-t="dep:75"[^>]*><title>([^<]*)</title>', svg).group(1)
+        assert titre.endswith(f"aucun habitant à plus de {km} km d’un lieu d’aide"), titre
+
+
+def test_zero_des_distances_aux_lieux_d_aide_dit_ce_qu_il_signifie():
+    """Une part de 0 % des habitants à plus de 20 ou 30 km d'un lieu d'aide est calculée par le site : elle se dit
+    « aucun habitant à plus de 20 km d'un lieu d'aide », jamais « valeur nulle dans la source » (relecture du
+    19 décembre 2026, 542 intercommunalités), dans la cellule de la fiche comme dans les pages en JavaScript."""
+    import json
+    from pipeline import affichage as AF
+    r = _dernier_resultats()
+    if not (r / "site_data.json").exists():
+        raise Ignore("site_data.json absent")
+    T = AF.Affichage(json.loads((r / "site_data.json").read_text(encoding="utf-8")), r)
+    for ident, km in (("aide_victimes_plus_20_km", 20), ("aide_victimes_plus_30_km", 30)):
+        S = T.serie(ident, "epci")
+        code = next(c for v, c in zip(S.v, S.codes) if v == 0)
+        note = T.cellule(ident, "epci", code)["note"]
+        assert note == f"aucun habitant à plus de {km} km d’un lieu d’aide", note
+        assert AF.pour_js()["zero_ind"][ident] == note
+    js = (Path(__file__).resolve().parents[1] / "gabarits" / "presentation" / "chiffres.js").read_text(encoding="utf-8")
+    assert "A.aff.zero_ind" in js
+
+
+def test_champ_reparti_compte_les_territoires_montres_et_ceux_laisses_de_cote():
+    """La page d'un indicateur compte les intercommunalités montrées comme le contrôle du journal (Mayotte comprise,
+    sans les communes sans intercommunalité, qui ne sont pas des intercommunalités), et nomme ce que sa répartition
+    laisse de côté (relecture du 19 décembre 2026 : « 224 montrées » au lieu de 229, « sur 1 257 » au lieu de 1 253)."""
+    import pandas as pd
+    from pipeline import fiche_indicateur as FI
+    AF, T, sd, r = _affichage()
+    v = pd.read_csv(r / "victimes_enregistrees.csv", sep=";", decimal=",", dtype={"code": str}, encoding="utf-8-sig")
+    an = v["annee"].max()
+    for ind in ("vict_violences_sexuelles", "vict_violences_intrafamiliales"):
+        S = T.serie(ind, "epci")
+        c = FI.champ_reparti(S, "epci")
+        attendu = int(v[(v.niveau == "epci") & (v.indicateur == ind) & (v.annee == an)]["valeur"].notna().sum())
+        assert c["montres"] == attendu, (ind, c, attendu)
+        assert c["total"] == sum(not k.startswith("C") for k in S.codes) == 1253, c
+        assert c["hors_lib"] == "les 5 intercommunalités de Mayotte", c
+    c = FI.champ_reparti(T.serie("vict_violences_sexuelles", "dep"), "dep")
+    assert c["hors_lib"] == "Mayotte", c
+    c = FI.champ_reparti(T.serie("aide_victimes_plus_20_km", "epci"), "epci")
+    assert c["hors_lib"] == "les 4 communes sans intercommunalité" and c["montres"] == c["total"] == 1253, c
+    c = FI.champ_reparti(T.serie("prof:psychiatre:all", "epci"), "epci")
+    assert c["hors_lib"] == "", c
+
+
+def test_phrase_repere_ne_compte_pas_les_communes_comme_des_intercommunalites():
+    """La phrase du repère ne range pas les 4 communes sans intercommunalité parmi les intercommunalités sans valeur :
+    la page disait « 229 montrées sur 1 253 » puis « sauf 1 028 intercommunalités », 229 + 1 028 = 1 257 (relecture
+    du 19 décembre 2026)."""
+    from pipeline import fiche_indicateur as FI
+    AF, T, sd, r = _affichage()
+    S = T.serie("vict_violences_sexuelles", "epci")
+    c = FI.champ_reparti(S, "epci")
+    ph = FI.phrase_repere_champ(T, "vict_violences_sexuelles", "epci").replace("\u202f", " ").replace("\xa0", " ")
+    nc = sum(k.startswith("C") and v is None for k, v in zip(S.codes, S.v))
+    attendu = f"{c['total'] - c['montres']:,}".replace(",", " ") + " intercommunalités"
+    assert attendu in ph and (f"{nc} communes sans intercommunalité" in ph if nc else True), (ph, attendu, nc)
+
+
+def test_page_indicateur_sensible_dit_ses_intercommunalites_montrees():
+    """Page d'un indicateur des victimes enregistrées (relecture du 19 décembre 2026) : la phrase de tête dit que la
+    répartition porte sur les intercommunalités montrées, et combien sur combien, comme le dossier ; aucune page d'un
+    indicateur sensible n'annonce « les territoires nommés » dans Croiser, qui n'en nomme aucun avec lui ; aucune page
+    n'annonce une intercommunalité que l'indicateur n'a pas."""
+    import re
+    site = Path(__file__).resolve().parent.parent / "site" / "indicateur"
+    if not (site / "vict-violences-sexuelles.html").exists():
+        raise Ignore("site non construit")
+    t = (site / "vict-violences-sexuelles.html").read_text(encoding="utf-8")
+    tete = re.search(r'<p class="reponse">(.*?)</p>', t, re.S).group(1)
+    assert re.search(r"Parmi les [\d\u202f\u00a0 ]+ intercommunalités montrées sur 1[\u202f\u00a0 ]253, la moitié, "
+                     r"sans les 5 intercommunalités de Mayotte, se situe", tete), tete
+    assert "Par intercommunalité, parmi" not in tete, tete
+    # ce que la répartition laisse de côté est dit sous le tableau « À chaque niveau »
+    assert "Les 5 intercommunalités de Mayotte ont une valeur sur la carte des intercommunalités" in t, "sous le tableau"
+    assert "Mayotte a une valeur sur la carte des départements" in t, "sous le tableau"
+    assert "intercommunalités montrées" in tete.split("face à")[-1], tete
+    for f in ("vict-violences-sexuelles", "vict-part-intrafamiliales", "aide-victimes-plus-20-km"):
+        assert "territoires nommés" not in (site / f"{f}.html").read_text(encoding="utf-8"), f
+    # la part n'a pas de niveau intercommunal : la phrase vers Croiser ne l'annonce pas
+    assert not re.search(r"Par intercommunalité, <a [^>]*>dans Croiser",
+                         (site / "vict-part-intrafamiliales.html").read_text(encoding="utf-8"))
+    # la limite générale de Mayotte (densités, Assurance Maladie, CAF) n'est pas posée sur ces pages, seule sa phrase
+    # sur les croisements
+    for f in ("aide-victimes-plus-20-km", "vict-violences-sexuelles"):
+        p = (site / f"{f}.html").read_text(encoding="utf-8")
+        assert "celles de la CAF absentes" not in p and "Mayotte est écartée des croisements" in p, f
+    racine = site.parent
+    dom = re.sub(r"<[^>]+>", "", (racine / "domaine" / "violences.html").read_text(encoding="utf-8"))
+    dom = dom.replace("&nbsp;", " ").replace("\xa0", " ")
+    # une part porte « % » au repère comme à la moitié (l'unité d'un taux n'est écrite qu'une fois, après la moitié)
+    assert re.search(r"la moitié entre [\d,]+ et [\d,]+ %, ensemble des départements [\d,]+ %", dom), "« % » de l'En bref"
+    vic = (racine / "theme" / "victimologie.html").read_text(encoding="utf-8")
+    assert "ni Guadeloupe" not in vic and "ni la Guadeloupe, ni la Martinique, ni la Guyane" in vic
+
+
+def test_matrice_des_liens_sans_indicateur_sensible():
+    """La matrice des liens met l'offre de soins, santé mentale comprise, face aux autres domaines : un indicateur
+    sensible (violences et aide aux victimes) n'y est jamais une ligne, il n'est pas rapproché d'office de la santé
+    mentale (règles du projet, partie 6 ; relecture du 19 décembre 2026, psychiatres et violences intrafamiliales à un clic)."""
+    import json
+    from pipeline import liens, themes
+    r = _dernier_resultats()
+    if not (r / "site_data.json").exists() or not (r / "correlations_contexte.csv").exists():
+        raise Ignore("site_data.json ou correlations_contexte.csv absent")
+    sd = json.loads((r / "site_data.json").read_text(encoding="utf-8"))
+    L = liens.donnees(sd, r, r.name, None, {})
+    sens = [l["id"] for l in L["lignes"] if themes.sensible(l["id"])]
+    assert not sens, sens
+    assert "violences" not in {d["id"] for d in L["domaines"]}
+    assert not [k for niv in L["cases"].values() for k in niv if themes.sensible(k.split("|", 1)[1])]
+
+
 def test_repere_unique_fiche_comparateur_fichier():
     """Un seul repère par indicateur et par niveau (audit de contrôle du 30 octobre 2026, point B1) : pour les CMP pour
     adultes, les CSAPA et les psychiatres, la fiche d'un territoire, les données du comparateur et le fichier publié
@@ -9194,6 +9405,104 @@ def test_periode_naissances_insee():
     assert 6 * 700_000 < n < 6 * 780_000, n
 
 
+def test_dossier_complet_jamais_remplace_par_une_archive():
+    """Le 15 décembre 2026, la page du dossier complet de l'INSEE n'offrait plus que des archives datées
+    (« version au 31/12/2025 », recensement 2022) : la tâche planifiée du 18 décembre en a pris la plus récente à la
+    place du fichier en cache (format long, recensement 2023), et quatre indicateurs n'avaient plus de niveaux. Une
+    archive datée ne remplace jamais un fichier en cache ; elle ne sert que s'il n'y en a aucun. Liens relevés sur la
+    page le 18 décembre 2026."""
+    from pipeline.sources import insee
+    b = "https://www.insee.fr/fr/statistiques/fichier/5359146/"
+    page_18 = [b + "dossier_complet_31_12_2023.zip", b + "dossier_complet_31_12_2024.zip",
+               b + "dossier_complet_31_12_2025.zip", b + "guide_base_dossier_complet_comparateur.pdf"]
+    assert insee.fichiers_a_essayer(page_18, cache_present=True) == []
+    assert insee.fichiers_a_essayer(page_18, cache_present=False) == [
+        b + "dossier_complet_31_12_2025.zip", b + "dossier_complet_31_12_2024.zip", b + "dossier_complet_31_12_2023.zip"]
+    # page d'octobre 2026 : le parquet courant d'abord, les archives seulement sans cache
+    page_10 = [b + "dossier_complet.parquet", b + "dossier_complet_31_12_2024.zip"]
+    assert insee.fichiers_a_essayer(page_10, cache_present=True) == [b + "dossier_complet.parquet"]
+    assert insee.fichiers_a_essayer(page_10, cache_present=False) == [b + "dossier_complet.parquet",
+                                                                      b + "dossier_complet_31_12_2024.zip"]
+
+
+def test_rpps_reconnu_seul_pas_dans_un_identifiant_de_figure():
+    """Le contrôle des identifiants RPPS de comparer_versions ne prend pas l'empreinte d'une figure (« #h » et douze
+    caractères hexadécimaux, sur la page d'une intercommunalité, fausse alerte du 19 décembre 2026) pour un
+    identifiant, sans s'affaiblir : un identifiant collé à des lettres reste vu (relecture du 19 décembre 2026). Les
+    identifiants d'essai sont assemblés ici, pour que le code publié n'en porte aucun."""
+    sys.path.insert(0, str(config.RACINE / "outils"))
+    from comparer_versions import cherche_rpps
+    x = "10" + "003461933"
+    assert not cherche_rpps(f'<use href="histogrammes.svg?v=2026-12-19#h{x}d"/>')
+    assert not cherche_rpps(f'<path id="h{x}d" d="M0"/>')
+    for t in (f"RPPS {x} ", f"{x};Dupont", f">{x}<", f"({x})", x, f"RPPS{x}", f"rpps_{x}"):
+        assert cherche_rpps(t), t
+    assert not cherche_rpps("1" + x) and not cherche_rpps(x[:-1] + ",5")
+
+
+def test_verification_insee_ignore_les_archives_datees():
+    """19 décembre 2026 : la tâche planifiée a relancé tout le calcul parce que la page du dossier complet, parue le
+    15 décembre, n'offrait que des archives datées, que la mise à jour ne prend jamais à la place du cache. La
+    vérification juge donc à jour un cache que la page ne peut pas remplacer, et compare la date de parution dès
+    qu'un fichier courant (parquet ou zip non daté) y paraît. Liens relevés sur la page le 18 décembre 2026."""
+    from pipeline import verification as V
+    b = "/fr/statistiques/fichier/5359146/"
+    archives = "".join(f'<a href="{b}dossier_complet_31_12_{a}.zip">x</a>' for a in (2023, 2024, 2025))
+    meta = V.lire_meta(config.BRUT / "insee_dossier_complet.parquet")
+    if not meta:
+        raise Ignore("dossier complet de l'INSEE absent du cache")
+    garde = V.get_texte
+    try:
+        V.get_texte = lambda url: "Paru le : 15/12/2026 " + archives
+        (dest, distante, attendu), = list(V._insee())
+        assert V.comparer(dest, distante, attendu)[0] == V.A_JOUR, (distante, meta.get("maj_source"))
+        V.get_texte = lambda url: "Paru le : 15/12/2026 " + archives + f'<a href="{b}dossier_complet.parquet">p</a>'
+        (dest, distante, attendu), = list(V._insee())
+        assert distante == "2026-12-15" and V.comparer(dest, distante, attendu)[0] == V.NOUVELLE
+    finally:
+        V.get_texte = garde
+
+
+def test_site_d_une_version_lit_l_historique_jusqu_a_sa_date():
+    """18 décembre 2026 : la version corrigée du 14 décembre, reconstruite après la tâche planifiée du jour, montrait
+    au Journal les données récupérées le 18 et datait la dernière photographie du RPPS au 18. Le site d'une version ne
+    lit le journal des mises à jour et les photographies que jusqu'à sa date."""
+    from pipeline import mises_a_jour, site
+    tout = mises_a_jour.lire()
+    if not tout or tout[-1]["date"] <= "2026-12-14":
+        raise Ignore("journal des mises à jour sans entrée après le 14 décembre 2026")
+    jusqu = mises_a_jour.lire("2026-12-14")
+    assert jusqu and jusqu[-1]["date"] == "2026-12-14" and all(e["date"] <= "2026-12-14" for e in jusqu)
+    assert len(jusqu) < len(tout)
+    s = site._suivi_methode("2026-12-14")
+    assert s["derniere"] == "10 décembre 2026", s
+    assert site._suivi_methode(None)["n"] >= s["n"]
+
+
+def test_version_en_attente_tient_le_site_et_la_tache_planifiee():
+    """Une version qui attend sa publication (donnees/version_en_attente.json, écrit par la préparation Zenodo, retiré
+    par publier.ps1 une fois le site en ligne) reste celle que le site construit, même si un calcul plus récent existe,
+    et la tâche planifiée passe son tour tant qu'elle attend (18 décembre 2026)."""
+    from pathlib import Path
+    from pipeline import config, site
+    d = [Path("2026-12-11"), Path("2026-12-14"), Path("2026-12-18")]
+    assert site.versions_jusqu_a_l_attente(d, None) == d
+    assert site.versions_jusqu_a_l_attente(d, "2026-12-14") == d[:2]
+    assert site.versions_jusqu_a_l_attente(d, "2026-12-20") == d, "une attente sans calcul ne retire rien"
+    assert config.VERSION_EN_ATTENTE.name == "version_en_attente.json"
+    racine = config.RACINE
+    maj = (racine / "outils" / "mise_a_jour.ps1").read_text(encoding="utf-8-sig")
+    assert "version_en_attente.json" in maj and "passe son tour" in maj
+    pub = (racine / "outils" / "publier.ps1").read_text(encoding="utf-8-sig")
+    assert "version_en_attente.json" in pub
+    import inspect
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("zen", racine / "outils" / "zenodo.py")
+    z = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(z)
+    assert "VERSION_EN_ATTENTE" in inspect.getsource(z.cmd_preparer)
+
+
 def test_reponse_domaine_texte_courant():
     """Pages de domaine : la phrase de réponse sous le sous-titre est en texte courant (Work Sans, justifiée), séparée
     du sous-titre par un filet fin (10 novembre 2026, sur captures, proposition A1) : deux paragraphes en
@@ -9547,6 +9856,7 @@ from test_veille import *  # noqa: E402,F401,F403
 from test_audit_2026_12_16_sae_structures import *  # noqa: E402,F401,F403
 from test_audit_2026_12_16_reperes_seuils import *  # noqa: E402,F401,F403
 from test_audit_2026_12_16_textes_limites import *  # noqa: E402,F401,F403
+from test_audit_2026_12_19_grand_age import *  # noqa: E402,F401,F403
 
 
 def test_reseaux_republier():
@@ -9736,14 +10046,18 @@ def test_quartiles_reglette_et_page_indicateur():
     AF, T, sd, r = _affichage()
     n = 0
     ids = ["prof:psychologue:all", "prof:psychiatre:all", "episode_depressif_declare", "satisfaction_vie",
-           "trouble_anxieux_generalise", "taux_pauvrete", "lieux_lieu_cmp_adultes", "dist_lieu_cmp_adultes"]
+           "trouble_anxieux_generalise", "taux_pauvrete", "lieux_lieu_cmp_adultes", "dist_lieu_cmp_adultes",
+           # territoires hors des positions (Mayotte, communes sans intercommunalité), écartés des deux côtés
+           # (relecture du 19 décembre 2026)
+           "vict_violences_intrafamiliales", "vict_part_intrafamiliales", "aide_victimes_plus_20_km",
+           "aide_victimes_plus_30_km"]
     for ident in ids:
         for lv in ("reg", "dep", "epci"):
             S = T.serie(ident, lv)
             e = T.echelle(ident, lv) if S is not None else None
             if S is None or e is None:
                 continue
-            v = sorted(x for x in S.v if x is not None)
+            v = sorted(x for x in FI.valeurs_reparties(S) if x is not None)
             assert abs(e["q1"] - FI.quantile(v, .25)) < 1e-9 and abs(e["q3"] - FI.quantile(v, .75)) < 1e-9, (ident, lv)
             n += 1
     assert n >= 10, n
@@ -10716,6 +11030,20 @@ def test_mayotte_hors_des_correlations_entre_departements():
     assert not fautes, fautes
 
 
+def test_mayotte_hors_des_correlations_entre_intercommunalites():
+    """Les intercommunalités de Mayotte sont écartées des corrélations entre intercommunalités du fichier publié, comme
+    dans Croiser et comme la page des liens l'écrit (relecture du 19 décembre 2026 : 1 257 intercommunalités pour les
+    distances aux lieux d'aide, Mayotte comprise)."""
+    import pandas as pd
+    f = _dernier_resultats() / "correlations_contexte.csv"
+    if not f.exists():
+        raise Ignore("correlations_contexte.csv absent")
+    t = pd.read_csv(f, sep=";", decimal=",")
+    n_max = 1257 - 5   # cinq intercommunalités de Mayotte (référentiel Etalab, décembre 2026)
+    x = t[(t["niveau"] == "epci") & (pd.to_numeric(t["n"], errors="coerce") > n_max)]
+    assert x.empty, x[["prof", "variable", "n"]].head(8).to_string()
+
+
 def test_aucun_territoire_inconnu_dans_les_resultats():
     """Aucune ligne « inconnu » d'une source n'est comptée comme un territoire (deuxième relecture du 17 novembre
     2026, ligne « inconnu » de l'Assurance Maladie lue comme un département, 15,9 %)."""
@@ -10740,6 +11068,28 @@ def test_controles_publies_departements_plausibles():
     fautes = [f"{n} : {m.group(0)}" for n, t in _rapports_md().items()
               for m in re.finditer(r"\b(\d{3}) départements\b", t) if int(m.group(1)) > 101]
     assert not fautes, fautes
+
+
+def test_fr_controle_espace_avant_le_point_virgule():
+    """Les contrôles et notes des rapports mettent une espace avant le point-virgule, comme le reste du texte
+    (« 57 vers 54; Ugecam », relecture du 19 décembre 2026)."""
+    from pipeline.rapport import _fr_controle
+    assert _fr_controle("Groupe Sos 57 vers 54; Ugecam 67 vers 68") == "Groupe Sos 57 vers 54 ; Ugecam 67 vers 68"
+    assert _fr_controle("a ; b") == "a ; b"
+
+
+def test_controles_publies_sans_pluriel_entre_parentheses():
+    """Les contrôles des rapports s'écrivent en français, sans « commune(s) » (contrôle du SSMSI, 19 décembre 2026)."""
+    import re
+    fautes = [f"{n} : {m.group(0)}" for n, t in _rapports_md().items()
+              for m in re.finditer(r"\b\w+\(s\)", t[t.find("## Sources et contrôles"):])]
+    # ni point-virgule collé au nombre qui le précède, ni nom singulier après un nombre plus grand que 1 (lieux d'aide
+    # aux victimes, « 169 bureau d’aide aux victimes », relecture du 19 décembre 2026)
+    for n, t in _rapports_md().items():
+        fautes += [f"{n} : {m.group(0)}" for m in re.finditer(r"\d; ", t)]
+        fautes += [f"{n} : {m.group(0)}" for m in re.finditer(r"\b(\d+) (bureau|association|lieu) d", t)
+                   if int(m.group(1)) > 1]
+    assert not fautes, fautes[:10]
 
 
 
@@ -12439,7 +12789,10 @@ def test_fiche_courte_construite():
         # renvois des domaines, citer ; aucun domaine sans base
         ordre = [h.index(x) for x in ('class="tete-fiche', 'class="cles-fiche"', 'class="bande lire-fiche"', 'id="bord"',
                                       'id="d-sm"', 'id="d-sante"', 'class="bande renvois-domaines"', 'id="citer"')]
-        assert "renvoi-a-venir" not in h and 'id="d-violences"' not in h and 'id="d-environnement"' not in h, p
+        # un domaine paraît dès sa première base (2 décembre 2026) : les violences depuis le lot SSMSI (18 décembre
+        # 2026), en renvoi vers leur partie du dossier complet ; le cadre de vie, sans base, reste masqué
+        assert "renvoi-a-venir" not in h and 'id="d-environnement"' not in h, p
+        assert ('id="d-violences"' in h) == ('id="d-violences"' in k), p
         assert ordre == sorted(ordre), (p, ordre)
         assert h.count('class="sous-tuile"') >= 3 and h.count("Sa ligne détaillée") >= 2, p
         assert f'href="{code}-complet.html">Dossier complet</a>' in h, p
@@ -12474,7 +12827,12 @@ def test_fiche_courte_construite():
         assert "voir-carte\" data-carte" not in h, p
         assert len(re.findall(r'<tr id="[^"]+" data-ind=', h[h.index('id="d-sm"'):h.index('id="d-sante"')])) <= 10, p
         # le dossier complet ne montre pas non plus de domaine sans base (2 décembre 2026)
-        assert 'id="d-violences"' not in k and 'id="d-environnement"' not in k and "en sept domaines" not in k, p
+        # (le cadre de vie, sans base ; les violences y sont depuis le lot SSMSI du 18 décembre 2026) et annonce autant
+        # de domaines du contexte qu'il en montre
+        assert 'id="d-environnement"' not in k, p
+        nd = len(set(re.findall(r'id="d-([a-z_-]+)"', k)) - {"sm", "sante"})
+        lettres = {5: "cinq", 6: "six", 7: "sept", 8: "huit"}
+        assert f"Le contexte, en {lettres.get(nd, nd)} domaines" in re.sub(r"<[^>]+>", "", k), (p, nd)
 
 
 def test_chiffre_de_la_france_fiche_et_page_indicateur():
@@ -12833,7 +13191,11 @@ def test_croiser_famille_publiee_option_b():
     from pipeline import atelier as AT, config, regle_lien as RL
     d = _resultats_complets()
     F = AT.familles(d)
-    assert F["n"]["contexte:epci:all"] == 5418 and F["n"]["questions"] >= 20, F["n"]
+    # la taille de la famille est celle du fichier publié (5 418 couples le 14 décembre 2026, plus depuis le lot SSMSI)
+    with open(d / "correlations_contexte.csv", encoding="utf-8-sig", newline="") as fh:
+        n_pub = sum(1 for l in csv.DictReader(fh, delimiter=";")
+                    if l["niveau"] == "epci" and l["mode"] == "all" and AT._num(l["q_bh"]) is not None)
+    assert F["n"]["contexte:epci:all"] == n_pub >= 5418 and F["n"]["questions"] >= 20, (F["n"], n_pub)
     rho, q = F["c"]["epci"]["prof:psychologue:all"]["revenu_median"][:2]
     # la valeur publiée de la version (0,052 le 23 novembre, 0,069 le 27 après le passage à 1 238 intercommunalités)
     with open(d / "correlations_contexte.csv", encoding="utf-8-sig", newline="") as fh:
@@ -12877,7 +13239,7 @@ def test_croiser_famille_publiee_option_b():
         from pipeline import atelier as AT
         F = AT.familles(_resultats_complets())
         assert P["c"]["epci"]["prof:psychologue:all"]["revenu_median"][:2] == F["c"]["epci"]["prof:psychologue:all"]["revenu_median"][:2]
-        assert P["n"]["contexte:epci:all"] == F["n"]["contexte:epci:all"] == 5418
+        assert P["n"]["contexte:epci:all"] == F["n"]["contexte:epci:all"] == n_pub
 
 
 def test_croiser_reprend_la_fenetre_d_explorer():
@@ -13811,7 +14173,9 @@ def test_ligne_des_numeros_d_aide():
     for bloc in ('"indPhrase",[ref].concat(rows.map(r=>r.v))', '"bvPhrase",S.bvVar', '"regPhrase",S.regRes'):
         assert "aideApres(" in cr and bloc in cr, bloc
     assert 'aideLigne("tAide", "tResultat", ETAT.tV)' in lire("gabarits/explorer.js")
-    assert "eff(S.z) === i" in lire("gabarits/presentation/atelier.js")
+    # la variable tenue égale comprise, par la fonction commune des lignes d'aide (window.UC_AIDE_POUR, 18 décembre 2026)
+    assert "UC_AIDE_POUR([eff(S.x), eff(S.y), S.z ? eff(S.z)" in lire("gabarits/presentation/atelier.js")
+    assert "window.UC_AIDE_POUR" in lire("gabarits/nav.html")
     assert "liens_dom.aide" in lire("gabarits/page_domaine.html")
     # recherche de l'en-tête (réponse directe, liste, recherche séparée, « 3114 »), recherche du dossier complet,
     # questions préparées de Croiser, indicateurs publiés par région sur la fiche d'un département (audit du 3 décembre)
@@ -14664,6 +15028,55 @@ def test_releve_fichiers_lus():
         lus = MV.RELEVE.arreter()
         b.read_text(encoding="utf-8")
         assert str(a.resolve()) in lus and str(b.resolve()) not in lus and str(b.resolve()) not in MV.RELEVE.arreter()
+
+
+def test_carte_non_publie_seulement_s_il_y_en_a():
+    """Page Violences, 18 décembre 2026 : la légende disait « non publié » alors que les 101 départements ont une valeur.
+    Sur les pages construites, la légende d'une carte ne nomme « non publié » que si un territoire de la carte est
+    hachuré (sans valeur)."""
+    site = Path(__file__).resolve().parent.parent / "site"
+    pages = sorted((site / "domaine").glob("*.html"))
+    if not pages:
+        raise Ignore("site non construit dans cette copie")
+    vus = {True: 0, False: 0}
+    for f in pages:
+        s = f.read_text(encoding="utf-8")
+        for svg in re.findall(r'<svg[^>]*aria-label="[^"]*en cinq classes".*?</svg>(?:<ul class="leg-classes".*?</ul>)?', s, re.S):
+            hachures = len(re.findall(r'<path[^>]*fill="url\(#hachure\)"', svg))
+            dit = "non publié</text>" in svg or "</i>non publié</li>" in svg
+            assert dit == (hachures > 0), (f.name, hachures, dit)
+            vus[dit] += 1
+    assert vus[True] and vus[False], vus
+
+
+def test_croiser_axe_non_choisi_jamais_sante_mentale_face_a_un_indicateur_sensible():
+    """Relecture du 18 décembre 2026 : « croiser.html#x=vict_violences_intrafamiliales » opposait d'office les
+    psychiatres (axe vertical par défaut) aux victimes de violences. Un axe que l'adresse ne choisit pas n'est jamais
+    un indicateur de santé mentale face à un indicateur sensible (règles du projet, partie 6) ; il prend alors un
+    indicateur de contexte, le taux de pauvreté ou la densité de population."""
+    js = (Path(__file__).resolve().parents[1] / "gabarits" / "presentation" / "atelier.js").read_text(encoding="utf-8")
+    corps = js[js.index("function lireEtat()"):js.index("function reglages()")]
+    assert "choisis" in corps and "i.sens && !i.sm" in corps and "ici.sm" in corps, corps[:400]
+    assert '"taux_pauvrete"' in corps and '"densite_pop"' in corps
+    # l'indicateur de la couleur (z) compte aussi : « #z=vict_violences_sexuelles » gardait les psychiatres en ordonnée
+    # (relecture du 19 décembre 2026)
+    assert "IND[eff(S.z)]" in corps, corps[:600]
+
+
+def test_methode_python_jamais_ecrite_dans_une_page():
+    """Calcul du 18 décembre 2026 : la page Violences écrivait « <built-in method pop of dict object at 0x…> » sous sa
+    carte (gabarit {{ textes_dom.pop }}, qui lit la méthode du dictionnaire et non sa clé « pop »). Le contrôle des pages
+    le trouve, quelle que soit la méthode ou l'objet."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "outils"))
+    import controle_decisions as C
+    ctx = {"rares": set(), "v_site": "2026-12-18", "route_publie": True}
+    n = "Mots du programme ou code HTML visibles (undefined, NaN, None, balises)"
+    p = C.SITE / "domaine" / "violences.html"
+    for texte in ("&lt;built-in method pop of dict object at 0x000001E3F7A44DC0&gt;",
+                  "&lt;bound method Affichage.serie of &lt;pipeline.affichage.Affichage object at 0x01&gt;&gt;",
+                  "&lt;function texte at 0x0000021&gt;"):
+        page = f'<html><head><title>Violences</title></head><body><p class="limite"><span>{texte}</span></p></body></html>'
+        assert n in C.verdicts_page(p, page, ctx), texte
 
 
 def test_verdicts_page_trouvent_chaque_defaut():
@@ -16075,12 +16488,15 @@ def test_domaines_du_dossier_separes_puis_reassembles():
     la page décompresse. La page réassemblée est le dossier écrit, octet pour octet ; le fichier compressé est le même
     d'une construction à l'autre (gzip sans date) et son empreinte est dans l'adresse."""
     import gzip
+    import re
     import tempfile
     from pipeline import dossier_domaines as DD
     site = Path(__file__).resolve().parent.parent / "site" / "territoire"
     for lv, code in (("dep", "69"), ("epci", "200000172"), ("reg", "53")):
         html = DD.lire(site / lv / f"{code}-complet.html")
-        assert html.count(DD.DEBUT) == 7 and html.count(DD.FIN) == 1, (lv, code)
+        # sept domaines, huit avec les violences du lot SSMSI (18 décembre 2026) : autant que de parties du dossier
+        assert html.count(DD.DEBUT) == len(set(re.findall(r'<section class="bande dom[^>]*id="d-([a-z_-]+)"', html))) >= 7, (lv, code)
+        assert html.count(DD.FIN) == 1, (lv, code)
         page, frag = DD.separer(html, code, "0123456789")
         assert DD.DEBUT not in page and frag.startswith(DD.DEBUT) and DD.FIN in page, (lv, code)
         # la page charge le chargeur des domaines ; les scripts de la fin de page attendent, rejoués par lui
@@ -16088,7 +16504,7 @@ def test_domaines_du_dossier_separes_puis_reassembles():
         assert '<script src="../../presentation/domaines.js?v=0123456789"></script>' in page
         assert fin.count(DD.ATTENTE) == fin.count("</script>") > 3 and "<script>" not in fin and "<script src" not in fin
         assert f'<div id="domaines" data-src="{code}-domaines.gz?v={DD.empreinte(frag)}">' in page
-        assert "<noscript>" in page and "Le détail des sept domaines" in page and f'href="{code}.html"' in page
+        assert "<noscript>" in page and f"Le détail {DD._NOMBRES[html.count(DD.DEBUT)]}" in page and f'href="{code}.html"' in page
         assert 'href="../../methode-fichiers.html">Télécharger les données</a>' in page
         assert DD.reassembler(page, frag) == html, (lv, code)
         with tempfile.TemporaryDirectory() as d:
@@ -16351,7 +16767,8 @@ def test_flux_entrees_enrichies():
             assert c.rfind(f"<strong>{f['titre']}</strong>", 0, i) > c.rfind("<img", 0, i), (d, f["titre"])
             assert f["legende"] in c[i:i + 600], (d, f["legende"])
         for h in re.findall(r'href="([^"]+)"', c):
-            assert h.startswith(adr + "/") or h.startswith(("tel:", "sms:")), (d, h)
+            # données d'une version archivée : son DOI (relecture du 19 décembre 2026)
+            assert h.startswith(adr + "/") or h.startswith(("tel:", "sms:", "https://doi.org/10.5281/zenodo.")), (d, h)
         lu = re.sub(r"<[^>]+>", " ", c)
         if aide.LIBELLES.search(lu) or re.search(r"suicid|auto-.?inflig", lu, re.I):
             assert aide.texte()[:60] in lu.replace("  ", " ") or "3114" in lu, d
@@ -17177,6 +17594,39 @@ def test_catalogue_intertitres_sous_themes():
     assert 'id="choix-sous"' in h and 'aria-labelledby="f-sous"' in h
 
 
+def test_controle_ssmsi_sans_faux_rapport_n_sur_m():
+    """La ligne de contrôle des intercommunalités du SSMSI ne s'écrit pas « 101 départements pour chacun des
+    3 indicateurs », que la relecture des phrases chiffrées lit comme 101 sur 3 (relecture du 19 décembre 2026)."""
+    import re
+    src = (config.RACINE / "pipeline" / "victimes.py").read_text(encoding="utf-8")
+    i = src.index('"SSMSI, victimes par intercommunalité, somme des communes')
+    bloc = src[i:i + 900]
+    assert "pour chacun des" not in bloc, bloc[:300]
+    phrase = "les 3 indicateurs dans chacun des 101 départements, écart maximal 0,000025 victime"
+    bloc = re.sub(r'"\s*\n\s*f?"', "", bloc)   # morceaux de chaîne mis bout à bout
+    assert "les 3 indicateurs dans chacun des 101 départements" in bloc.replace("{len(CLES)}", "3").replace(
+        "{controle['departements']}", "101")
+    for m in re.finditer(r"(?<![\d,])(\d{1,3}(?: \d{3})*) (?:\w+ ){0,3}?(?:sur|des) (\d{1,3}(?: \d{3})*)(?! ?\d|,\d| ?%)", phrase):
+        a, b = (int(x) for x in m.groups())
+        assert not (a > b and b > 1), m.group(0)
+
+
+def test_flux_donnees_d_une_version_archivee_par_son_doi():
+    """Le site ne garde que les données de la version actuelle (5 décembre 2026) : dans le flux, les données d'un jour
+    dont la version est archivée sur Zenodo mènent à son DOI, jamais à donnees/<version>/, qui n'existe plus
+    (relecture du 19 décembre 2026, lien du 14 décembre cassé)."""
+    import json
+    from pipeline import config, suivre
+    dv = json.loads((config.DONNEES / "zenodo.json").read_text(encoding="utf-8")).get("doi_versions") or {}
+    if "2026-12-14" not in dv:
+        raise Ignore("DOI de la version du 14 décembre 2026 inconnu")
+    x = suivre.flux()
+    assert "/donnees/2026-12-14/" not in x
+    assert f'https://doi.org/{dv["2026-12-14"]["donnees"]}' in x
+    assert suivre.lien_donnees("donnees/2026-12-14/gestes_jeunes_departements.csv").startswith("https://doi.org/")
+    assert suivre.lien_donnees("donnees/2099-01-01/a.csv") == f"{config.ADRESSE_SITE.rstrip('/')}/donnees/2099-01-01/a.csv"
+
+
 def test_flux_construit_suit_le_journal():
     """Le flux publié suit le site (13 décembre 2026, « vérifier que le flux Atom s'ajuste bien aux modifs du
     site ») : site/journal.xml est celui que fabrique le journal du moment, la ligne la plus récente du résumé y est la
@@ -17404,6 +17854,359 @@ def test_gestes_jeunes_baisses_dites_justement():
     assert "À Mayotte, le taux de" in md and "12 jeunes" in md
 
 
+_VICTIMES = {}
+
+
+def _victimes_calcul():
+    """Calcul du lot SSMSI sur les vraies données en cache (bases du SSMSI, annuaire de la DILA, référentiel, centres de
+    population), une fois par séance de tests."""
+    if "V" not in _VICTIMES:
+        from pipeline import config, victimes as VI, zone
+        from pipeline.sources import aide_victimes, referentiel, ssmsi
+        src = ssmsi.charger(hors_ligne=True)
+        aide = aide_victimes.charger(hors_ligne=True)
+        if not src or not aide:
+            raise Ignore("bases du SSMSI ou annuaire de la DILA absents du cache, lancer run.py une fois en ligne")
+        ref = referentiel.charger(hors_ligne=True)
+        _VICTIMES["V"] = VI.calculer(src, aide, ref, zone.centres(config.BRUT, config.INTER))
+        _VICTIMES["ref"] = ref
+    return _VICTIMES["V"], _VICTIMES["ref"]
+
+
+def _maquette_ssmsi(nom):
+    import json
+    from pipeline import config
+    f = config.RACINE / "prototypes" / "ssmsi_2026-12-18" / nom
+    if not f.exists():
+        raise Ignore(f"maquette du lot SSMSI absente ({nom})")
+    return json.loads(f.read_text(encoding="utf-8"))
+
+
+def test_victimes_departements_retrouvent_la_maquette():
+    """Lot SSMSI (maquette validée le 18 décembre 2026) : chaque taux de département et de région, de 2016 à 2025, est
+    celui de la maquette (calculs.json, lu par l'API tabulaire de data.gouv.fr), victimes sur population de la base du
+    SSMSI ; la France est la somme des départements ; la part intrafamiliale, l'ensemble des départements (Mayotte
+    comprise) et les quartiles sans Mayotte sont ceux de l'En bref de la maquette."""
+    import statistics as st
+    from pipeline import victimes as VI
+    V, _ref = _victimes_calcul()
+    C = _maquette_ssmsi("calculs.json")
+    S = V["series"]
+    assert V["an"] == 2025
+    for niv in ("dep", "reg"):
+        for cle in VI.CLES:
+            t = S[(S["niveau"] == niv) & (S["cle"] == cle)].set_index(["code", "annee"])
+            assert len(t) == len(C[niv][cle]), (niv, cle, len(t))
+            for k, x in C[niv][cle].items():
+                code, an = k.split("|")
+                r = t.loc[(code, int(an))]
+                assert int(r["nombre"]) == x[0] and int(r["pop"]) == x[2], (niv, cle, k)
+                assert abs(r["taux"] - 1000 * x[0] / x[2]) < 1e-9
+    part = S[(S["niveau"] == "dep") & (S["cle"] == "part")].set_index(["code", "annee"])["taux"]
+    for k, v in C["dep"]["part_intra"].items():
+        code, an = k.split("|")
+        assert abs(part.loc[(code, int(an))] - v) < 1e-9, k
+    F = V["france"].set_index(["annee", "cle"])
+    for cle in VI.CLES:
+        for an, (n, t) in C["france"][cle].items():
+            assert int(F.loc[(int(an), cle), "nombre"]) == n and abs(F.loc[(int(an), cle), "taux"] - t) < 1e-9
+    for an in ("2016", "2025"):
+        assert abs(F.loc[(int(an), "part"), "taux"] - C["france"]["part_intra"][an][1]) < 1e-9
+    # En bref : quartiles sans Mayotte, ensemble avec elle
+    for cle, ident in list(VI.IDS.items()) + [("part_intra", VI.PART)]:
+        v = V["contexte"]["dep"][ident].drop("976").dropna()
+        q = st.quantiles(sorted(v), n=4, method="inclusive")
+        r = C["repartition"][cle]
+        assert len(v) == 100 and abs(q[0] - r["q1"]) < 1e-9 and abs(q[2] - r["q3"]) < 1e-9, cle
+    assert round(VI.ensemble(S, "dep", "intra", 2025), 1) == 3.8 and round(VI.ensemble(S, "dep", "part", 2025), 1) == 54.3
+    # le Cher de la maquette (dossier_cher.html)
+    d = V["contexte"]["dep"].loc["18"]
+    assert [round(d[VI.IDS[c]], 1) for c in VI.CLES] + [round(d[VI.PART], 1)] == [3.3, 2.3, 1.9, 59.2]
+
+
+def test_victimes_intercommunalites_retrouvent_la_maquette():
+    """Estimation par intercommunalité (décisions du 18 décembre 2026) : taux, part estimée et marque « montrée » de
+    chaque intercommunalité sont ceux de la maquette (epci.py) ; la somme des communes de chaque département égale sa
+    valeur publiée (contrôle exact) ; 361 intercommunalités montrées pour les violences intrafamiliales et 229 pour les
+    sexuelles ; les autres sont vides avec leur raison ; repère sur les seules montrées ; Issoudun comme sur la capture."""
+    from pipeline import victimes as VI
+    V, ref = _victimes_calcul()
+    M = _maquette_ssmsi("epci.json")
+    E = V["epci"].set_index(["epci", "cle"])
+    c = V["controle_epci"]
+    assert c["egaux"] and c["ecart_max"] < 1e-3 and not c["manquants"] and c["paires"] == 303, c
+    for code, x in M["epci"].items():
+        for cle, m in x.items():
+            r = E.loc[(code, cle)]
+            assert abs(r["taux"] - m["taux"]) < 5e-4 and abs(r["part_estimee"] - m["part_estimee"]) < 5e-5, (code, cle)
+            assert bool(r["montre"]) == m["montre"], (code, cle)
+    ctx = V["contexte"]["epci"]
+    defs = {d["id"]: d for d in V["defs"]}
+    assert int(ctx[VI.IDS["intra"]].notna().sum()) == 361 and int(ctx[VI.IDS["sex"]].notna().sum()) == 229
+    for cle in VI.CLES:
+        ident = VI.IDS[cle]
+        vides = set(ctx.index[ctx[ident].isna()])
+        assert vides == set(defs[ident]["non_publies"]["epci"]) | (vides - set(E.xs(cle, level="cle").index))
+        assert not set(defs[ident]["notes"]["epci"]) & vides
+    # Issoudun (243600236) : 5,1 dont 18 % estimés, 4,5 dont 13 %, violences sexuelles non montrées ; repères 3,9, 3,6, 2,0
+    i = ctx.loc["243600236"]
+    assert round(i[VI.IDS["intra"]], 1) == 5.1 and round(i[VI.IDS["hors"]], 1) == 4.5 and i.isna()[VI.IDS["sex"]]
+    assert defs[VI.IDS["intra"]]["notes"]["epci"]["243600236"] == "dont 18\u202f% estimés"
+    assert [round(defs[VI.IDS[c]]["ensemble"]["epci"]["valeur"], 1) for c in VI.CLES] == [3.9, 3.6, 2.0]
+    # aucune valeur communale dans ce que le calcul rend
+    assert not any(len(str(c)) == 5 and str(c).isdigit() for c in ctx.index)
+
+
+def test_victimes_definitions_datees_comme_le_site():
+    """Calcul du 18 décembre 2026 : la distance aux lieux d'aide n'avait pas d'année au catalogue, sa définition écrivant
+    « Annuaire du 2026-12-18. ». Chaque définition du lot porte sa date au modèle du site, d'où vient son année."""
+    import re
+    from pipeline.affichage import annee_dans_texte
+    V, _ref = _victimes_calcul()
+    for d in V["defs"]:
+        assert annee_dans_texte(d["explication"]), d["id"]
+        assert not re.search(r"\d{4}-\d{2}-\d{2}", d["explication"]), (d["id"], d["explication"][-40:])
+
+
+def test_victimes_lieux_aide_retrouvent_la_maquette():
+    """Distance au lieu d'aide aux victimes (maquette du 18 décembre 2026, lieux_aide.py) : sur l'annuaire en cache, les
+    mêmes lieux placés (164 bureaux d'aide aux victimes, 114 lieux de CIDFF, 40 associations, un doublon) et la même
+    part d'habitants à plus de 20 et 30 km pour la France, chaque département et chaque intercommunalité ; le Cher à
+    48 et 25 %, la France à 27 et 12 %, repère commun à tous les niveaux."""
+    from pipeline import victimes as VI
+    V, _ref = _victimes_calcul()
+    M = _maquette_ssmsi("lieux_aide.json")
+    P = V["lieux"]
+    if len(V["doublons"]) != len(M["doublons"]) or P["sous_type"].value_counts().to_dict() != M["places_par_type"]:
+        raise Ignore("annuaire de la DILA relu depuis la maquette : les lieux ont changé, comparaison impossible")
+    for niv in ("fr", "dep", "epci", "reg"):
+        R = V["distances"][niv]
+        for code, m in M["resume"][niv].items():
+            for col in ("part_plus_20_km", "part_plus_30_km"):
+                assert abs(R.loc[code, col] - m[col]) < 1e-4, (niv, code, col)
+    d = V["contexte"]["dep"].loc["18"]
+    assert round(d[VI.AIDE["part_plus_20_km"]]) == 48 and round(d[VI.AIDE["part_plus_30_km"]]) == 25
+    defs = {x["id"]: x for x in V["defs"]}
+    for ident in VI.AIDE.values():
+        e = defs[ident]["ensemble"]
+        assert e["dep"]["valeur"] == e["epci"]["valeur"] == e["reg"]["valeur"]
+    assert round(defs[VI.AIDE["part_plus_20_km"]]["ensemble"]["dep"]["valeur"]) == 27
+
+
+def _victimes_site():
+    """Les valeurs du lot SSMSI telles que les pages les lisent (affichage.Affichage), sur le calcul en cache : un
+    site_data réduit aux territoires du référentiel et aux indicateurs du lot, passés par le catalogue."""
+    if "T" not in _VICTIMES:
+        import math
+        from pipeline import affichage as AF, indicateurs
+        V, ref = _victimes_calcul()
+        defs = indicateurs.liste({"contexte": V["contexte"], "indicateurs": V["defs"]})
+        defs = [d for d in defs if d["id"].startswith(("vict_", "aide_victimes_"))]
+        niv = {}
+        for lv, base in (("reg", ref.regs), ("dep", ref.deps), ("epci", ref.epci)):
+            t = V["contexte"][lv]
+            units = []
+            for u in base.itertuples(index=False):
+                x = [t[d["id"]].get(u.code) if d["id"] in t else None for d in defs]
+                units.append({"c": u.code, "nm": u.nom, "pop": int(u.pop),
+                              "x": [None if v is None or (isinstance(v, float) and math.isnan(v)) else float(v) for v in x]})
+            niv[lv] = {"units": units, "n": {}}
+        _VICTIMES["T"] = AF.Affichage({"niveaux": niv, "contexte": defs})
+    return _VICTIMES["T"]
+
+
+def test_victimes_positions_sans_mayotte_et_estimations_dites():
+    """Lot SSMSI, ce que les pages écrivent (maquette du 18 décembre 2026) : Mayotte n'a pas de position et ne compte
+    pas dans celles des autres départements (taux surestimés, population de 2017), mais reste dans l'ensemble ; le Cher
+    est « plus bas que 68 % des départements » pour les violences intrafamiliales ; une intercommunalité montrée porte
+    « dont 18 % estimés » et sa position parmi les seules intercommunalités montrées ; une intercommunalité non
+    montrée est « non diffusé » avec sa raison, jamais une valeur."""
+    from pipeline import victimes as VI
+    from pipeline.affichage import FINE
+    T = _victimes_site()
+    intra, sex = VI.IDS["intra"], VI.IDS["sex"]
+    c = T.cellule(intra, "dep", "976")
+    assert c["v"] is not None and c["pos"] is None and not c["pos_txt"]
+    assert len([v for v in T.serie(intra, "dep").pos if v is not None]) == 100
+    assert T.cellule(intra, "dep", "18")["pos_txt"] == f"plus bas que 68{FINE}% des départements"
+    assert T.cellule(VI.PART, "dep", "18")["pos_txt"] == f"plus haut que 76{FINE}% des départements"
+    assert T.cellule(intra, "dep", "18")["ref_txt"] == "3,8"
+    i = T.cellule(intra, "epci", "243600236")
+    assert i["v_txt"] == "5,1" and i["statut"] == "estime" and i["statut_txt"] == f"dont 18{FINE}% estimés"
+    assert i["pos_txt"].endswith("des intercommunalités montrées") and i["ref_txt"] == "3,9"
+    assert i["ref_lib"] == "Ensemble des intercommunalités montrées"
+    assert T.cellule(intra, "dep", "18")["ref_lib"] == "Ensemble des départements"
+    s = T.cellule(sex, "epci", "243600236")
+    assert s["v"] is None and s["statut"] == "non_diffuse" and s["statut_txt"].startswith(f"non diffusé{FINE}: estimation trop large")
+    # le Cher, à 48 % des habitants à plus de 20 km d'un lieu d'aide, plus loin que 69 % des départements
+    a = T.cellule(VI.AIDE["part_plus_20_km"], "dep", "18")
+    assert a["v_txt"] == "48,4" and a["ref_txt"] == "26,9" and a["pos_txt"] == f"plus haut que 69{FINE}% des départements"
+
+
+def test_victimes_statut_ecrit_pareil_partout():
+    """Calcul du 18 décembre 2026 : 7 528 contrôles bloquants de la règle d'affichage. Le comparateur et Croiser
+    écrivaient « estimé » ou « non diffusé » là où la règle écrit « dont 18 % estimés » ou la raison de la source, et la
+    fiche n'écrivait pas le statut d'une valeur estimée. Les données des pages en JavaScript portent le texte propre à
+    une cellule, la fiche écrit le statut d'une valeur estimée, et la raison est écrite avec la typographie des pages."""
+    import re
+    from pipeline import victimes as VI
+    from pipeline.affichage import FINE
+    from pipeline.controle_affichage import _js_cellule
+    T = _victimes_site()
+    intra, sex = VI.IDS["intra"], VI.IDS["sex"]
+    assert VI.RAISON_ESTIME.startswith(f"non diffusé{FINE}: estimation trop large")
+    # une raison écrite dans une version déjà calculée, avec une espace ordinaire, est écrite comme sur les pages
+    from pipeline.typographie import texte as typo
+    assert typo("non diffusé : estimation trop large").startswith(f"non diffusé{FINE}:")
+    codes = list(T.pos["epci"])
+    garde = list(range(len(T.niv["epci"]["units"])))
+    for ident in (intra, sex):
+        pub = T.publier(ident, "epci", garde)
+        A = {"aff": {"lv": {"epci": {ident: pub}}, "ind": {ident: {"g": T.serie(ident, "epci").genre, "k": "ctx"}},
+                     **__import__("pipeline.affichage", fromlist=["pour_js"]).pour_js()},
+             "val": {"epci": {ident: T.valeurs(ident, "epci", garde)}}}
+        for code in ("243600236", "200000172", "200000438"):
+            k = T.pos["epci"][code]
+            c = T.cellule(ident, "epci", code)
+            j = _js_cellule(A, ident, "epci", k)
+            assert j["statut"] == ((c["statut_txt"] if c["statut"] != "departement" else "") or c["note"]), (ident, code, j, c["statut_txt"])
+    gabarit = (Path(__file__).resolve().parents[1] / "gabarits" / "fiche_territoire.html").read_text(encoding="utf-8")
+    ligne = next(l for l in gabarit.splitlines() if l.strip().startswith('<td class="v"><b>{{ l.txt }}{% if l.kind'))
+    assert re.search(r"l\.code == 'estime'.*l\.statut", ligne), "la fiche écrit le statut d'une valeur estimée"
+    assert codes
+
+
+def test_victimes_ligne_d_aide_propre():
+    """Ligne d'aide des violences (maquette validée le 18 décembre 2026), sous chaque figure des victimes et des lieux
+    d'aide : 3919, 119, 116 006, 17, 112 et 114 par SMS, chacun en lien d'appel ; elle suit les indicateurs du lot, pas
+    ceux du suicide, qui gardent la leur ; une classe à part, pour que les contrôles du 3114 ne la comptent pas ; les
+    scripts la lisent dans window.UC_AIDE."""
+    import json
+    import re
+    from pipeline import aide, victimes as VI
+    t = aide.texte_victimes()
+    for n in ("3919", "119", "116 006", "17", "112", "114"):
+        assert re.search(rf"\b{n}\b", t.replace("\u202f", " ")), n
+    # l'espace fine insécable, comme partout sur le site : le contrôle de mise en page refuse l'espace large entre
+    # chiffres (contrôle complet du 19 décembre 2026, « 116 006 » dans les dossiers complets)
+    assert not re.search(r"\d\u00a0\d{3}(?!\d)", t + aide.html_victimes())
+    assert "Numéros gratuits" in t and "—" not in t and "3114" not in t
+    h = aide.html_victimes()
+    assert all(x in h for x in ('href="tel:3919"', 'href="tel:119"', 'href="tel:116006"', 'href="tel:17"',
+                                'href="tel:112"', 'href="sms:114"'))
+    assert 'class="aide-numeros aide-victimes"' in h and 'class="aide-numeros"' not in h
+    for i in list(VI.IDS.values()) + [VI.PART] + list(VI.AIDE.values()):
+        assert aide.de_la_famille_victimes(i) and not aide.de_la_famille(i) and aide.html_pour(i) == h, i
+    assert aide.html_pour("suicides") == aide.html() and aide.html_pour("revenu_median") == ""
+    js = json.loads(aide.donnees_js())
+    assert js["html"] == aide.html() and js["victimes"]["html"] == h and "vict_" in js["victimes"]["prefixes"]
+
+
+def test_victimes_domaine_theme_et_catalogue():
+    """Lot SSMSI au catalogue (maquette du 18 décembre 2026) : chaque indicateur est rangé dans le domaine Violences et
+    victimes, sous « Violences enregistrées » ou « Aide aux victimes » ; il est marqué sensible, du thème Victimologie,
+    jamais de la santé mentale ; il a sa limite écrite avec sa source et son libellé publié ; le domaine montre ses
+    phares au département, sans les rapprocher d'office de l'offre de soins ; la page Victimologie n'est plus « à
+    venir » et pose ses quatre questions."""
+    from pipeline import config, domaines as D, limites, themes as TH, victimes as VI
+    tous = list(VI.IDS.values()) + [VI.PART] + list(VI.AIDE.values())
+    for i in tous:
+        dom, sous = D.classer({"id": i, "groupe": ""})
+        assert dom == "violences" and sous == ("Aide aux victimes" if i.startswith("aide_") else "Violences enregistrées"), i
+        assert TH.sensible(i) and TH.themes_de(i) == ["victimologie"], i
+        k = limites.cle(i)
+        assert k and config.LIMITES[k]["texte"] and config.LIMITES[k]["sources"], i
+        assert not D.sante_mentale({"id": i, "groupe": VI.GROUPES["vict"]}), i
+    v = D.PAR_ID["violences"]
+    assert v["phares"][:4] == [VI.IDS["intra"], VI.IDS["hors"], VI.IDS["sex"], VI.PART] and v["niveau"] == "dep"
+    assert v["sensible"] and "offre de soins psychiques" not in v["pourquoi"] and "croiser" not in v
+    th = TH.PAR_ID["victimologie"]
+    assert not th.get("a_venir") and th["chapeau"].startswith("Les personnes victimes de violences enregistrées")
+    assert [q[0] for q in th["questions_victimes"]] == ["evolution", "niveau_vie", "part_intra", "distance_aide"]
+    assert not [p for p in TH.controler(list(TH.etiquettes())) if "victimologie" in p or p.split(" :")[0] in tous]
+
+
+def _victimes_version(dossier):
+    """Les fichiers du lot SSMSI écrits comme dans une version (victimes.ecrire), avec le journal des sources et le
+    contexte des départements de la dernière version complète."""
+    import json
+    import shutil
+    from pipeline import victimes as VI
+    V, ref = _victimes_calcul()
+    VI.ecrire(V, ref, dossier)
+    (dossier / "journal.json").write_text(json.dumps({"sources": [
+        {"source": VI.SOURCE_SSMSI, "date_donnees": V["dates"]["ssmsi"]},
+        {"source": VI.SOURCE_DILA, "date_donnees": V["dates"]["dila"]}]}), encoding="utf-8")
+    R = _resultats_complets()
+    if (R / "contexte_dep.csv").exists():
+        shutil.copy(R / "contexte_dep.csv", dossier / "contexte_dep.csv")
+    return V
+
+
+def test_victimes_fichiers_et_questions_de_la_page_victimologie():
+    """Fichiers publiés du lot SSMSI et questions de la page Victimologie (maquette du 18 décembre 2026) : aucune ligne
+    communale ; une intercommunalité non montrée a sa part estimée mais ni victimes ni valeur ; quatre questions, le
+    résultat d'abord, les chiffres de la maquette (sexuelles multipliées par 2,5 de 2016 à 2025, part intrafamiliale
+    54,3 % contre 41,1 %), chacune avec sa figure sans numéro, son « Comment lire », la limite de la plainte ou des
+    lieux d'aide et la ligne d'aide des violences ; Mayotte dans aucun groupe."""
+    import re
+    import tempfile
+    from pipeline import aide, victimes as VI
+    from pipeline.affichage import FINE
+    with tempfile.TemporaryDirectory() as tmp:
+        d = Path(tmp)
+        V = _victimes_version(d)
+        t = VI.lire(d)["t"]
+        assert set(t["niveau"]) == {"fr", "reg", "dep", "epci"}
+        assert not t["code"].astype(str).str.fullmatch(r"\d{5}").any()
+        e = t[(t["niveau"] == "epci") & (t["code"] == "243600236") & (t["indicateur"] == VI.IDS["sex"])].iloc[0]
+        assert pd_isna(e["valeur"]) and pd_isna(e["victimes"]) and e["part_estimee"] > VI.SEUIL_ESTIME
+        Q = VI.questions(d)
+        C = _maquette_ssmsi("calculs.json")
+    assert [q["id"] for q in Q] == ["q1", "q2", "q3", "q4"]
+    m = C["france"]["sex"]["2025"][1] / C["france"]["sex"]["2016"][1]
+    assert f"multiplié par {VI._f(m)}" in Q[0]["html"] and VI._f(m) == "2,5"
+    assert f"En 2025, 54,3{FINE}% des victimes" in Q[2]["html"] and f"contre 41,1{FINE}% en 2016" in Q[2]["html"]
+    assert f"26,9{FINE}% des habitants vivent à plus de 20" in Q[3]["html"]
+    assert "Mayotte n’est dans aucun groupe" in Q[1]["html"]
+    for q in Q:
+        h = q["html"]
+        assert h.startswith("<p>") and "<figure" in h and "Comment lire." in h and 'class="limite"' in h
+        assert h.endswith(aide.html_victimes()) and "3114" not in h and not re.search(r"Figure\s*\d", h)
+        assert "juillet 2026" in h or "décembre 2026" in h, q["id"]
+
+
+def test_victimes_comparer_versions_signale():
+    """Seuils de outils/comparer_versions.py pour le lot SSMSI : deux versions identiques ne signalent rien ; une valeur
+    communale, une intercommunalité montrée au-delà du seuil d'estimation bloquent ; la France d'une même année qui
+    bouge de plus de 20 % bloque."""
+    import shutil
+    import tempfile
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "outils"))
+    import comparer_versions as CV
+    import pandas as pd
+    from pipeline import victimes as VI
+    with tempfile.TemporaryDirectory() as tmp:
+        a, b = Path(tmp) / "a", Path(tmp) / "b"
+        a.mkdir()
+        _victimes_version(a)
+        shutil.copytree(a, b)
+        c = CV.Compte()
+        CV.victimes(a, b, c)
+        assert c.niveau == 0 and not c.lignes, c.lignes
+        t = pd.read_csv(b / VI.FICHIER_VICTIMES, sep=";", decimal=",", dtype={"code": str}, encoding="utf-8-sig")
+        i = t.index[(t["niveau"] == "epci") & t["valeur"].isna() & (t["part_estimee"] > VI.SEUIL_ESTIME)][0]
+        t.loc[i, "valeur"] = 1.0
+        f = t.index[(t["niveau"] == "fr") & (t["annee"] == 2016)][0]
+        t.loc[f, "victimes"] = t.loc[f, "victimes"] * 1.5
+        t = pd.concat([t, t.iloc[[0]].assign(niveau="com", code="18033")])
+        t.to_csv(b / VI.FICHIER_VICTIMES, sep=";", index=False, decimal=",", encoding="utf-8-sig")
+        c = CV.Compte()
+        CV.victimes(a, b, c)
+        txt = " ".join(x[1] for x in c.lignes)
+        assert c.niveau == 20 and "valeur communale" in txt and "au-delà du seuil" in txt and "France 2016" in txt, txt
+
+
 def test_sae_capacites_sans_activite_signalees():
     """Relecture indépendante du 14 décembre 2026 : des lits d'accueil familial, d'appartement thérapeutique ou de
     centre de crise sont déclarés avec presque aucune journée dans l'année (Paul Guiraud, 31 lits d'appartement
@@ -17566,10 +18369,16 @@ def test_parcours_figure_ecarte_d_abord_le_hors_champ():
     nat = nat[nat["mode"] == "all"].set_index("prof")["n"]
     if "hors_champ_seulement" not in p:   # résultats d'avant la correction du 16 décembre 2026
         p["hors_champ_seulement"] = p["avec_activite"] - p["prof"].map(nat)
-    agg = SimpleNamespace(parcours=p.drop(columns=["libelle", "inscrits"]), inscrits_par_prof={"psychologue": 121457})
+    # chiffres de la version lue (81 914, 81 900, 3 237 avec l'extraction du 10 décembre 2026), pas figés
+    ps = p[p["prof"] == "psychologue"].iloc[0]
+    fr = lambda n: f"{int(n):,}".replace(",", " ")  # noqa: E731
+    sans, faux = ps["sans_lieu"] - ps["hors_champ_seulement"], ps["sans_lieu"]
+    assert ps["hors_champ_seulement"] > 0, "plus de psychologue hors du champ : le test ne distingue plus rien"
+    agg = SimpleNamespace(parcours=p.drop(columns=["libelle", "inscrits"]), inscrits_par_prof={"psychologue": int(ps["inscrits"])})
     s = _espaces(graphiques.parcours(agg, {"psychologue": "Psychologue"}, "psychologue"))
-    assert "3 237" in s and "3 251" not in s, s
-    i = [s.index(x) for x in ("121 457", "81 914", "81 900", "78 663", "78 317")]
+    assert fr(sans) in s and fr(faux) not in s, s
+    i = [s.index(fr(x)) for x in (ps["inscrits"], ps["avec_activite"], ps["avec_activite"] - ps["hors_champ_seulement"],
+                                   ps["avec_lieu"], ps["dans_densites"])]
     assert i == sorted(i), i
     assert "métropole ou dans les DROM" in s
 
@@ -17589,7 +18398,11 @@ def test_parcours_rapport_dit_les_chiffres_de_la_figure():
     ins = _csv(d, "inscrits_sans_activite.csv")
     C = SimpleNamespace(agg=agg, inscrits=ins, lab={"psychologue": "Psychologue"})
     texte = _espaces(" ".join(rapport._parcours(C, rapport.SM)))
-    assert "81 900" in texte and "3 237" in texte and "3 251" not in texte, texte
+    # chiffres de la version lue (81 900 et 3 237 avec l'extraction du 10 décembre 2026), pas figés
+    ps = p[p["prof"] == "psychologue"].iloc[0]
+    fr = lambda n: f"{int(n):,}".replace(",", " ")  # noqa: E731
+    metro, sans = ps["avec_activite"] - ps["hors_champ_seulement"], ps["sans_lieu"] - ps["hors_champ_seulement"]
+    assert fr(metro) in texte and fr(sans) in texte and fr(ps["sans_lieu"]) not in texte, texte
     assert "Tous restent" not in texte
 
 

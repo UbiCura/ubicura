@@ -1034,7 +1034,11 @@ def _lire_domaine(d, rows, compte: bool = True) -> str:
     # « besoin de soins » n'est dit qu'une fois par domaine : l'état de santé et le recours le disent dans leur propre
     # phrase (domaines.py), et ne décrivent pas des « conditions de vie » (audit du 27 novembre 2026)
     p = [d["pourquoi"]]
-    if "besoin de soins" not in d["pourquoi"]:
+    if d["id"] == "violences":
+        # victimes enregistrées et lieux d'aide (maquette du 18 décembre 2026) : ni conditions de vie ni besoin de soins
+        p.append("Ces indicateurs comptent des victimes enregistrées par la police et la gendarmerie, pas les violences "
+                 "subies, et la distance aux lieux d'aide recensés.")
+    elif "besoin de soins" not in d["pourquoi"]:
         p.append("Ces indicateurs décrivent les habitants et leurs conditions de vie, ils ne mesurent pas un besoin de "
                  "soins.")
     # seulement quand le domaine a un comptage en tête : les distances n'en ont plus (audit du 30 novembre 2026, la
@@ -1786,6 +1790,9 @@ def construire(env, commun: dict, dernier: Path, site_data: dict, site: Path, re
         return (f"Pour l'ensemble des {NIV_PLURIEL[lv]}, {part_conf}{FINE}% des structures sont confirmées."
                 if part_conf is not None else "")
     date_rpps = _date_rpps(dernier)
+    # mois de la base du SSMSI, écrit dans la note de l'estimation des victimes par intercommunalité (18 décembre 2026)
+    from . import victimes as _VI
+    mois_ssmsi = _VI._mois(AF.dates_sources(dernier).get(_VI.SOURCE_SSMSI))
     millesime = (site_data["meta"].get("millesimes_insee") or {}).get("pop")
     sources = (f"répertoire RPPS{(' du ' + date_rpps) if date_rpps else ''}, FINESS et Répertoire "
                f"opérationnel des ressources{(', recensement ' + str(millesime) + " de l'INSEE") if millesime else ''}.")
@@ -1972,7 +1979,7 @@ def construire(env, commun: dict, dernier: Path, site_data: dict, site: Path, re
                 if deps_r and bo:
                     extras["carte_region"] = BF.carte_region(F, u["c"], deps_r, vals, bo, g_, dn.noms["dep"])
             ctx_b = {"f": f, "constats": ks, "extras": extras, "date_rpps": date_rpps, "venir": venir,
-                     "confiance_france": confiance_ensemble(lv), "limite_sae": (lim_sae or {}).get("territoire")}
+                     "mois_ssmsi": mois_ssmsi, "confiance_france": confiance_ensemble(lv), "limite_sae": (lim_sae or {}).get("territoire")}
             bandes_f, bord_f = BF.bandes(ctx_b), BF.tableau_de_bord(ctx_b)
             # les domaines sans base ne paraissent ni sur la fiche courte ni au dossier complet ; ils reviennent avec leur
             # première base (décision du 2 décembre 2026, pages sans contenu masquées)

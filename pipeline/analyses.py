@@ -987,6 +987,11 @@ def correlations_contexte(agg, ref, ctx, rng):
             c = ctx[niv].reindex(dens.index)
             if niv == "dep":   # Mayotte écartée des croisements entre départements
                 c.loc[c.index.isin(config.DEPARTEMENTS_EXCLUS_CROISEMENTS)] = np.nan
+            elif niv == "epci":
+                # et ses intercommunalités des croisements entre intercommunalités, comme dans Croiser
+                # (atelier._garde) et comme la page des liens l'écrit (relecture du 19 décembre 2026)
+                dep_e = ref.epci.set_index("code")["dep"].reindex(c.index)
+                c.loc[dep_e.isin(config.DEPARTEMENTS_EXCLUS_CROISEMENTS).to_numpy()] = np.nan
             # contrôle de l'effet ville, logarithme de la densité de population (les rangs n'en dépendent pas)
             ville = c["densite_pop"] if "densite_pop" in c else None
             for p in dens.columns:

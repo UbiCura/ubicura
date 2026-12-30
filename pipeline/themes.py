@@ -40,7 +40,24 @@ THEMES = [
      "chapeau": "Les habitants de 65 ans et plus, ceux qui vivent seuls, les EHPAD, les gériatres et les maladies qui "
                 "touchent surtout le grand âge.",
      "questions": [], "explorer": []},
-    {"id": "victimologie", "nom": "Victimologie", "a_venir": True},
+    # maquette du lot SSMSI validée le 18 décembre 2026 (prototypes/ssmsi_2026-12-18/theme_victimologie.html) : quatre
+    # questions fabriquées par pipeline/victimes.py depuis les fichiers de la version, chacune avec sa figure, son
+    # « Comment lire », ses limites et la ligne d'aide des violences ; aucune ne rapproche les victimes de la santé
+    # mentale ; pas de question par intercommunalité sur les lieux d'aide
+    {"id": "victimologie", "nom": "Victimologie",
+     "chapeau": "Les personnes victimes de violences enregistrées par la police et la gendarmerie, intrafamiliales, "
+                "sexuelles et hors cadre familial, et les lieux d’aide aux victimes. Les questions portent sur les "
+                "départements et les régions ; par intercommunalité, les victimes estimées et les distances aux lieux "
+                "d’aide sont dans les dossiers et dans Croiser.",
+     "questions": [],
+     "questions_victimes": [
+         ("evolution", "Comment évoluent les victimes enregistrées depuis 2016\u00a0?"),
+         ("niveau_vie", "La hausse des victimes de violences sexuelles enregistrées est-elle la même selon le niveau de "
+                        "vie des départements\u00a0?"),
+         ("part_intra", "Quelle place prennent les violences intrafamiliales parmi les violences physiques "
+                        "enregistrées\u00a0?"),
+         ("distance_aide", "À quelle distance d’un lieu d’aide aux victimes vivent les habitants\u00a0?")],
+     "explorer": []},
 ]
 PAR_ID = {t["id"]: t for t in THEMES}
 

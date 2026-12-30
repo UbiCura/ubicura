@@ -160,7 +160,7 @@ def _corps_enrichi(jour: str, x: dict) -> str:
     corps += aide_apres(x["accroche"])
     if x["donnees"]:
         corps += ("<p><small>Données de la version (CSV) : "
-                  + " · ".join(f'<a href="{adr}/{d["lien"]}">{h(d["nom"])}</a>' for d in x["donnees"])
+                  + " · ".join(f'<a href="{lien_donnees(d["lien"])}">{h(d["nom"])}</a>' for d in x["donnees"])
                   + "</small></p>")
     corps += (f'<p><a href="{adr}/journal.html#{ancre(jour)}">Lire sur le site</a> · '
               f'<a href="{adr}/methode.html">Méthode et sources</a></p>')
@@ -170,6 +170,20 @@ def _corps_enrichi(jour: str, x: dict) -> str:
 def titre_entree(jour: str) -> str:
     """Titre de l'entrée d'un jour : celui du flux enrichi s'il existe, sinon « Mise à jour du … »."""
     return enrichies().get(jour, {}).get("titre") or titre_jour(jour)
+
+
+def lien_donnees(lien: str) -> str:
+    """Adresse des données d'un jour du flux : le site ne garde que celles de la version actuelle (5 décembre 2026),
+    les données d'une version archivée sur Zenodo mènent à son DOI (relecture du 19 décembre 2026)."""
+    import json
+    adr = config.ADRESSE_SITE.rstrip("/")
+    m = re.match(r"donnees/(\d{4}-\d{2}-\d{2})/", lien)
+    f = config.DONNEES / "zenodo.json"
+    if m and f.exists():
+        doi = ((json.loads(f.read_text(encoding="utf-8")).get("doi_versions") or {}).get(m.group(1)) or {}).get("donnees")
+        if doi:
+            return f"https://doi.org/{doi}"
+    return f"{adr}/{lien}"
 
 
 def flux(f_resume: Path | None = None) -> str:

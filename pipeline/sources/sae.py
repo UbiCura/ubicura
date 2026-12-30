@@ -245,7 +245,8 @@ def charger(ref, ctx_dep=None, hors_ligne=False, rafraichir=False):
             "le département concerné n'est pas diffusé.")
     JOURNAL.controle("SAE, déclarations de psychologues écartées (plus de "
                      f"{config.SAE_SEUIL_ETP_PSY} fois les infirmiers et les psychiatres de la même ligne)",
-                     f"{len(ab)} ligne(s), départements non diffusés : {', '.join(sorted(deps_ab)) or 'aucun'}")
+                     (f"{len(ab)} ligne{'s' if len(ab) > 1 else ''}" if len(ab) else "aucune ligne")
+                     + f", départements non diffusés : {', '.join(sorted(deps_ab)) or 'aucun'}")
     JOURNAL.controle("SAE, établissements de psychiatrie rattachés à un département du référentiel",
                      f"{p['dep'].isin(ref.deps['code']).mean():.1%}")
     # entité qui répond dans un autre département que l'activité : rangés au lieu de l'activité (audit du 16 décembre 2026)

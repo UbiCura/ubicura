@@ -58,6 +58,8 @@ function lecture(ind){return ind.type==='ecart'
   :`Cinq groupes de départements de même taille, du plus bas au plus haut. Le gris d’encre décrit, il ne juge pas.`}
 // la ligne des numéros d'aide du site (pipeline/aide.py, window.UC_AIDE), sous tout indicateur de la famille du suicide
 const AIDE=()=>window.UC_AIDE&&window.UC_AIDE.html||'';
+// la ligne des violences sous les victimes enregistrées et les lieux d'aide aux victimes (18 décembre 2026)
+const AIDE_V=()=>window.UC_AIDE&&window.UC_AIDE.victimes&&window.UC_AIDE.victimes.html||'';
 const SOURCE=ind=>`<p class="src">Source : ${ind.source}${[].concat(ind.annees||[]).length?', '+[].concat(ind.annees).join(', '):''}. ${ind.licence}.</p>${ind.limite?`<p class="lim"><span class="signal">!</span>${ind.limite}</p>`:''}`;
 
 /* Ce qu'une page écrit pour un indicateur et un département : valeur, écart, position, repère (mots du site) */
@@ -70,7 +72,7 @@ function chiffre(ind,k,sansAide,lv='dep'){
   const pos=ind.pos[k]&&!st?`<p class="pos">${maj(insec(ind.pos[k]))}</p>`:'';
   const ct=ind.ct&&ind.ct[k]&&!st?`<p class="cle">${CAT.contraire[lv][ind.ct[k]]}</p>`:'';
   const note=ind.note&&ind.note[k]?`<p class="cle">${maj(ind.note[k])}.</p>`:'';
-  return gros+e+pos+ct+note+`<p class="ref">${ind.ref_lib} : ${insec(ind.ref_txt)}${u(ind)}</p>`+(ind.aide&&!sansAide?AIDE():'');
+  return gros+e+pos+ct+note+`<p class="ref">${ind.ref_lib} : ${insec(ind.ref_txt)}${u(ind)}</p>`+(ind.aide&&!sansAide?AIDE():'')+(ind.aide_v&&!sansAide?AIDE_V():'');
 }
 
 /* infobulles, à la souris et au doigt */
@@ -375,7 +377,7 @@ async function repI(el,i){
     <div><div class="carte grande"></div><div class="leg"></div></div>
     <div><p class="t">${ind.ref_lib}</p><div class="gros" style="font-size:48px">${insec(ind.ref_txt)}${sym(ind)}</div><p class="unite">${uLigne(ind)}</p>
       <p class="t">${titreDeps(ind)}</p><div class="ess"></div>
-      <p class="lire-court">${ind.def||''} ${lecture(ind)}</p>${SOURCE(ind)}${ind.aide?AIDE():''}
+      <p class="lire-court">${ind.def||''} ${lecture(ind)}</p>${SOURCE(ind)}${ind.aide?AIDE():''}${ind.aide_v?AIDE_V():''}
       ${suites([['L’indicateur en détail',pageInd(ind)],['Télécharger les données',SITE+'methode-fichiers.html'],['Croiser avec un autre indicateur',SITE+'croiser.html']])}</div>
   </div>`;
   const clic=k=>repIT(el,i,k);
@@ -558,7 +560,7 @@ function brancherUsages(){
       document.getElementById('lectA').innerHTML='<b>Comment lire.</b> '+lecture(ind);   // comme sous chaque figure des questions (règle 2)
     }
     document.getElementById('srcA').innerHTML=SOURCE(ind);
-    document.getElementById('aideA').innerHTML=ind.aide?AIDE():'';   // la ligne d'aide sous la carte, une seule fois
+    document.getElementById('aideA').innerHTML=(ind.aide?AIDE():'')+(ind.aide_v?AIDE_V():'');   // la ligne d'aide sous la carte, une seule fois
     // chaque figure renvoie à sa page : celle de l'indicateur, celle du département
     const pA=document.getElementById('pageA');pA.href=pageInd(ind);pA.textContent=ind.page?`La page de l’indicateur : ${ind.court||titre(ind)}`:`Le catalogue des ${CAT.total} indicateurs`;
     const fA=document.getElementById('ficheA');fA.href=pageFiche(k);fA.textContent=`La fiche : ${INSTR.noms[k]}`;

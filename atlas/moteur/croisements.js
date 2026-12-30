@@ -6,10 +6,12 @@
 // croisement dans « Croiser deux indicateurs », dans Explorer), et les éléments de la page que les fonctions remplissent.
 // la ligne des numéros d'aide, juste après la phrase d'un bloc qui montre un indicateur de suicide ou de geste
 // auto-infligé (pipeline/aide.py, window.UC_AIDE ; 2 décembre 2026, audit du même jour pour les trois blocs)
+// (et celle des violences sous les victimes enregistrées et les lieux d'aide, window.UC_AIDE_POUR, 18 décembre 2026)
 function aideApres(id,apres,v){
-  const AI=window.UC_AIDE||{},oui=!!AI.html&&[].concat(v).some(x=>(AI.ids||[]).includes(x)),ap=document.getElementById(apres);let pa=document.getElementById(id);
-  if(!pa&&oui&&ap){ap.insertAdjacentHTML("afterend",AI.html.replace('<p class="aide-numeros"','<p id="'+id+'" class="aide-numeros"'));pa=document.getElementById(id)}
-  if(pa)pa.hidden=!oui}
+  const h=window.UC_AIDE_POUR?window.UC_AIDE_POUR([].concat(v)):"",ap=document.getElementById(apres);let pa=document.getElementById(id);
+  if(pa&&pa.dataset.v!==h){pa.remove();pa=null}
+  if(!pa&&h&&ap){ap.insertAdjacentHTML("afterend",'<div id="'+id+'" class="aide-bloc">'+h+'</div>');pa=document.getElementById(id);pa.dataset.v=h}
+  if(pa)pa.hidden=!h}
 // ---------- indicateurs entre eux (départements), liens d'un indicateur avec les autres, et régressions multiples
 function indicateursEntreEux(){
   const T=D.croisements_indicateurs||[],ids=[...new Set(T.flatMap(r=>[r.a,r.b]))],lab=v=>(IDX.ctx.find(c=>c.id===v)||{label:v}).label;

@@ -34,7 +34,11 @@
   <div id="res-tete"></div>
 </div>
 {#- la ligne des numéros d'aide, une seule source (pipeline/aide.py), lue par la recherche, Croiser et l'atlas #}
-{% if aide_js %}<script>window.UC_AIDE={{ aide_js|safe }};</script>{% endif %}
+{% if aide_js %}<script>window.UC_AIDE={{ aide_js|safe }};
+// les lignes d'aide qui suivent des indicateurs : celle du 3114, puis celle des violences (lot SSMSI, 18 décembre 2026)
+window.UC_AIDE_POUR=function(ids){var A=window.UC_AIDE||{},V=A.victimes||{},l=(ids||[]).filter(Boolean),h="";
+if(A.html&&l.some(function(i){return(A.ids||[]).indexOf(i)>=0}))h+=A.html;
+if(V.html&&l.some(function(i){return(V.prefixes||[]).some(function(p){return i.indexOf(p)===0})}))h+=V.html;return h};</script>{% endif %}
 <script src="{{ racine }}presentation/chercher.js" defer></script>
 <script>
 // menu « Le projet », ouvert au clic ou au clavier, fermé par Échap ou par un clic ailleurs

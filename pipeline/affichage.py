@@ -78,6 +78,9 @@ AUCUNE_STRUCTURE = "aucune structure"   # « CMP pour adultes, aucune structure 
 # un zéro sans statut ne reste jamais seul (règle du projet) : la phrase qui dit ce qu'il signifie
 ZERO = {"dist": "type présent dans la commune d'au moins la moitié des habitants",
         "ctx": "valeur nulle dans la source"}
+# un zéro que le site calcule lui-même se dit par ce qu'il compte, pas par la source (relecture du 19 décembre 2026)
+ZERO_IND = {"aide_victimes_plus_20_km": "aucun habitant à plus de 20 km d’un lieu d’aide",
+            "aide_victimes_plus_30_km": "aucun habitant à plus de 30 km d’un lieu d’aide"}
 # une lettre par statut ou couleur, pour les données des pages en JavaScript
 CODES = {"aucun": "a", "petit": "p", "non_recense": "r", "non_publie": "n", "non_diffuse": "d", "estime": "e",
          "departement": "D", "haut": "h", "bas": "b"}
@@ -452,7 +455,7 @@ def couleur(n, v, ref, base, fac) -> str | None:
 class Serie:
     """Valeurs d'un indicateur à un niveau, alignées sur les territoires de site_data, avec repère et répartition."""
     __slots__ = ("id", "lv", "codes", "v", "n", "base", "st", "ref", "ref_type", "med", "pos", "posb", "coul", "fac",
-                 "genre", "kind")
+                 "genre", "kind", "notes", "hors")
 
     def ref_lib(self):
         return MEDIANE[self.lv] if self.ref_type == "mediane_territoires" else ENSEMBLE[self.lv]
@@ -552,6 +555,8 @@ class Affichage:
         pops = [u["pop"] for u in us]
         N = len(us)
         S.n, S.base, S.st, S.coul = [None] * N, [None] * N, [None] * N, [None] * N
+        S.notes, hors_pos = {}, set()
+        S.hors = hors_pos
         if m["kind"] == "prof":
             a = (self.niv[lv]["n"].get(m["prof"]) or {}).get(m["mode"])
             if not a:
@@ -614,6 +619,14 @@ class Affichage:
                     S.st[i] = "non_diffuse"
             if (c.get("etat") or "").startswith("estim"):
                 S.st = [s or ("estime" if v is not None else None) for s, v in zip(S.st, S.v)]
+            # valeur estimée d'un territoire, avec sa phrase (« dont 18 % estimés », victimes par intercommunalité,
+            # décision du 18 décembre 2026), et territoires laissés hors des positions et de la médiane (Mayotte, dont
+            # les taux de violences enregistrées reposent sur une population de 2017)
+            S.notes = (c.get("notes") or {}).get(lv) or {}
+            for i, v in enumerate(S.v):
+                if v is not None and S.codes[i] in S.notes:
+                    S.st[i] = S.st[i] or "estime"
+            hors_pos = set((c.get("hors_positions") or {}).get(lv) or [])
             ok = [(v, p) for v, p in zip(S.v, pops) if v is not None and p]
             ens = ((c.get("ensemble") or {}).get(lv) or {}) if S.ref_type == "rapport" else {}
             if S.ref_type == "rapport" and ens.get("valeur") is None:
@@ -631,16 +644,22 @@ class Affichage:
                 S.ref = statistics.median([v for v, _ in ok]) if ok else None
         # valeurs montrées : un type non recensé ne montre ni taux ni distance
         S.v = [None if s_ == "non_recense" else v for v, s_ in zip(S.v, S.st)]
-        vals = sorted(v for v in S.v if v is not None)
+        # territoires hors des positions, gardés pour que la page d'un indicateur décrive la même répartition que les
+        # dossiers (relecture du 19 décembre 2026)
+        S.hors = hors_pos
+        vals = sorted(v for v, c_ in zip(S.v, S.codes) if v is not None and c_ not in hors_pos)
         if not vals and not any(S.st):
             return None
         S.med = statistics.median(vals) if vals else None
         if S.ref_type == "mediane_territoires":
             S.ref = S.med
+        # un territoire hors des positions est situé parmi les autres sans compter dans leur répartition : sa position
+        # n'est pas écrite (Mayotte, hors des croisements et des positions des violences enregistrées)
+        place = [v if c_ not in hors_pos else None for v, c_ in zip(S.v, S.codes)]
         S.pos = [(bisect.bisect_left(vals, v) / (len(vals) - 1)) if (v is not None and len(vals) > 1) else None
-                 for v in S.v]
+                 for v in place]
         S.posb = [((len(vals) - bisect.bisect_right(vals, v)) / (len(vals) - 1)) if (v is not None and len(vals) > 1)
-                  else None for v in S.v]
+                  else None for v in place]
         if m["sens"] == "offre":
             S.coul = [couleur(k, v, S.ref, b, S.fac) if not s_ else None
                       for k, v, b, s_ in zip(S.n, S.v, S.base, S.st)]
@@ -685,14 +704,39 @@ class Affichage:
         coul = S.coul[k] if S.kind in ("prof", "lieux") else None
         statut = st
         s_txt = (AUCUNE_STRUCTURE if statut == "aucun" and S.kind == "lieux" else STATUTS[statut]) if statut else ""
-        note = ZERO.get(S.kind, "") if va == 0 and statut in (None, "departement") else ""
+        s_txt = self._statut_propre(S, ident, lv, code, statut) or s_txt
+        note = (ZERO_IND.get(ident) or ZERO.get(S.kind, "")) if va == 0 and statut in (None, "departement") else ""
         return {"id": ident, "lv": lv, "code": code, "kind": S.kind, "genre": g, "fac": S.fac,
                 "v": v, "va": va, "v_txt": nombre(v, g), "n": n, "n_txt": nombre(n, "entier") if n is not None else "",
-                "ref": S.ref, "ra": ra, "ref_txt": nombre(S.ref, g), "ref_lib": S.ref_lib(), "ref_type": S.ref_type,
+                "ref": S.ref, "ra": ra, "ref_txt": nombre(S.ref, g),
+                "ref_lib": self._parmi(ident, lv, S.ref_lib(), fin=False), "ref_type": S.ref_type,
                 "med": S.med, "med_txt": nombre(S.med, g), "med_lib": MEDIANE[lv],
-                "pos": S.pos[k], "pos_txt": position_txt(S.pos[k], lv, S.kind, S.posb[k]),
+                "pos": S.pos[k], "pos_txt": self._parmi(ident, lv, position_txt(S.pos[k], lv, S.kind, S.posb[k])),
                 "med_mots": mediane_mots(S.med, nombre(S.med, g), S.kind, lv),
                 "e": e, "e_txt": ecart_txt(e), "e_mots": ecart_mots(e), "couleur": coul, "statut": statut, "statut_txt": s_txt, "note": note}
+
+    def _statut_propre(self, S, ident: str, lv: str, code: str, statut: str | None) -> str:
+        """Texte propre à une cellule, à la place du statut seul : la part estimée (« dont 18 % estimés ») ou la raison
+        écrite par la source (« non diffusé : estimation trop large… »). Le même pour les pages en Python et en
+        JavaScript (publier), qui l'écrivaient différemment le 18 décembre 2026. Vide sinon."""
+        notes = getattr(S, "notes", None) or {}
+        if statut == "estime" and code in notes:
+            return notes[code]
+        if statut == "non_diffuse" and S.kind == "ctx":
+            # la raison d'une version déjà calculée est écrite telle que les pages l'écrivent (espaces insécables)
+            from .typographie import texte as typo
+            r = typo((((self.ctx[ident][1].get("non_publies") or {}).get(lv) or {}).get(code) or ""))
+            return r if r.startswith(STATUTS["non_diffuse"]) else ""
+        return ""
+
+    def _parmi(self, ident: str, lv: str, txt: str, fin: bool = True) -> str:
+        """Position et repère parmi une partie seulement des territoires du niveau, dite (« des intercommunalités
+        montrées », « Ensemble des intercommunalités montrées » : victimes enregistrées, repère et position sur les
+        seules intercommunalités montrées, maquette validée le 18 décembre 2026)."""
+        if not txt or ident not in self.ctx:
+            return txt
+        q = ((self.ctx[ident][1].get("positions_parmi") or {}).get(lv) or "")
+        return f"{txt} {q}" if q and (txt.endswith(NIV_PLURIEL[lv]) or not fin) else txt
 
     # -- réglette d'une ligne ---------------------------------------------------------------------------------------
     def echelle(self, ident: str, lv: str) -> dict | None:
@@ -703,7 +747,9 @@ class Affichage:
         if cle in self._cache:
             return self._cache[cle]
         S = self.serie(ident, lv)
-        vals = sorted(v for v in (S.v if S else []) if v is not None)
+        # sans les territoires hors des positions (Mayotte, communes sans intercommunalité), comme la page de
+        # l'indicateur et la médiane (relecture du 19 décembre 2026)
+        vals = sorted(v for v, c in zip(S.v, S.codes) if v is not None and c not in S.hors) if S else []
         e = None
         if len(vals) >= 3:
             q = lambda p: vals[min(len(vals) - 1, int(p * (len(vals) - 1) + .5))]  # noqa: E731
@@ -835,7 +881,11 @@ class Affichage:
         if S is None:
             return None
         codes = "".join(CODES.get(S.st[k] or S.coul[k] or "", ".") for k in garde)
+        # texte propre à une cellule (_statut_propre), par rang parmi les territoires gardés
+        propres = {str(j): t for j, k in enumerate(garde)
+                   if (t := self._statut_propre(S, ident, lv, S.codes[k], S.st[k]))}
         return {"r": arrondi(S.ref, S.genre), "t": S.ref_type, "m": arrondi(S.med, S.genre),
+                **({"s": propres} if propres else {}),
                 "c": codes, "p": [None if S.pos[k] is None else int(Decimal(S.pos[k] * 100).quantize(Decimal(1), rounding=ROUND_HALF_UP)) for k in garde],
                 "q": [position_code(S.pos[k], S.posb[k]) for k in garde]}
 
@@ -865,7 +915,7 @@ def phrase_hors_repere(noms: list[str], raison: str = "") -> str:
 
 def pour_js() -> dict:
     """Mots et règles partagés avec presentation/chiffres.js."""
-    return {"statuts": {CODES[k]: v for k, v in STATUTS.items()}, "aucune": AUCUNE_STRUCTURE, "zero": ZERO,
+    return {"statuts": {CODES[k]: v for k, v in STATUTS.items()}, "aucune": AUCUNE_STRUCTURE, "zero": ZERO, "zero_ind": ZERO_IND,
             "ensemble": ENSEMBLE, "mediane": MEDIANE, "pluriel": NIV_PLURIEL, "proche": PROCHE,
             "nature": NATURE_REPERE}
 

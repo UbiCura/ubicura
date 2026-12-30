@@ -137,6 +137,35 @@ for dep in ["59", "93", "23"]:
     note(f"CAF AAH dép. {dep}, pour 1 000 habitants", round(p["valeur"], 3), round(brut / p["population"] * 1000, 3), .0015)
     note(f"population dép. {dep} utilisée pour la CAF (référentiel Etalab)", float(p["population"]), float(popdep.get(dep, np.nan)), 0)
 
+# ------------------------------------------------------------------ 4 bis. victimes enregistrées, taux du SSMSI
+# (lot SSMSI, 18 décembre 2026) : le taux publié par le site, comparé au taux pour mille que le SSMSI publie lui-même
+# dans sa base départementale, lue ici sans le module du site ; la France, somme des départements du fichier brut
+_vf = R / "victimes_enregistrees.csv"
+if _vf.exists() and (B / "ssmsi" / "base_departementale.csv").exists():
+    ss = pd.read_csv(B / "ssmsi" / "base_departementale.csv", sep=";", decimal=",", dtype={"Code_departement": str},
+                     encoding="utf-8-sig")
+    vi = lire("victimes_enregistrees.csv", dtype={"code": str})
+    noms_ss = {"vict_violences_intrafamiliales": "Violences physiques intrafamiliales",
+               "vict_violences_hors_famille": "Violences physiques hors cadre familial",
+               "vict_violences_sexuelles": "Violences sexuelles"}
+    an = int(vi["annee"].max())
+    for ind, lib in noms_ss.items():
+        for dep in ["18", "59", "93"]:
+            b = ss[(ss["Code_departement"] == dep) & (ss["annee"] == an) & (ss["indicateur"] == lib)].iloc[0]
+            p_ = vi[(vi["niveau"] == "dep") & (vi["code"] == dep) & (vi["annee"] == an) & (vi["indicateur"] == ind)].iloc[0]
+            note(f"SSMSI {lib} dép. {dep} {an}, victimes", float(p_["victimes"]), float(b["nombre"]), 0)
+            note(f"SSMSI {lib} dép. {dep} {an}, pour 1 000 habitants (taux du SSMSI)", round(float(p_["valeur"]), 4),
+                 round(float(b["taux_pour_mille"]), 4), .0002)
+        for a in (2016, an):
+            p_ = vi[(vi["niveau"] == "fr") & (vi["annee"] == a) & (vi["indicateur"] == ind)]
+            note(f"SSMSI {lib} France {a}, somme des départements", float(p_["victimes"].iloc[0]) if len(p_) else None,
+                 float(ss[(ss["annee"] == a) & (ss["indicateur"] == lib)]["nombre"].sum()), 0)
+    # aucune intercommunalité montrée au-delà de 25 % de victimes estimées, aucune commune publiée
+    e = vi[vi["niveau"] == "epci"]
+    note("SSMSI, intercommunalités montrées au-delà de 25 % estimés", 0.0,
+         float(((e["part_estimee"] > config.VICTIMES_SEUIL_ESTIME) & e["valeur"].notna()).sum()), 0)
+    note("SSMSI, lignes communales publiées", 0.0, float(vi["code"].astype(str).str.fullmatch(r"\d{5}").sum()), 0)
+
 # ------------------------------------------------------------------ 5. évolution, populations de l'INSEE
 est = pd.read_csv(B / "insee_estimations_dep.csv", sep=";", dtype={"code": str})
 evo = lire("evolution_offre.csv", dtype={"code": str})

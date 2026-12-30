@@ -315,31 +315,48 @@ main.domaine .lien-d.pos{background:color-mix(in srgb,var(--d5) 45%,var(--panel)
 })();
 </script>
 {% else %}
-{# gabarit commun des domaines (audit de contrôle du 30 octobre 2026, point I4) #}
-<p class="reponse-d">
+{# gabarit commun des domaines (audit de contrôle du 30 octobre 2026, point I4) ; un domaine sensible (Violences et
+   victimes, maquette validée le 18 décembre 2026) n'est pas rapproché d'office des professions de santé : ni phrase des
+   liens, ni liste, une phrase fixe ; ses limites, sa source et la ligne d'aide des violences sous la carte et l'En bref #}
+{% if not d.sensible %}<p class="reponse-d">
 {%- if liens_dom.fort %}{{ liens_dom.par }} et à densité de population égale, {{ liens_dom.lignes|length }} des {{ liens_dom.testes }} indicateurs de ce domaine croisés avec les professions de santé sont liés à au moins l’une d’elles au-delà du seuil retenu sur tout le site. Le lien le plus fort relie l’indicateur « {{ liens_dom.fort.l.lab|minuscule }} » et les {{ liens_dom.fort.liens[0].lab|minuscule }} ({{ liens_dom.fort.liens[0].r|nombre('ctx2') }}).
 {%- elif n_ind %}Aucun indicateur de ce domaine n’est lié aux professions de santé au-delà du seuil retenu sur tout le site, à densité de population égale.
-{%- else %}Aucun indicateur de ce domaine n’est encore publié. Les bases prévues sont plus bas, chacune ne sera intégrée que si ses données sont ouvertes, documentées et vérifiées.{% endif %}</p>
+{%- else %}Aucun indicateur de ce domaine n’est encore publié. Les bases prévues sont plus bas, chacune ne sera intégrée que si ses données sont ouvertes, documentées et vérifiées.{% endif %}</p>{% endif %}
 {% if carte or variantes %}
 <div class="phares" data-citation="{{ citation }}">
   {% if carte %}<figure class="graphique">
-    <figcaption class="small muted"><strong>Carte.</strong> <span class="leg">{{ carte_ind.lab }}{% if carte_ind.u %}, {{ carte_ind.u }}{% endif %}, par département, en cinq classes de même effectif</span></figcaption>
+    <figcaption class="small muted"><strong>Carte.</strong> <span class="leg">{{ carte_ind.lab }}{% if carte_ind.u %}, {{ carte_ind.u }}{% endif %}, par département{% if d.sensible and carte_ind.an %}, {{ carte_ind.an }}{% endif %}, en cinq classes de même effectif</span></figcaption>
     {{ carte|safe }}
+    {% if d.sensible %}
+    <p class="comment-lire"><strong>Comment lire.</strong> Chaque classe réunit à peu près le même nombre de départements, de la teinte la plus claire, les valeurs les plus basses, à la plus foncée. Les teintes rangent les départements entre eux, elles ne disent pas un niveau souhaitable.</p>
+    {% if textes_dom %}<p class="limite"><b aria-hidden="true">!</b><span>{{ textes_dom.plainte }}</span></p>
+    <p class="limite"><b aria-hidden="true">!</b><span>{{ textes_dom['pop'] }}</span></p>
+    <p class="small muted">{{ textes_dom.source }}</p>{% endif %}
+    {% if carte_ind.fiche %}<p class="discret" style="margin:6px 0 0"><a href="../indicateur/{{ carte_ind.fiche }}.html">La fiche de l’indicateur</a>.</p>{% endif %}
+    {% else %}
     <p class="comment-lire"><strong>Comment lire.</strong> Chaque classe réunit à peu près le même nombre de départements, de la teinte la plus claire, les valeurs les plus basses, à la plus foncée. Les teintes rangent les départements entre eux, elles ne disent pas un niveau souhaitable. Les départements hachurés n’ont pas de valeur publiée.</p>
     <p class="discret" style="margin:6px 0 0">{% if carte_ind.fiche %}<a href="../indicateur/{{ carte_ind.fiche }}.html">La fiche de l’indicateur</a>, {% endif %}<a href="../croiser.html#x={{ carte_ind.id }}&amp;lv=epci">la même carte par intercommunalité dans Croiser</a>.</p>
+    {% endif %}
   </figure>{% else %}<div></div>{% endif %}
   <section aria-labelledby="t-phares">
     <h2 id="t-phares" style="font-size:1.375rem;margin:0 0 10px;border:0;padding:0">En bref</h2>
     <ul class="inds" style="columns:auto">
-      {% for v in variantes %}<li>{% if v.fiche %}<a href="../indicateur/{{ v.fiche }}.html">{{ v.lab }}</a>{% else %}{{ v.lab }}{% endif %}<span class="meta">Par {{ v.nom[:-1] }}, la moitié entre {{ v.q1|nombre(v.genre) }} et {{ v.q3|nombre(v.genre) }}{% if v.u %}&nbsp;{{ v.u }}{% endif %}, {{ v.rep_lib|lower }} {{ v.rep|nombre(v.genre) }}{% if v.an %}, {{ v.an }}{% endif %}.</span></li>{% endfor %}
+      {% for v in variantes %}<li>{% if v.fiche %}<a href="../indicateur/{{ v.fiche }}.html">{{ v.lab }}</a>{% else %}{{ v.lab }}{% endif %}<span class="meta">Par {{ v.nom[:-1] }}, la moitié entre {{ v.q1|nombre(v.genre) }} et {{ v.q3|nombre(v.genre) }}{% if v.u %}&nbsp;{{ v.u }}{% endif %}, {{ v.rep_lib|lower }} {{ v.rep|nombre(v.genre) }}{% if (v.u or '').startswith('%') %}&nbsp;%{% endif %}{% if v.an %}, {{ v.an }}{% endif %}.</span></li>{% endfor %}
     </ul>
+    {% if d.sensible %}
+    <p class="comment-lire"><strong>Comment lire.</strong> Pour chaque indicateur, la moitié des départements se situe entre les deux valeurs données, un quart en dessous, un quart au-dessus. Le repère est l’ensemble des départements, calculé comme eux. Mayotte, dont les taux sont surestimés (population de 2017), est comptée dans l’ensemble, pas dans les quartiles.</p>
+    {% if textes_dom %}{{ textes_dom.aide|safe }}{% endif %}
+    {% else %}
     <p class="comment-lire"><strong>Comment lire.</strong> Pour chaque indicateur, la moitié des territoires se situe entre les deux valeurs données, un quart en dessous, un quart au-dessus. Le repère est le même que sur les fiches des territoires : l’ensemble des territoires du même niveau, calculé comme eux, ou le territoire médian pour un indicateur qui ne s’additionne pas.</p>
+    {% endif %}
   </section>
 </div>
 {% endif %}
 <section class="avec-offre" aria-labelledby="t-offre-d">
   <h2 id="t-offre-d">Ce domaine et l’offre de soins</h2>
-  {% if liens_dom.lignes %}
+  {% if d.sensible %}
+  <p>Les victimes de violences ne sont pas rapprochées d’office de l’offre de soins. Chaque indicateur se croise avec tout autre dans <a href="../croiser.html">Croiser</a>, et la page <a href="../theme/victimologie.html">Victimologie</a> rassemble les questions qui les concernent.</p>
+  {% elif liens_dom.lignes %}
   {#- la ligne des numéros d'aide avant la liste, jamais entre elle et son « Comment lire » (audit du 3 décembre 2026) -#}
   {% if liens_dom.aide and aide_html %}{{ aide_html|safe }}{% endif %}
   <ul class="liens-d">{% for o in liens_dom.lignes %}<li><span class="ind">{{ o.l.lab }}{% if o.niv == 'dep' %}<span class="meta">par département</span>{% endif %}</span><span class="pros">{% for x in o.liens %}<span class="lien-d {{ 'pos' if x.r > 0 else 'neg' }}">{{ x.court }} {{ x.r|nombre('ctx2') }}</span>{% endfor %}</span></li>{% endfor %}</ul>

@@ -29,15 +29,16 @@ var Chiffres = (function () {
     return { e: e, t: (q > 0 ? "+" : q < 0 ? "−" : "") + Math.abs(q) + "\u202f%" };
   }
   // A.aff[lv][id] : r repère, t sa nature, m médiane, c une lettre par territoire (statut ou couleur), p positions,
-  // x valeurs dont l'arrondi des données de l'atelier différerait de celui de la page
+  // x valeurs dont l'arrondi des données de l'atelier différerait de celui de la page, s textes propres à une cellule
   function cellule(A, id, lv, k, v) {
     var a = A.aff && A.aff.lv[lv] && A.aff.lv[lv][id], i = A.aff.ind[id] || {}, g = i.g || "taux";
     if (!a) return null;
     var code = a.c.charAt(k), st = A.aff.statuts[code] || "", coul = code === "h" ? "haut" : code === "b" ? "bas" : "";
     if (code === "a" && i.k === "lieux") st = A.aff.aucune;
+    if (a.s && a.s[k] != null) st = a.s[k];   // texte propre à la cellule (« dont 18 % estimés »), pipeline/affichage.py
     var x = code === "r" ? null : a.x && a.x[k] != null ? a.x[k] : v, va = ar(x, g), sansEcart = /[aprn]/.test(code) || i.k === "dist";
     var e = sansEcart ? null : ecart(x, a.r);   // valeurs pleines, comme pipeline/affichage.py
-    if (va === 0 && !st && A.aff.zero[i.k]) st = A.aff.zero[i.k];
+    if (va === 0 && !st) st = (A.aff.zero_ind && A.aff.zero_ind[id]) || A.aff.zero[i.k] || "";   // zéro calculé par le site, dit par ce qu'il compte (19 décembre 2026)
     return { v: va, txt: fmt(x, g), statut: st, code: code, couleur: coul, ref: a.r, ref_txt: fmt(a.r, g),
       ref_lib: (a.t === "mediane_territoires" ? A.aff.mediane : A.aff.ensemble)[lv], med_txt: fmt(a.m, g),
       pos: a.p[k], pos_txt: posTxt(a.q ? a.q[k] : a.p[k], i.k, lv, A), ecart: e };

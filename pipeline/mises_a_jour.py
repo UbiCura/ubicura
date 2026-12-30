@@ -172,5 +172,8 @@ def restaurer(entrees: list[dict]) -> None:
     log.info("journal des mises à jour remis dans son état d'avant l'exécution, %s", FICHIER)
 
 
-def lire() -> list[dict]:
-    return json.loads(FICHIER.read_text(encoding="utf-8")) if FICHIER.exists() else []
+def lire(jusqu_au: str | None = None) -> list[dict]:
+    """Entrées du journal, jusqu'à la date jusqu_au comprise (AAAA-MM-JJ) : le site d'une version ne montre pas les
+    données récupérées après elle (18 décembre 2026)."""
+    entrees = json.loads(FICHIER.read_text(encoding="utf-8")) if FICHIER.exists() else []
+    return [e for e in entrees if jusqu_au is None or str(e.get("date", "")) <= jusqu_au]

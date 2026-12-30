@@ -128,6 +128,8 @@ def indicateurs_carte(site_data: dict, dernier: Path, fiches: dict | None = None
                     "niveaux": niv, "fichier": fichier(e["id"]),
                     # la ligne des numéros d'aide suit tout indicateur de la famille du suicide (pipeline/aide.py)
                     "aide": e["id"] in aide.FAMILLE,
+                    # et la ligne des violences, les victimes enregistrées et les lieux d'aide (18 décembre 2026)
+                    "aide_v": aide.de_la_famille_victimes(e["id"]),
                     # couleur d'écart (offre) plutôt que gris d'encre : la règle de valeurs() (cl présent)
                     "ecart": bool((S := T.serie(e["id"], "dep")).kind in ("prof", "lieux") and S.ref),
                     # le chiffre de la France d'une profession, celui des fiches (chaque personne une fois)

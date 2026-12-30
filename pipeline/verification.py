@@ -47,9 +47,17 @@ def _finess():
 
 
 def _insee():
+    from .sources import insee
     page = get_texte(config.INSEE_PAGE_DOSSIER)
     m = re.search(r"Paru le.{0,400}?(\d{2})/(\d{2})/(\d{4})", page, re.S)
-    yield config.BRUT / "insee_dossier_complet.parquet", f"{m.group(3)}-{m.group(2)}-{m.group(1)}" if m else "", {}
+    dest = config.BRUT / "insee_dossier_complet.parquet"
+    distante = f"{m.group(3)}-{m.group(2)}-{m.group(1)}" if m else ""
+    meta = lire_meta(dest)
+    # une page qui n'offre que des archives datées ne remplace jamais le cache (insee.fichiers_a_essayer) : le cache
+    # reste à jour, sinon la tâche planifiée relance tout le calcul pour rien (19 décembre 2026)
+    if meta and not insee.fichiers_a_essayer(insee.liens_de_la_page(page), cache_present=True):
+        distante = meta.get("maj_source") or distante
+    yield dest, distante, {}
 
 
 def _insee_estimations():

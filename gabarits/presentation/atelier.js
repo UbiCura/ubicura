@@ -844,9 +844,18 @@
   // état dans l'adresse, pour le lien permanent
   function etat() { return ["x=" + S.x, "y=" + S.y, "z=" + S.z, "zm=" + S.zm, "lv=" + S.lv, "m=" + S.m, "r=" + S.r, "t=" + (S.traj ? 1 : 0), "v=" + S.v, "e=" + S.e, "s=" + (S.sel || "")].join("&"); }
   function lireEtat() {
-    var h = location.hash.slice(1); if (!h) return;
+    var h = location.hash.slice(1); if (!h) return; var choisis = {};
     h.split("&").forEach(function (kv) { var p = kv.split("="), k = p[0], v = decodeURIComponent(p[1] || "");
-      if (k === "x" || k === "y") { if (IND[v]) S[k] = v; } else if (k === "z") S.z = IND[v] ? v : ""; else if (k === "zm" || k === "m" || k === "r" || k === "v") S[k] = v; else if (k === "e") S.e = v === "lin" ? "lin" : "log"; else if (k === "lv" && A.units[v]) S.lv = v; else if (k === "t") S.traj = v === "1"; else if (k === "s") S.sel = v || null; });
+      if (k === "x" || k === "y") { if (IND[v]) { S[k] = v; choisis[k] = true; } } else if (k === "z") S.z = IND[v] ? v : ""; else if (k === "zm" || k === "m" || k === "r" || k === "v") S[k] = v; else if (k === "e") S.e = v === "lin" ? "lin" : "log"; else if (k === "lv" && A.units[v]) S.lv = v; else if (k === "t") S.traj = v === "1"; else if (k === "s") S.sel = v || null; });
+    // un axe que l'adresse ne choisit pas n'oppose jamais la santé mentale à un indicateur marqué sensible hors de la
+    // santé mentale, le suicide restant proposé avec elle (règles du projet, partie 6 ; « #x=vict_violences_intrafamiliales » gardait les psychiatres par défaut, 18 décembre 2026)
+    // ni à l'indicateur de la couleur (z), « #z=vict_violences_sexuelles » gardait aussi les psychiatres (19 décembre 2026)
+    var sensHorsSm = function (i) { return i && i.sens && !i.sm; };
+    ["x", "y"].forEach(function (a) {
+      var b = a === "x" ? "y" : "x", ici = IND[eff(S[a])];
+      if (!choisis[a] && ici && ici.sm && (sensHorsSm(IND[eff(S[b])]) || sensHorsSm(IND[eff(S.z)])))
+        S[a] = S[b] === "taux_pauvrete" ? "densite_pop" : "taux_pauvrete";
+    });
   }
 
   function reglages() {
@@ -894,10 +903,12 @@
     $("phrase").textContent = phrase(st, fa);
     // la ligne des numéros d'aide quand l'un des indicateurs (tenu égal compris, audit du 2 décembre) est un indicateur de suicide ou de geste auto-infligé
     // (2 décembre 2026, pipeline/aide.py)
-    var AI = window.UC_AIDE || {}, pa = $("aide-croiser");
-    var suic = !!AI.html && (AI.ids || []).some(function (i) { return eff(S.x) === i || eff(S.y) === i || (S.z && eff(S.z) === i); });
-    if (!pa && suic) { $("phrase").insertAdjacentHTML("afterend", AI.html.replace('<p class="aide-numeros"', '<p id="aide-croiser" class="aide-numeros"')); pa = $("aide-croiser"); }
-    if (pa) pa.hidden = !suic;
+    // (et celle des violences pour les victimes enregistrées et les lieux d'aide, 18 décembre 2026)
+    var pa = $("aide-croiser");
+    var hA = window.UC_AIDE_POUR ? window.UC_AIDE_POUR([eff(S.x), eff(S.y), S.z ? eff(S.z) : ""]) : "";
+    if (pa && pa.dataset.v !== hA) { pa.remove(); pa = null; }
+    if (!pa && hA) { $("phrase").insertAdjacentHTML("afterend", '<div id="aide-croiser" class="aide-bloc">' + hA + "</div>"); pa = $("aide-croiser"); pa.dataset.v = hA; }
+    if (pa) pa.hidden = !hA;
     // quand l'escalier d'Explorer répond à la même question, une ligne dit ce qui les distingue (audit de contrôle du
     // 30 octobre 2026, point I6)
     var esc1 = /^prof:([a-z_]+):all$/.exec(S.y) || /^prof:([a-z_]+):all$/.exec(S.x), autre = esc1 && (S.x === "revenu_median" || S.y === "revenu_median");

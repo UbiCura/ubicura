@@ -133,19 +133,30 @@ def executer(args):
     chrono.tour("affections de longue durée")
     allo = caf.charger(ref, hl, rf)
     chrono.tour("CAF")
+    # victimes de violences enregistrées (SSMSI) et lieux d'aide aux victimes (DILA), maquette validée le 18 décembre
+    # 2026 : départements et régions, intercommunalités estimées, distance au lieu d'aide le plus proche
+    from pipeline import victimes, zone
+    from pipeline.sources import aide_victimes, ssmsi
+    try:
+        vict = victimes.calculer(ssmsi.charger(hl, rf), aide_victimes.charger(hl, rf), ref,
+                                 zone.centres(config.BRUT, config.INTER))
+    except Exception as e:  # noqa: BLE001
+        vict = None
+        JOURNAL.note("Victimes de violences enregistrées et lieux d'aide", "erreur", str(e)[:300])
+    chrono.tour("SSMSI et lieux d'aide aux victimes")
     # séries de la DREES (tableau de concordance, évolution), lues avant les analyses, et part des 60 ans et plus des
     # professionnels par département tirée des mêmes classeurs (28 octobre 2026)
     series = drees_demographie.charger(hl, rf)
     age = drees_demographie.ages(dict(zip(professions["id"], professions["famille"])))
     chrono.tour("séries de la DREES")
-    for src in (am, spf, acc, isd, hop, ald, allo, age):
+    for src in (am, spf, acc, isd, hop, ald, allo, age, vict):
         if src:
             for niv, t in src["contexte"].items():
                 ctx[niv] = ctx[niv].join(t, how="left") if niv in ctx else t
             indicateurs += src["defs"]
     contexte = {"contexte": ctx, "millesimes": ins["millesimes"] if ins else {}, "indicateurs": indicateurs,
                 "ameli": am, "odisse": spf, "ameli_acces": acc, "drees_isd": isd, "sae": hop, "ald": ald, "caf": allo,
-                "age": age, "complements": extras, "gestes_jeunes": jeunes} if (ins or indicateurs) else None
+                "age": age, "complements": extras, "gestes_jeunes": jeunes, "victimes": vict} if (ins or indicateurs) else None
     # temps de trajet par la route (INSEE) et accessibilité officielle (DREES), pour situer nos distances
     externes = {"acces_route": acces_route.charger(ref, hl, rf), "apl": apl.charger(ref, hl, rf)}
     if contexte:

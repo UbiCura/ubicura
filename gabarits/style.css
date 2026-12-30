@@ -3089,3 +3089,11 @@ ul.classes-carte i{display:inline-block;width:22px;height:14px;flex:none}
 #decomposition .alerte:empty{display:none}
 @media (max-width:640px){#decomposition .clic-nuage{display:none}#dTerr{width:100%}}
 #decomposition .alerte .signal{color:var(--signal);font-weight:700;margin-right:4px}
+/* victimes enregistrées et lieux d'aide (maquette du lot SSMSI validée le 18 décembre 2026) : chaque figure de la page
+   Victimologie a une version large et une version étroite, celle du téléphone, lisible sans agrandir ; la ligne d'aide
+   des violences prend le style de celle du 3114 ; la valeur estimée d'une intercommunalité dit sa part estimée dessous */
+.fig-v svg{width:100%;height:auto;display:block}
+.fig-v .v-tel{display:none}
+@media (max-width:560px){.fig-v .v-ord{display:none}.fig-v .v-tel{display:block}}
+.aide-victimes strong{font-weight:600}
+.aide-bloc .aide-numeros{margin:var(--e-3) 0}

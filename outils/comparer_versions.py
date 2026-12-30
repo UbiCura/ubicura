@@ -39,6 +39,12 @@ LIEUX = (.15, .40)             # variation du nombre de lieux de soins d'un type
 LIEUX_DEP = (5, .50, 3)
 VALEURS = .20                  # variation de la médiane des territoires d'un indicateur du catalogue (audit du 30 octobre
                                # 2026, constat 5, des taux multipliés par 7 à 194 étaient passés sans signal)
+# victimes enregistrées et lieux d'aide aux victimes (lot SSMSI, 18 décembre 2026) : le SSMSI révise chaque année toute
+# sa série, une même année de la France bouge peu ; le nombre d'intercommunalités montrées suit la diffusion des communes
+# par le SSMSI ; l'annuaire de la DILA, relu chaque semaine, bouge peu d'une version à l'autre
+VICTIMES_FRANCE = (.05, .20)   # variation relative des victimes d'une même année, France
+VICTIMES_EPCI = (.20, .50)     # variation relative du nombre d'intercommunalités montrées
+LIEUX_AIDE = (.15, .40)        # variation relative du nombre de lieux d'aide aux victimes
 PRINCIPALES = ["psychologue", "psychiatre", "pedopsychiatre", "psychotherapeute", "medecin_generaliste", "infirmier",
                "masseur_kinesitherapeute", "orthophoniste", "psychomotricien", "pharmacien", "chirurgien_dentiste",
                "sage_femme", "pediatre"]
@@ -151,6 +157,8 @@ def comparer(avant: Path, apres: Path, c: Compte):
         c.note(20, "Lieux de soins, fichier lieux_soins.csv disparu")
     # 5 ter. un type de structure dans un département
     variations_departement(avant, apres, c)
+    # 5 quater. victimes enregistrées et lieux d'aide aux victimes
+    victimes(avant, apres, c)
     # 5 bis. structures vérifiées à la main, une nouvelle version d'une base ne doit rien défaire en silence
     structures_verifiees(avant, apres, c)
     emplacements(avant, apres, c)
@@ -347,6 +355,48 @@ def structures_verifiees(avant: Path, apres: Path, c: Compte):
 IDENTIFIANT = re.compile(r"\b[a-z0-9]+_[a-z0-9_]+\b|\b(?:dens|ctx|route|dens_lib):")
 
 
+def victimes(avant: Path, apres: Path, c: Compte):
+    """Victimes enregistrées (victimes_enregistrees.csv) et lieux d'aide (lieux_aide_victimes.csv) : la France d'une même
+    année, le nombre d'intercommunalités montrées et de lieux d'aide d'une version à l'autre ; dans la nouvelle version,
+    aucune commune et aucune intercommunalité montrée au-delà du seuil d'estimation (règles du 18 décembre 2026)."""
+    sys.path.insert(0, str(RACINE))
+    from pipeline import config
+    b = lire(apres / "victimes_enregistrees.csv")
+    if b is None:
+        return
+    if b["code"].astype(str).str.fullmatch(r"\d{5}").any():
+        c.note(20, "Victimes enregistrées, une valeur communale figure dans victimes_enregistrees.csv")
+    e = b[b["niveau"] == "epci"]
+    trop = e[(e["part_estimee"] > config.VICTIMES_SEUIL_ESTIME) & e["valeur"].notna()]
+    if len(trop):
+        c.note(20, f"Victimes enregistrées, {len(trop)} intercommunalité(s) montrée(s) au-delà du seuil d'estimation")
+    a = lire(avant / "victimes_enregistrees.csv")
+    if a is not None:
+        fa = a[a["niveau"] == "fr"].set_index(["annee", "indicateur"])["victimes"]
+        fb = b[b["niveau"] == "fr"].set_index(["annee", "indicateur"])["victimes"]
+        for k in sorted(set(fa.index) & set(fb.index)):
+            if fa[k] > 0:
+                v = fb[k] / fa[k] - 1
+                if abs(v) > VICTIMES_FRANCE[0]:
+                    c.note(20 if abs(v) > VICTIMES_FRANCE[1] else 10, f"Victimes enregistrées, France {k[0]}, {k[1]}, "
+                                                                       f"{int(fa[k])} avant, {int(fb[k])} après ({v:+.0%})")
+        ma = a[(a["niveau"] == "epci") & a["valeur"].notna()].groupby("indicateur").size()
+        mb = e[e["valeur"].notna()].groupby("indicateur").size()
+        for k in ma.index:
+            v = mb.get(k, 0) / ma[k] - 1
+            if abs(v) > VICTIMES_EPCI[0]:
+                c.note(20 if abs(v) > VICTIMES_EPCI[1] else 10, f"Victimes enregistrées, {k}, {int(ma[k])} "
+                                                                 f"intercommunalités montrées avant, {int(mb.get(k, 0))} après")
+    la, lb = lire(avant / "lieux_aide_victimes.csv"), lire(apres / "lieux_aide_victimes.csv")
+    if la is not None and lb is not None and len(la):
+        v = len(lb) / len(la) - 1
+        if abs(v) > LIEUX_AIDE[0]:
+            c.note(20 if abs(v) > LIEUX_AIDE[1] else 10, f"Lieux d'aide aux victimes, {len(la)} avant, {len(lb)} après "
+                                                          f"({v:+.0%})")
+    elif la is not None and lb is None:
+        c.note(20, "Lieux d'aide aux victimes, fichier lieux_aide_victimes.csv disparu")
+
+
 def coherence(version: Path, c: Compte):
     """Chaque indicateur de contexte a un identifiant unique, un libellé lisible et des données à au moins un niveau.
     Chaque question de croisement de config.CROISEMENTS produit un résultat, sinon la source manque ou la question
@@ -386,6 +436,14 @@ def coherence(version: Path, c: Compte):
 
 
 RPPS = re.compile(r"(?<![\d.,])10\d{9}(?![\d.,])")   # identifiant RPPS, onze chiffres commençant par 10
+# empreintes des figures (« histogrammes.svg#h » suivi de douze caractères hexadécimaux), retirées avant la recherche : une empreinte n'est pas un
+# identifiant, et le contrôle garde toute sa force ailleurs (fausse alerte du 19 décembre 2026)
+EMPREINTE = re.compile(r"(?:#|id=\")h[0-9a-f]{12}\b")
+
+
+def cherche_rpps(texte: str):
+    """Premier identifiant RPPS possible du texte, hors empreintes de figure, ou None."""
+    return RPPS.search(EMPREINTE.sub(" ", texte))
 
 
 def verifier_site(c: Compte):
@@ -395,7 +453,7 @@ def verifier_site(c: Compte):
     # servis à part dans un fichier compressé (point 7, plan B)
     for f in SITE.rglob("*"):
         if f.is_file() and f.suffix in (".html", ".csv", ".json", ".js", ".md", ".txt") and "prototype" not in str(f):
-            m = RPPS.search(DD.lire(f) if f.suffix == ".html" else f.read_text(encoding="utf-8", errors="ignore"))
+            m = cherche_rpps(DD.lire(f) if f.suffix == ".html" else f.read_text(encoding="utf-8", errors="ignore"))
             if m:
                 c.note(20, f"Ce qui ressemble à un identifiant RPPS ({m.group()}) figure dans {f.relative_to(SITE)}")
     for p in PAGES:

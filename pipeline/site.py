@@ -538,10 +538,14 @@ def _part_liberal_methode(site_data) -> dict | None:
     return {"minimum": pl["minimum"], "professions": [lab.get(p, p) for p in pl["professions"]]}
 
 
-def _suivi_methode() -> dict:
-    """Photographies des comptes gardées, une par extraction du RPPS (pipeline/photographies.py)."""
+def _suivi_methode(jusqu_au: str | None = None) -> dict:
+    """Photographies des comptes gardées, une par extraction du RPPS (pipeline/photographies.py), jusqu'à la version
+    jusqu_au comprise, selon la date de l'extraction (« date_rpps ») : une photographie recalculée plus tard depuis
+    l'archive (champ « execution » postérieur, 18 décembre 2026) reste celle d'une extraction antérieure à la version
+    (relecture du 19 décembre 2026)."""
     f = config.RESULTATS / "historique" / "photographies" / "index.json"
     idx = json.loads(f.read_text(encoding="utf-8")) if f.exists() else []
+    idx = [i for i in idx if jusqu_au is None or str(i.get("date_rpps", "")) <= jusqu_au]
     from .lecture import date_longue
     # semaines sans photographie entre la première et la dernière, dites au lecteur (6 novembre 2026, semaine du
     # 19 octobre manquée, qui ne se rattrape pas : le répertoire ne publie que sa dernière extraction)
@@ -894,7 +898,7 @@ def donnees_sources(dernier: Path, site_data: dict) -> list[dict]:
     """Une fiche par jeu de données suivi, producteur, licence, page du jeu, fichiers lus avec leur adresse, version,
     versions constatées, usage et indicateurs qui en dérivent (demande du 5 octobre 2026)."""
     journal = json.loads((dernier / "journal.json").read_text(encoding="utf-8"))
-    hist = mises_a_jour.lire()
+    hist = mises_a_jour.lire(dernier.name)
     etat = hist[-1]["etat"] if hist else mises_a_jour.etat_sources()
     dl = lambda d: date_longue(d) if d else ""  # noqa: E731
     fiches = []
@@ -928,9 +932,10 @@ def donnees_sources(dernier: Path, site_data: dict) -> list[dict]:
 
 
 # ---------------------------------------------------------------- journal des mises à jour
-def journal_page() -> dict:
-    """Entrées du journal mises en forme pour la page, de la plus récente à la plus ancienne."""
-    entrees = mises_a_jour.lire()
+def journal_page(jusqu_au: str | None = None) -> dict:
+    """Entrées du journal mises en forme pour la page, de la plus récente à la plus ancienne, jusqu'à la version
+    jusqu_au comprise."""
+    entrees = mises_a_jour.lire(jusqu_au)
     dl = lambda d: date_longue(d) if d else ""
     etat = []
     if entrees:
@@ -1230,6 +1235,24 @@ def reprendre_limites(site_data: dict) -> None:
     _lim.completer(site_data.get("limites"))
 
 
+def version_en_attente() -> str | None:
+    """Version qui attend sa publication (donnees/version_en_attente.json, écrit par la préparation Zenodo, retiré
+    par outils/publier.ps1 une fois le site en ligne), ou None."""
+    f = config.VERSION_EN_ATTENTE
+    try:
+        return json.loads(f.read_text(encoding="utf-8-sig")).get("version") if f.exists() else None
+    except (OSError, ValueError):
+        return None
+
+
+def versions_jusqu_a_l_attente(dates: list[Path], attente: str | None) -> list[Path]:
+    """Les versions jusqu'à celle qui attend sa publication : un calcul plus récent (tâche planifiée du 18 décembre
+    2026) ne prend pas sa place dans le site. Sans calcul de la version attendue, rien n'est retiré."""
+    if not attente or not any(d.name == attente for d in dates):
+        return dates
+    return [d for d in dates if d.name <= attente]
+
+
 def construire(pdf=True, groupes: set | None = None) -> Path:
     """Construit le site. groupes, les seuls groupes de pages à refaire (GROUPES), par le même chemin que la construction
     complète ; le référencement, la règle d'affichage et les contrôles de la construction sont toujours faits. None, tout."""
@@ -1238,6 +1261,7 @@ def construire(pdf=True, groupes: set | None = None) -> Path:
     from .chrono import Chrono
     CHRONO = Chrono("site")
     dates = sorted(p for p in config.RESULTATS.glob("20*") if (p / "rapport_sante_mentale.md").exists())
+    dates = versions_jusqu_a_l_attente(dates, version_en_attente())
     # seules les versions depuis la première mise en ligne sont publiées (donnees/publication.json, écrit par
     # outils/publier.ps1), les versions de travail antérieures restent sur le PC
     pub = config.RACINE / "donnees" / "publication.json"
@@ -1566,7 +1590,7 @@ def construire_methode(env, commun, dernier, site_data, ddir, pages, fiches_sour
                    archive={"lien": lien_archive(dernier.name), "taille": f"{tout.stat().st_size / 1e6:.0f} Mo"},
                    lien_dictionnaire=f"donnees/{dernier.name}/dictionnaire.html",
                    lien_libelles=f"donnees/{dernier.name}/libelles.csv",
-                   part_liberal=_part_liberal_methode(site_data), suivi=_suivi_methode())
+                   part_liberal=_part_liberal_methode(site_data), suivi=_suivi_methode(dernier.name))
     lim, logi = ctx.get("limites"), ctx.get("logiciels")
     pages_methode = [
         ("entree", "methode.html", "Vue d'ensemble", [("methode", "Comment les chiffres sont établis")]
@@ -1655,7 +1679,7 @@ def construire_methode(env, commun, dernier, site_data, ddir, pages, fiches_sour
 
     # journal des mises à jour (jeux de données modifiés, effectifs nationaux, nouveautés du site)
     ctx = dict(commun, racine="", page="journal", titre="Journal des mises à jour")
-    (SITE / "journal.html").write_text(rendre(env, "journal.html", ctx, **journal_page()), encoding="utf-8")
+    (SITE / "journal.html").write_text(rendre(env, "journal.html", ctx, **journal_page(dernier.name)), encoding="utf-8")
     pages.append(SITE / "journal.html")
     # flux Atom du journal, fabriqué depuis le même résumé (proposition E, 11 décembre 2026)
     suivre.ecrire_flux(SITE)

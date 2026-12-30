@@ -12,7 +12,7 @@ Les principaux ajouts prévus, sans date ferme. Chacun ne sera intégré que si 
 
 **Mon soutien psy par département.** Les séances remboursées du dispositif, par département, si l'Assurance Maladie communique ces données, demandées le 26 octobre 2026 et encore sans réponse.
 
-**Violences sexistes, sexuelles et intrafamiliales.** Victimes enregistrées par département et structures d'aide, avec la limite des plaintes écrite à chaque fois.
+**L'âge des libéraux et les nouvelles installations.** La part des professionnels libéraux de 60 ans et plus et les premières installations de médecins généralistes par département, publiées par l'Assurance Maladie.
 
 **Repères d'épidémiologie.** La santé mentale du grand âge, avec sa marge d'incertitude.
 

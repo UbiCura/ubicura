@@ -8,6 +8,8 @@ DONNEES = RACINE / "donnees"
 BRUT = DONNEES / "brut"            # fichiers téléchargés, tels quels
 INTER = DONNEES / "intermediaire"  # tables nettoyées (parquet)
 RESULTATS = RACINE / "resultats"   # sorties datées + historique
+# version qui attend sa publication : le site la construit et la tâche planifiée passe son tour (18 décembre 2026)
+VERSION_EN_ATTENTE = DONNEES / "version_en_attente.json"
 
 USER_AGENT = "offre-soins-pipeline/1.0 (recherche, contact via data.gouv)"
 DATAGOUV_API = "https://www.data.gouv.fr/api/1/datasets/{}/"
@@ -15,7 +17,9 @@ DATAGOUV_API = "https://www.data.gouv.fr/api/1/datasets/{}/"
 # Durée pendant laquelle un fichier téléchargé est réutilisé sans être retéléchargé (jours)
 CACHE_JOURS = {"rpps": 7, "finess": 30, "insee": 90, "ref": 90, "contours": 365, "complements": 30, "ameli": 30, "odisse": 30,
                "acces_route": 90, "apl": 90, "drees_isd": 30, "sae": 30,
-               "drees_demographie": 30, "ald": 30, "caf": 30, "insee_estimations": 90, "ror": 7}
+               "drees_demographie": 30, "ald": 30, "caf": 30, "insee_estimations": 90, "ror": 7,
+               # annuaire de la DILA, tenu à jour chaque jour, relu chaque semaine (lot SSMSI, 18 décembre 2026)
+               "dila": 7}
 
 # familles d'offre (voir la section Professions plus bas)
 SANTE_MENTALE, SANTE = "Santé mentale", "Santé"
@@ -667,6 +671,35 @@ CAF_INDICATEURS = [
      "charge, rapportés à la population."),
 ]
 
+# ---------------------------------------------------------------- SSMSI, victimes enregistrées ; DILA, lieux d'aide
+# Lot SSMSI (maquette validée le 18 décembre 2026, prototypes/ssmsi_2026-12-18/ ; audits
+# docs/audit_ssmsi_2026-12-17_grille.md et docs/audit_ssmsi_2026-12-17_inedits.md). Jeu data.gouv.fr du SSMSI, « Bases
+# statistiques communale, départementale et régionale de la délinquance enregistrée par la police et la gendarmerie
+# nationales », lu par son API le 17 et le 18 décembre 2026 (Licence Ouverte 2.0, couverture 2016 à 2025, ressources
+# trouvées par leur titre, jamais par une adresse écrite ici). Page du jeu vérifiée le 18 décembre 2026.
+SSMSI_JEU = "621df2954fa5a3b5a023e23c"
+SSMSI_PAGE = ("https://www.data.gouv.fr/datasets/bases-statistiques-communale-departementale-et-regionale-de-la-"
+              "delinquance-enregistree-par-la-police-et-la-gendarmerie-nationales")
+# documentation du SSMSI jointe au jeu (PDF de juillet 2026), trouvée par l'API de data.gouv.fr le 18 décembre 2026
+SSMSI_DOC = ("https://static.data.gouv.fr/resources/bases-statistiques-communale-departementale-et-regionale-de-la-"
+             "delinquance-enregistree-par-la-police-et-la-gendarmerie-nationales/20260709-120136/fichier-metadonnees-"
+             "data-gouv-geographie-delinquance-juillet2026.pdf")
+# motifs sur le titre des ressources (util.choisir_ressource), lus le 18 décembre 2026 : « DEP - Base statistique
+# départementale… », « REG - Base statistique régionale… », « COM - Base statistique communale… (fichier parquet) »
+# part des victimes d'une intercommunalité prêtée aux communes que le SSMSI ne diffuse pas, au-delà de laquelle sa valeur
+# n'est pas montrée (décision du 18 décembre 2026, sur la maquette)
+VICTIMES_SEUIL_ESTIME = 0.25
+SSMSI_RESSOURCES = {"dep": (r"^dep base statistique departementale", {"csv"}),
+                    "reg": (r"^reg base statistique regionale", {"csv"}),
+                    "com": (r"^com base statistique communale.*parquet", {"parquet"})}
+# Annuaire de l'administration, base de données locales de la DILA (Licence Ouverte 1.0, « fr-lo » sur data.gouv.fr), jeu
+# 53699fe4a3a729239d206227 lu le 17 et le 18 décembre 2026 (page donnée par l'API de data.gouv.fr le 18 décembre), et
+# son API citée par la page du jeu, ouverte les mêmes jours
+DILA_JEU = "53699fe4a3a729239d206227"
+DILA_PAGE = "https://www.data.gouv.fr/datasets/service-public-gouv-fr-annuaire-de-ladministration-base-de-donnees-locales"
+DILA_API = ("https://api-lannuaire.service-public.gouv.fr/api/explore/v2.1/catalog/datasets/"
+            "api-lannuaire-administration/records")
+
 # ---------------------------------------------------------------- INSEE, estimations de population
 # Interface Melodi de l'INSEE, jeu DS_ESTIMATION_POPULATION vérifié le 7 octobre 2026 (Licence Ouverte), population
 # au 1er janvier par département depuis 1975 (Mayotte depuis 2014), provisoire pour les trois dernières années. Sert
@@ -889,6 +922,13 @@ SOURCES_INFO = [
     # data.caf.fr, s_ben_dep « Mensuelle » (accrualperiodicity « monthly »), s_ben_epci_f « Annuelle »
     (r"^CAF", "Caisse nationale des allocations familiales (CNAF)", "Licence Ouverte 2.0", None,   # page notée par le module
      "mensuelle par département, annuelle par intercommunalité"),
+    # data.gouv.fr, frequency « annual » (lu le 18 décembre 2026)
+    (r"^SSMSI", "Service statistique ministériel de la sécurité intérieure (SSMSI)", "Licence Ouverte 2.0", SSMSI_PAGE,
+     "annuelle"),
+    # data.gouv.fr, frequency « punctual », license « fr-lo », Licence Ouverte 1.0 (lus le 18 décembre 2026) ; l'API de
+    # l'annuaire est tenue à jour en continu, le site la relit chaque semaine
+    (r"^DILA", "Direction de l'information légale et administrative (DILA)", "Licence Ouverte 1.0", DILA_PAGE,
+     NON_INDIQUE),
     # catalogue Melodi de l'INSEE, DS_ESTIMATION_POPULATION, accrualPeriodicity « Annuel »
     (r"^INSEE, estimations", "INSEE", "Licence Ouverte 2.0", INSEE_ESTIMATIONS_PAGE, "annuelle"),
     # data.ameli.fr (secteurs conventionnels, honoraires, patientèle, patients en affection de longue durée), aucun
@@ -1655,7 +1695,11 @@ LIEUX_TYPES = [
     ("lieu_smr", "Soins médicaux et de réadaptation", SANTE, G_SMR,
      {"cats": {"100", "101", "102", "103", "104", "105", "106", "107", "109", "110", "111", "112"}}),
     ("lieu_had", "Hospitalisation à domicile", SANTE, G_SMR, {"cats": {"128", "129", "130", "131"}, "finess": {"127"}}),
-    ("lieu_ssiad", "Soins infirmiers à domicile (SSIAD)", SANTE, G_SMR, {"cats": {"28", "75"}, "finess": {"354"}}),
+    # la réforme des services à domicile fond les SSIAD dans les services autonomie aide et soins (catégorie 209 de
+    # FINESS, 823 ouverts en décembre 2026), qui comptent ici ; les services d'aide seule (460) n'y entrent pas
+    # (contrôle des lieux du grand âge, 19 décembre 2026)
+    ("lieu_ssiad", "Soins infirmiers à domicile (SSIAD et services autonomie aide et soins)", SANTE, G_SMR,
+     {"cats": {"28", "75"}, "finess": {"354", "209"}}),
     ("lieu_ehpad", "EHPAD", SANTE, G_PA, {"cats": {"21", "23", "24", "26"}, "finess": {"500"}}),
     ("lieu_residence_autonomie", "Résidences autonomie", SANTE, G_PA, {"cats": {"22", "27"}, "finess": {"202"}}),
     ("lieu_usld", "Soins de longue durée (USLD)", SANTE, G_PA, {"cats": {"249"}, "finess": {"362"}}),
@@ -2188,6 +2232,49 @@ LIMITES["file_active"] = {
                 ("Assurance Maladie, méthode des données sur les professionnels de santé libéraux",
                  "https://data.ameli.fr/pages/data-professionnels-sante-liberaux-methode/")]}
 LIMITES_COURT["file_active"] = "Libéraux seulement, au cabinet principal, non publiée sous 5 libéraux."
+# victimes de violences enregistrées (SSMSI) et lieux d'aide aux victimes (DILA), limites 1 à 7 de
+# docs/audit_ssmsi_2026-12-17_grille.md, partie 4, textes de la maquette validée le 18 décembre 2026
+LIMITES["victimes"] = {
+    "risque": "faits enregistrés, pas subis",
+    "texte": ("Ces chiffres comptent les victimes enregistrées par la police et la gendarmerie, pas les violences "
+              "subies : ils dépendent du dépôt de plainte, qui varie selon les violences (d’après les enquêtes Cadre de "
+              "vie et sécurité, en moyenne de 2011 à 2018, 12\u202f% des victimes de violences sexuelles hors ménage "
+              "portent plainte). Les faits sont comptés là où ils ont eu lieu, l’année où ils sont enregistrés, parfois "
+              "longtemps après (violences sexuelles subies dans l’enfance) : un territoire qui reçoit beaucoup de "
+              "visiteurs, ville centre ou lieu touristique, a des taux plus hauts que ses seuls habitants ne le "
+              "feraient. Les deux séries de violences physiques ont été refondues par le SSMSI en juillet 2025, de 2016 "
+              "à 2024, pour inclure les mineurs de moins de 15 ans : elles ne se comparent pas aux chiffres publiés avant. Les taux de 2023 "
+              "à 2025 sont calculés sur la population de 2023 ; ceux de Mayotte, sur sa population de 2017, ce qui les "
+              "surestime : Mayotte est comptée dans l’ensemble des départements, pas dans les positions. Par "
+              "intercommunalité, la valeur est estimée : aux communes que le SSMSI ne diffuse pas (une commune n’est "
+              "diffusée que si plus de 5 faits y ont été enregistrés pendant trois années successives, ou aucun fait pendant trois années successives), on prête la moyenne publiée des communes non diffusées de leur département ; "
+              "elle n’est montrée que si cette part estimée ne dépasse pas 25\u202f%, et la somme des communes d’un "
+              "département égale sa valeur publiée."),
+    "sources": [("SSMSI, documentation des bases de la délinquance enregistrée, juillet 2026", SSMSI_DOC),
+                ("SSMSI, bases statistiques communale, départementale et régionale, data.gouv.fr", SSMSI_PAGE)],
+    # Mayotte, son département, sa région et ses cinq intercommunalités (référentiel Etalab, décembre 2026) ; la part des
+    # violences intrafamiliales, rapport de deux nombres de victimes, ne dépend pas de la population (relecture du
+    # 19 décembre 2026)
+    "territoires": {
+        "976": ("Les taux pour 1\u202f000 habitants de Mayotte sont surestimés : ils reposent sur sa population de 2017 "
+                "pour toutes les années (la part des violences intrafamiliales, qui rapporte deux nombres de victimes, "
+                "n’en dépend pas). Mayotte est comptée dans l’ensemble des départements, pas dans les positions."),
+        "reg:06": ("Les taux pour 1\u202f000 habitants de Mayotte sont surestimés : ils reposent sur sa population de "
+                   "2017 pour toutes les années (la part des violences intrafamiliales, qui rapporte deux nombres de "
+                   "victimes, n’en dépend pas). Mayotte est comptée dans l’ensemble des régions, pas dans les positions."),
+        **{c: ("Les taux pour 1\u202f000 habitants des intercommunalités de Mayotte sont surestimés : ils reposent sur "
+               "la population de 2017 pour toutes les années. Elles ne comptent pas dans les positions.")
+           for c in ("200050532", "200059871", "200060457", "200060465", "200060473")}}}
+LIMITES_COURT["victimes"] = "Victimes enregistrées, pas violences subies : dépend du dépôt de plainte."
+LIMITES["aide_victimes"] = {
+    "risque": "recensement partiel",
+    "texte": ("Distance à vol d’oiseau depuis le centre de population de chaque commune jusqu’à la commune du lieu "
+              "d’aide le plus proche : les habitants de la commune d’un lieu comptent à moins d’un kilomètre. "
+              "L’annuaire recense les bureaux d’aide aux victimes des tribunaux judiciaires et les CIDFF, mais mal les "
+              "associations d’aide aux victimes, et ignore les permanences ; les bureaux d’aide aux victimes suivent "
+              "la carte judiciaire."),
+    "sources": [("DILA, annuaire de l’administration, base de données locales, data.gouv.fr", DILA_PAGE)]}
+LIMITES_COURT["aide_victimes"] = "Distance à vol d’oiseau ; l’annuaire recense mal les associations et ignore les permanences."
 # limites en une ligne des indicateurs de Santé publique France : la première phrase seule perdait « hors Mayotte » et
 # l'intervalle de confiance, et pour l'épisode dépressif le changement de série (audit du 13 novembre 2026)
 _BAROMETRE_COURT = "Mesure déclarée d'une enquête, par région seulement, hors Mayotte, intervalle de confiance souvent large."
@@ -2354,7 +2441,9 @@ for _k, _L in list(LIMITES.items()):
 LIMITES_ALIAS = {"ase_": "ase", "route:psychiatrie_ambulatoire": "route_psychiatrie_ambulatoire", "prof:" + PREFIXE_ELARGI: "perimetre_elargi",
                  "sae_": "sae", "ald_": "ald", "caf_": "caf", "evol:": "evolution", "lieu_": "lieux", "lieux:": "lieux",
                  "age60_": "age_drees", "taux_depassement_": "taux_depassement", "depassements_": "depassements",
-                 "file_active_": "file_active", "patients_mt_": "file_active"}
+                 "file_active_": "file_active", "patients_mt_": "file_active",
+                 # victimes enregistrées et lieux d'aide aux victimes (lot SSMSI, 18 décembre 2026)
+                 "vict_": "victimes", "aide_victimes_": "aide_victimes"}
 
 # Les trois listes qui suivent diffèrent à dessein (grille des statistiques du 12 décembre 2026, partie 3.2) : la loi
 # inverse et ses cartes ne retiennent pas les passages aux urgences pour geste auto-infligé, sous-estimés là où les
@@ -2517,10 +2606,10 @@ ADRESSE_SITE = "https://ubicura.fr"   # adresse publique du site, en ligne depui
 # fiches servi depuis un fichier commun (1 432 Mo mesurés le 5 décembre), puis à 1 400 Mo une fois retirées les
 # versions d'octobre parues sans archive sur Zenodo (1 373 Mo mesurés le 6 décembre), puis à 1 300 Mo une fois les
 # contours des cartes des fiches servis par un fichier par niveau (1 262 Mo mesurés le 9 décembre), puis à 740 Mo une
-# fois les domaines du dossier complet servis compressés (710 Mo mesurés le 10 décembre), et descend après chaque allègement mesuré : une construction plus lourde est refusée
+# fois les domaines du dossier complet servis compressés (710 Mo mesurés le 10 décembre), relevé à 755 Mo avec le domaine « Violences et victimes » (751 Mo mesurés le 19 décembre, 17 Mo de plus que la version du 18 décembre, répartis entre les fiches, les pages d'indicateur, l'atlas, Explorer et les données des victimes), et descend après chaque allègement mesuré : une construction plus lourde est refusée
 # par outils/controle_decisions.py, donc par publier.ps1.
 POIDS_SITE_BUT_MO = 950
-POIDS_SITE_PLAFOND_MO = 740
+POIDS_SITE_PLAFOND_MO = 755
 # les sept domaines du dossier complet servis à part, compressés, insérés par la page au chargement (point 7, plan B,
 # 10 décembre 2026) ; à False, le dossier s'écrit entier, comme avant
 DOMAINES_COMPRESSES = True
@@ -2579,6 +2668,11 @@ SOURCES_SUIVIES = [
      "Suicides, gestes auto-infligés, indicateurs du Baromètre de Santé publique France."),
     (r"^caf_", "Allocataires de l'AAH, de l'AEEH et du RSA", "CAF", r"^CAF",
      "Allocations liées au handicap et au revenu de solidarité active, par intercommunalité et département."),
+    (r"^ssmsi/", "Bases de la délinquance enregistrée par la police et la gendarmerie", "SSMSI", r"^SSMSI",
+     "Victimes de violences physiques intrafamiliales, hors cadre familial et sexuelles, par région et département "
+     "depuis 2016, et par intercommunalité estimée d'après la base communale."),
+    (r"^dila_aide_victimes", "Annuaire de l'administration, lieux d'aide aux victimes", "DILA", r"^DILA",
+     "Bureaux d'aide aux victimes, CIDFF et associations d'aide aux victimes, distance des habitants au plus proche."),
     (r"^has/(?!has_essms)", "Certification des établissements de santé, sites rattachés", "Haute Autorité de santé",
      r"^HAS, certification", "Confirmation des structures inscrites dans FINESS par les sites que chaque établissement "
      "déclare à sa certification."),

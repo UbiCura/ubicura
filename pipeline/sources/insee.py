@@ -18,6 +18,23 @@ from ..util import JOURNAL, date_version, get_texte, lire_meta, log, telecharger
 NON_ADDITIFS = {"med", "tp60", "salaire", "minima_sociaux"}
 
 
+def fichiers_a_essayer(liens: list[str], cache_present: bool) -> list[str]:
+    """Fichiers de la page du dossier complet à télécharger, dans l'ordre : le parquet, puis le zip non daté (version
+    courante), puis, seulement sans fichier en cache, les zip datés du plus récent au plus ancien. Une archive datée
+    (« version au 31/12/2025 ») ne remplace jamais le fichier en cache (18 décembre 2026 : elle ramenait le
+    recensement 2022 à la place du 2023)."""
+    zips = [l for l in liens if l.lower().endswith(".zip") and "meta" not in l.lower()]
+    courants = [l for l in liens if l.lower().endswith(".parquet")] + [l for l in zips if not re.search(r"\d{4}\.zip$", l)]
+    archives = [] if cache_present else sorted([l for l in zips if re.search(r"\d{4}\.zip$", l)], reverse=True)
+    return courants + archives
+
+
+def liens_de_la_page(page: str) -> list[str]:
+    """Adresses des fichiers du dossier complet sur sa page, complètes."""
+    liens = sorted(set(re.findall(r'href="([^"]*?/statistiques/fichier/5359146/[^"]+)"', page)))
+    return ["https://www.insee.fr" + l if l.startswith("/") else l for l in liens]
+
+
 def _telecharger(hors_ligne, rafraichir):
     def cache():
         for ext in ("parquet", "zip"):
@@ -42,14 +59,14 @@ def _telecharger(hors_ligne, rafraichir):
             raise
         log.warning("page du dossier complet de l'INSEE injoignable (%s), fichier en cache conservé", e)
         return c
-    liens = sorted(set(re.findall(r'href="([^"]*?/statistiques/fichier/5359146/[^"]+)"', page)))
-    liens = ["https://www.insee.fr" + l if l.startswith("/") else l for l in liens]
+    liens = liens_de_la_page(page)
     log.info("Liens trouvés sur la page INSEE : %s", liens)
-    # parquet d'abord, puis le zip CSV non daté (version courante), puis les zip datés du plus récent au plus ancien
-    zips = [l for l in liens if l.lower().endswith(".zip") and "meta" not in l.lower()]
-    zips = [l for l in zips if not re.search(r"\d{4}\.zip$", l)] + sorted(
-        [l for l in zips if re.search(r"\d{4}\.zip$", l)], reverse=True)
-    choix = [l for l in liens if l.lower().endswith(".parquet")] + zips
+    en_cache = cache()
+    choix = fichiers_a_essayer(liens, en_cache is not None)
+    if not choix and en_cache is not None:
+        JOURNAL.note("INSEE dossier complet", "info", "la page n'offre que des archives datées, fichier en cache "
+                     "conservé")
+        return en_cache
     if not choix:
         raise RuntimeError("aucun fichier parquet ou zip trouvé sur la page INSEE du dossier complet")
     # date de parution affichée sur la page du dossier complet (« Paru le JJ/MM/AAAA »), seule date côté producteur

@@ -399,6 +399,9 @@ def verdicts_page(p: Path, s: str, ctx: dict) -> dict[str, list]:
     n = "Mots du programme ou code HTML visibles (undefined, NaN, None, balises)"
     for w in re.findall(r"\b(undefined|NaN|None|nan|null|\[object Object\])\b", t):
         pose(n, (r, w))
+    # un objet Python écrit tel quel (« <built-in method pop of dict object at 0x… », page Violences, 18 décembre 2026)
+    for m in re.finditer(r"<(?:built-in method|bound method|function|method)\b[^>]{0,80}|\bobject at 0x[0-9A-Fa-f]+", t):
+        pose(n, (r, m.group(0)[:100]))
     for a in re.findall(r'(?:title|aria-label)="([^"]*)"', s):
         if re.search(r"\b(undefined|NaN|None|nan)\b", a):
             pose(n, (r, a[:100]))

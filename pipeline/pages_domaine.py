@@ -379,11 +379,15 @@ def construire(env, commun: dict, A: dict, sd: dict, dernier: Path, site: Path, 
             e = inds.get(pid)
             if not e or not e["niv"]:
                 continue
-            lv = "epci" if "epci" in e["niv"] else "dep" if "dep" in e["niv"] else "reg"
+            # un domaine peut fixer son niveau (Violences et victimes : le département, maquette du 18 décembre 2026)
+            lv = d.get("niveau") if d.get("niveau") in e["niv"] else \
+                "epci" if "epci" in e["niv"] else "dep" if "dep" in e["niv"] else "reg"
             S = T.serie(pid, lv)
             if S is None or S.ref is None:
                 continue
-            r = repartition(S.v, S.ref, NOMS[lv][1], e.get("u") or "", S.genre)
+            # quartiles sur les territoires qui ont une position : Mayotte, hors des positions des victimes, n'y compte pas
+            r = repartition([v if p is not None else None for v, p in zip(S.v, S.pos)], S.ref, NOMS[lv][1],
+                            e.get("u") or "", S.genre)
             svg = r["svg"].replace("<svg ", f'<svg data-variante="{e["lab"]}" ', 1)
             variantes.append({"svg": svg, "lab": e["lab"], "u": e.get("u") or "", "nom": NOMS[lv][1], "de": de(NOMS[lv][1]),
                               "q1": r["q1"], "q3": r["q3"], "rep": S.ref, "rep_lib": S.ref_lib(), "genre": S.genre,
@@ -399,13 +403,20 @@ def construire(env, commun: dict, A: dict, sd: dict, dernier: Path, site: Path, 
             e = inds.get(pid)
             if e and "dep" in e["niv"]:
                 carte = choroplethe(A, "dep", pid, e["lab"], e.get("u") or "", T=T)
-                carte_ind = {"lab": e["lab"], "u": e.get("u") or "", "fiche": fiches.get(pid), "id": pid}
+                carte_ind = {"lab": e["lab"], "u": e.get("u") or "", "fiche": fiches.get(pid), "id": pid, "an": e.get("an")}
                 break
+        # domaine sensible (victimes de violences, 18 décembre 2026) : limites et source sous la carte, ligne d'aide des
+        # violences, aucun rapprochement d'office avec l'offre de soins
+        textes_dom = None
+        if d.get("sensible") and d["id"] == "violences":
+            from . import victimes
+            Lv = victimes.lire(dernier)
+            textes_dom = victimes.textes(Lv) if Lv else None
         cit = f"{commun['citation_auteur']} ({commun['annee_version']}). {d['nom']}. Ubi Cura, version du {commun['date_longue']}" + (f", doi:{doi}" if doi else "")
         html = env.get_template("page_domaine.html").render(dict(
             commun, racine="../", page="domaine", titre=d["nom"], classe_main="domaine", centre=False, d=d,
             chapeau=d["pourquoi"], variantes=variantes, croiser=d.get("croiser"), liens_dom=liens_dom, carte=carte,
-            carte_ind=carte_ind, n_ind=len(mes),
+            carte_ind=carte_ind, n_ind=len(mes), textes_dom=textes_dom,
             par_sous=[(so, [i for i in mes if i["sous"] == so]) for so in d["sous"]], venir=venir.get(d["id"], []),
             citation=cit, description=f"{d['nom']}, ses indicateurs autour de l'offre de soins, leur répartition et les bases à venir.",
             # domaine sans contenu : la page reste à son adresse, hors du plan du site et des moteurs (2 décembre 2026)
@@ -446,6 +457,13 @@ def construire_themes(env, commun: dict, sd: dict, dernier: Path, site: Path, A:
             L = [x for x in E if x["domaine_id"] == d["id"]]
             if L:
                 groupes.append({"titre": d["nom"], "indicateurs": L})
+        # un thème tout entier dans un seul domaine se range par sous-thème (Victimologie, maquette du 18 décembre 2026 :
+        # « Violences enregistrées », « Aide aux victimes »)
+        if len(groupes) == 1 and th.get("questions_victimes"):
+            d = D.PAR_ID[E[0]["domaine_id"]]
+            groupes = [{"titre": so, "indicateurs": [x for x in E if x["sous"] == so]}
+                       for so in D.sous_themes(d, [{"sous": x["sous"], "domaine": d["id"]} for x in E])
+                       if any(x["sous"] == so for x in E)]
         qs = []
         for k, (cle, intertitre, question) in enumerate(th.get("questions", [])):
             if cle not in textes or intertitre not in textes[cle][0]:
@@ -459,6 +477,11 @@ def construire_themes(env, commun: dict, sd: dict, dernier: Path, site: Path, A:
             question = re.sub(r"-(?!\u2060)(?=(?:t-)?(?:ils?|elles?|on)|t-)", "-\u2060", question)
             qs.append({"id": f"q{k + 1}", "question": question, "html": html,
                        "section": f"../rapports/{dernier.name}/{page_rapport}.html#{_ancre(intertitre, '-')}"})
+        # questions fabriquées depuis les fichiers de la version (victimes enregistrées et lieux d'aide, maquette validée
+        # le 18 décembre 2026) : sans section de rapport, la figure et ses limites sont sur la page
+        if th.get("questions_victimes"):
+            from . import victimes
+            qs += victimes.questions(dernier)
         cit = (f"{commun['citation_auteur']} ({commun['annee_version']}). {th['nom']}, indicateurs et questions. Ubi Cura, "
                f"version du {commun['date_longue']}" + (f", doi:{doi}" if doi else ""))
         html = env.get_template("page_theme.html").render(dict(

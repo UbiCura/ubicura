@@ -3547,6 +3547,7 @@ def _fr_controle(texte) -> str:
         s = re.sub(r"(?<![\w/.])(?<!édecin )(" + "|".join(map(re.escape, simples)) + r")(?![\w/.])",
                    lambda m: simples[m.group()], s)   # « Médecin interniste » reste tel quel
     s = re.sub(r"\bferme (\d)", r"fermée \1", s)
+    s = re.sub(r"(?<=\S); ", " ; ", s)   # espace avant le point-virgule (relecture du 19 décembre 2026)
     # accords : « 1 départements », « 0 régions », « 2B 0 pour 1 »
     for sing, plur, aucun in (("département", "départements", "aucun"), ("région", "régions", "aucune"),
                               ("intercommunalité", "intercommunalités", "aucune"), ("commune", "communes", "aucune")):

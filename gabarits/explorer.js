@@ -354,11 +354,13 @@ const SOURCES = {ADELI: "série tirée du répertoire ADELI, qui s'arrête en 20
                  "INSEE, base Tous salariés": "infirmiers salariés en poste principal au 31 décembre (base Tous salariés de l'INSEE), jusqu'en 2023"};
 // la ligne des numéros d'aide juste après le résultat, quand la variable choisie est un indicateur de suicide ou de geste
 // auto-infligé (pipeline/aide.py, window.UC_AIDE ; audit du 2 décembre 2026)
+// (la ligne des violences pour les victimes enregistrées et les lieux d'aide, 18 décembre 2026, window.UC_AIDE_POUR)
 function aideLigne(id, apres, v) {
-  const AI = window.UC_AIDE || {}, oui = !!AI.html && (AI.ids || []).includes(v), ap = document.getElementById(apres);
+  const h = window.UC_AIDE_POUR ? window.UC_AIDE_POUR([v]) : "", ap = document.getElementById(apres);
   let pa = document.getElementById(id);
-  if (!pa && oui && ap) { ap.insertAdjacentHTML("afterend", AI.html.replace('<p class="aide-numeros"', `<p id="${id}" class="aide-numeros"`)); pa = document.getElementById(id); }
-  if (pa) pa.hidden = !oui;
+  if (pa && pa.dataset.v !== h) { pa.remove(); pa = null; }
+  if (!pa && h && ap) { ap.insertAdjacentHTML("afterend", `<div id="${id}" class="aide-bloc">${h}</div>`); pa = document.getElementById(id); pa.dataset.v = h; }
+  if (pa) pa.hidden = !h;
 }
 function groupesT() { const vals = DT.vars[ETAT.tV].valeurs; const codes = Object.keys(vals).filter(c => vals[c] != null).sort((a, b) => vals[a] - vals[b]);
   const g = {}; codes.forEach((c, i) => g[c] = Math.floor(i * ETAT.tK / codes.length)); return g; }

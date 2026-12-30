@@ -496,6 +496,10 @@
     if (deLaFamille(r.ind.slice(0, 6)) || deLaFamille(L.ind) || (s && deLaFamille(s.ind.slice(0, 5))) || (a && deLaFamille(a.ind.slice(0, 1)))
         || /3114|automutil|suicid/.test(base(q))) L.aide = true;
     if (L.aide && AH) avant = AH + avant;
+    // la ligne des violences dès qu'un indicateur des victimes ou des lieux d'aide est montré (18 décembre 2026)
+    var AV = (window.UC_AIDE || {}).victimes || {};
+    var deV = function (l) { return (l || []).some(function (e) { return e && (AV.prefixes || []).some(function (p) { return String(e.c || "").indexOf(p) === 0; }); }); };
+    if (AV.html && (deV(r.ind.slice(0, 6)) || deV(L.ind) || (s && deV(s.ind.slice(0, 5))) || (a && deV(a.ind.slice(0, 1))))) avant = AV.html + avant;
     sortie.innerHTML = h || x ? avant + (h ? '<div class="groupes">' + h.replace(/’/g, "'") + "</div>" : "") : (a ? (L.aide && AH ? AH : "") : (L.aide && AH) ? AH :'<p class="vide">Rien ne porte ce nom. Essayez le début d\'un nom de commune, un code postal, ou un mot comme « CMP », « revenu » ou « logement ».</p>');
     annoncer();
     if (a) reponse(a, numero);

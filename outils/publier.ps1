@@ -232,7 +232,11 @@ if (-not $Restaurer -and $c["domaine"]) {
     $sortieV = & $python outils\verifier_en_ligne.py $temp "https://$($c["domaine"])" $version --attendre 600 2>&1 | ForEach-Object { "$_" }
     $codeV = $LASTEXITCODE
     foreach ($l in $sortieV) { if ($l.Trim()) { Add-Content -Path $log -Value $l -Encoding UTF8 } }
-    if ($codeV -eq 0) { Ecrire "Site en ligne et vérifié : $($c["domaine"]) sert les pages envoyées, version $version. Recharger avec Ctrl + F5." }
+    if ($codeV -eq 0) {
+        Ecrire "Site en ligne et vérifié : $($c["domaine"]) sert les pages envoyées, version $version. Recharger avec Ctrl + F5."
+        # la version n'attend plus sa publication : la tâche planifiée reprend (donnees\version_en_attente.json, 18 décembre 2026)
+        Remove-Item -Path (Join-Path $racine "donnees\version_en_attente.json") -ErrorAction SilentlyContinue
+    }
     else {
         Ecrire "Le site envoyé n'est pas encore servi en entier par $($c["domaine"]) après dix minutes. $($sortieV -join ' ') Voir l'onglet Actions du dépôt GitHub."
         Prevenir "Le site a été envoyé, mais $($c["domaine"]) ne sert pas encore toutes les pages envoyées après dix minutes.`n`n$($sortieV -join ' ')`n`nRegarder l'onglet Actions du dépôt GitHub (déploiement de GitHub Pages)."
