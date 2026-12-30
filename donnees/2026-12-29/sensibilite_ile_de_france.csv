@@ -1,0 +1,13 @@
+﻿prof;variable;rho_tous;n_tous;rho_sans_ile_de_france;n_sans_ile_de_france
+psychiatre;suicides;-0,455912;100;-0,435832;92
+psychiatre;hospit_gestes_auto_infliges;-0,408481;100;-0,374446;92
+psychiatre;urgences_gestes_auto_infliges;0,0154455;100;0,100134;92
+psychologue;suicides;-0,254019;100;-0,19466;92
+psychologue;hospit_gestes_auto_infliges;-0,192497;100;-0,128042;92
+psychologue;urgences_gestes_auto_infliges;0,0759916;100;0,195043;92
+q_psychiatrie_enfant;suicides;-0,197776;100;-0,151777;92
+q_psychiatrie_enfant;hospit_gestes_auto_infliges;-0,220389;100;-0,177848;92
+q_psychiatrie_enfant;urgences_gestes_auto_infliges;0,0906571;100;0,17846;92
+medecin_generaliste;suicides;-0,0913805;100;-0,224001;92
+medecin_generaliste;hospit_gestes_auto_infliges;-0,157273;100;-0,278201;92
+medecin_generaliste;urgences_gestes_auto_infliges;0,0614701;100;-0,0325201;92

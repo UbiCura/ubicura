@@ -1,0 +1,10 @@
+﻿theme;mesure;variable;departements;rho;ic95_bas;ic95_haut;p;rho_partiel_densite;ic95_bas_partiel;ic95_haut_partiel;q_bh;q_bh_partiel
+secteur2_revenu;ctx:revenu_median;depassements_psychiatre;95;0,446205;0,279867;0,596346;5,84282e-06;0,26164;0,0923266;0,415326;2,40205e-05;0,0286919
+secteur2_revenu;dens:psychiatre;depassements_psychiatre;97;0,412457;0,232786;0,550827;2,69233e-05;0,208066;-0,00690901;0,39299;9,6851e-05;0,0861851
+medecin_traitant;dens_lib:medecin_generaliste;ald_sans_medecin_traitant;100;-0,636461;-0,754559;-0,460483;1,1057e-12;-0,639145;-0,748994;-0,482856;1,3637e-11;1,33774e-11
+medecin_traitant;ctx:part_80p;ald_sans_medecin_traitant;100;-0,000138107;-0,200376;0,186123;0,998912;-0,0376193;-0,243338;0,183484;0,998912;0,816479
+charge_liberaux;dens_lib:medecin_generaliste;file_active_medecin_generaliste;100;-0,51222;-0,653881;-0,338375;5,10967e-08;-0,589463;-0,713852;-0,448316;3,15096e-07;1,01523e-09
+charge_liberaux;dens_lib:psychiatre;file_active_psychiatre;97;-0,388847;-0,558523;-0,204835;8,28052e-05;-0,354384;-0,536413;-0,172768;0,000235676;0,00183349
+charge_liberaux;dens_lib:infirmier;file_active_infirmier;100;-0,533207;-0,682793;-0,357438;1,12077e-08;-0,739836;-0,849659;-0,581405;8,29367e-08;8,07346e-17
+charge_liberaux;dens_lib:masseur_kinesitherapeute;file_active_masseur_kinesitherapeute;100;-0,595501;-0,72449;-0,445795;6,36316e-11;-0,634407;-0,750947;-0,492006;5,88592e-10;1,65306e-11
+charge_liberaux;dens_lib:chirurgien_dentiste;file_active_chirurgien_dentiste;100;-0,692132;-0,797341;-0,553558;1,52608e-15;-0,674957;-0,791893;-0,520204;5,6465e-14;3,41621e-13

@@ -1,0 +1,304 @@
+﻿prof;mode;n;libelle
+allergologue;lib;339;Allergologue
+allergologue;sal;253;Allergologue
+anatomopathologiste;aut;1;Anatomopathologiste
+anatomopathologiste;lib;807;Anatomopathologiste
+anatomopathologiste;sal;1183;Anatomopathologiste
+anesthesiste;aut;22;Anesthésiste-réanimateur
+anesthesiste;lib;5451;Anesthésiste-réanimateur
+anesthesiste;sal;9658;Anesthésiste-réanimateur
+appareilleur;aut;5;Appareilleur
+appareilleur;lib;1459;Appareilleur
+appareilleur;sal;3016;Appareilleur
+assistant_de_service_social;aut;16;Assistant de service social
+assistant_de_service_social;lib;323;Assistant de service social
+assistant_de_service_social;sal;25782;Assistant de service social
+assistant_dentaire;aut;9;Assistant dentaire
+assistant_dentaire;sal;11497;Assistant dentaire
+audioprothesiste;aut;16;Audioprothésiste
+audioprothesiste;lib;2331;Audioprothésiste
+audioprothesiste;sal;4478;Audioprothésiste
+biologiste;aut;3;Biologiste médical
+biologiste;lib;1289;Biologiste médical
+biologiste;sal;1926;Biologiste médical
+cardiologue;aut;13;Cardiologue
+cardiologue;lib;5746;Cardiologue
+cardiologue;sal;4328;Cardiologue
+chiropracteur;aut;1;Chiropracteur
+chiropracteur;lib;1950;Chiropracteur
+chiropracteur;sal;41;Chiropracteur
+chirurgien_dentiste;aut;172;Chirurgien-dentiste
+chirurgien_dentiste;lib;41659;Chirurgien-dentiste
+chirurgien_dentiste;sal;12895;Chirurgien-dentiste
+chirurgien_general;aut;8;Chirurgien général
+chirurgien_general;lib;868;Chirurgien général
+chirurgien_general;sal;1446;Chirurgien général
+chirurgien_maxillo_facial;aut;2;Chirurgien maxillo-facial et stomatologue
+chirurgien_maxillo_facial;lib;842;Chirurgien maxillo-facial et stomatologue
+chirurgien_maxillo_facial;sal;496;Chirurgien maxillo-facial et stomatologue
+chirurgien_orthopediste;aut;3;Chirurgien orthopédiste
+chirurgien_orthopediste;lib;3237;Chirurgien orthopédiste
+chirurgien_orthopediste;sal;2178;Chirurgien orthopédiste
+chirurgien_pediatrique;lib;169;Chirurgien pédiatrique
+chirurgien_pediatrique;sal;427;Chirurgien pédiatrique
+chirurgien_plasticien;aut;2;Chirurgien plasticien
+chirurgien_plasticien;lib;1038;Chirurgien plasticien
+chirurgien_plasticien;sal;450;Chirurgien plasticien
+chirurgien_thoracique;aut;1;Chirurgien thoracique et cardiovasculaire
+chirurgien_thoracique;lib;361;Chirurgien thoracique et cardiovasculaire
+chirurgien_thoracique;sal;515;Chirurgien thoracique et cardiovasculaire
+chirurgien_vasculaire;lib;511;Chirurgien vasculaire
+chirurgien_vasculaire;sal;458;Chirurgien vasculaire
+chirurgien_visceral;aut;1;Chirurgien viscéral et digestif
+chirurgien_visceral;lib;842;Chirurgien viscéral et digestif
+chirurgien_visceral;sal;1188;Chirurgien viscéral et digestif
+dermatologue;aut;5;Dermatologue
+dermatologue;lib;2900;Dermatologue
+dermatologue;sal;1725;Dermatologue
+dieteticien;aut;46;Diététicien
+dieteticien;lib;8803;Diététicien
+dieteticien;sal;10481;Diététicien
+endocrinologue;aut;6;Endocrinologue
+endocrinologue;lib;990;Endocrinologue
+endocrinologue;sal;1850;Endocrinologue
+ens_medecin_specialiste;aut;313;Médecin spécialiste (toutes spécialités)
+ens_medecin_specialiste;lib;69487;Médecin spécialiste (toutes spécialités)
+ens_medecin_specialiste;sal;100936;Médecin spécialiste (toutes spécialités)
+ergotherapeute;aut;4;Ergothérapeute
+ergotherapeute;lib;4666;Ergothérapeute
+ergotherapeute;sal;14939;Ergothérapeute
+esm_assistant_de_service_social;sal;3290;Assistant de service social, en établissement psychiatrique
+esm_dieteticien;sal;284;Diététicien, en établissement psychiatrique
+esm_ergotherapeute;sal;988;Ergothérapeute, en établissement psychiatrique
+esm_infirmier;sal;30483;Infirmier, en établissement psychiatrique
+esm_manipulateur_erm;sal;120;Manipulateur en électroradiologie, en établissement psychiatrique
+esm_masseur_kinesitherapeute;sal;238;Masseur-kinésithérapeute, en établissement psychiatrique
+esm_medecin_autre;sal;267;Médecin, autre spécialité, en établissement psychiatrique
+esm_medecin_generaliste;sal;1519;Médecin généraliste, en établissement psychiatrique
+esm_orthophoniste;sal;1427;Orthophoniste, en établissement psychiatrique
+esm_pediatre;sal;111;Pédiatre, en établissement psychiatrique
+esm_pedopsychiatre;sal;276;Pédopsychiatre, en établissement psychiatrique
+esm_pharmacien;sal;478;Pharmacien, en établissement psychiatrique
+esm_psychiatre;sal;5421;Psychiatre, en établissement psychiatrique
+esm_psychologue;sal;10377;Psychologue, en établissement psychiatrique
+esm_psychomotricien;sal;2899;Psychomotricien, en établissement psychiatrique
+esm_psychotherapeute;sal;3430;Psychothérapeute, en établissement psychiatrique
+gastro_enterologue;aut;4;Gastro-entérologue
+gastro_enterologue;lib;2244;Gastro-entérologue
+gastro_enterologue;sal;2723;Gastro-entérologue
+geriatre;aut;8;Gériatre
+geriatre;lib;250;Gériatre
+geriatre;sal;3610;Gériatre
+gynecologue;aut;16;Gynécologue
+gynecologue;lib;4987;Gynécologue
+gynecologue;sal;5122;Gynécologue
+hematologue;aut;2;Hématologue
+hematologue;lib;131;Hématologue
+hematologue;sal;1129;Hématologue
+infectiologue;lib;31;Infectiologue
+infectiologue;sal;517;Infectiologue
+infirmier;aut;1742;Infirmier
+infirmier;lib;131734;Infirmier
+infirmier;sal;443194;Infirmier
+interniste;aut;26;Médecin interniste
+interniste;lib;328;Médecin interniste
+interniste;sal;2888;Médecin interniste
+manipulateur_erm;aut;1;Manipulateur en électroradiologie
+manipulateur_erm;lib;15;Manipulateur en électroradiologie
+manipulateur_erm;sal;35796;Manipulateur en électroradiologie
+masseur_kinesitherapeute;lib;97098;Masseur-kinésithérapeute
+masseur_kinesitherapeute;sal;18700;Masseur-kinésithérapeute
+medecin_autre;lib;19;Médecin, autre spécialité
+medecin_autre;sal;583;Médecin, autre spécialité
+medecin_generaliste;aut;306;Médecin généraliste
+medecin_generaliste;lib;68209;Médecin généraliste
+medecin_generaliste;sal;48598;Médecin généraliste
+medecin_mpr;aut;4;Médecin de médecine physique et de réadaptation
+medecin_mpr;lib;497;Médecin de médecine physique et de réadaptation
+medecin_mpr;sal;2491;Médecin de médecine physique et de réadaptation
+medecin_non_precise;sal;5;Médecin, spécialité non renseignée
+medecin_nucleaire;aut;1;Médecin nucléaire
+medecin_nucleaire;lib;696;Médecin nucléaire
+medecin_nucleaire;sal;607;Médecin nucléaire
+medecin_sante_publique;aut;4;Médecin de santé publique
+medecin_sante_publique;lib;22;Médecin de santé publique
+medecin_sante_publique;sal;1611;Médecin de santé publique
+medecin_travail;aut;15;Médecin du travail
+medecin_travail;lib;40;Médecin du travail
+medecin_travail;sal;4921;Médecin du travail
+medecin_vasculaire;aut;2;Médecin vasculaire
+medecin_vasculaire;lib;1310;Médecin vasculaire
+medecin_vasculaire;sal;622;Médecin vasculaire
+nephrologue;aut;6;Néphrologue
+nephrologue;lib;725;Néphrologue
+nephrologue;sal;1917;Néphrologue
+neurochirurgien;aut;1;Neurochirurgien
+neurochirurgien;lib;372;Neurochirurgien
+neurochirurgien;sal;548;Neurochirurgien
+neurologue;aut;9;Neurologue
+neurologue;lib;1305;Neurologue
+neurologue;sal;2842;Neurologue
+oncologue;aut;3;Oncologue médical
+oncologue;lib;361;Oncologue médical
+oncologue;sal;1642;Oncologue médical
+ophtalmologue;aut;12;Ophtalmologue
+ophtalmologue;lib;5056;Ophtalmologue
+ophtalmologue;sal;2811;Ophtalmologue
+opticien_lunetier;aut;18;Opticien-lunetier
+opticien_lunetier;lib;10517;Opticien-lunetier
+opticien_lunetier;sal;33005;Opticien-lunetier
+orl;aut;3;Oto-rhino-laryngologiste (ORL)
+orl;lib;2158;Oto-rhino-laryngologiste (ORL)
+orl;sal;1686;Oto-rhino-laryngologiste (ORL)
+orthophoniste;aut;3;Orthophoniste
+orthophoniste;lib;25915;Orthophoniste
+orthophoniste;sal;7339;Orthophoniste
+orthoptiste;aut;1;Orthoptiste
+orthoptiste;lib;4459;Orthoptiste
+orthoptiste;sal;3451;Orthoptiste
+osteopathe;aut;11;Ostéopathe
+osteopathe;lib;40604;Ostéopathe
+osteopathe;sal;1030;Ostéopathe
+pediatre;aut;35;Pédiatre
+pediatre;lib;3467;Pédiatre
+pediatre;sal;7700;Pédiatre
+pedicure_podologue;lib;14794;Pédicure-podologue
+pedicure_podologue;sal;384;Pédicure-podologue
+pedopsychiatre;aut;3;Pédopsychiatre
+pedopsychiatre;lib;193;Pédopsychiatre
+pedopsychiatre;sal;627;Pédopsychiatre
+pharmacien;lib;27098;Pharmacien
+pharmacien;sal;49439;Pharmacien
+physicien_medical;lib;16;Physicien médical
+physicien_medical;sal;806;Physicien médical
+pneumologue;aut;15;Pneumologue
+pneumologue;lib;1465;Pneumologue
+pneumologue;sal;2644;Pneumologue
+psychiatre;aut;39;Psychiatre
+psychiatre;lib;6718;Psychiatre
+psychiatre;sal;10957;Psychiatre
+psychologue;aut;337;Psychologue
+psychologue;lib;40948;Psychologue
+psychologue;sal;52346;Psychologue
+psychomotricien;aut;10;Psychomotricien
+psychomotricien;lib;7983;Psychomotricien
+psychomotricien;sal;13638;Psychomotricien
+psychotherapeute;aut;57;Psychothérapeute
+psychotherapeute;lib;11519;Psychothérapeute
+psychotherapeute;sal;10248;Psychothérapeute
+q_addictologie;aut;1;Médecin qualifié en addictologie
+q_addictologie;lib;339;Médecin qualifié en addictologie
+q_addictologie;sal;934;Médecin qualifié en addictologie
+q_psychiatrie_enfant;aut;12;Psychiatre qualifié pour l'enfant et l'adolescent (toutes voies)
+q_psychiatrie_enfant;lib;841;Psychiatre qualifié pour l'enfant et l'adolescent (toutes voies)
+q_psychiatrie_enfant;sal;1481;Psychiatre qualifié pour l'enfant et l'adolescent (toutes voies)
+radiologue;aut;22;Radiologue
+radiologue;lib;7653;Radiologue
+radiologue;sal;4662;Radiologue
+radiotherapeute;aut;4;Radiothérapeute
+radiotherapeute;lib;695;Radiothérapeute
+radiotherapeute;sal;813;Radiothérapeute
+reanimateur;aut;1;Médecin réanimateur
+reanimateur;lib;108;Médecin réanimateur
+reanimateur;sal;1177;Médecin réanimateur
+rhumatologue;aut;7;Rhumatologue
+rhumatologue;lib;1568;Rhumatologue
+rhumatologue;sal;1648;Rhumatologue
+sage_femme;aut;9;Sage-femme
+sage_femme;lib;10030;Sage-femme
+sage_femme;sal;19737;Sage-femme
+technicien_labo;aut;3;Technicien de laboratoire
+technicien_labo;lib;40;Technicien de laboratoire
+technicien_labo;sal;56619;Technicien de laboratoire
+urgentiste;aut;4;Médecin urgentiste
+urgentiste;lib;292;Médecin urgentiste
+urgentiste;sal;3286;Médecin urgentiste
+urologue;lib;1406;Urologue
+urologue;sal;1071;Urologue
+allergologue;all;485;Allergologue
+anatomopathologiste;all;1787;Anatomopathologiste
+anesthesiste;all;13598;Anesthésiste-réanimateur
+appareilleur;all;4424;Appareilleur
+assistant_de_service_social;all;26062;Assistant de service social
+assistant_dentaire;all;11505;Assistant dentaire
+audioprothesiste;all;6468;Audioprothésiste
+biologiste;all;3150;Biologiste médical
+cardiologue;all;8025;Cardiologue
+chiropracteur;all;1975;Chiropracteur
+chirurgien_dentiste;all;50620;Chirurgien-dentiste
+chirurgien_general;all;2039;Chirurgien général
+chirurgien_maxillo_facial;all;1059;Chirurgien maxillo-facial et stomatologue
+chirurgien_orthopediste;all;4447;Chirurgien orthopédiste
+chirurgien_pediatrique;all;486;Chirurgien pédiatrique
+chirurgien_plasticien;all;1184;Chirurgien plasticien
+chirurgien_thoracique;all;681;Chirurgien thoracique et cardiovasculaire
+chirurgien_vasculaire;all;768;Chirurgien vasculaire
+chirurgien_visceral;all;1729;Chirurgien viscéral et digestif
+dermatologue;all;3809;Dermatologue
+dieteticien;all;18143;Diététicien
+endocrinologue;all;2482;Endocrinologue
+ens_medecin_specialiste;all;148029;Médecin spécialiste (toutes spécialités)
+ergotherapeute;all;18090;Ergothérapeute
+esm_assistant_de_service_social;all;3290;Assistant de service social, en établissement psychiatrique
+esm_dieteticien;all;284;Diététicien, en établissement psychiatrique
+esm_ergotherapeute;all;988;Ergothérapeute, en établissement psychiatrique
+esm_infirmier;all;30483;Infirmier, en établissement psychiatrique
+esm_manipulateur_erm;all;120;Manipulateur en électroradiologie, en établissement psychiatrique
+esm_masseur_kinesitherapeute;all;238;Masseur-kinésithérapeute, en établissement psychiatrique
+esm_medecin_autre;all;267;Médecin, autre spécialité, en établissement psychiatrique
+esm_medecin_generaliste;all;1519;Médecin généraliste, en établissement psychiatrique
+esm_orthophoniste;all;1427;Orthophoniste, en établissement psychiatrique
+esm_pediatre;all;111;Pédiatre, en établissement psychiatrique
+esm_pedopsychiatre;all;276;Pédopsychiatre, en établissement psychiatrique
+esm_pharmacien;all;478;Pharmacien, en établissement psychiatrique
+esm_psychiatre;all;5421;Psychiatre, en établissement psychiatrique
+esm_psychologue;all;10377;Psychologue, en établissement psychiatrique
+esm_psychomotricien;all;2899;Psychomotricien, en établissement psychiatrique
+esm_psychotherapeute;all;3430;Psychothérapeute, en établissement psychiatrique
+gastro_enterologue;all;4194;Gastro-entérologue
+geriatre;all;3729;Gériatre
+gynecologue;all;8425;Gynécologue
+hematologue;all;1218;Hématologue
+infectiologue;all;531;Infectiologue
+infirmier;all;556353;Infirmier
+interniste;all;3103;Médecin interniste
+manipulateur_erm;all;35812;Manipulateur en électroradiologie
+masseur_kinesitherapeute;all;113135;Masseur-kinésithérapeute
+medecin_autre;all;591;Médecin, autre spécialité
+medecin_generaliste;all;104411;Médecin généraliste
+medecin_mpr;all;2785;Médecin de médecine physique et de réadaptation
+medecin_non_precise;all;5;Médecin, spécialité non renseignée
+medecin_nucleaire;all;948;Médecin nucléaire
+medecin_sante_publique;all;1622;Médecin de santé publique
+medecin_travail;all;4949;Médecin du travail
+medecin_vasculaire;all;1603;Médecin vasculaire
+nephrologue;all;2337;Néphrologue
+neurochirurgien;all;757;Neurochirurgien
+neurologue;all;3635;Neurologue
+oncologue;all;1878;Oncologue médical
+ophtalmologue;all;6347;Ophtalmologue
+opticien_lunetier;all;42847;Opticien-lunetier
+orl;all;3058;Oto-rhino-laryngologiste (ORL)
+orthophoniste;all;31421;Orthophoniste
+orthoptiste;all;7186;Orthoptiste
+osteopathe;all;41190;Ostéopathe
+pediatre;all;9912;Pédiatre
+pedicure_podologue;all;14938;Pédicure-podologue
+pedopsychiatre;all;756;Pédopsychiatre
+pharmacien;all;76388;Pharmacien
+physicien_medical;all;812;Physicien médical
+pneumologue;all;3592;Pneumologue
+psychiatre;all;15722;Psychiatre
+psychologue;all;82127;Psychologue
+psychomotricien;all;18863;Psychomotricien
+psychotherapeute;all;18650;Psychothérapeute
+q_addictologie;all;1123;Médecin qualifié en addictologie
+q_psychiatrie_enfant;all;2056;Psychiatre qualifié pour l'enfant et l'adolescent (toutes voies)
+radiologue;all;10139;Radiologue
+radiotherapeute;all;1205;Radiothérapeute
+reanimateur;all;1245;Médecin réanimateur
+rhumatologue;all;2670;Rhumatologue
+sage_femme;all;26978;Sage-femme
+technicien_labo;all;56660;Technicien de laboratoire
+urgentiste;all;3404;Médecin urgentiste
+urologue;all;1945;Urologue
